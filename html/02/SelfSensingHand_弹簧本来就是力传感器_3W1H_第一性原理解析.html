@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Self-Sensing Hand：肌腱上的弹簧本来就是力传感器 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b1;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>肌腱上的那根弹簧，本来就是一个力传感器<span class="sub">Self-Sensing Compliant Anthropomorphic Hand（剑桥大学）· 21 自由度腱驱手 / 15 个电机 / 6 个串联弹性通道 · 不装指尖触觉，靠弹簧伸长反推指尖力 · 静态力估计 11 mN（R²=0.96），关节角 3 度 · 抓取成功率 35%→80%（脆杯）/ 45%→90%（水瓶）· 速度分级阈值 700 counts/s，留一法 95% · 接触确认延迟 0.17 秒</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-11-24 · arXiv 2611.32937</div>
+    <div><b>关键词</b> 串联弹性自感知 · 腱驱灵巧手 · 速度指令力控 · 共享控制 · VR 遥操作</div>
+    <div><b>一句话</b> 手本来就是软的，弹簧被拉多少就是力——不必再往指尖塞传感器</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>要让遥操作有手感，常规做法是往指尖塞触觉传感器：布线、成本、集成，一样都省不掉。这篇换了个问法——手本来就是软的，肌腱上本来就串着弹簧，弹簧被拉多少，本来就是力。所以它不装传感器，只用电位器读弹簧伸长，从「手自己怎么变形」倒推「指尖受了多大力」。测得准还不算最稀奇，稀奇的是它顺手把遥操作从「照着手势动」改成了「按着力度抓」。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 <b>arXiv 2611.32937 正文（HTML 版）</b>撰写，作者 Huijiang Wang、Yu Zhang、Rui Chen、Tristan Bonato、Jaemin Eom、Kai Junge、Cheng Pan、Benhui Dai、Yue Xie、Josie Hughes，单位剑桥大学（项目页 huijiang-wang.github.io/selfsensing-hand），2026-11-24 提交，已投 IEEE。<b>关键数字均取自原文</b>：静态力估计均值 11 mN / R² 0.96、ramp 18 mN、激活力阈值 0.36 N、估算上限约 0.8 N；关节角 RMSE 约 3 度、R²≥0.98；伺服电流基线只解释 23% 力方差、ramp RMSE 90 mN；速度分级阈值约 700 counts/s、留一法 95%；脆杯 35%→80%、水瓶 45%→90%；MFI 0.76 对 0.12；接触确认延迟 0.17 秒。<b>第四节公式按原文式 1~6 转写</b>，符号统一。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：不装传感器，把「手的弹性」当成传感器用</h2>
+
+  <p>先说清楚它到底省了什么。<b>一只 21 自由度、15 个电机的腱驱灵巧手，指尖到前臂之间本来就串着弹簧（串联弹性驱动，为了柔顺和安全）。</b>这些弹簧的伸长量，正比于肌腱张力，也就是正比于指尖受到的反作用力——<b>力这个信息一直存在，只是以前没人拿它当测量量。</b></p>
+
+  <table>
+    <tr><th>项目</th><th>常规做法</th><th>这篇的做法</th></tr>
+    <tr><td>力从哪来</td><td>指尖贴触觉传感器（压阻 / 电容 / 光学）</td><td><b>读肌腱串联弹簧的伸长</b>（电位器分压）</td></tr>
+    <tr><td>手指里有什么</td><td>传感器 + 走线 + 可能的 ADC</td><td><b>什么都没有</b>——指内无电子元件、无线缆</td></tr>
+    <tr><td>传感通道数</td><td>视方案而定，通常每指多点</td><td><b>6 个</b>：四指 MCP + 拇指 CMC1、CMC2</td></tr>
+    <tr><td>读数器件</td><td>—</td><td>10 kΩ 线性电位器，接成分压器（比例式，与供电电压无关），前臂电机盒内 60 Hz 采样</td></tr>
+    <tr><td>代价</td><td>集成复杂、易损</td><td><b>只能估「一个通道一个力」</b>，不给接触位置，且只建模加载段</td></tr>
+  </table>
+
+  <p>这张表的最后一行很重要，因为它划出了方法的边界：<b>弹簧只告诉你「这个通道受了多大力」，不告诉你「力加在哪一节指骨上」。</b>原文用「灵敏度向掌心方向递减」来部分补偿——远端接触最灵敏，近端最钝，实测 ramp 误差从远端的 21 mN 涨到近端的 43 mN。</p>
+
+  <h3>精度：静态 11 mN，比「看电机电流」好一个量级</h3>
+
+  <table>
+    <tr><th>指标</th><th>弹簧自感知</th><th>伺服电流法（无传感器基线）</th></tr>
+    <tr><td>静态力 RMSE（5 通道均值）</td><td><b>11 mN</b>，R² = 0.96</td><td>只能解释约 <b>23%</b> 的力方差（弹簧为 94%）</td></tr>
+    <tr><td>ramp（1~4 mm/s）RMSE</td><td>18 mN（偏置 14 mN）</td><td>四指 + CMC1 平均 <b>90 mN</b>，CMC2 达 255 mN</td></tr>
+    <tr><td>可测范围</td><td>激活力阈值 0.36 N 起，到约 0.8 N 饱和；滞回约 0.36 N</td><td>—</td></tr>
+    <tr><td>关节角（SVR 回归）</td><td>RMSE 约 <b>3 度</b>，全部关节 R² ≥ 0.98</td><td>—</td></tr>
+  </table>
+
+  <p>「23% 对 94%」这个对比值得停一下：<b>同样是不加传感器的两条路，靠电机电流猜力几乎没用，靠弹簧伸长却很准。</b>原因不复杂——电流里混着摩擦、惯量、重力，而弹簧伸长几乎是力的直接读数。<b>这是「选对物理量」比「选对算法」更重要的典型案例。</b></p>
+
+  <h3>真正的作用：它把遥操作的控制方式改了</h3>
+
+  <table>
+    <tr><th>对象</th><th>共享控制关</th><th>共享控制开</th><th>失败模式（关时）</th></tr>
+    <tr><td>脆弱塑料杯（慢速闭手）</td><td>35%</td><td><b>80%</b></td><td>20 次里 13 次压碎</td></tr>
+    <tr><td>水瓶 220 g（快速闭手）</td><td>45%</td><td><b>90%</b></td><td>20 次里 11 次滑落</td></tr>
+  </table>
+
+  <p>这张表才是这篇的真实卖点。它说明：<b>有力和会用是两回事。</b>把力读出来只是第一步，第二步是把「操作者闭手的速度」当成力度指令——慢慢合手就是轻捏，快快合手就是抓紧。<b>于是操作者不用学「用多大力」，只需要保持他本来就会的动作习惯。</b></p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：视觉遥操作缺的那一维，恰好是弹簧已经在测的</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：视觉遥操作没有力反馈，操作者是「盲抓」</div>
+    <div class="d">操作者看着画面捏合手指，机器人跟着动，但<b>他不知道自己用了多大力</b>。抓鸡蛋和抓哑铃用的是同一个手势——结果一个碎一个掉。这不是操作者技术差，是<b>反馈通道里根本没有力这一维</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：加触觉传感器，代价落在「集成」上</div>
+    <div class="d">指尖是最小、最脏、最常碰撞的地方。<b>往那儿塞传感器 = 加线、加脆弱点、加标定工作量</b>，而灵巧手本来就已经很难做小。<b>所以问题不是「传感器不好」，是「装不进去」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：那手上有没有「已经在测力」的部件？</div>
+    <div class="d">有——<b>串联弹性驱动的弹簧</b>。它本来是为了柔顺和安全装的，而弹簧伸长与张力是一一对应的（在弹性范围内）。<b>这不是「顺便利用」，是把一个被动元件重新定义为传感器。</b>这一步是整篇的枢纽。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：但弹簧信号里混着「姿态」和「接触」两件事</div>
+    <div class="d">自由弯曲时弹簧也会被拉（弹性 + 摩擦），所以原始信号不能直接当力用。<b>必须先把「当前关节角下的基线」减掉，剩下的增量才是接触力。</b>这就是式 1 的分解——不减去基线，读到的永远是「姿态 + 力」的混合物。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：接触一旦发生，控制权就必须换手</div>
+    <div class="d">接触前，跟人的手指走最自然；接触后，位置跟随会直接把「人的手抖」变成「物体的受力」。<b>所以要在接触瞬间把控制目标从「位置」换成「力」</b>——用速度决定力度大小，用状态机决定什么时候换。<b>这是「共享控制」的确切含义：不是人和机器各让一半，是按阶段交接。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：而「速度→力度」这条映射，人天生就会</div>
+    <div class="d">人抓东西时，<b>轻轻合手就是轻捏，快速合手就是抓紧</b>——这是一个不需要教的习惯。把这层映射做进控制器，操作者就不必学新的交互方式。<b>这是本文最「人因工程」的一处设计，也是最容易被忽略的一处。</b></div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：先标定、再分级、最后交接控制权</h2>
+
+  <h3>一、标定：视频量关节角，称重传感器量力</h3>
+
+  <p>关节角真值用侧视视频的标记点跟踪，90 秒自由空中序列重复三次；力标定则让 UR5 把指骨压向两轴称重传感器（HX711 放大，60 Hz）。<b>两种输入（关节角、弹簧信号）与力之间用 SVR 拟合，而不是硬套一个物理模型</b>——因为弹簧-肌腱-摩擦的耦合很难写出准确解析式，用核回归换可控的误差，是工程上更划算的选择。</p>
+
+  <h3>二、三段估计：关节角 → 力 → 接触</h3>
+
+  <ul>
+    <li><b>关节角</b>：以「两个电机位置 + 弹簧信号」为输入，SVR 输出 MCP / PIP / DIP 三角，RMSE 约 3 度。<b>注意弹簧信号也进了这个回归</b>——它同时携带了负载信息，能修正「空载时关节角和电机位置对不上」的偏差。</li>
+    <li><b>力</b>：只建模加载段（<b>因为静摩擦导致滞回，卸载段用同一个式子会偏</b>），公式是「阈值 + 增益 × 弹簧增量」，阈值和增益按通道分别标定。</li>
+    <li><b>接触</b>：自适应基线（指数滑动平均）跟慢漂移、不跟快速上升；起始阈值取「启动时噪声标准差的若干倍」，再要求信号继续上升一小段并持续一小段时间才确认。<b>实测接触确认延迟 0.17 秒。</b></li>
+  </ul>
+
+  <h3>三、速度分级：把「快慢」变成一个可判的阈值</h3>
+
+  <p>用 8 种刚度样品（刚性塑料、Dragon Skin 30A/20A/10A、Ecoflex 00-50/00-30/00-20/00-10）做 240 次接触：慢速中位上升速率约 270 counts/s，快速约 1400 counts/s，<b>两类完全分离</b>。单一阈值取 700 counts/s，留一法分类正确率 95%（每种样品 ≥90%），且阈值在交叉验证里变动小于 3%。</p>
+
+  <p>最有意思的细节：<b>12 个错误里有 11 个是「快判成慢」</b>——方向是保守的。<b>判慢了只会抓得松，判快了会捏碎东西；错误偏保守，说明这个阈值的设计取的是安全侧。</b>这也解释了为什么它敢用「一个阈值」这种粗糙方案：错的那一侧不要紧。</p>
+
+  <h3>四、共享控制：每根手指一个独立状态机</h3>
+
+  <p>四个阶段循环：<b>监视 → 检测 → 调力 → 归还</b>。接触上升超阈值进检测；继续上升并持续够久进调力（此时控制目标从位置换成弹簧目标值）；操作者保持张开一段时间就归还控制权；关节和目标回到基线后回监视。整个过程<b>逐指独立</b>，所以可以只锁定中指、让食指继续干活。</p>
+
+  <p>手指级权限的量化指标叫「运动跟随指数 MFI」：<b>工具使用任务里，遥操作的食指 MFI = 0.76，被锁定保持的中指 MFI = 0.12。</b>也就是说锁定确实生效了，但并没有完全静止——这是共享控制与「强制固定」的区别。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>核心公式：分解、估计、分级、控速</h2>
+
+  <div class="fml">
+    <div class="name">式 1　信号分解：把「姿态造成的伸长」和「接触造成的伸长」分开（原文式 1）</div>
+    \[
+    s=s_{0}(q)+\Delta s,\qquad \Delta s=h\big(F,\mathbf{x}_{c}\big)
+    \]
+    <div class="exp">
+    \(s\) 是弹簧通道的读数（ADC 计数，正比于伸长量），\(q\) 是电机位置，\(s_0(q)\) 是<b>无接触时</b>该姿态下的基线，\(\Delta s\) 是接触力 \(F\) 在接触位置 \(\mathbf{x}_c\) 处引起的增量。<br>
+    <b>说人话：</b>手一弯，弹簧就会被拉一点，这是「姿态税」；真正要测的是「在同样姿态下，多拉出来的那一点」。<b>不扣掉姿态税，读到的永远是「姿势 + 力」的混合物，一弯曲就以为是受力。</b><br>
+    原文还点明了一件事：\(\Delta s\) 正比于绕 MCP 关节的力矩（力 × 力臂），所以<b>它对任意一节指骨的接触都有响应，但越靠掌心越钝</b>。这解释了后面那个「远端 21 mN、近端 43 mN」的误差梯度——它不是调参能消除的，是几何决定的。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　关节角估计：用核回归代替解析式（原文式 2）</div>
+    \[
+    \hat{\theta}_{j}(\mathbf{x})=\sum_{i=1}^{N}\beta_{j,i}\exp\!\big(-\gamma\|\mathbf{x}-\mathbf{x}_{i}\|^{2}\big)+b_{j},\qquad
+    \mathbf{x}=\big[\,q_{\mathrm{MCP}},\ q_{\mathrm{PIP\text{-}DIP}},\ s\,\big]^{\top}
+    \]
+    <div class="exp">
+    \(j\in\{\mathrm{MCP},\mathrm{PIP},\mathrm{DIP}\}\) 是关节，\(\mathbf{x}\) 是标准化后的输入（两个电机位置 + 弹簧信号），\(\gamma\) 是高斯核宽度，\(\beta,b\) 由 ε-不敏感损失拟合。<br>
+    <b>说人话：</b>不去解肌腱的运动学方程，而是「记住一堆见过的组合，新来的就按相似度加权平均」。<b>代价是必须标定、不能外推到没见过的区间；收益是误差可控（3 度）且实现简单。</b><br>
+    一个容易看漏的点：<b>弹簧信号 \(s\) 也进了这个回归。</b>因为负载会改变肌腱的伸展，同一个电机位置在空载和负载下对应的真实关节角不同——<b>把力相关的量喂进角度估计，等于顺手做了一次负载补偿。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　接触力估计：只建模加载段（原文式 3）</div>
+    \[
+    \hat{F}=F_{\mathrm{th}}+a\,\Delta s,\qquad \text{仅在}\ \Delta s>10\ \text{counts（即弹簧已啮合）时有效}
+    \]
+    <div class="exp">
+    \(F_{\mathrm{th}}\) 是克服静摩擦、弹簧开始受力前的激活力阈值（实测均值 0.36 N），\(a\) 是通道增益，\(\Delta s\) 是相对接触前未加载水平的变化量。<br>
+    <b>说人话：</b>力 = 门槛 + 增益 × 多拉出来的长度。<b>门槛那一项是诚实的体现：低于 0.36 N 的力它测不出来，只能说「在 0 到 0.36 N 之间」。</b><br>
+    为什么只建模加载段？因为<b>静摩擦让「拉上去」和「放下来」走两条不同的曲线（滞回约 0.36 N）</b>。用一个式子硬套两段，等于承认自己不知道到底在哪条线上。<b>而抓取这件事，恰恰只关心加载——你只在「越捏越紧」的时候需要知道力。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4　速度指令力控：快慢决定力度（原文式 4~5）</div>
+    \[
+    s_{\mathrm{ref},i}=\bar{s}_{i}+m\,(\delta_{i}+s_{c}),\quad m=\begin{cases}1, & k<k^{\ast}\\ m_{\mathrm{fast}}, & k\ge k^{\ast}\end{cases};\qquad
+    \dot{q}_{\mathrm{MCP},i}=\mathrm{sat}_{\dot{q}_{\max}}\big(K_{p}\,e_{i}\big),\ \ e_{i}=s_{\mathrm{ref},i}-s_{i}
+    \]
+    <div class="exp">
+    \(\bar{s}_i\) 是自适应基线，\(\delta_i\) 是接触起始阈值，\(s_c\) 是确认接触所需的额外上升量，\(k\) 是加载速率（起始到确认之间的斜率，窗口 350 ms），\(k^\ast\approx 700\) counts/s，\(m_{\mathrm{fast}}>1\) 是快速闭手时的力放大因子；\(e_i\) 是弹簧误差，\(K_p\) 是比例增益，\(\mathrm{sat}\) 限幅到 \(\pm\dot{q}_{\max}\)。<br>
+    <b>说人话：</b>接触之后，控制器不再追「手指该在哪个角度」，而是追「弹簧该被拉到多少」。<b>拉多少由你合手的速度决定：慢慢合，目标就是刚好能感到的那一点；快快合，目标乘一个放大系数。</b><br>
+    为什么这样设计比「直接给一个力滑块」好？<b>因为滑块要求操作者先学会「用多大力」，而合手速度是他已有的习惯。</b>把新能力挂到旧习惯上，学习成本才接近零。<b>消融里那句「用错速度时同样的失败仍占主导」，说的就是这条映射没被用对，力控等于白做。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 5　运动跟随指数：锁定到底有没有生效（原文式 6）</div>
+    \[
+    \mathrm{MFI}_{i}=\frac{1}{N_{i}}\sum_{k=1}^{N_{i}}m_{i,k},\qquad m_{i,k}\in\{0,1\}
+    \]
+    <div class="exp">
+    \(N_i\) 是指 \(i\) 的人手运动事件数（按角速度检测，含最小位移与持续时间约束），\(m_{i,k}\) 表示该事件是否在时间窗内被机器人同向复现。<br>
+    <b>说人话：</b>「人的手指动了 10 次，机器人跟了几次」——跟的比例就是 MFI。<b>它衡量的不是精度，是「听不听话」。</b><br>
+    这个指标的价值在于它把「共享控制」从一句口号变成了可测的数：<b>遥操作食指 0.76 说明跟得上，被锁中指 0.12 说明确实基本没动，但不是 0</b>——因为共享控制留了余量，不完全冻结。<b>做多指权限分配的方法，都应该报这个数，否则说不清「锁住了」到底是什么意思。</b>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：一次很漂亮的「重新定义元件」，但天花板清晰</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 把被动元件重新定义为传感器，是硬件侧最省钱的一类创新。</b>弹簧本来为柔顺而装，现在顺便成了力传感器，<b>手指里连一根线都没多加。</b>这种「先问手上已经有什么」的思路，比「再加一个传感器」便宜一个量级。<br>
+    <b>2. 「23% 对 94%」这条对照极有说服力。</b>同为无传感器方案，电机电流只能解释 23% 的力方差，弹簧伸长能解释 94%。<b>它说明选对物理量比选对算法更重要——很多「估不准」的问题，其实是「测错了东西」。</b><br>
+    <b>3. 把新能力挂在旧习惯上（速度→力度）。</b>不要求操作者学新交互，只要求他按本能合手。<b>遥操作系统的采纳率，很多时候就卡在这种「要不要重新学」的门槛上。</b><br>
+    <b>4. 错误方向偏保守，是可以设计出来的。</b>速度分级 12 个错误里 11 个「快判慢」，因为判慢只是抓松。<b>把分类器的误差往安全侧偏，比追求更高的总体准确率更实用。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>力上限只有 0.8 N 左右，激活力阈值 0.36 N。</b>这意味着它适合「捏鸡蛋」，不适合「拧螺丝、拔插头、搬重物」。<b>而它测的正是「轻接触」这一段，恰好也是触觉传感器最擅长的量程。</b>说它「替代触觉传感器」是过头了，准确说法是「在轻载区间替代了一部分」。</li>
+    <li><b>一个通道一个力，没有接触位置。</b>弹簧只能告诉你「这个通道受了力」，不能告诉你「加在哪一节指骨、哪个方向」。<b>对插拔、旋转这类需要知道「接触点在哪」的任务，这套信息是不够的。</b>原文的灵敏度梯度补偿只是缓解，不是解决。</li>
+    <li><b>只建模加载段，卸载段不管。</b>抓取确实只看加载，但<b>一旦任务涉及「慢慢松开」「滑移检测」，滞回就会变成系统性误差</b>（约 0.36 N，与可测上限同量级）。这是方法的结构性缺口，不是标定能补的。</li>
+    <li><b>标定成本被低估了。</b>关节角要视频标记点、力要 UR5 加压 + 两轴称重传感器、每通道单独拟合阈值与增益，<b>换一只手、换一次腱绳维护，就得重来。</b>相比「贴个传感器就能用」，这是另一种形式的工程负担。</li>
+    <li><b>评测集中在「抓取成功」这一项指标。</b>脆杯 80%、水瓶 90% 是很好的结果，但<b>只有两个物体、每条件 20 次、单平台单操作者</b>。而且「共享控制开」这一组本身包含了两处改动（速度映射 + 状态机），<b>没有做「只开状态机不开速度映射」的拆分</b>，所以无法判断收益主要来自哪一半。</li>
+  </ul>
+
+  <div class="box note">
+    <b>一句话结论：</b>如果只拿一条，就拿「<b>先问手上已经有什么可测的物理量</b>」——弹簧伸长对力的解释力是 94%，电机电流只有 23%，这个差距不是算法能补的；如果拿两条，第二条是「<b>把新能力挂到旧习惯上</b>」——速度决定力度，操作者不用重新学。但要认清量程：<b>0.36 N 起步、0.8 N 饱和、不给接触位置，它替代的是「轻接触」这一段，不是全部触觉。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2611.32937《Self-Sensing Compliant Anthropomorphic Hand for Speed-Dictated Shared Force Control in Teleoperation》（2026-11-24，已投 IEEE）· 作者 Huijiang Wang、Yu Zhang、Rui Chen、Tristan Bonato、Jaemin Eom、Kai Junge、Cheng Pan、Benhui Dai、Yue Xie、Josie Hughes · 剑桥大学 · 项目页 huijiang-wang.github.io/selfsensing-hand</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 深度拆解前沿成果，说人话讲明白</footer>
+
+</div>
+</body>
+</html>

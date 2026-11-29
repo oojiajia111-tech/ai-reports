@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact Harness：把接触经验写成模型能读的文字 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>把「手上什么感觉」写成模型能读的一段话<span class="sub">Contact Harness（南洋理工 MARS Lab）· 文本技能 + 柔顺执行 · 零微调 / 零演示 / 零仿真训练 · GPT-6 Astra 驱动 Rokae 与 Franka · 15 类接头 136/150（90.7%）· 七项接触任务 70/70 · 合计 206/220（93.6%）· Contact-4 仿真 58/60 对最强 VLA 基线 41/60 · 单次插接 378 秒中 90.4% 花在推理与观测</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-11-28</div>
+    <div><b>arXiv</b> 2611.29377</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>「推不进去了」，对人是一句完整的判断，对模型只是一串数字。阻力变大可能是插进去了、也可能是顶在外壳上；夹爪一挡，画面什么也说不清。Contact Harness 的办法不聪明但很对：把这些判断写成一段人话说明，让模型照着看画面、读手腕上的力；至于「模型思考的这几秒里手该不该继续使劲」——交给下面一层几十毫秒就反应的控制器。会判断的和会动手的，分开。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《南洋理工推出 Contact Harness：让 VLM 无需微调，插插头、削皮、写字等真机测试成功率达 93.6%》（2026-11-28）与 <b>arXiv 2611.29377 摘要及正文</b>撰写。作者 Shilin Shan、Yuxuan Hu、Chuhao Zhou、Yimeng Dong、Bohan Hou、Jiaqi Bai、Boyu Ma、Jiahua Dong、Jianfei Yang（共同一作 Shan / Hu / Zhou，通讯 Jianfei Yang），单位新加坡南洋理工大学 MARS Lab，2026-11-22 提交，45 页。<b>关键数字均取自原文</b>：15 类接头 136/150（90.7%），七项任务 70/70，合计 206/220（93.6%），真实主机 29/30，Contact-4 58/60（96.7%）对 ForceVLA 41/60（68.3%），峰值接触力 9.7 N 对 28.6 N，单次插接 378 秒 / 快速模式 183 秒 / 同会话 96 秒，决策次数 17.9→10.4。<b>第四节公式为按原文「柔顺执行 + 文本技能」流程整理的形式化表达，非原文逐字照抄</b>；原文未给出统一符号表，变量名由本篇按物理含义命名。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>三层分工：模型管判断，文字管经验，控制器管手</h2>
+
+  <p>先看它的结构，因为它的全部价值都在这个分工上：<b>一个通用的 VLM 负责「看和想」，一份人写的文本技能负责「怎么解读看到的东西」，一个几十毫秒级的控制器负责「手别把东西捏坏」。</b>三层里只有第一层是模型，另外两层都不是——所以它不需要微调、不需要演示、不需要仿真训练。</p>
+
+  <table>
+    <tr><th>层</th><th>是什么</th><th>频率量级</th><th>不这么做会怎样</th></tr>
+    <tr><td>判断层</td><td>VLM agent（GPT-6 Astra / Claude Fable 5.2）读画面 + 腕部力 + 指尖触觉 + 关节位置，判断任务阶段</td><td><b>秒级</b>（一次决策数秒）</td><td>看不到接触状态，只能靠视觉猜</td></tr>
+    <tr><td>经验层</td><td><b>文本技能</b>：一段人话说明，告诉模型该看哪些画面、力该怎么读、什么现象对应哪个阶段</td><td>静态（写一次，多任务复用）</td><td>同样是「阻力变大」，会被读成同一个意思</td></tr>
+    <tr><td>执行层</td><td>柔顺执行：把「目标位移 + 时长」拆成小步，按实时力反馈做软限值投影与阻抗控制</td><td><b>毫秒级</b></td><td>模型思考的几秒里，手臂照着旧指令一直顶</td></tr>
+  </table>
+
+  <p>这个表里最关键的一列是「频率量级」。<b>模型做一次决策要花数秒，而接触状态可能在几十毫秒内改变</b>——这不是「模型不够聪明」，是时间尺度上根本不匹配。承认这一点，才会想到把执行层单独拿出去。</p>
+
+  <h3>成绩：两组真机 + 一组仿真，都比训练型 VLA 强</h3>
+
+  <table>
+    <tr><th>评测</th><th>平台 / 任务</th><th>Contact Harness</th><th>对照</th></tr>
+    <tr><td>接头泛化</td><td>Rokae，15 类接头 × 10 次</td><td><b>136/150（90.7%）</b></td><td>简单组 100%、中等 94%、困难 78%</td></tr>
+    <tr><td>七项接触任务</td><td>Rokae + Franka，擦板 / 写字 / 削皮 / 推转 / 插销 / 堆叠 / 抓放，各 10 次</td><td><b>70/70</b></td><td>同一套观察与执行机制，任务各配一份技能说明</td></tr>
+    <tr><td>真实电脑</td><td>换光照、换背景、换插口位置，3 类接头</td><td>29/30</td><td>IEC 10/10、USB-A 10/10、耳机 9/10</td></tr>
+    <tr><td>Contact-4 仿真 6 任务</td><td>MuJoCo，各 10 次</td><td><b>58/60（96.7%）</b></td><td>ForceVLA 41/60（68.3%，每任务 50 条演示微调）</td></tr>
+  </table>
+
+  <p>注意最后一行：对照组是<b>每项任务采 50 条演示、专门微调过</b>的 VLA，而 Contact Harness 一条演示都没用。这不是「同等条件下略胜」，而是<b>「换一种做法，绕过了采数据这件事」</b>——这也是它最值得看的地方。</p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>公理链：接触态里，视觉会失效，力会歧义，而模型太慢</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：插拔这类任务，难点全在「接触之后」</div>
+    <div class="d">找孔、对准、插入、压紧——前两步视觉能干，后两步视觉基本投降：<b>夹爪挡住摄像头，看不清插头到底进没进孔</b>。所以「能不能接触」不是精度问题，是<b>信息通道问题</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：加力传感器能补，但力本身是歧义的</div>
+    <div class="d">阻力变大至少有三种含义：<b>正在插入</b>（该继续推）、<b>顶在外壳上</b>（该退）、<b>歪着卡住了</b>（该卸力纠偏）。同一个读数对应完全不同的下一步。<b>所以「有力反馈」不等于「能用力反馈」——缺的是把力翻译成语义的那一层。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：翻译这件事，恰好是语言模型擅长的</div>
+    <div class="d">把「阻力缓慢上升且方向沿轴线 → 可能在正常插入」「阻力突增且侧向分量大 → 大概率顶在边角」写成文字，模型就能把多模态观测映射到阶段判断上。<b>这比训一个分类头省事得多，而且改判断只需改文字，不用重训。</b>这是「文本技能」这个设计的全部理由。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：但判断再准，也追不上接触的变化速度</div>
+    <div class="d">模型一次决策数秒，接触状态几十毫秒就变。<b>哪怕方向选对了，中途卡住的那一段位移也得有人管。</b>所以必须有一个不经过模型的、毫秒级的闭环——这不是「优化」，是<b>时间尺度决定的架构约束</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：所以执行层要能被「限住」，而不是被「指挥」</div>
+    <div class="d">模型给的是「往哪走、走多久」，控制器做的事是<b>在这个意图上叠加实时约束</b>：某方向受力超软限值，就把该方向会继续加压的平移分量丢掉，但仍允许沿接触面滑动、允许往回收力。<b>这样模型可以「大方向没错、细节粗糙」，而不会把杯子捏碎。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：最后一条，慢的根源不在控制而在「想」</div>
+    <div class="d">原文明说：单次插入 378 秒，<b>其中 90.4% 花在模型推理和获取观测上</b>。所以提速的方向不是把控制器调快，而是<b>减少决策次数</b>——沿用同一会话能让模型参考上一次奏效的接近路线，决策次数从 17.9 降到 10.4，单次时间从 315 秒降到 96 秒。<b>这条诊断比涨点更有用：它指出了 agent 路线真正的成本结构。</b></div>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>一份技能说明、一套柔顺执行、一次会话复用</h2>
+
+  <h3>一、文本技能：把「三个问题」写进提示词</h3>
+
+  <p>执行任务时，模型按需调取观测，回答三个问题：<b>是否接触到了？接触到的是目标位置吗？沿这个方向继续动，接触情况符合预期吗？</b>相机负责定位接口和插头，腕部受力反映负载大小和方向，装了触觉传感器的指尖还能感知接头受弯的迹象，机器人自身的位置与控制器参考位置对照能看出「刚才那一下有没有被卡住」。</p>
+
+  <p>插接任务里，<b>15 类接头共用同一份插接技能</b>——这是它敢叫「泛化」的底气：接头的形状、尺寸全不一样，但「靠近 → 贴面找孔 → 卸力纠偏 → 沿轴推进」这套阶段判断是共通的。<b>擦拭、书写、削皮各有自己的说明，因为它们的「合适受力」定义完全不同。</b></p>
+
+  <h3>二、柔顺执行：模型给意图，控制器给约束</h3>
+
+  <ul>
+    <li>模型下达<b>目标位移 + 执行时长</b>，控制器把它拆成小步；</li>
+    <li>任一方向的受力超过<b>软限值</b>，就丢弃该方向上会继续加压的平移分量——<b>注意是「丢弃分量」不是「停止动作」</b>，所以手臂仍能沿接触面滑动、也能往回卸力；</li>
+    <li><b>阻抗控制</b>让手臂在接触时保有柔顺性；触及硬限值则中止当前动作；</li>
+    <li>消融证明这一层不是装饰：把柔顺执行换成没有力限制的刚性位置控制，成功率 95%→62.5%，<b>峰值接触力从 9.7 N 升到 28.6 N</b>——差不多是三倍。</li>
+  </ul>
+
+  <h3>三、一个必须看的对照：把力从模型眼里藏起来</h3>
+
+  <p>这组消融是全文最聪明的一处。保留底层限力，只让模型看不到腕部受力，插入仍有 <b>7/10</b> 成功。翻记录才发现：这 7 次<b>全靠任务提示里最后一次推压</b>才插进去；而完整系统成功的 8 次里，有 7 次在<b>前面的对准阶段</b>就完成了插入。</p>
+
+  <p><b>同样是「插到底」，结果一样，过程完全不同。</b>能读到力的模型有机会在对准时发现偏差、边调边推进；读不到的只能靠运气蒙。这也解释了为什么「去掉文本技能」会掉到 42.5%（插入和擦拭直接 0/10）——<b>没有语义翻译，力就只是一串不知道该怎么用的数字。</b></p>
+
+  <h3>四、提速：不是控制更快，是少想几次</h3>
+
+  <table>
+    <tr><th>模式</th><th>平均单次插接时间</th><th>平均决策次数</th></tr>
+    <tr><td>常规（每次新会话）</td><td>315 秒</td><td>—</td></tr>
+    <tr><td>只开快速模式</td><td>183 秒</td><td>17.9</td></tr>
+    <tr><td>快速模式 + 沿用同一会话</td><td><b>96 秒</b></td><td><b>10.4</b></td></tr>
+  </table>
+
+  <p>面对同一个插口，模型可以参考上一次奏效的接近路线。<b>换句话说：把「反复摸索同一个孔」的时间省下来，只在接触情况真的变化时再仔细判断。</b>这个思路可以直接搬到任何 agent 化的操作里。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">公式</span>柔顺、限力、以及一条时间账</h2>
+
+  <div class="fml">
+    <div class="name">式 1　柔顺执行：把「硬顶」换成「带弹簧的位置」（按原文控制流程整理，非原文照抄）</div>
+    \[
+    M\ddot{\mathbf{x}}+D\dot{\mathbf{x}}+K(\mathbf{x}-\mathbf{x}_{d})=\mathbf{F}_{\mathrm{ext}},\qquad
+    \mathbf{x}_{d}(t)=\mathbf{x}_{0}+\mathbf{v}_{\mathrm{cmd}}\,t
+    \]
+    <div class="exp">
+    \(\mathbf{x}\) 是末端实际位置，\(\mathbf{x}_d\) 是模型下达的目标，\(K,D,M\) 是刚度、阻尼、惯量，\(\mathbf{F}_{\mathrm{ext}}\) 是外界（接触）施加的力。<br>
+    <b>说人话：</b>不要让手臂「死磕」到目标点，而是让它像被弹簧牵着：外面有阻力，它就自然地让一点、晚一点到。<b>这一步换来的是「撞上去不会硬碰硬」，也是后面能限力的物理前提。</b><br>
+    为什么这条对「遥操作式的 agent 控制」特别重要？因为模型给的目标是<b>粗糙的</b>——它不知道插口精确在哪，只给一个方向和时长。<b>把精度交给弹簧，模型就只需要负责方向对。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　软限值投影：丢掉「继续加压」的分量，保留「滑动」和「退让」</div>
+    \[
+    \mathbf{a}_{\mathrm{eff}}=\mathbf{a}-\sum_{k}\max\!\big(0,\ \mathbf{a}\cdot\hat{\mathbf{n}}_{k}\big)\,\hat{\mathbf{n}}_{k}\cdot\mathbb{1}\big[\,|\mathbf{F}_{k}|>F_{\mathrm{soft}}\,\big],\qquad
+    \mathbf{a}_{\mathrm{eff}}=\mathbf{0}\ \ \text{若}\ |\mathbf{F}|>F_{\mathrm{hard}}
+    \]
+    <div class="exp">
+    \(\mathbf{a}\) 是模型这一小步想要的平移向量，\(\hat{\mathbf{n}}_k\) 是第 k 个受力方向的单位向量，\(F_{\mathrm{soft}}\) 与 \(F_{\mathrm{hard}}\) 是软、硬限值。<br>
+    <b>说人话：</b>如果某个方向已经顶得太狠，就把「还往那个方向顶」的这一部分从指令里减掉；但<b>沿接触面横着滑、以及往回撤，都还留着</b>——这两件事不会加压，反而常常是脱困的办法。<br>
+    <b>这个「只减分量、不停动作」的细节，是它能同时做到「安全」和「不停机」的原因。</b>停动作等于放弃，减分量等于继续找路子。消融里那个 9.7 N 对 28.6 N 的差距，就是这一行的价钱。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　时间账：慢在哪一层，一看就清楚</div>
+    \[
+    T_{\mathrm{task}}\approx N_{\mathrm{dec}}\cdot\big(t_{\mathrm{infer}}+t_{\mathrm{obs}}\big)+t_{\mathrm{exec}},\qquad
+    \frac{N_{\mathrm{dec}}\,(t_{\mathrm{infer}}+t_{\mathrm{obs}})}{T_{\mathrm{task}}}\approx 90.4\%
+    \]
+    <div class="exp">
+    \(N_{\mathrm{dec}}\) 是决策次数，\(t_{\mathrm{infer}}\) 是单次推理，\(t_{\mathrm{obs}}\) 是取观测（拍照、读力、组 prompt）的耗时，\(t_{\mathrm{exec}}\) 是实际运动时间。<br>
+    <b>说人话：</b>一次插接要 378 秒，其中九成不是手在动，是模型在想和在看。<b>所以提速只有一条路：把 \(N_{\mathrm{dec}}\) 降下来。</b><br>
+    这条公式解释了那个 315 → 183 → 96 秒的表：快速模式压的是 \(t_{\mathrm{infer}}\)，沿用会话压的是 \(N_{\mathrm{dec}}\)（17.9→10.4）。<b>两者叠加，才有三倍多的差距。反过来说：只要还是「每步都想一遍」，这条路线的速度上限就锁死了。</b>
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>「把经验写成文档」确实是条路，但它把成本挪到了别处</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 用文本技能替代微调，是当前 agent 路线里性价比最高的一招。</b>一份说明能覆盖 15 类接头，改判断只需改文字。<b>对「任务会变、但物理规律不变」的场景（插接、擦拭、拧、削），这比每任务采 50 条演示便宜太多。</b><br>
+    <b>2. 「只减分量、不停动作」是一个可复用的安全设计。</b>多数限力策略在超限时急停，代价是任务中断；投影式限力保留滑动与退让，<b>既把峰值力压到三分之一，又不打断搜索过程。</b><br>
+    <b>3. 「藏起力还成功 7/10」这组消融，把「谁在起作用」拆开了。</b>它证明了两件事：底层控制器确实在独立干活；但只有模型也能读力时，插入才会发生在<b>对准阶段</b>而不是最后一次硬推。<b>同样是成功，过程质量完全不同——这种区分方式值得学。</b><br>
+    <b>4. 时间账算得很诚实。</b>90.4% 花在推理与观测上，直接承认了 agent 路线的真实瓶颈，并给出「复用会话」这个不花哨但有效的解法。<b>比宣称「我们的框架很高效」有用得多。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>378 秒插一个接头，产线上没有位置给它。</b>就算压到 96 秒，也远慢于人对插拔的几秒。<b>而且 96 秒那组是「人工复位 + 沿用会话」——复位本身就是人工成本。</b>把它当「研究演示」看没问题，当「可部署方案」看要打折。</li>
+    <li><b>困难组只有 78%，Micro USB 与 Mini DisplayPort 都是 7/10。</b>原文解释得很清楚：小接头在画面里只占几个像素，夹爪再挡一部分，模型无法从图像确认角度。<b>而这恰恰是工业里最常见的接头形态。</b>这条边界不是调参能过的，得换传感（更高分辨率的近景或更强的触觉）。</li>
+    <li><b>它依赖一个闭源商用模型，且版本号写死在论文里。</b>GPT-6 Astra / Claude Fable 5.2 都是外部服务：<b>成本、延迟、隐私、可复现性，四件事都不在自己手里。</b>论文里 96.7% 与 98.3% 的差距（换模型），也说明结果对底座模型敏感。</li>
+    <li><b>「零演示」是真的，但「零工程」不是。</b>四类任务的文本技能是人写的，Contact-4 的六项任务各有验收标准，软/硬限值是按平台调的。<b>工作从「采数据」变成了「写文档 + 调参数」——量级更小，但并没有消失。</b></li>
+    <li><b>评测规模偏小，且任务由作者选定。</b>七项任务各 10 次、接头 15 类各 10 次，<b>单项成功率 10 次的置信区间很宽</b>（7/10 的 95% 区间大约覆盖 35%~93%）。Contact-4 也只有六项，且是仿真。<b>「100% 成功率」这样的数字，在 10 次样本上最该被追问的不是「怎么做到的」，而是「换个物体还成不成」。</b></li>
+  </ul>
+
+  <div class="box note">
+    <b>一句话结论：</b>如果只拿一条，就拿「<b>判断归模型、约束归控制器，中间用一段人话连接</b>」——它让「零微调」在接触态这种最吃精度的地方也能成立；如果拿两条，第二条是「<b>软限值只减分量、不停动作</b>」——保住安全的同时不打断搜索。但要清楚它买来的便宜是从哪来的：<b>速度被推理锁死（378 秒/次），小接头仍看不清（困难组 78%），而且依赖一个你调不动的商用大模型。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《南洋理工推出 Contact Harness：让 VLM 无需微调，插插头、削皮、写字等真机测试成功率达 93.6%》（2026-11-28）· 论文 Contact Harness: Enabling VLM Agents to Perform Contact-Rich Manipulation · arXiv 2611.29377 · 项目页 ntumars.github.io/ContactHarness</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号 human five · 深度拆解前沿成果，说人话讲明白</footer>
+
+</div>
+</body>
+</html>

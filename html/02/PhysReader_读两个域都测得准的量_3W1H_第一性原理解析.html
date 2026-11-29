@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhysReader：仿真里最准的输入，到真机上最不准 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b1;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>仿真里最准的输入，到真机上最不准<span class="sub">PhysReader（UT Austin / Stanford / 清华）· 从单段真实「掉落视频」估材料参数 E/ρ 与 σY/ρ · Teacher 只在仿真里训，Student 部署时只看 RGB + 2D 光流轨迹 · 真实参数距离 0.677（VLM 基线 1.267）、变形回放误差 12.32% · 12 秒/视频，比逐场景优化快约 250~750 倍 · 合成验证与真实表现的 Kendall τ = −0.71</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-11-25 · arXiv 2611.34894</div>
+    <div><b>关键词</b> 材料参数估计 · 仿真-现实迁移 · 2D 光流轨迹 · teacher-student 蒸馏 · 输入选择</div>
+    <div><b>一句话</b> 该读的是「两个域都测得出、测得一致」的量，不是「仿真里信息量最大」的量</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>仿真里最准的输入，到真机上最不准——这篇就抓这一件事。它要估的是物体有多软，靠的是「掉地上那一下怎么变形」。用深度把像素抬成三维轨迹，在仿真里精度最高；可一换成真视频，误差反而最大，而且换更准的深度也救不回来。作者由此得出一条很硬的原则：给模型的输入应当选「两个域都测得出、测得一致」的量，而不是「在仿真里信息量最大」的量。因为仿真知道自己错在哪，真实世界不知道。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 <b>arXiv 2611.34894 正文（HTML 版）</b>撰写，作者 Ziyue Peng、Yanxi Hu、Junyoung Kim、Andrew Chen、Jin Yang、Chandrajit L. Bajaj、Etienne Vouga、William T. Freeman、Qixing Huang、Brandon Y. Feng，2026-11-25 提交，74 页（含附录），项目页 bjxdw.github.io/PhysReader。<b>关键数字均取自原文</b>：teacher 仿真误差 0.145 dex；Student 仿真 0.481 / 真实 0.792；PhysReader 真实参数距离 0.677、Δdeform 12.32%、单视频 12 秒；PhysFlow 从 PhysReader 初始化 0.668 但需 49 分钟；3D 轨迹仿真 0.444（最好）/ 真实 1.210（最差）；2D 轨迹仿真 0.764（最差）/ 真实 1.080；PhysReader-Real 16 物体 × 5 次掉落 = 80 次；合成与真实排名 Kendall τ = −0.71。<b>第四节公式按原文所列方程转写</b>（动量方程、蒸馏损失、光流传播、误差指标），符号统一。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：从一段掉落视频，反推物体有多软</h2>
+
+  <p>先把任务说清楚。它要估两个数：<b>密度归一化刚度 E/ρ</b>、以及发生塑性变形时的<b>屈服应力 σY/ρ</b>。拿到这两个数，就能在仿真里把「这个物体」复现出来——<b>这是让仿真数据能替代真机数据的前提：仿真里那个杯子，得先和真杯子一样软。</b></p>
+
+  <p>而它的输入，只有一段手机或相机拍的「物体掉到桌上」的视频。为什么是掉落？<b>因为落地那一瞬间的局部变形，才是材料信号的所在</b>——掉落前的自由落体只取决于初始状态，弹跳受姿态和速度影响太大，都不干净。</p>
+
+  <h3>它真正的贡献，不是那个估准了的模型，是这张「排名反转」表</h3>
+
+  <table>
+    <tr><th>输入（同一个 RGB 骨干、同一批数据、同一套协议）</th><th>仿真误差 ↓<br>（z_E）</th><th>真实参数距离 ↓</th><th>真实变形回放误差 ↓</th></tr>
+    <tr><td>RGB</td><td>0.478</td><td>0.797</td><td>17.90%</td></tr>
+    <tr><td>RGB + 2D 光流轨迹</td><td>0.482</td><td><b>0.745</b></td><td><b>13.07%</b></td></tr>
+    <tr><td>RGB + 3D 轨迹（估计深度）</td><td><b>0.444（最好）</b></td><td><b>1.210（最差）</b></td><td>31.23%</td></tr>
+    <tr><td>3D 轨迹单独用（估计深度）</td><td>0.702</td><td>1.337</td><td>33.13%</td></tr>
+    <tr><td>2D 轨迹单独用</td><td>0.764（最差）</td><td>1.080</td><td>24.74%</td></tr>
+    <tr><td><b>PhysReader（student，2D）</b></td><td>0.481</td><td><b>0.677（最好）</b></td><td><b>12.32%</b></td></tr>
+    <tr><td>随机材料（下限参照）</td><td>1.661</td><td>2.071</td><td>—</td></tr>
+  </table>
+
+  <p>看到第三行和第五行的顺序了吗？<b>在仿真里，加深度抬成 3D 是所有输入里最好的（0.444）；在真实视频里，它是所有输入里最差的（1.210）。</b>而 2D 轨迹正好反过来：仿真里几乎没用（0.764，比纯 RGB 还差），真实里却是单独用最好的。<b>——同一张表，两个域给出完全相反的排序。</b></p>
+
+  <p>原文把这个现象量化成一个相关系数：<b>合成验证与真实准确率的 Kendall τ = −0.71</b>。也就是说，<b>你如果按仿真表现挑输入，几乎一定会挑错。</b>这句话对任何「只在仿真里验证」的物理量估计器，都是一记重击。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：仿真知道自己的深度是准的，真实世界不知道</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：材料参数在单目视频里本是「不可辨识」的</div>
+    <div class="d">惯性和重力都正比于密度 ρ。把动量方程两边除以 ρ 就会发现：<b>运动只依赖 E/ρ，不依赖 E 和 ρ 各自的值</b>。所以这不是「估得准不准」的问题，是「原理上只能估到这个组合」。<b>原文直接预测密度归一化量、并在对数空间回归，属于把不可辨识性承认下来、而不是硬凑。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：真实视频没有材料标签，所以只能靠仿真训练</div>
+    <div class="d">没有人在拍掉落视频时会顺便测一下杨氏模量。<b>于是「训练在仿真、验证在真实」是这条路上唯一的结构。</b>这也决定了下面所有麻烦的根源——<b>你无法在训练时知道自己在真实世界里错在哪。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：于是「在仿真里挑输入」变成了一个陷阱</div>
+    <div class="d">在仿真里，深度是真值，抬成 3D 当然信息量最大、误差最小。<b>但真实域里深度是估出来的，而估计误差不是白噪声——它随材质、反光、尺度系统性地偏。</b>把这种偏差喂进模型，等于给它灌了一个仿真里不存在的错误维度。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：更狠的是——换更准的深度也救不回来</div>
+    <div class="d">原文做了四组对照：换 17 个深度估计器里最好的那个（4RC）、换仿真器深度、换逐帧尺度、甚至在<b>真实掉落的渲染回放上用精确深度</b>。结果 3D 轨迹仍然远逊于 2D（0.808 对 0.453 dex）。<b>所以问题不是「深度不够准」，是「把像素抬到三维这个动作本身，会放大域的差异」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：那什么样的量才是安全的？</div>
+    <div class="d">答案是：<b>两个域都测得出、且测得一致的低维量</b>。2D 光流轨迹恰好满足——它在两个域里都由同一套估计器（WAFT）算出来，<b>误差结构相同</b>，所以模型学到的映射不会因为换域而失效。<b>这就是「域一致」的确切含义：不是「精度高」，是「错得一样」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：但 2D 缺尺度，所以还要把尺度从别处补回来</div>
+    <div class="d">图像上的运动没有绝对尺度，而材料刚度是有量纲的。原文用了一个很物理的办法：<b>结合自由落体，用时间上下文把尺度钉住</b>——同一段掉落里，重力的加速度是已知的，于是「图像里移动多少像素」可以换算成「实际移动多少米」。<b>所以它不需要深度，也能给出带量纲的答案。</b></div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：造仿真数据 → 蒸馏一个只看 2D 的学生 → 造一个真机基准</h2>
+
+  <h3>一、仿真数据：27.7 万段视频，材料与外观「独立随机」</h3>
+
+  <p>用 Objaverse 网格 + 多相机渲染，参数区间拉得很宽：<b>E ∈ [10 kPa, 1 GPa]、σY ∈ [100 kPa, 20 MPa]、ν ∈ [0.10, 0.45]、ρ ∈ [100, 2000] kg/m³</b>；再随机化尺度、相机距离、初始朝向、落高（0.25~0.75 m）、背景、光照、模糊与压缩；60 帧 @30fps。<b>规模 277,050 段训练 / 14,588 段验证。</b></p>
+
+  <p>有个细节很关键：<b>材料的物理参数与外观语义是独立随机化的</b>。意思是「看起来像海绵」的网格也可能被赋成硬塑料。<b>这是刻意的——它逼模型从「怎么变形」判断材料，而不是从「长什么样」猜。</b></p>
+
+  <h3>二、域一致的感知：两个域用同一套估计器</h3>
+
+  <p>光流用 WAFT、深度用 4RC、掩码用 SAM 3.1——<b>真实视频和仿真视频都走这三个估计器，而不是仿真直接用真值。</b>取碰撞帧前后共 16 帧（碰撞帧 −3 到 +12）作为输入窗口。</p>
+
+  <p>这一步是整篇的工程核心，也是最容易被抄漏的一步：<b>如果仿真用真值深度、真实用估计深度，那两者之间的差距就不是「域差」，而是「你自己制造的域差」。</b>先把这个差距抹平，才有资格讨论「哪个输入更可迁移」。</p>
+
+  <h3>三、Teacher-Student：老师看三维真相，学生只看视频</h3>
+
+  <ul>
+    <li><b>Teacher</b>：输入精确的全表面 3D 变形特征（图 + 时序网络），输出材料参数，<b>仿真误差 0.145 dex</b>。<b>它只在仿真里存在，部署时用不上。</b></li>
+    <li><b>Student</b>：输入 RGB（V-JEPA 2 ViT-L + LoRA）+ 2D 光流轨迹 + 时序与尺度上下文，<b>把输出映射到 teacher 的特征空间</b>，再用 teacher 冻结的预测头解释它。</li>
+    <li><b>为什么蒸馏到特征空间、而不是直接回归参数</b>：因为参数只有一个标量目标，特征空间有更丰富的结构。<b>「学着像老师那样看」比「学着报出老师的答案」能传递更多信息。</b></li>
+  </ul>
+
+  <h3>四、PhysReader-Real：先造一把尺子，才能谈「准不准」</h3>
+
+  <p>没有真值标签，就没法评测。所以团队自己造了基准：<b>16 个日常物体 × 5 次不同朝向的掉落 = 80 次</b>，用 iPhone LiDAR 扫场景重建网格，机械爪释放、固定相机录 60 帧。</p>
+
+  <p>参考材料怎么来？<b>把同一个物体的 5 次掉落联合拟合</b>：交替优化——先固定材料精化每次的初始状态，再固定初始状态用贝叶斯优化搜共享材料；然后用 8 个物体做张量测试校验，<b>7 个的参考值落在实测范围内。</b><b>这一步的诚实之处在于：它承认「参考材料」是仿真器下的有效参数，不是物体的固有常数。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>核心公式：为什么只能估一个比值、怎么蒸馏、怎么读 2D</h2>
+
+  <div class="fml">
+    <div class="name">式 1　不可辨识性：单目视频只能定出 E 与 ρ 的比（原文参数化）</div>
+    \[
+    \rho\frac{D\mathbf{v}}{Dt}=\nabla\!\cdot\!\boldsymbol{\sigma}+\rho\,\mathbf{g},\qquad
+    q_{E}=\frac{E}{\rho},\quad q_{Y}=\frac{\sigma_{Y}}{\rho},\quad z_{E}=\log_{10}q_{E},\ z_{Y}=\log_{10}q_{Y}
+    \]
+    <div class="exp">
+    \(\mathbf{v}\) 是速度场，\(\boldsymbol{\sigma}\) 是 Cauchy 应力，\(\mathbf{g}\) 是重力；\(q_E,q_Y\) 是密度归一化刚度与屈服应力，\(z_E,z_Y\) 是以 dex（10 倍）为单位的对数值，作为网络回归目标。<br>
+    <b>说人话：</b>把整条运动方程除以密度，会发现「密度」从方程里消失了——<b>剩下的只有「刚度除以密度」这一个组合。</b>所以不管你的相机多好，都只能测出这个比值。<b>这不是近似的说法，是方程本身决定的。</b><br>
+    为什么用 dex 而不是原值？因为材料刚度横跨五个数量级（10 kPa 到 1 GPa）。<b>在对数空间里误差才是「相对」的，说「差 0.1 dex」等于说「差 26%」，这比说「差 100 kPa」有意义得多。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　蒸馏目标：对齐特征，而不是对齐答案（原文损失）</div>
+    \[
+    \mathcal{L}=d\big(S(\mathbf{V},\mathcal{T}),\ \mathbf{f}_{T}\big)+\lambda\,\ell\big(h(S(\mathbf{V},\mathcal{T})),\ \mathbf{z}\big),\qquad \lambda=1
+    \]
+    <div class="exp">
+    \(\mathbf{V}\) 是视频片段，\(\mathcal{T}\) 是 2D 轨迹集，\(S\) 是学生网络，\(\mathbf{f}_T\) 是老师（看精确 3D 全表面变形）的特征，\(h\) 是老师<b>冻结</b>的预测头，\(\mathbf{z}=(z_E,z_Y)\) 是材料标签；\(d\) 是标准化 Smooth-L1 特征距离，\(\ell\) 是归一化目标上的回归损失（无塑性变形的窗口对 \(z_Y\) 做掩码）。<br>
+    <b>说人话：</b>一共两个老师：一个要求「你看到的东西要像我看到的那样」（特征对齐），一个要求「你报出的数要对」（答案回归）。<b>前一项是主项，后一项只是拴住量纲。</b><br>
+    为什么必须用老师冻结的头来解释学生？<b>因为学生在自己的特征空间里可以随便编码，只有映射到老师的空间，那个「材料」的方向才有意义。</b>否则它学到的可能是一个纯为回归而存在的一维压缩——估得准，但不可解释、也无法迁移。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　两种几何输入：一个在平面里传播，一个被抬到三维</div>
+    \[
+    \mathbf{p}_{i,t+1}=\mathbf{p}_{i,t}+\mathbf{u}_{t}\big(\mathbf{p}_{i,t}\big)
+    \qquad\text{vs.}\qquad
+    \mathbf{X}_{i,t}=d_{t}\big(\mathbf{p}_{i,t}\big)\,\mathbf{K}^{-1}\big[\mathbf{p}_{i,t}^{\top},1\big]^{\top}
+    \]
+    <div class="exp">
+    \(\mathbf{p}\) 是像素坐标，\(\mathbf{u}_t\) 是前向光流，\(d_t\) 是估计深度，\(\mathbf{K}\) 是相机内参，\(\mathbf{X}\) 是抬到三维后的点。<br>
+    <b>说人话：</b>左边是「这个点这一帧跑到哪个像素」——只用到图像里的信息；右边是「这个点在空间里跑到哪儿」——必须乘上深度。<b>看起来右边信息更全，实际上右边多了一个「深度误差」的入口。</b><br>
+    <b>这就是全篇的枢轴：右边的错误不是白噪声，而是随材质、反光、尺度系统性偏移的；而模型的训练数据里，深度误差的分布和真实完全不同。</b>于是「多一个维度」变成了「多一个域差」。左边的式子看似信息少，但它在两个域里都由同一个估计器给出，<b>错得一样，所以可迁移。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4　评测：怎么衡量「估得准」与「回放得像」</div>
+    \[
+    d^{i,d}_{\mathrm{param}}=\min_{\mathbf{z}\in\mathcal{A}_{i}}\sqrt{\big(\hat{z}_{E}-z_{E}\big)^{2}+m_{i,d}\big(\hat{z}_{Y}-z_{Y}\big)^{2}},\qquad
+    \Delta^{\mathrm{replay}}=\frac{\mathcal{L}^{\mathrm{pred}}-\mathcal{L}^{\mathrm{ref}}}{\mathcal{L}^{\mathrm{ref}}}\times 100\%
+    \]
+    <div class="exp">
+    \(\mathcal{A}_i\) 是该物体「合理材料区域」（由 5 次掉落联合拟合得到），\(m_{i,d}\) 标记该次掉落是否激发塑性（没激发就不评屈服项）；\(\mathcal{L}^{\mathrm{pred}}\) 与 \(\mathcal{L}^{\mathrm{ref}}\) 是预测材料与参考材料在仿真器里回放同一段掉落时的观测损失。<br>
+    <b>说人话：</b>第一个指标问「你报的数离合理区间有多远」，第二个问「用你的数重放这段掉落，像不像原片」。<b>两个都要看，因为参数对、回放不对（或反过来）都说明有问题。</b><br>
+    这个指标设计本身值得学：<b>它不假装存在唯一真值，而是承认「参考是一个区间」。</b>在无法测真值的物理量估计里，这种诚实比一个漂亮的小数更可信。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：一条关于「怎么选输入」的通用判据</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「在仿真里最好 ≠ 在真实里最好」被量化了（τ = −0.71）。</b>这不是一句感慨，是一个可复用的检查：<b>任何只在仿真里验证的物理量估计器，都该怀疑自己的输入选择。</b>作者还给了替代方案——用目标场景渲染做验证（τ = +0.50）、或用参考材料回放（τ = 0.929），<b>后者几乎等价于真实评测，且不需要材料标签。</b><br>
+    <b>2. 「域一致」的定义被讲清楚了：不是精度高，是错得一样。</b>两个域都用同一套估计器，误差结构相同，映射才可迁移。<b>这条判据可以直接搬到 sim2real 的任何环节——先问「这个特征在两个域里是不是同一个东西测出来的」。</b><br>
+    <b>3. 用自由落体补尺度，是很漂亮的物理补救。</b>2D 没有尺度，但重力有；于是「图像里掉多快」能换算成「实际掉多快」，尺度问题被绕过去了，<b>不需要深度也不需要标定物。</b><br>
+    <b>4. 12 秒对 49 分钟，是「摊销」的胜利。</b>逐场景优化能到 0.668（略优于 0.677），但每段视频要 49 分钟；PhysReader 是一次前向。<b>当你要给上千个物体建仿真资产时，这个差距决定了这件事能不能做。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>只有一个固定相机、一个「掉落」动作。</b>换角度、换高度、换「被捏一下」「被推一下」，模型都得重新验。<b>而真实操作里的接触远比自由落体复杂</b>——这也是它离「机器人操作可用」还有距离的地方：它解决的是「物体软不软」，不是「抓上去会怎样」。</li>
+    <li><b>「单段视频」的前提是「单段视频里恰好有塑性变形」。</b>屈服应力只在有塑性激发的窗口上监督与评估；<b>不掉出凹坑的物体，σY 这一项等于没测。</b>而很多物体（橡胶、海绵）本来就不屈服，这一项对它们没有意义。</li>
+    <li><b>参考材料的可靠性有上限。</b>80 次掉落、16 个物体，参考值来自「5 次联合拟合」，张量测试只覆盖 8 个物体且只校验刚度。<b>也就是说，评测的尺子本身带着不确定度，而所有方法的排名都建立在这把尺子上。</b></li>
+    <li><b>需要事先扫描场景（iPhone LiDAR 重建网格）。</b>这在实验里没问题，但<b>「先扫一遍再估材料」已经不是「一段视频就够了」</b>。标题里的「from Video」在工程上要打个折。</li>
+    <li><b>与机器人任务的连接仍是间接的。</b>估准材料参数的价值，最终要体现在「用这些参数造的仿真数据能不能训出更好的策略」上。<b>而这篇没有做这个闭环实验</b>——它证明了「能估准」，但没证明「估准了之后策略真的更好」。</li>
+  </ul>
+
+  <div class="box note">
+    <b>一句话结论：</b>如果只拿一条，就拿「<b>选输入时看『两个域是不是同一个估计器测出来的』，而不是看『在仿真里误差多小』</b>」——这条判据的成本几乎为零，能避开的坑却很大（τ = −0.71 意味着按仿真挑基本会挑错）；如果拿两条，第二条是「<b>用已知的物理量补上缺失的自由度</b>」——2D 缺尺度，就让重力来定尺度。<b>但要认清它的位置：它解决的是「物体有多软」，不是「抓上去会不会滑」。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2611.34894《What a Drop Reveals: Sim-to-Real Material Estimation for Deformable Objects from Video》（2026-11-25）· 作者 Ziyue Peng、Yanxi Hu、Junyoung Kim、Andrew Chen、Jin Yang、Chandrajit L. Bajaj、Etienne Vouga、William T. Freeman、Qixing Huang、Brandon Y. Feng · 项目页 bjxdw.github.io/PhysReader</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 深度拆解前沿成果，说人话讲明白</footer>
+
+</div>
+</body>
+</html>

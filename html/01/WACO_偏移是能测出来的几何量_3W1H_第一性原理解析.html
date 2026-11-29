@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WACO：偏移是一个能测出来的几何量 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>偏移不是玄学，是一个能测出来的几何量<span class="sub">WACO（山东大学 / 深圳河套学院 / 西电 / 哈工大深圳）· 免训练双锚点估计器 · 机械臂当标定物 + 静态场景当世界锚点 · 单帧 RGB-D，CPU 0.8 秒 · 新建 LIBERO-PoseShift 基准 · 九种偏移平均 74.0→87.2（离真值上界只差 1.5）· UR5e 真机 43.3→80.0 · 只给 10 条演示 82.4，超过 50 条演示的基线 74.0</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-11-28</div>
+    <div><b>arXiv</b> 2611.24360</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>把一台机器人部署到现场，最贵的不是模型，是「把相机架好、把机器人停准」这两件事。三脚架被碰一下，或者底座重新停靠差了三厘米，策略就会伸手去摸空气。WACO 的观察很朴素：这两件事看着是两码事，其实是同一个量变了——相机和底座之间的相对位姿。而这个量恰好算得出来：机械臂知道自己的每个关节角，它就是一把现成的尺子；桌子不动，它就是现成的参照物。既然能测，就不必再采数据、也不必重训，把画面和动作换算回演示时的坐标系就行。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《WACO：相机被碰、底座挪位之后，少样本 VLA 如何依然对准目标》（2026-11-28）与 <b>arXiv 2611.24360 摘要及项目页</b>撰写。作者 Wenhao Li、Zhongyi Han、Yuhao Wei、Liang Han、Yilong Yin、Liqiang Nie，单位山东大学软件学院 / 深圳河套学院 / 西安电子科技大学 / 哈尔滨工业大学（深圳），2026-11-18 提交。论文原题《Towards Pose-Robust Few-Shot Vision-Language-Action Models》。<b>关键数字均取自原文与公众号正文</b>：仿真九条件平均 74.0→87.2（真值上界 88.7），真机四任务平均 43.3→80.0（上界 85.4），LIBERO-Plus 62.5→89.4→93.7，10 条演示 82.4，前端 0.8 秒 / 中位误差 2.8 毫米 0.3 度。<b>第四节公式按原文方法流程整理为形式化表达（配准、分通道变换、门控判据、往返重投影），非原文逐字照抄</b>；原文式号以 PDF 为准。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>把两种「挪动了」压成同一个变量，然后把它测出来</h2>
+
+  <p>先把它的判断摆出来：<b>相机被碰，和机器人重新停靠偏了几厘米，看起来是两个现场事故，其实是同一个数学事件——相机到底座的外参变了。</b>策略在少样本微调时把「相机在哪、底座在哪」一起记进了权重，所以外参一变，它就按记忆里的老坐标去伸手。</p>
+
+  <table>
+    <tr><th>现场发生的事</th><th>变的是哪个量</th><th>画面怎么变</th><th>动作怎么变</th></tr>
+    <tr><td>三脚架被碰，相机转了 5 度</td><td>相机→底座外参</td><td>目标在 256×256 图里<b>移动约 21 像素</b></td><td>动作标签不变</td></tr>
+    <tr><td>底座重新停靠偏 5 厘米</td><td>相机→底座外参（反向）</td><td>第三人称画面<b>几乎不变</b></td><td>物体在底座系里偏了 5 厘米</td></tr>
+    <tr><td>两者同时发生</td><td>仍是同一个外参</td><td>同时变</td><td>同时变</td></tr>
+  </table>
+
+  <p>这张表是全文的地基。<b>它把「多因素鲁棒性」这个通常要靠堆数据解决的问题，收缩成了一个可以现场测量的几何量。</b>一旦接受这个收缩，后面的方法就只剩工程问题：怎么在只有一帧 RGB-D、没有标定板、没有真值外参的条件下，把这个量估出来。</p>
+
+  <h3>答案：机器人自己带着两把「尺子」</h3>
+
+  <table>
+    <tr><th>锚点</th><th>拿什么当尺子</th><th>能定出什么</th><th>单独用会怎样</th></tr>
+    <tr><td>机械臂锚点</td><td>已知关节角 → 正向运动学 → 连杆表面点云；与深度反投影配准</td><td><b>带绝对尺度的外参</b>（米、度）</td><td>分不清「相机挪了」还是「底座挪了」</td></tr>
+    <tr><td>世界锚点</td><td>开工前拍的一张空工作台 RGB-D 参考图；SIFT 匹配 → 抬到三维 → RANSAC → 点到面 ICP</td><td><b>相机动了多少</b>（与机器人无关）</td><td>没有尺度信息，也不知道底座动没动</td></tr>
+    <tr><td>融合 + 门控</td><td>两个锚点闭式解出底座偏移，投影为平面内平移 + 偏航</td><td>两者各自的偏移</td><td>—</td></tr>
+  </table>
+
+  <p>这里有个细节值得点出来：<b>为什么非要有第二个锚点？</b>因为「相机转 10 度」和「底座转 10 度」在画面里可能渲染出<span style="font-style:italic">一模一样</span>的手臂——这是经典的 AX=YB 可辨识性问题。原文的消融给得很直接：只用机械臂锚点、把变化全归给相机，最高档底座偏移下只有 56.0%（WACO 为 86.5%）；最高档复合偏移下两种单锚点做法分别只有 46.0% 和 49.0%（WACO 为 79.0%）。<b>静止的场景，就是那个缺失的参照物。</b></p>
+
+  <h3>成绩：偏移越大，领先越多</h3>
+
+  <table>
+    <tr><th>条件（仿真九条件平均）</th><th>标准微调 π0.5</th><th>只接前端</th><th>只做误差感知微调</th><th>WACO</th><th>真值上界</th></tr>
+    <tr><td>九种偏移条件平均</td><td>74.0</td><td>81.4</td><td>81.1</td><td><b>87.2</b></td><td>88.7</td></tr>
+    <tr><td>L1 / L2 / L3 相对基线的领先</td><td colspan="4">+5.8 / +8.7 / <b>+25.0</b></td><td>—</td></tr>
+  </table>
+
+  <p>真机上更直白：UR5e 四项任务，原位 92.5 掉到偏移条件下的 43.3；WACO 把同一批任务拉回 <b>80.0</b>，与真值上界 85.4 只差 5.4 分。而开头那个吐司的例子——原位 20 次成功 18 次，桌子挪了 8 厘米、6 厘米之后只剩 5 次，WACO 能回到 13 次。</p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>公理链：能被测量的误差，不该用数据去拟合</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：少样本微调把「布置」和「任务」一起学了进去</div>
+    <div class="d">标准流程是：架相机、停机器人、遥操作 50 到 100 条、微调。在分布内很好（公开 π0.5 LIBERO 约 97%），<b>但所有演示共享同一个相机位姿和同一个底座位姿——策略没有「位姿」这个概念，它只有「这一帧到这个动作」的记忆。</b>所以位姿一变，它并不是「判断错了」，而是「根本没意识到变了」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：数据侧的补救，代价是「再来一遍」</div>
+    <div class="d">合成新视角、在重渲染视角间做一致性约束——这些方法需要的数据规模是少样本微调负担不起的。<b>更关键的是它们对底座偏移无能为力：底座一动，变的不只是图像，动作标签也跟着变。</b>这就是为什么「多做增广」在真机上只从 43.3 提到 49.2。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：几何侧的补救，卡在「测试时外参从哪来」</div>
+    <div class="d">把相机射线喂给策略、或者重合成训练视角，都要已知测试时的真实外参。<b>而「被碰过的相机」恰恰就是外参未知的那台。</b>要它先做一次手眼标定，等于把「不用标定板」这个前提推翻了。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：于是问题被改写成「先测量，再换算」</div>
+    <div class="d">既然偏移是一个几何量，那就先估它，再把观测<b>换回演示时的坐标系</b>，让策略在它熟悉的分布里工作。<b>这一步不新增任何参数、不改策略结构——这是它能被「免训练地接到任何 π0.5 检查点」上的原因。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：但「换算」本身会留下痕迹，所以还要补一次微调</div>
+    <div class="d">重投影后的图像有空洞、有超出原视锥的灰边、有残余错位；换算后的状态也带着估计误差。<b>策略从没见过这类画面。</b>原文的说法是：即便用<b>真值</b>偏移做规范化，与无偏移条件之间仍有差距——这就是「误差感知微调」存在的理由，它要适配的不是偏移，是<b>自己估计器的手艺</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：估计精度不是瓶颈，可辨识性和视锥才是</div>
+    <div class="d">原文测了：240 次仿真重置上，世界锚点恢复相机偏移的中位误差 0.3 毫米 / 0.0 度，融合后底座偏移 2.4 毫米 / 0.1 度；真机上与重新做手眼标定的结果相当（2.8 毫米 / 0.3 度）。<b>向真值底座偏移里注入偏航误差，直到 4 度策略都没崩——所以天花板不在估计器，在「看得见多少」。</b></div>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>估偏移、按通道换算、再在自家误差上微调</h2>
+
+  <h3>一、双锚点估计：一个给尺度，一个给参照</h3>
+
+  <p>开工前，每个工作台只做一次准备：记录标定外参，并从原机位拍一张<b>空工作台</b>的 RGB-D 参考图。参考图里每个点天然静止，所以不需要分割、不需要手写背景掩码——<b>这是「零标注」的关键，省掉的是最容易出错的那一步。</b></p>
+
+  <ul>
+    <li><b>机械臂锚点</b>：把正向运动学算出的连杆表面点云，与深度反投影点云配准，直接得到相机—底座位姿，全程没有学习模块。两处细节让它能在第三人称视角下用：只保留投影在画面内、且没被观测深度遮挡的模型点；用「渲染再比较」的深度一致性分数给一小组候选解排序，惩罚「看穿手臂模型」的像素——<b>这一条专治「手臂平躺在桌面上」的退化解。</b></li>
+    <li><b>世界锚点</b>：当前帧与空台参考图做 SIFT 匹配（避开深度不连续处）→ 抬到三维 → RANSAC → 在静态背景上做点到面 ICP。手臂被掩掉、物体本来不在参考图里，两者都干扰不到它。</li>
+    <li><b>融合与门控</b>：两个锚点齐了，底座偏移闭式解出，并投影成平面内的平移加偏航。<b>被丢掉的高度、横滚、俯仰恰好构成一个不需要真值的自检</b>：底座不可能离地，离面残差超过 2 厘米或 2 度就说明某个锚点坏了，这一轮干脆不做规范化。世界锚点内点少于 8 个时，只关掉图像通道。5 毫米 / 0.5 度的噪声下限，用来保护「其实没偏移」的情形——所以原位条件下各方法分数几乎一样。</li>
+  </ul>
+
+  <h3>二、分通道换算：图像只看相机偏移，动作只看底座偏移</h3>
+
+  <p>这是全篇最漂亮的一处解耦。<b>相机偏移只污染图像，底座偏移只污染状态与动作</b>，所以两个通道各用各的那个偏移，互不掺和：</p>
+
+  <ul>
+    <li><b>图像通道</b>：每个像素按实测深度反投影、变换、再投到标定视角并做深度缓冲。<b>夹爪和物体各按自己的深度移动</b>——不做这一步，夹爪会「穿」过物体。露出的空洞和视锥外的边带用灰填，不补全；腕部图像原样保留。</li>
+    <li><b>状态与动作通道</b>：末端位姿换算到标定时的底座系，策略输出的动作增量在执行前再转回当前底座系——<b>这个变换是精确的，没有估计误差</b>。原文有一句话把这件事说透了：在标定坐标系里，底座偏移等价于「物体在桌上换了个位置」，而演示里随机摆放的布局早就覆盖了这种变化，<b>所以动作标签一条都不用改</b>。</li>
+    <li><b>归位</b>：所有演示都从同一关节构型出发，所以最后把末端归位到演示起始位姿，最多占 25 个控制步。消融显示这一项平均值 1.9 分。</li>
+  </ul>
+
+  <h3>三、误差感知微调：让策略适配「自己估计器的手艺」</h3>
+
+  <p>两件事，都不改损失、不加参数：<b>往返重投影</b>——把训练帧投到一个随机虚拟相机（每轴最多偏 12 厘米、12 度），再带着估计器误差模型的扰动（8 毫米、0.6 度）投回来，深度用 Depth Anything V2 补，动作标签不变；<b>结构化状态噪声</b>——按平面内的底座偏移误差给状态加扰动，让位置误差和偏航误差按真实规律耦合。</p>
+
+  <p>结果：π0.5 的流匹配目标原封不动，所以<b>任何 π0.5 检查点都能直接接上前端</b>（不重训：九条件平均 87.1→91.7，最高档底座偏移直接追平真值上界）。而单独拆开看也很有意思：只做误差感知微调不做规范化，比基线高 7.1 分，却仍落后完整方案 6.1 分。<b>原文的评语很准——策略无法撤销一个它从未被明确告知的偏移。测量和适配，缺一不可。</b></p>
+
+  <h3>四、少样本这件事，被几何关系直接省掉了</h3>
+
+  <table>
+    <tr><th>每任务演示数</th><th>标准微调 π0.5</th><th>WACO</th><th>相对提升</th></tr>
+    <tr><td>10 条</td><td>63.2</td><td><b>82.4</b></td><td>+19.2</td></tr>
+    <tr><td>20 条</td><td>66.6</td><td>82.3</td><td>+15.7</td></tr>
+    <tr><td>50 条</td><td>74.0</td><td>87.2</td><td>+13.2</td></tr>
+  </table>
+
+  <p><b>10 条演示的 WACO（82.4）已经超过 50 条演示的标准微调（74.0）。</b>原因不神秘：标准流程必须从数据里「吸收」位姿变化，而吸收位姿变化是要样本的；WACO 直接把它消掉了，于是样本只需要用来学任务。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">公式</span>一个变量、两次配准、一次换算、一次加噪</h2>
+
+  <div class="fml">
+    <div class="name">式 1　两种偏移是同一个量：外参（按原文方法流程整理的形式化表达，非原文照抄）</div>
+    \[
+    \mathbf{p}^{C}=E_{t}\,\mathbf{p}^{B},\qquad E_{t}=E_{0}\,\Delta E,\qquad \Delta E\in SE(3)
+    \]
+    <div class="exp">
+    \(E_0\) 是采集演示时标定的相机—底座外参，\(E_t\) 是测试时的，\(\Delta E\) 是二者之差；\(\mathbf{p}^{B}\) 是底座系里的点，\(\mathbf{p}^{C}\) 是相机系里的点。<br>
+    <b>说人话：</b>不管是相机被碰、还是底座重新停靠，落到公式里都只是 \(\Delta E\) 这一项变了。<b>把两件事写成一个变量，是整篇能成立的第一步——不然你得为两种事故分别设计一套方法。</b><br>
+    顺带解释一个容易误解的现象：底座偏移时第三人称画面几乎不动，但动作全错。因为底座一挪，物体在底座系里的坐标就变了，而策略的输入输出都在底座系里。<b>同一个 \(\Delta E\)，在两个通道里表现出完全不同的「症状」。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　机械臂锚点：把手臂当标定板，用深度一致性挑解</div>
+    \[
+    \Delta\hat{E}=\arg\min_{\Delta E}\sum_{i\in\mathcal{V}}\rho\Big(d_{i},\;\pi\big(K,\Delta E\,F(q)_{i}\big)\Big),\qquad \rho=\text{深度一致性（惩罚“看穿”手臂的像素）}
+    \]
+    <div class="exp">
+    \(F(q)_i\) 是关节角 \(q\) 下正向运动学给出的第 i 个手臂表面模型点，\(\pi(K,\cdot)\) 是相机投影，\(d_i\) 是该像素的实测深度，\(\mathcal{V}\) 只保留投影在画面内、且未被遮挡的点。<br>
+    <b>说人话：</b>先把「按关节角算出来的手臂」摆到画面里，再问一句「这和你看到的深度对得上吗」；对不上的解就丢掉，一小组候选里挑最对得上的那个。<b>因为手臂的尺寸是已知的，所以这一步顺带把「米」这个单位也定下来了——这就是它能给出带尺度外参的原因。</b><br>
+    那个「惩罚看穿手臂」的项不是凑数的：手平躺在桌上时，把相机往下压一点也能让投影对上，但那种解会让相机「透过」手臂看到桌面。<b>用一个物理上不可能的判据，排掉一整类退化解，比多加正则项实在。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　分通道换算与门控：各管各的那个偏移</div>
+    \[
+    \tilde{I}=W_{\Delta E_{\mathrm{cam}}}(I),\qquad \tilde{s}=\Delta E_{\mathrm{base}}^{-1}s,\qquad \tilde{a}=\Delta E_{\mathrm{base}}^{-1}a,\qquad
+    \text{gate}=\begin{cases}\text{正常}, & |\Delta z|\le 2\,\mathrm{cm}\ \wedge\ |\text{roll},\text{pitch}|\le 2^{\circ}\\ \text{本轮不规范化}, & \text{否则}\end{cases}
+    \]
+    <div class="exp">
+    \(W\) 是按深度做的重投影加深度缓冲，\(\Delta E_{\mathrm{cam}}\) 是相机那一半偏移，\(\Delta E_{\mathrm{base}}\) 是底座那一半（已投影为平面平移 + 偏航）；\(s\) 是本体状态，\(a\) 是动作增量。<br>
+    <b>说人话：</b>画面用相机那个偏移扭回去，动作和状态用底座那个偏移转回去，两个偏移各管一半，互不干扰。<b>门控那一行是全篇最诚实的一处设计：解出来的偏移如果「物理上不可能」（底座飘到空中、或者翻了个身），就承认这次估坏了，本轮不换算——宁可退化，也不要拿一个坏估计去扭画面。</b><br>
+    这个门控在实测里真的被用上了：用箱子遮住约三分之一的静态背景后，图像通道被关掉、底座通道退回机械臂锚点，成功率仍保持 72.5%；<b>而如果强行用被遮挡时的估计，掉到 40%。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4　误差感知微调：不改损失，只改输入的分布</div>
+    \[
+    \tilde{I}=W_{\delta}\big(I\big),\quad \delta\sim\mathcal{N}\big(0,\sigma^{2}\big),\ \sigma=(8\,\mathrm{mm},\,0.6^{\circ});\qquad
+    \mathcal{L}=\mathbb{E}\big\|v_{\theta}(a_{\tau},\tau)-(\tilde{a}-\epsilon)\big\|^{2}
+    \]
+    <div class="exp">
+    \(\delta\) 是模拟估计器误差的扰动，\(\tau\) 是流匹配时间，\(v_\theta\) 是原策略的速度场，\(\tilde{a}\) 是经换算后的动作。<br>
+    <b>说人话：</b>训练时故意把画面「扭一下再扭回来」，扭的幅度按估计器真实的误差来定（8 毫米、0.6 度），让策略提前见过这种毛边。<b>损失函数一个字没改——所以这不是「又训了一个模型」，而是「把同一个模型喂进更真实的输入」。</b><br>
+    为什么这一步必须和前面的换算绑在一起？因为误差的分布是<b>估计器决定的</b>：换一个前端，噪声谱就变了，这套微调也就不匹配了。原文对此很坦诚——估计精度已经不是瓶颈（偏航误差 90 分位在仿真 0.36 度、真机 1.2 度，而策略能扛到 4 度），<b>真正要靠微调补的，是重投影在图像上留下的空洞与边带。</b>
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>把「鲁棒性」换成一个可测量，是最值得抄的一步</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 把「多因素鲁棒」收缩成「一个可测量」，是方法论级别的动作。</b>通常遇到「相机被碰、底座挪位」这类问题，直觉是多采数据、多做增广。这篇先证明两者是同一个外参，再证明这个外参能从一帧图像里测出来。<b>一旦成立，「鲁棒性」就从「拟合更多变化」变成了「测量并换算」——成本差一个量级。</b><br>
+    <b>2. 分通道换算的物理解释极干净。</b>「在标定系里，底座偏移等价于物体换了个位置，而演示里本来就随机摆放」——<b>这句话解释了为什么动作标签一条都不用改，也解释了为什么底座那一半可以做到零误差（变换是精确的）。</b>能给出这种解释的方法，通常也更容易被复现。<br>
+    <b>3. 用「物理上不可能」当判据。</b>底座不会离地、不会翻滚，于是离面残差天然是一个不需要真值的自检。<b>这类判据比任何阈值调参都稳，因为它不依赖数据分布。</b><br>
+    <b>4. 少样本的收益被解释清楚了。</b>10 条演示 82.4 超过 50 条基线的 74.0，原因不是「模型更强」，而是「样本不必再用来学位姿」。<b>这种「把某类方差从数据里剥离出去」的思路，可以搬到任何「部署环境会漂」的场景。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>它把底座偏移建模成「平面内平移 + 偏航」。</b>这意味着机器人被抬高一截、或者地面不平导致横滚——这些情况不在模型里。好在原文用离面残差做了门控，<b>但门控的处置是「放弃规范化」，不是「解决它」。</b>所以这类场景下它退回基线水平。这个边界要说清楚。</li>
+    <li><b>世界锚点依赖「场景里有可匹配的结构」。</b>原文自己承认：空旷的桌面对「沿桌面方向的滑动」约束较弱；背景被大面积遮挡时只能退回机械臂锚点。<b>而机械臂锚点单独用是分不清两种偏移的</b>——所以「遮挡 + 需要区分方向」同时发生时，方法的能力边界就到了。</li>
+    <li><b>视锥外的内容无法恢复。</b>LIBERO-Plus 上环绕角度最大（75 度）的那批，超过一半画面落在原始视锥之外，剩余失败主要集中在那里。<b>这与「估计精度不是瓶颈」的结论是一致的：它不是算不出来，是画面上没有。</b></li>
+    <li><b>真机证据是「四任务 × 三条件 × 20 次」。</b>80.0 对 43.3 的差距足够大，但平台只有一台 UR5e + 一台固定三脚架相机，<b>没有移动底盘、没有腕部深度、没有多相机</b>。而真实产线上，相机常常是装在移动平台上的——那时「静态场景锚点」的假设要重新审。</li>
+    <li><b>性能对「深度质量」的依赖被一句消融带过了。</b>原文说把实测深度换成参考图深度只损失 1.3 分、换成平面单应只损失 0.8 分，<b>听起来很稳；但训练侧的往返重投影用的是 Depth Anything V2 生成的深度</b>，反光、透明、深色材质上这类深度会崩，而真机任务里恰好是「柠檬、塑料杯、毛绒玩具」这些好处理的物体。换个材质，结论要不要打折，原文没测。</li>
+  </ul>
+
+  <div class="box note">
+    <b>一句话结论：</b>如果只拿一条，就拿「<b>先问『这个鲁棒性问题能不能被测量』，再决定要不要用数据去拟合</b>」——WACO 最硬的贡献不是那 13.2 分，而是把两类现场事故归约成一个外参；如果拿两条，第二条是「<b>分通道换算 + 物理不可能性门控</b>」——A 通道只吃 A 的误差、B 通道只吃 B 的误差，估坏了就承认估坏。但要记住它的形状：<b>平面假设、依赖静态场景、视锥外救不回来。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《WACO：相机被碰、底座挪位之后，少样本 VLA 如何依然对准目标》（2026-11-28）· 论文 Towards Pose-Robust Few-Shot Vision-Language-Action Models · arXiv 2611.24360 · 项目页 peacelwh.github.io/WACO</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号 human five · 深度拆解前沿成果，说人话讲明白</footer>
+
+</div>
+</body>
+</html>

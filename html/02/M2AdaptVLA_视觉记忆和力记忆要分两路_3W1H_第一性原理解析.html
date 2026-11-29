@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M2AdaptVLA：画面用快权重记，力用门控按需读 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b1;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>画面用快权重记，力用门控按需读<span class="sub">M2AdaptVLA · Qwen3.5 2.23B 主干 + 351.5M 动作-力专家 · 8 头 TTT 快权重视觉记忆（FIFO 容量 5）+ 因果 TCN 力记忆 + 上下文门控 · 联合去噪动作与 wrench，辅助损失 0.1 权重 · 部署时用实测力做自监督，只调前 4 层 LoRA（3.18M，159.5 ms/次）· 8 任务均值 82.71%，比最强基线高 31.46 个点</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-11-25 · arXiv 2611.34560</div>
+    <div><b>关键词</b> 多模态记忆 · 测试时训练快权重 · 上下文门控 · wrench 预测 · 测试时自适应</div>
+    <div><b>一句话</b> 视觉记忆要「压缩历史」，力记忆要「按阶段取用」——两件事不能用同一种机制</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>夹爪上一直有两个摄像头拍不到的东西：刚才那一下有多重，和一分钟前那个抽屉长什么样。多数策略只记其中一个，或者把两样塞进同一段上下文，结果互相挤。M2AdaptVLA 把它们分开：画面用快权重记，力用门控按阶段取用，还让模型顺手预测下一秒的力，拿实测值当监督，在部署时给自己做微调。八项任务均值 82.71%，比最强基线高 31 个点——差距最大的，恰好是「两种记忆都缺一不可」的那几项。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 <b>arXiv 2611.34560 正文（HTML 版）</b>撰写，作者 Liufan Tan、Tong Wang、Yuehao Yin、Jian Chen、Yihang Yin、Ying Qu、Wenyu Li、Ruyi Gan、Hao Wang，2026-11-25 提交，16 页（含附录），项目页 tlf-tlf.github.io/M2AdaptVLAPage。<b>关键数字均取自原文</b>：主干 Qwen3.5 2.23B、动作-力专家 351.5M、TTT 快权重约 105 万标量、FIFO 容量 5、8 任务均值 82.71% 对 π-Mem 51.25%（+31.46）、TTT bank 76.7 对 GDN 53.5、上下文门控 79.6 对直接注入 69.4、测试时自适应 97.5 对固定 85.0、LoRA 3.18M / 159.5 ms、5,953 条演示。<b>第四节公式按原文式 1~7 转写</b>，符号统一。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：两种记忆、两套机制、一个解码器</h2>
+
+  <p>先把「记忆」这件事拆开。机器人要记住的东西至少有两类，<b>而它们的结构完全不同</b>：</p>
+
+  <table>
+    <tr><th>记忆类型</th><th>要回答的问题</th><th>数据形态</th><th>结构需求</th><th>本文的机制</th></tr>
+    <tr><td>视觉记忆</td><td>一分钟前那个抽屉长什么样？保险箱按到第几位了？</td><td>高维、冗余、需要压缩</td><td>把历史「压成定长状态」</td><td><b>TTT 快权重</b>：8 头小 MLP，用梯度步把历史写进权重；FIFO 容量 5</td></tr>
+    <tr><td>力/力矩记忆</td><td>刚才那一下是不是卡住了？这一步该不该继续压？</td><td>低维、时序强、<b>只在特定阶段有用</b></td><td>按阶段「取用得刚刚好」</td><td><b>因果 TCN + 上下文门控</b>：10 个有序记忆 token，逐层逐观测给一个标量权重</td></tr>
+  </table>
+
+  <p>这张表就是全篇的立论：<b>视觉历史是「越全越好但要压缩」，力历史是「越准越好但要看时机」。</b>把两者塞进同一种机制（比如都做成 token 拼进上下文），必然有一边被牺牲——<b>这也是原文对既有方法的诊断：要么只有视觉记忆，要么只有力记忆。</b></p>
+
+  <h3>结构与规模</h3>
+
+  <table>
+    <tr><th>组件</th><th>规格</th><th>备注</th></tr>
+    <tr><td>视觉-语言主干</td><td>Qwen3.5（2.23B，含视觉编码器）</td><td>6 个层组，每组 3 个 Gated DeltaNet + 1 个 full-attention</td></tr>
+    <tr><td>动作-力专家</td><td>351.5M</td><td>通过 joint attention 与主干相连，联合去噪 32 对 action–wrench</td></tr>
+    <tr><td>视觉记忆</td><td>8 头 TTT，每头两个 256×256 快矩阵</td><td><b>约 105 万标量，不随决策数增长</b>；FIFO 最多 1,050 个历史 patch token</td></tr>
+    <tr><td>力记忆</td><td>3 层残差 TCN（核 3，膨胀 1/2/4，仅左填充）</td><td>输出 10 个有序 token，每 token 覆盖 12 维力/力矩（双腕各 3 力 3 矩）</td></tr>
+    <tr><td>测试时适配</td><td>LoRA，仅主干与专家<b>前 4 层</b></td><td>3.18M 参数，单次更新 159.5 ms（RTX 5090）</td></tr>
+    <tr><td>数据</td><td>8 个真机任务，5,953 条演示</td><td>两台双臂平台（六轴 ×2 / 七轴 ×2）</td></tr>
+  </table>
+
+  <h3>成绩：八个任务，七个第一</h3>
+
+  <table>
+    <tr><th>任务</th><th>π0.5</th><th>π-Mem</th><th>MemoryVLA</th><th>ForceVLA</th><th>TA-VLA</th><th>M2AdaptVLA</th></tr>
+    <tr><td>Open Safe（视觉 + 力）</td><td>0</td><td>0</td><td>26.7</td><td>3.3</td><td>0</td><td><b>66.7</b></td></tr>
+    <tr><td>USB-C 插拔（力）</td><td>25</td><td>30</td><td>15</td><td>50</td><td>40</td><td><b>65</b></td></tr>
+    <tr><td>Insert Plug（力）</td><td>55</td><td>70</td><td>15</td><td>85</td><td>90</td><td><b>100</b></td></tr>
+    <tr><td>Unplug（力）</td><td>100</td><td>90</td><td>95</td><td>100</td><td>100</td><td>100</td></tr>
+    <tr><td>Wipe Board（力）</td><td>30</td><td>45</td><td>0</td><td>50</td><td>45</td><td><b>100</b></td></tr>
+    <tr><td>OpenDrawerMem（视觉）</td><td>40</td><td>75</td><td>50</td><td>50</td><td>25</td><td><b>90</b></td></tr>
+    <tr><td>Button Sequence（视觉 + 力）</td><td>0</td><td>55</td><td>55</td><td>0</td><td>0</td><td><b>80</b></td></tr>
+    <tr><td>Double Press（视觉 + 力）</td><td>20</td><td>45</td><td>10</td><td>20</td><td>10</td><td><b>60</b></td></tr>
+    <tr><td><b>八任务均值</b></td><td>33.75</td><td>51.25</td><td>33.33</td><td>44.79</td><td>38.75</td><td><b>82.71</b></td></tr>
+  </table>
+
+  <p>读这张表要横着看、也要竖着看。<b>竖着看：单模态方法的失效是「整列归零」</b>——Button Sequence 上视觉记忆类能到 55%，力感知类全是 0；USB-C 插拔上力感知类 40~50%，视觉记忆类只有 15~30。<b>横着看：只有在「两种记忆都要」的任务上（Open Safe、Button Sequence、Double Press），本文才有三四十个点的断层优势。</b>这个结构比均值更能说明它做对了什么。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：视觉要「压缩」，力要「择时」，同一种机制做不到两件事</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：视觉历史是「无边界」的，必须压缩</div>
+    <div class="d">一分钟前的抽屉、三十秒前按过的键位，都可能和当前决策相关。<b>但把每帧都塞进上下文，token 会爆、注意力会稀释。</b>所以视觉记忆的核心矛盾是<b>「怎么把变长的历史压成定长的状态」</b>——注意关键词是<b>定长</b>，不是「更长的窗口」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：力历史是「有阶段」的，不能平均</div>
+    <div class="d">插钥匙那几步，力就是唯一的线索；开门那几步，力几乎没用。<b>如果在所有阶段都把力记忆等权注入，等于在每个阶段都掺进噪声。</b>所以力记忆的核心矛盾不是「记多久」，是<b>「什么时候该听它」</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：直接拼进输入，会把两个矛盾合并成一个</div>
+    <div class="d">把视觉帧和力序列都做成 token 拼进 prompt，是最省事的做法，也是几种基线失败的原因：<b>视觉 token 挤占了力的位置，力的时序结构又被自注意力打散。</b>消融里「直接注入 VLM 输入」只有 31.5 分，比「直接注入动作专家」的 69.4 差一大截——<b>说明力的信息必须进到动作那一侧，而不是留在语言侧。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：视觉用「快权重」，是因为它可以被梯度写进去</div>
+    <div class="d">测试时训练（TTT）的思路是：<b>把历史写成一个内部损失，每一步用一步梯度把这个损失压下去，历史就「长」在权重里了。</b>好处是状态大小恒定（约 105 万标量），不随决策数增长；<b>代价是「写进去容易、读出来要设计」</b>——所以还需要一个 readout 把快权重的响应拼回当前特征。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：力用「门控」，是因为它需要的是「权限」不是「容量」</div>
+    <div class="d">力序列本身很短（10 个 token），不需要压缩。<b>它需要的是一个每层、每观测一个标量的开关，告诉解码器「这一层此刻该读多少力」。</b>门控初始化为 0 是个巧妙的工程选择——<b>训练一开始，力完全不影响输出，模型先学会「没有力也能做」，再逐渐学会「什么时候该用力」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：既然要预测力，那预测误差本身就是免费的监督</div>
+    <div class="d">联合去噪让模型同时输出动作和力。<b>部署时手里恰好有实测的力</b>——于是「预测 vs 实测」的差，就是一个不需要标注的自监督信号，可以拿去更新 LoRA。<b>这是整篇最省的一步：它没有额外采集任何东西，只是把一个已经存在的输出变成了监督。</b></div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：一个 bank、一个 gate、一次只回传最后一步</h2>
+
+  <h3>一、视觉记忆：快权重 + FIFO bank，两者缺一不可</h3>
+
+  <p>纯 TTT 的问题是「窗口外的线索会丢」——因为快权重压成了定长状态，早先的细节被平均掉了。本文的做法是<b>在 bank 里存两样东西</b>：当前帧的特征，<b>加上从快权重读出来的响应</b>。于是每个 bank 条目既有「这一帧长什么样」，又有「历史被压缩后的状态」。</p>
+
+  <p>这个设计的效果在 Open Safe 上非常直观：<b>按键成功率 69.7%，而纯 TTT 只有 30.0%、帧 bank 34.0%、GDN 35.0%。</b>一个「既存帧又存状态」的折中，把最难的「追踪密码进度」这一步翻了一倍多。</p>
+
+  <h3>二、力记忆：先编码、再门控、最后残差相加</h3>
+
+  <ul>
+    <li>双腕各 3 力 3 矩，共 12 维；因果 TCN 编码成 <b>10 个有序 token</b>（只用左填充，不看未来）；</li>
+    <li>每层 full-attention 里有一个「只读门控 token」，它对指令、当前视图、视觉记忆、本体状态做注意力，得到一个上下文向量；</li>
+    <li>该向量与力记忆 token 一起过线性层 → <b>每层、每观测一个标量 g</b>，再乘上交叉注意力的输出，作为残差加回去。</li>
+  </ul>
+
+  <p>结果：<b>上下文门控 79.6，直接注入动作专家 69.4，只做池化门控（DAM-VLA 式）48.5，直接进 VLM 输入 31.5。</b>四个数字排下来，清楚地说明「门控的粒度」才是关键——<b>不是「要不要用力」，是「哪一层、什么阶段、用多少」。</b></p>
+
+  <h3>三、测试时自适应：只回传最后一步去噪</h3>
+
+  <p>完整反传一条 32 步的去噪链，代价太高。本文的做法是：<b>把进入最后一步的状态 detach 掉，只重放最后一步、只对它反传力预测误差。</b>这样单次更新只要 159.5 ms，而且只调前 4 层 LoRA（3.18M 参数）。</p>
+
+  <table>
+    <tr><th>Wipe Board（板面被改动）</th><th>固定策略</th><th>LoRA 1–4 层</th><th>LoRA 1–24 层</th></tr>
+    <tr><td>整板抬高</td><td>90</td><td><b>100</b></td><td>80</td></tr>
+    <tr><td>翻转 + 后缘抬高</td><td>80</td><td><b>95</b></td><td>95</td></tr>
+    <tr><td>平均</td><td>85.0</td><td><b>97.5</b></td><td>87.5</td></tr>
+    <tr><td>可训练参数 / 单次更新</td><td>0</td><td>3.18M / 159.5 ms</td><td>19.08M / 267.7 ms</td></tr>
+  </table>
+
+  <p>注意第三列：<b>调全部 24 层反而更差（87.5 对 97.5），而且慢了 68%。</b>这是个很实用的结论——<b>自适应不是「改得越多越好」，改得深就动了不该动的东西。</b>原文的解释是前三层更接近「感知-接触」的浅层表征，深层已经绑定语义。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>核心公式：写进权重、按层开门、用预测自我监督</h2>
+
+  <div class="fml">
+    <div class="name">式 1　快权重：把历史写成一步梯度（原文式 1~2）</div>
+    \[
+    L^{fw}_{t,i}(F)=\tfrac{1}{2}\big\|\mathrm{LN}\big(f_{F}(k_{t,i})\big)-N\big(v_{t,i}-k_{t,i}\big)\big\|_{2}^{2},\qquad
+    F_{t}=F_{t-1}-\sum_{i}\eta_{t,i}\nabla_{F}L^{fw}_{t,i}(F_{t-1})
+    \]
+    <div class="exp">
+    \(F\) 是两层 MLP 的快权重（每头两个 256×256 矩阵加偏置），\(k,v,q\) 是该帧 token 的 key/value/query，\(f_F\) 是带 GELU 的 MLP，\(N\) 是学到的仿射标准化，\(\eta_{t,i}\) 是 token 级步长（<b>基步长 0.1，8 个头，每头 256 维</b>）。<br>
+    <b>说人话：</b>把「这一帧的 value 减去 key」当成一个要记住的残差，让一个很小的网络去拟合它；每来一帧，就在这个拟合问题上走一步梯度。<b>于是「历史」不是被存起来，而是被压进了这个小网络的权重里。</b><br>
+    为什么这样能省内存？因为不管看过多少帧，\(F\) 的大小是固定的（约 105 万标量）。<b>代价是「压进去容易、取出来难」——一个定长状态不可能无损地装下任意长的历史，所以它必然丢东西。</b>这就是为什么还要一个 bank。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　记忆库：一帧特征 + 一段历史读数（原文式 3、10~11）</div>
+    \[
+    E_{t}=Z_{t}+\tanh(\alpha)\odot R_{t},\qquad B_{t}=\mathrm{FIFO}_{K}\big(B_{t-1}\cup\{E_{t}\}\big),\qquad
+    R_{t,i}=P_{o}\big(\mathrm{LN}_{\mathrm{out}}([r^{1}_{t,i},\dots,r^{8}_{t,i}])\big)
+    \]
+    <div class="exp">
+    \(Z_t\) 是当前帧的视觉特征，\(R_t\) 是从 8 个快权重头读出的响应拼接投影，\(\alpha\) 是学到的融合门，\(K=5\) 是 FIFO 容量（最多 1,050 个历史 patch token），\(r^h\) 是第 h 头的读出（\(q\) 加上快权重网络对 \(q\) 的响应）。<br>
+    <b>说人话：</b>每个存进 bank 的条目，不是一个裸特征，而是「这一帧的样子 + 到这一帧为止历史被压缩成的样子」。<b>前者给细节，后者给「窗口外的线索」。</b><br>
+    有个细节值得留意：在决策 \(t\) 写入的条目要到 \(t+1\) 才能被读到。<b>这是一个刻意的时序约束——保证模型不能「偷看」自己刚写下的东西，否则训练时会出现信息泄漏。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　上下文门控：每层一个标量，初始为零（原文式 4~5）</div>
+    \[
+    g^{j}_{t}=\tanh\!\big(G_{j}(c^{j}_{t},M_{t})\big),\qquad
+    \Delta H^{j}_{t}=g^{j}_{t}\cdot\mathrm{CrossAttn}_{j}\big(H^{j}_{t},M_{t}\big),\qquad
+    U^{j}_{t}=H^{j}_{t}+J^{j}_{t}+\Delta H^{j}_{t}
+    \]
+    <div class="exp">
+    \(j\) 是层号，\(c^j_t\) 是「只读门控 token」对指令/当前视图/视觉记忆/本体状态的注意力读数，\(M_t\) 是力记忆的 10 个 token，\(H^j_t\) 是动作专家的去噪特征，\(J^j_t\) 是原生 joint-attention 更新；\(G_j\) 是线性层，<b>初始化为 0</b>。<br>
+    <b>说人话：</b>在每一层、每一步，先问一句「此刻该听多少力的」，得到一个 -1 到 1 之间的数，再用力记忆的交叉注意力结果乘上这个数加回去。<b>乘以 0 就是「完全不听」，乘以 1 就是「全听」。</b><br>
+    <b>「初始化为 0」这一手很关键</b>：训练开始时力对输出毫无影响，模型先把「无力的版本」学好，再逐渐学会在需要时开门。<b>这避免了早期随机门控把动作分布搅乱</b>——也是它能稳定训练的原因之一。原文的定性观察也支持这个设计：插钥匙阶段门值升高（阻力能暴露错位），开门阶段降低；而对照方法（GCA）的门值几乎恒定。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4　联合去噪：动作与力一起流匹配（原文式 6）</div>
+    \[
+    Y^{\tau}_{t}=(1-\tau)\epsilon+\tau Y_{t},\quad
+    \tilde{Y}_{t}=Y^{\tau}_{t}+(1-\tau)v_{\theta}\big(Y^{\tau}_{t},\tau;C_{t},M_{t}\big),\quad
+    \mathcal{L}=\mathcal{L}_{A}+0.1\,\mathcal{L}_{W}
+    \]
+    <div class="exp">
+    \(Y_t=[A_t,W_t^{+}]\) 是动作块与对应 wrench 拼成的联合序列，\(\epsilon\sim\mathcal{N}(0,I)\)，\(C_t=(\ell,p_t,Z_t,B_{t-1})\) 是指令、本体状态、当前视觉特征与记忆库，\(v_\theta\) 是速度场。<br>
+    <b>说人话：</b>让同一个解码器同时去噪「动作」和「接下来这几步的力」。<b>力那一项的权重只给 0.1——它不是主任务，但它的存在让下一步的自适应成为可能。</b><br>
+    为什么不把力也当主任务？<b>因为动作才是要执行的，力是用来「校验」的。</b>但它必须有输出，否则部署时拿不到「预测值」，也就没法跟实测比。<b>这个 0.1 的权重，买的是「一个免费的监督信号」，而不是「更准的力预测」。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 5　测试时自适应：用实测力给自己打分（原文式 7）</div>
+    \[
+    \mathcal{L}_{\mathrm{adapt}}(\phi)=\big\|\hat{W}^{+}_{t}(\phi)-W^{\mathrm{meas}}_{t}\big\|^{2}_{\Omega_{t}},\qquad
+    \phi\leftarrow\phi-\eta\nabla_{\phi}\mathcal{L}_{\mathrm{adapt}}\ \ \text{（只经最后一步去噪回传）}
+    \]
+    <div class="exp">
+    \(\phi\) 是 LoRA 参数（前 4 层，3.18M），\(\hat{W}^{+}_t\) 是模型预测的力，\(W^{\mathrm{meas}}_t\) 是实测的力，\(\Omega_t\) 是「与已执行动作对齐的有效测量」选择矩阵。<br>
+    <b>说人话：</b>模型刚预测了「接下来会感到多大力」，执行完就拿到真实读数，两者一比就是误差；拿这个误差去微调几个小矩阵，下次预测更准。<b>全程不需要人标注、不需要额外传感器——力传感器本来就在手上。</b><br>
+    \(\Omega_t\) 那个选择矩阵是必须的：<b>预测的是「未来 32 步」，而实测只有「已经执行的那 16 步」</b>，不对齐就没法比。这类「对齐」的细节，往往是这类方法能不能真的跑起来的分水岭。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：把「记忆」按结构分开，是最值得抄的一步</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「视觉记忆要压缩、力记忆要择时」这个二分，是可以直接复用的诊断。</b>遇到「加了记忆反而变差」，先问一句：<b>我要记的东西，是需要「容量」还是需要「权限」？</b>需要容量的用定长状态（快权重/RNN），需要权限的用门控。<b>用错机制的代价，在表里就是 79.6 对 31.5。</b><br>
+    <b>2. 门控初始化为 0，是个便宜且有效的训练技巧。</b>它让新模态「从零开始影响输出」，先学好主干再加料。<b>任何「后期接入一个新模态」的架构都该考虑这一手。</b><br>
+    <b>3. 把已有输出变成自监督，成本几乎为零。</b>既然已经预测力，就拿实测力当标签。<b>这条思路可以推广：任何「模型预测了、传感器也测了」的量，都是免费的适配信号。</b><br>
+    <b>4. 「只调前 4 层」比「全调」更好，而且更快。</b>97.5 对 87.5、159.5 ms 对 267.7 ms。<b>这提醒所有做 TTA 的人：自适应的收益不是单调的，「改多少」本身是个要调的超参。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>它自己承认「推理延迟增加」。</b>视觉记忆 + 力记忆 + 测试时反传，三样都加时间。<b>而实时操作里，延迟就是安全边界。</b>论文把「双时间尺度架构」列为未来工作，等于承认现在这个版本还来不及。</li>
+    <li><b>八项任务、两台双臂平台、5,953 条演示——都是作者自己的场景。</b>而且任务被精心分成「只要视觉」「只要力」「两者都要」三组，<b>这个分组本身就预设了结论的方向。</b>换一批任务，「两种记忆都要」的比例未必这么高。</li>
+    <li><b>Open Safe 是 66.7%，Button Sequence 60%，Double Press 60%。</b>三四十个点的绝对提升很好看，但<b>这三项恰恰是最难的，也恰恰离 100% 最远</b>。而「保险箱按密码」这类任务在真实场景里并不常见——<b>它更像是为「长时序记忆」量身设计的考题。</b></li>
+    <li><b>力记忆的收益，部分可能来自「多了一个输入通道」而非「记忆」。</b>消融里对照的是注入方式（直接注入 / 池化门控 / 上下文门控），<b>但没有一组「只给当前 wrench、不给历史」的对照</b>。所以「历史」本身贡献多少，严格说没被单独隔离出来。</li>
+    <li><b>测试时适配依赖「力传感器在位」。</b>而很多低成本平台（尤其单臂 + 二指夹爪）并没有腕部六轴力传感器。<b>这套方法的一半价值（TTA）在有传感器的平台上才成立</b>——这也是它和「纯视觉 VLA」的真实差距所在，不只是算法差距，是硬件差距。</li>
+  </ul>
+
+  <div class="box note">
+    <b>一句话结论：</b>如果只拿一条，就拿「<b>先判断要记的东西需要『容量』还是『权限』</b>」——需要容量就用定长状态，需要权限就用门控，别把两者塞进同一个上下文；如果拿两条，第二条是「<b>把已经预测的量拿实测值去校准</b>」——免费的在线自适应。但要清楚代价：<b>延迟增加（作者自己列为待解决）、依赖腕部力传感器、任务分组本身就偏向它的强项。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2611.34560《M2AdaptVLA: Multimodal Memory-Augmented Vision-Language-Action Model with Predictive Test-Time Adaptation》（2026-11-25）· 作者 Liufan Tan、Tong Wang、Yuehao Yin、Jian Chen、Yihang Yin、Ying Qu、Wenyu Li、Ruyi Gan、Hao Wang · 项目页 tlf-tlf.github.io/M2AdaptVLAPage</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 深度拆解前沿成果，说人话讲明白</footer>
+
+</div>
+</body>
+</html>
