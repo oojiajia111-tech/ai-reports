@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SteerUMI：不用机器人也能给策略补数据 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>不用机器人，也能给策略补上它最缺的那批数据<span class="sub">SteerUMI（QYRO / 北大等）· 云端-边缘 + 50 余台分布式 UMI 手持设备 · 时间戳对齐的「人-策略分歧」当 OOD 代理 · 异步评估不打断采集 · AR 把预测轨迹画在眼前 · 五个真实双臂任务：最终轮 TPS 相对提升 28.6%（绝对 +19.9 分）· 对真实机器人 HG-DAgger：第 1 轮落后 18.5 分，第 3 轮缩到 3.0 分 · 每轮采集时间少 33.3%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-11-26 · arXiv 2611.35507</div>
+    <div><b>关键词</b> 无机器人后训练 · UMI 手持采集 · 分布感知 DAgger · AR 引导 · 云端-边缘</div>
+    <div><b>一句话</b> 采数据难的不是采，是知道该采哪里、又别把模型带偏</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>补数据这件事，难的不是「采」，是「知道该采哪儿」。让机器人在真实环境里跑一遍、在哪跌倒就在哪补，这是 DAgger 的聪明之处——但一台机器一次只能跑一条，太贵。手持夹爪便宜，却有个死结：它不跑策略，凭什么知道策略会错在哪。这篇的办法是拿人自己的动作当尺子：同一个时刻，人怎么动、策略怎么动，差得越多，就越是策略的软肋。剩下的功夫全花在「别补歪」上。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 <b>arXiv 2611.35507 正文（HTML 版）</b>撰写。作者 Jiafeng Xu、Qi Li、Xinke Chai 等 15 人（含 Hao Dong），项目页 qyrotech.github.io/steerumi-website，2026-11-26 提交。<b>关键数字均取自原文</b>：部署 50 台以上 UMI 设备、每次实验用 2~8 台；基座 π0.5 全参微调、action horizon 50；五个任务平均相对提升 28.6% / 绝对 +19.9 个百分点；Fold clothes 0.78→1.00、Stack cubes 0.79→0.94、Cap pen 0.64→0.85、Fold towels 0.64→0.95；对 HG-DAgger 差距 18.5→3.0 TPS 分，总时间 410 min 对 460 min（0.94 对 0.88）；每轮采集 100 min 对 150 min（少 33.3%）；AR 消融 Fold clothes 80%→90%（无 AR 掉到 40%）、Stack cubes 40%→55%（无 AR 掉到 15%）；端到端 image-to-action 延迟约 300 ms（推理约 160 ms），30 Hz 采集对应约 9 个人类动作步。<b>第四节公式按原文式 (1)~(8) 转写</b>，符号沿用原记号。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：把「在哪补数据」变成一个人机对表的活</h2>
+
+  <p>先把它的位置说清楚。它<b>不是</b>一个新的 VLA 模型，也<b>不是</b>一个更好的手持夹爪；它是<b>一套数据闭环</b>：人拿着 UMI 设备采集 → 云端策略对同一时刻做预测 → 两者一比，找出分歧 → 用 AR 把人引到分歧处再采一遍 → 只挑分歧之后的那段数据去训练 → 换一版策略，再来一轮。</p>
+
+  <p>整条链路最关键的，是那个「比」字。<b>它把「策略在哪里弱」这个问题，翻译成了「在同一时刻，人和策略的动作差多少」</b>——这个量不需要跑机器人就能算，只需要一张观测、一个时间戳，和一份人的动作。</p>
+
+  <table>
+    <tr><th>环节</th><th>常规做法</th><th>SteerUMI</th></tr>
+    <tr><td>在哪出错</td><td>机器人跑策略，真摔了才知道</td><td><b>人-策略动作分歧</b>（Energy Score）当代理，云端算</td></tr>
+    <tr><td>谁在采</td><td>机器人本体（一台一次一条）</td><td><b>分布式手持 UMI</b>（50 台以上的池子，单次用 2~8 台）</td></tr>
+    <tr><td>反馈时机</td><td>等一个回合结束</td><td><b>异步</b>：云端批量推理，人不停手（延迟约 300 ms ≈ 9 个动作步）</td></tr>
+    <tr><td>补得准不准</td><td>人自己判断怎么纠</td><td><b>AR 把策略预测轨迹画在眼前</b>，人在它附近做局部探索</td></tr>
+    <tr><td>拿哪段训练</td><td>整条轨迹</td><td><b>只取 OOD 触发时刻 t 到结尾的后缀</b>，与历史数据 1:1 混</td></tr>
+  </table>
+
+  <h3>成绩：五个真实双臂任务，全部稳步上升</h3>
+
+  <table>
+    <tr><th>任务</th><th>类型</th><th>传统 UMI 采集（最终轮 TPS）</th><th>SteerUMI</th></tr>
+    <tr><td>Fold clothes</td><td>可变形物体</td><td>0.78（<b>比基座 0.83 还低</b>，且在波动下降）</td><td><b>1.00</b></td></tr>
+    <tr><td>Fold towels</td><td>可变形物体</td><td>0.64</td><td><b>0.95</b></td></tr>
+    <tr><td>Stack cubes</td><td>精细操作</td><td>0.79</td><td><b>0.94</b></td></tr>
+    <tr><td>Cap pen</td><td>双臂协调</td><td>0.64</td><td><b>0.85</b></td></tr>
+    <tr><td>Clean up table</td><td>长时程</td><td colspan="2">稳态提升（原文图 5）</td></tr>
+  </table>
+
+  <p>第一行那个「0.78 比基座 0.83 还低」值得单拎出来：<b>传统 UMI 采集是可能把模型练坏的。</b>原因后面会讲（没有引导的纠正 = 分布外的样本），而这恰好是这篇要解决的问题。平均下来，相对提升 <b>28.6%</b>、绝对提升 <b>19.9 个百分点</b>。</p>
+
+  <h3>和「真机器人跑 DAgger」比：单轮输，总账赢</h3>
+
+  <table>
+    <tr><th>对比项（Stack cubes）</th><th>真实机器人 HG-DAgger</th><th>SteerUMI（1 台 UMI）</th></tr>
+    <tr><td>第 1 轮 TPS</td><td>0.84</td><td>0.66（<b>落后 18.5 分</b>）</td></tr>
+    <tr><td>第 3 轮 TPS</td><td>0.88</td><td>0.85（<b>只差 3.0 分</b>）</td></tr>
+    <tr><td>每轮采集耗时</td><td>约 150 min（100 条 × 1.5 min）</td><td><b>约 100 min</b>（100 条有效 OOD ≈ 200 次 × 30 s）</td></tr>
+    <tr><td>4 轮总时间 / 最终 TPS</td><td>约 460 min / 0.88（3 轮）</td><td><b>约 410 min / 0.94</b>（4 轮）</td></tr>
+  </table>
+
+  <p><b>「单轮输、总账赢」这个形态很关键。</b>它说明 UMI 数据不是「更差的数据」，而是「每轮信息密度更低、但单位成本也低得多」的数据——于是它靠轮次多、每轮便宜来赢。原文还补了一笔很实在的账：真机迭代每轮要把约 8 GB 权重传到机器人上，而 UMI 这边模型常驻云端，部署开销可以忽略。<b>机器人的边际成本是一条产线，UMI 的边际成本是一台手持设备。</b></p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：采数据的真难点是「分布」，不是「数量」</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：随机采的数据，采的都是模型已经会的</div>
+    <div class="d">人手拿着一堆演示去采，会本能地采「做得顺」的那部分——因为人做得顺。可对模型来说，<b>会做的部分再加一万条也只是重复，不会的部分一条都没有。</b>所以「数据量」和「数据价值」几乎无关，<b>决定价值的是这批数据落在策略分布的哪个位置。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：DAgger 之所以有效，是因为它让「错」自动发生在该发生的地方</div>
+    <div class="d">让机器人自己跑，它一定会在它不擅长的地方走偏；这时人在旁边接过来纠正——<b>这条纠正数据天生就落在策略的软肋上，不用谁去判断「哪里弱」。</b>这是 DAgger 二十年不倒的原因：<b>它把「找弱点」这件事外包给了策略自己的失败。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：可这招的前提是「策略真的在跑」——而跑机器人太贵</div>
+    <div class="d">一台机器、一个工位、一条串行的物理时间线。<b>想并行走 10 条，就得 10 台机器。</b>而手持 UMI 设备便宜、可复制、能同时几十个人采。矛盾就在这：<b>便宜的采集方式看不见弱点，看得见弱点的方式不便宜。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：那把「弱点」从机器人身上剥离出来，用人当参照物</div>
+    <div class="d">手持设备虽然不跑策略，但云端可以跑——<b>同一时刻 t，把观测喂给策略，问它「你打算怎么动」；再问人「你实际怎么动」。</b>两个动作差得越大，说明策略在这个状态上越可能拿不准。<b>这就是把人当尺子：人不需要是对的，人只需要和策略不一样。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：但这个差值有两个来源，必须把「多解」那部分扣掉</div>
+    <div class="d">分歧大可能因为策略弱，也可能因为<b>同一观测下本来就有很多合法动作</b>（从左边绕还是从右边绕）。如果不区分，模型会把「合理的多样性」当成「错误」。<b>所以度量里必须减掉一项「预测自己的离散程度」</b>——这就是 Energy Score 那第二个求和项的全部作用：<b>只惩罚「人和策略系统性不一致」，不惩罚「策略自己也不确定」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：最后一环——知道在哪补，还得保证别补歪</div>
+    <div class="d">这步最容易被忽略，却是消融里最硬的证据。<b>如果只告诉人「这里有问题，你重采一遍」，人会按自己的理解去纠，采出来的动作可能离策略分布很远</b>；拿这种数据去训，模型会一边学新的、一边忘旧的，甚至比原来更差。<b>所以必须让人在「策略预测轨迹的附近」做局部探索</b>——补的是邻域，不是另起一套。原文实测：没有这层引导，折衣成功率从 80% 掉到 40%，叠方块从 40% 掉到 15%。<b>「越补越差」不是猜测，是测出来的。</b></div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：四件套，一件都不能少</h2>
+
+  <h3>一、分歧检测：按「步」比，不按「块」比</h3>
+
+  <p>策略一次输出一整块动作（horizon 50），但人和策略的对齐只能在<b>重叠的时间窗口</b>上做。原文的做法是：对观测 t，采 <b>M=10</b> 条随机动作块近似预测分布，然后在第 t+j 步上算「人到策略的平均距离」减去「策略自己的平均离散度」。一旦发现最早一个超阈值的步 j*，就把<b>观测时刻 t</b> 标成 OOD 起点，之后这个回合不再重复检测，操作者继续把任务做完。</p>
+
+  <p>标记 t 而不是 t+j* 是有讲究的：<b>OOD 反馈是在预测返回之后发出的，那时已经晚了几百毫秒，人早就往前走了好几步</b>。标 t 反而是人还能对上号的那个位置——后面 AR 标记也用 t 时刻的末端位置，就是这个道理。</p>
+
+  <h3>二、异步评估：让人和云端各干各的</h3>
+
+  <p>云端把来自 N 台设备的并发观测<b>攒成一个 batch 并行推理</b>，端到端 image-to-action 约 <b>300 ms</b>（其中策略推理约 160 ms）。人以 30 Hz 采集，<b>这 300 ms 正好覆盖约 9 个人类动作步</b>。关键在于：<b>人的采集节奏完全不受推理和网络影响</b>——评估是「事后对账」，不是「实时等回复」。这一条决定了它能scale到几十台设备：延迟不再是瓶颈，只影响标记的精度。</p>
+
+  <h3>三、AR 引导：把「策略想怎么动」画在人眼前</h3>
+
+  <p>两件事。<b>其一，把预测轨迹的路点投到 AR 显示面上</b>，用世界坐标经头显相机投影过去，人看到的就是「如果我照它做，手会往哪走」。<b>其二，把每个 OOD 事件的位置做成空间标记</b>，下一轮鼓励操作者回到这些标记附近定向采集。原文强调这叫「策略对齐的局部探索」——<b>不是让人模仿那条轨迹，而是让人在它周围采</b>，这样既扩大覆盖，又不把分布扯开。</p>
+
+  <table>
+    <tr><th>任务</th><th>配置</th><th>训练前 SR / TPS</th><th>训练后 SR / TPS</th></tr>
+    <tr><td>Fold clothes</td><td>无 AR</td><td>80.0 / 84.5</td><td><b style="color:#b45309">40.0 / 67.5（崩了）</b></td></tr>
+    <tr><td>Fold clothes</td><td><b>有 AR</b></td><td>80.0 / 84.5</td><td><b>90.0 / 91.5</b></td></tr>
+    <tr><td>Stack cubes</td><td>无 AR</td><td>40.0 / 74.0</td><td><b style="color:#b45309">15.0 / 70.0（崩了）</b></td></tr>
+    <tr><td>Stack cubes</td><td><b>有 AR</b></td><td>40.0 / 74.0</td><td><b>55.0 / 85.0</b></td></tr>
+  </table>
+
+  <p><b>这四行是全篇最值钱的表。</b>它证明的不是「AR 有点用」，而是「<b>没有分布约束的纠正性数据是有毒的</b>」——同样的人、同样的 OOD 检测、同样的数据量，只差一个引导，结果一个涨一个崩。<b>换句话说：数据采集的核心指标不是「采了多少」，是「采的东西离策略有多远」。</b></p>
+
+  <h3>四、训练：只取后缀，1:1 混历史</h3>
+
+  <ul>
+    <li><b>只取 OOD 时刻 t 到回合结束的后缀</b>——前面那段人做得挺好、策略也没错，没必要重复学；</li>
+    <li><b>历史数据（初始 SFT + 历轮 DAgger）与新 OOD 数据按 1:1 混合</b>——这是抗遗忘的标准做法，比例是超参；</li>
+    <li><b>触发式训练</b>：该策略版本累积的 OOD 数据够了就自动开训，固定 6 个 epoch，取第 6 个 checkpoint 部署，然后自动下发新一轮采集任务；</li>
+    <li><b>上传与实时分离</b>：带宽优先保实时 OOD 检测，采集数据本地存、异步传，附带 OOD 标签和「当时用的是第几轮策略」。</li>
+  </ul>
+
+  <h3>五、硬件也不是凑数的</h3>
+
+  <p>鱼眼 RGB（200°×155°）+ iToF 深度（20 cm 内 1 mm）+ PICO 4 Ultra Enterprise 做位姿与 AR；硬件级同步误差小于 5 微秒，连续 48 小时双设备时间漂移小于 1 帧；夹爪沿用 OmniPicker 3 的机械设计（最大开度 118 mm），电子皮肤测力 0.3~30 N。<b>它特意让夹爪和相机配置对齐 QYRO H2 机器人，就是为了压小 UMI 数据到真机数据的迁移差。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>核心公式：分歧怎么算，阈值怎么定</h2>
+
+  <div class="fml">
+    <div class="name">式 1　策略一次输出一整块动作（原文式 1）</div>
+    \[
+    \hat{A}_{t:t+H}=\pi_\theta\big(I_t,\,s_t,\,\ell\big)
+    \]
+    <div class="exp">
+    \(I_t\) 是 t 时刻的观测图像，\(s_t\) 是本体状态（末端位姿、夹爪开度等），\(\ell\) 是语言指令，\(H\) 是动作块长度（原文 50）。<br>
+    <b>说人话：</b>给它一眼画面和一句话，它一口气吐出未来 50 步的动作。<b>注意「一口气」这三个字——后面所有的麻烦都来自这里：人是边看边动、一步一反馈的，模型是一次性把 50 步都想好的。要跟人比，只能比其中第几步。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　采样 M 条动作块，近似「策略心里的分布」（原文式 2）</div>
+    \[
+    \hat{A}^{(m)}_t\sim\pi_{\theta_r}\big(\cdot\mid I_t,s_t,\ell\big),\qquad m=1,\dots,M
+    \]
+    <div class="exp">
+    \(\theta_r\) 是第 r 轮部署的策略参数，\(M\) 是采样条数（原文 10）。<br>
+    <b>说人话：</b>同一个画面，让它想十遍，得到十个略微不同的答案。<b>为什么要十遍？因为你要问的不是「它想干什么」，而是「它有多确定」。</b>十遍都差不多 → 它很确定；十遍差得远 → 它自己也在犹豫。<b>这个区别，后面一行公式要靠它来扣掉「合理的犹豫」。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　Energy Score：分歧 = 人和策略的距离 − 策略自己的离散度（原文式 3）</div>
+    \[
+    E_{t,j}=\frac{1}{M}\sum_{m=1}^{M}d\big(\hat{a}^{(m)}_{t+j},\,a_{t+j}\big)
+    -\frac{1}{2M(M-1)}\sum_{m\neq n}d\big(\hat{a}^{(m)}_{t+j},\,\hat{a}^{(n)}_{t+j}\big)
+    \]
+    <div class="exp">
+    \(\hat{a}^{(m)}_{t+j}\) 是第 m 条采样在第 t+j 步的动作，\(a_{t+j}\) 是人实际做的动作，\(d\) 是加权距离（末端位置的欧氏距离 + 夹爪状态差 + 末端朝向在旋转群上的测地距离，权重 0.45 / 0.10 / 0.45）。<br>
+    <b>说人话：</b>第一项问「人和它差多远」，第二项问「它自己内部差多远」，<b>然后相减</b>。<br>
+    <b>为什么必须减？</b>举个例子：一个路口，人和策略都选择右转，但策略心里觉得左右五五开（十次采样五次左五次右）——<b>它的平均动作会偏向正前方，和人的右转差得很远，可它其实没做错。</b>减掉第二项，这种「多解造成的假分歧」就不会被误判。<b>这一减，是整篇方法能不能用的分水岭：不减，就会把大量合法多样性标成缺陷，然后教模型去消灭多样性——那才是真的把模型练坏。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4　OOD 起点：取第一个越过阈值的步（原文式 4）</div>
+    \[
+    j^{\star}=\min\big\{\,j\in[0,\,K_t-1]\ :\ E_{t,j}>\tau\,\big\},\qquad K_t=\min(k_t,H)
+    \]
+    <div class="exp">
+    \(k_t\) 是这次推理实际覆盖的步数，\(\tau\) 是任务特定的阈值（原文五个任务分别取 0.48 / 0.22 / 0.08 / 0.11 / 0.18）。<br>
+    <b>说人话：</b>从第一步开始往后扫，找到<b>最早</b>那个「差太多」的步就停手。<b>为什么要「最早」？因为纠错要从错误的起点开始补，晚一步补的都是错上加错之后的事。</b><br>
+    <b>阈值差 6 倍这件事值得注意</b>（0.08 到 0.48）——它说明「多大算分歧」不是任务的客观属性，是<b>动作尺度</b>的属性：叠方块的手部位移以毫米计，差 1 厘米就是大错；折衣服以十厘米计，差 1 厘米什么都不算。<b>所以这个阈值必须逐任务调，这是一条实打实的工程负担，原文也承认了。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 5　把 3D 位置投到 AR 显示面上（原文式 5、6、7 合并）</div>
+    \[
+    \mathbf{u}=\Pi\!\Big(K_h\begin{bmatrix}I_3&\mathbf{0}\end{bmatrix}T_{C_h\leftarrow W}\begin{bmatrix}\mathbf{p}_W\\1\end{bmatrix}\Big)
+    \]
+    <div class="exp">
+    \(\mathbf{p}_W\) 是世界坐标下的 3D 点（可以是预测路点，也可以是 OOD 标记位置），\(T_{C_h\leftarrow W}\) 是世界到头显相机的变换，\(K_h\) 是头显相机内参，\(\Pi\) 是齐次坐标归一化。<br>
+    <b>说人话：</b>把「空间里的一个点」算成「你眼前屏幕上的一个像素」。<b>听着像图形学常识，但它决定了 AR 引导到底有用没用：</b>如果投影偏了几厘米，人看到的预测轨迹就是错的，跟着它采的数据也就错了——<b>引导反而变成了污染源。</b>原文为此把同步误差压到微秒级、48 小时漂移小于 1 帧，不是炫技，是这个公式的要求。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 6　总账：五任务等权的相对提升（原文式 8）</div>
+    \[
+    \overline{\Delta}_{\mathrm{rel}}=\frac{100}{5}\sum_{q=1}^{5}\frac{T_q^{\mathrm{ours}}-T_q^{\mathrm{UMI}}}{T_q^{\mathrm{UMI}}}
+    \]
+    <div class="exp">
+    \(T_q\) 是任务 q 在最终轮的 Task Progress Score（0~100 的分段里程碑打分），分母是传统 UMI 采集那条线。<br>
+    <b>说人话：</b>五个任务各算一个「涨了百分之几」，再平均。<b>这个口径要留个心眼：它是「相对」提升，基数越低越占便宜。</b>Cap pen 从 0.64 涨到 0.85 是 +32.8%，Fold clothes 从 0.78 涨到 1.00 是 +28.2%，但后者其实已经快顶到天花板了。<b>所以原文同时报了绝对提升 19.9 个百分点——两个数一起看才不失真。</b>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>值不值：它把「数据闭环」的成本结构改了，但没改掉代理的本质</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1.「人在哪里、策略在哪里，一比就知道」——这个代理便宜得离谱。</b>不需要机器人、不需要仿真器、不需要额外标注，只要一张观测 + 一个时间戳 + 人的动作。<b>而它把 DAgger 的核心好处（在软肋上采数据）从「必须跑机器人」里解放出来了，这是这篇最本质的贡献。</b><br>
+    <b>2.「减掉多解」这一项，是可复用到任何「人机对表」场景的技巧。</b>只要你的参照物是人、被评估的是有随机性的模型，这个坑就存在：<b>不扣掉模型自身的离散度，你测出来的全是多样性，不是错误。</b><br>
+    <b>3. AR 消融是「分布感知采集」最硬的实证。</b>同样的人、同样的数据量，引导与不引导，一个从 80% 涨到 90%，一个从 80% 掉到 40%。<b>这说明「采集时要贴着策略分布」不是理论洁癖，是不这么做就会把模型练坏。</b>任何做主动学习 / 数据闭环的团队都该记住这个对照。<br>
+    <b>4. 成本账算得诚实且完整。</b>每轮 100 min 对 150 min、8 GB 权重的传输、增加设备 vs 增加产线的边际成本——<b>它没有停在「我们省了时间」，而是把「省在哪、为什么省」逐项拆开了。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>代理终究是代理：人-策略分歧不等于策略真的会失败。</b>人会走一条更省事的路、会为了舒服而绕远，这些都会造成「分歧大但其实策略没错」。<b>原文用 Energy Score 扣掉了多解，但扣不掉「人比策略更聪明」这一层。</b>真正的验证只有一条：拿标成 OOD 的样本去统计「其中多少真的会失败」——这个召回/精确率原文没报，而它决定了整套方法的上限。</li>
+    <li><b>每轮学习效率确实不如真机 DAgger，而且只在一个任务上比过。</b>Stack cubes 第 1 轮落后 18.5 分是实打实的差距——<b>真机数据更贴策略的状态-动作分布，这一点手持设备补不回来。</b>而真机对比只有 Stack cubes 一项、单机对单设备，<b>「总账赢」的结论建立在一个任务上，推广要谨慎。</b></li>
+    <li><b>超参负担不轻，而且没有自动化。</b>五个任务的 OOD 阈值从 0.08 到 0.48（差 6 倍），每轮配额 50~120 条，历史与新数据 1:1 也是拍的。<b>换一个新任务，这些都要重调一遍——「免机器人」省下来的钱，有一部分又花在调参上了。</b></li>
+    <li><b>反馈是「事后」的，而且有效率损失。</b>约每 2 次尝试才有 1 次有效 OOD（原文按 30 s × 2 次估 100 min），<b>等于一半的采集动作是白做的</b>；300 ms 延迟对应 9 步错位，标记只能落在观测时刻而不是触发步。<b>原文把「让模型提前给建议」写进了未来工作——这句话本身就承认了现在的反馈太晚。</b></li>
+    <li><b>UMI 到真机的迁移差仍在，且只评了一种本体。</b>它特意把夹爪和相机对齐 QYRO H2 来压这个差，<b>但「对齐过」不等于「通用」</b>：换一台夹爪形状不同的机器人，这套数据还能不能直接用，原文没测。而「设计上适用于不同本体」这类话，在机器人论文里通常是没做过实验的委婉说法。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>如果只拿一条，就拿「<b>用人的动作当参照物，把『策略在哪弱』从『必须跑机器人』里解放出来</b>」——它让数据闭环的边际成本从一条产线降到一台手持设备。如果拿两条，第二条是「<b>纠正性数据必须贴着策略分布采，否则越补越差</b>」——那条 80%→40% 的消融，比任何涨点都更能说明数据采集该怎么设计。<b>但别把它当「DAgger 的免费替代」：单轮效率它还是输，代理的准确性没被验证，阈值还得逐任务调。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2611.35507 · SteerUMI: Robot-Free Human-in-the-Loop Post-Training on Distributed UMI Devices · 2026-11-26 · 项目页 qyrotech.github.io/steerumi-website</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 具身智能前沿论文 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>
