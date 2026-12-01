@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>十段示范打赢三百段 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>十段示范，打赢三百段<span class="sub">Poke &amp; Wiggle《Robotics 的未来属于 Agentic 吗？》· 同一台双臂 / 同为十项任务 / 同一套 30 次仿真 + 10 次真机预算 · 六种智能体策略（Fable 5.2 65%、Carbon 45%、Opus·Argon·Astra 34~39%、Mistral 7%）对五个端到端策略（Rho 53%）· 外推布局 52% 对 13% · 执行时间 2.6~3.7 倍 · 训练成本 token 13~232 美元 ≈ GPU 10~180 美元</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-11-30</div>
+    <div><b>体裁</b> 对照实验 · 13 项发现</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>同一个双臂、同样十项任务，一边是拿十段遥操作示范写代码的智能体，一边是拿三百段示范硬训的神经网络。智能体赢了八项，物体换位置还能保住一半成功率，端到端从五成掉到一成三。代价是慢两三倍，而且每一步都得停下来测量。所以这题不是「谁更强」，而是「哪种活该交给谁」：靠连续手感的毫米级装配交给模仿，要组合、要检修、要失败重来的交给写代码。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《Robotics 的未来属于 Agentic 吗？》（2026-11-30）撰写，原文为 Poke &amp; Wiggle 的 blog（pokeandwiggle.com/blog/agentic-robotics）中文编译，给出 13 项发现、分三部分：智能体策略与端到端策略比较、智能体应当如何控制机器人、六种智能体模型互比。<b>关键数字均取自原文</b>：十项双臂任务、每个模型 900 次评估试验；十段示范下最优智能体成功率 <b>65%</b>（Fable 5.2），端到端个位数，需 30 倍数据才能到 37%；外推布局 Fable 52%、Rho 13%；执行时间为遥操作员的 2.6~3.7 倍（Fable 2.6 倍、Mistral 1.4 倍但只成 3 项）；训练成本智能体 13~232 美元、端到端 GPU 10~180 美元；自评判定 1691 真阳 / 22 假阳 / 226 假阴 / 1848 真阴；技能框架比实时直控快 4~11 倍、模型调用从每试验约 12 次降到约 1 次；Fable 每任务平均写约 6300 行代码。<b>本篇第四节的三条式子是按原文实验设计与评测口径整理的「反问题」形式化表达，非原文照抄</b>——原文是实验报告体，全文没有统一的损失函数或程序搜索目标，符号由本篇按物理含义命名。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>两条路：一条改代码，一条改权重</h2>
+
+  <p>原文做的是一场少见的「同条件对打」。同一台双臂机器人、同样十项桌面任务、同一套三种布局（标准 / 插值 / 外推），两组选手：</p>
+
+  <table>
+    <tr><th>选手</th><th>它拿到什么</th><th>它怎么干活</th><th>训练代价</th></tr>
+    <tr><td><b>智能体策略</b><br>Agentic Policy</td><td>10 段遥操作示范 + 技能库 + 运动规划器 + 一个仿真器</td><td>用 Python 写技能代码，最多跑 30 次仿真、申请 10 次真机试验，一边跑一边改代码；<b>部署时代码自己跑，只在预设的决策点叫模型</b></td><td>模型 token，13~232 美元 / 任务</td></tr>
+    <tr><td><b>端到端策略</b><br>End-to-End Policy</td><td>10 / 100 / 300 段示范</td><td>神经网络直接吃摄像头画面吐动作，<b>部署时一次模型都不叫</b></td><td>GPU 小时，10~180 美元 / 任务</td></tr>
+  </table>
+
+  <p>这十项任务不是玩具：擦白板、装盒子、倒螺丝、插直流电源插头、开工具箱、布电缆、喷瓶、理螺丝……都是要两只手配合的桌面活。</p>
+
+  <h3>三个必须先记住的数</h3>
+
+  <table>
+    <tr><th>现象</th><th>数字</th><th>它在说什么</th></tr>
+    <tr><td>数据量差 30 倍，还赢了</td><td>10 段示范的智能体在 <b>10 项里的 8 项</b>胜过 300 段示范的端到端</td><td>差的不是数据效率，是<b>能力存在哪</b>：一个存文件里，一个存权重里</td></tr>
+    <tr><td>换了摆放就崩</td><td>外推布局：Fable <b>52%</b><br>Rho <b>13%</b>（标准布局 53%）</td><td>端到端学的是「这个位置的这条轨迹」，智能体写的是「先抓住、抬起来、对齐、插进去」</td></tr>
+    <tr><td>但它真的慢</td><td>遥操作员 47 秒<br>智能体 124~177 秒<br>端到端 46 秒</td><td>每次停下来测量，手就在夹爪里动了——<b>这既是慢的原因，也是精度上不去的原因</b></td></tr>
+  </table>
+
+  <p>还有个容易被忽略的数：训练成本其实<b>差不多</b>。智能体烧的是 token（13~232 美元），端到端烧的是 GPU 小时（10~180 美元）。所以选择不是钱的问题，是<b>任务形态</b>的问题。</p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>公理链：能力到底存在哪里</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：端到端把「为什么错」压进了权重，而权重只在训练时改</div>
+    <div class="d">原文有一句话很扎人：<b>一个丢掉螺丝的策略不会问自己为什么掉。</b>它只会等更多示范数据。因为它的全部知识就是那组权重，错了也只会输出一个更接近平均值的动作。这不是模型不聪明，是<b>它的学习发生在训练期间，部署期间它没有学习这回事</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：代码是图灵完备的，所以能力可以从权重搬到上下文</div>
+    <div class="d">只要接口够用，模型就能现写出一段训练时根本没出现过的操作序列。<b>这一步的意义在于：扩张能力不再需要梯度、不再需要采数据，只需要一次推理。</b>原文的 13 项发现里最硬的一条就来自这里——智能体找到的解法经常和示范不一样（Fable 插直流插头时把一侧固定在桌上、另一侧横推 29 厘米直接插入，全程抬高不超过 2 厘米，而十段示范全是「抬到 30 厘米在空中对接」）。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：代码能自检，所以它知道自己什么时候失败</div>
+    <div class="d">这是第二条被量化出来的差异。智能体写完代码后可以<b>在代码里测量</b>：箱子到位了吗、目标在可达范围内吗。原文统计了 3787 次有记录的判定：<b>说成功而实际成功 1691 次、说成功而实际失败 22 次、说失败而实际成功 226 次、说失败实际也失败 1848 次。</b>也就是说它宣称完成时的准确率约 98.7%。而这件事端到端策略<b>结构上做不到</b>——它没有可读的内部状态，也没有「测量」这个动作。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：但代码的时间分辨率天生是粗的，这是它换不来的短板</div>
+    <div class="d">装第二个箱子那项任务说得很清楚：可用空间只比箱子大几毫米，而<b>每次代码暂停去测量，箱子就在夹爪里轻微移动了</b>。这不是算法不够好，是「停下来看一眼」这个动作本身就会扰动被看的东西。同理，开工具箱找锁扣：示范布局里中位 97 秒，新布局 180 秒就超时，而 300 段示范的端到端只用 42 秒。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：所以分工线应该划在「连续性」上，不在「难度」上</div>
+    <div class="d">按上一步推：<b>需要毫秒级连续反馈、且误差以毫米计的活（插入、贴合、拧、塞），交给 imitation 学的策略；需要组合、选取、异常处理、失败重来的活，交给写代码的智能体。</b>原文自己给出了这个结论的另一半——他们说 VLA 和世界动作模型会变成智能体的「肌肉记忆」，像钢琴家不用想每根手指，才能专心演奏。<b>这个比喻的价值在于：它把「谁替代谁」换成了「谁调用谁」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：最后一个反直觉结论——练习方式比模型选型更决定成败</div>
+    <div class="d">六种智能体里，两个直接归零：Astra 只回放旧的摄像头画面（能测视觉识别、测不了动作），Mistral 全程只看了一张仿真图。而 Fable 在十项任务里的九项<b>自己搭了一个假工位（Fake Station）</b>，在里面跑完整技能代码包括具体运动，于是 65%。<b>换算一下：模型还是那些模型，差别在于它有没有一个能验证动作的沙盒。</b>这是全文最可迁移的一条。</div>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>一个智能体要跑通，需要哪五样东西</h2>
+
+  <h3>一、预算：30 次仿真 + 10 次真机，多一次都不给</h3>
+  <p>这是整个实验设计里最狠的一刀。给智能体的不是「随便试」，而是一个<b>写死的预算</b>：仿真里最多 30 回合，真机上最多 10 回合。它必须在这个预算内把代码改对，否则就带着一个坏程序上场评估。<b>这个约束把「能不能学」变成了「学得多快」——也让它可以和「拿 10/100/300 段示范训一次」的端到端策略放在同一张表上比。</b></p>
+
+  <h3>二、接口：技能库 + 运动规划器 + 仿真器 + 示范</h3>
+  <p>智能体不是从零开始，它手上有四样现成的东西：一个技能库、一个运动规划器、一个能跑任务的仿真器、以及十段带步骤标签的遥操作示范（标签是自然语言，比如「打开最上层的抽屉」「把内六角扳手放进抽屉里」）。<b>这四样是它写代码的原材料，也是这套结论的最大隐藏变量——见第五节。</b></p>
+
+  <h3>三、控制方式：写技能，而不是实时点动</h3>
+  <p>原文做了一个很干净的对照：同一个模型（ChatGPT-6 Astra），一路让它实时看画面直接选每个动作（每次试验约 12 次模型调用、35 张图），一路让它写技能代码、在仿真里练、再申请真机试验（<b>平均每次试验只调用模型约 1 次</b>）。结果是写技能那一路在推箱子、喷瓶上明显更好，倾倒螺丝持平，<b>执行速度快 4~11 倍</b>（一次成功的倒螺丝：技能框架约 1 分钟，直控约 11 分钟）。</p>
+  <p><b>这条的价值不在数字，在成本结构：</b>实时直控把「思考」摊到了每一个控制步上，而写技能把思考<b>前置</b>成一次性的代码生成。前者随任务时长线性烧钱，后者几乎恒定。</p>
+
+  <h3>四、恢复：预先写好「出事怎么办」</h3>
+  <p>发现 4 讲的是这件事：智能体发现异常时，会调用模型，并把一批<b>预先写好的恢复策略</b>摆给它选，选一个执行或者放弃。<b>因为这些技能读的是当前场景而不是重放示范，所以它在示范没覆盖的位置也能继续干活</b>——原文的例子是连接器滑落到了一个所有示范都没覆盖的位置，策略仍然找到了它并重新拾起。这条是端到端策略最缺的：它没有「异常」这个概念，只有一个偏离了训练分布的输入。</p>
+
+  <h3>五、练习：自己搭一个假工位</h3>
+  <p>这是六种模型拉开差距的真正原因，值得单独列表：</p>
+  <table>
+    <tr><th>模型</th><th>它怎么练</th><th>最终成功率</th></tr>
+    <tr><td>Fable 5.2</td><td>九项任务里<b>自建虚拟工位</b>，跑完整技能代码含运动</td><td><b>65%</b></td></tr>
+    <tr><td>Carbon 4</td><td>看自己试验的图像、调色、放大、重跑检测器；另两项任务也搭了工位</td><td>45%</td></tr>
+    <tr><td>Opus 5.5</td><td>只用示范里存下来的图像网格</td><td>34~39%</td></tr>
+    <tr><td>Argon 4</td><td>不搭环境，开跑前跑 60~120 个一次性脚本（不保留）</td><td>34~39%</td></tr>
+    <tr><td>Astra 6</td><td>重放过去试验的摄像头画面（只能测视觉）</td><td>34~39%，某任务 0%</td></tr>
+    <tr><td>Mistral Large 4</td><td>主要读数值，全程只看过一张仿真图</td><td>7%</td></tr>
+  </table>
+  <p><b>注意 Fable 的代价：</b>它每任务平均写约 6300 行代码（六种里最多），训练成本 232 美元（最贵），执行时间是遥操作员的 2.6 倍。也就是说，<b>这套能力的定价是「用 token 换成功率」，而且换得不算便宜。</b></p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">公式</span>原文没有方程，那就把它的实验写成反问题</h2>
+
+  <p style="font-size:14.5px;color:#5b6472"><b>说明：</b>这一篇是实验报告，原文通篇是分项成绩、成功率与成本对比，没有损失函数、没有动作方程，也没有符号表。<b>下面三式是按原文的实验设计与评测口径整理出来的形式化表达，不是原文照抄</b>——把「它在预算内搜什么」「它凭什么说自己做完了」「慢下来到底亏多少」这三件事写成可计算的样子，只为把话说准。</p>
+
+  <div class="fml">
+    <div class="name">式 1　智能体在预算内搜的是一个程序，不是一组权重（按原文 30 仿真 / 10 真机预算整理，非原文照抄）</div>
+    \[
+    p^{\star}=\arg\max_{p\in\mathcal{P}}\ \mathbb{E}_{\tau\sim\mathcal{D}_{\mathrm{eval}}}\big[\,s\big(p,\tau\big)\big]
+    \quad\text{s.t.}\quad n_{\mathrm{sim}}(p)\le 30,\ \ n_{\mathrm{real}}(p)\le 10
+    \]
+    <div class="exp">
+    \(p\) 是一段可执行的 Python 技能程序，\(\mathcal{P}\) 是所有能写出来的程序（由技能库、规划器与语言表达能力共同圈定），\(\tau\) 是评估任务与布局，\(s\) 是成功指示，\(n_{\mathrm{sim}}\)、\(n_{\mathrm{real}}\) 分别是它在仿真与真机上花掉的试验次数。<br>
+    <b>说人话：</b>找一段代码，让它在留出任务上最容易成功，但只许在仿真里试 30 次、真机上试 10 次。<b>两个约束才是重点：正因为真机只许试 10 次，它必须把大部分试错搬到仿真里；也正因为仿真只许试 30 次，它不能靠蛮力搜索。</b><br>
+    <b>和端到端的区别就写在这个式子里：</b>端到端那边被优化的是权重 \(\theta\)，数据集是 10/100/300 段示范，一次训练、终身不变；这边被优化的是程序 \(p\)，数据集是「它自己造出来的失败」，可以一直改。<b>前者是拟合，后者是搜索。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　「它说自己做完了」值多少分（按原文 3787 次有记录判定整理，非原文照抄）</div>
+    \[
+    \mathrm{Prec}=\frac{1691}{1691+22}\approx 0.987,
+    \qquad
+    \mathrm{FNR}=\frac{226}{226+1848}\approx 0.109
+    \]
+    <div class="exp">
+    1691 = 说成功且真成功，22 = 说成功但实际失败（假阳），226 = 说失败但人工判成功（假阴），1848 = 说失败且真失败。<br>
+    <b>说人话：</b>它喊「做完了」的时候，98.7% 是真的做完了；它喊「失败了」的时候，有约 11% 其实是做成了。<b>两个方向的偏差都很小，而且方向是「偏保守」——宁可说失败，也不轻易说成功。</b><br>
+    <b>为什么这条比成功率更重要：</b>因为一个偏保守的自评器可以被当成<b>流水线上的质检员</b>用——它说失败就重试，几乎不会把废品放行。<b>而绝大多数端到端策略连这个数都测不出来：它没有可读的内部状态，也没有「测量」这个动作，只能靠外部摄像头事后判。</b>原文里 RoboARCade 那类系统被查出 24%~39% 的错误宣称，缺的正是这一步自检。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　慢 2.6 倍，换算成吞吐到底亏多少（按原文执行时间与成功率整理，非原文照抄）</div>
+    \[
+    \mathrm{Thp}=\frac{s}{t_{\mathrm{rel}}},
+    \qquad
+    \mathrm{Thp}_{\mathrm{agent}}=\frac{0.65}{2.6}\approx 0.25,
+    \qquad
+    \mathrm{Thp}_{\mathrm{e2e}}=\frac{0.53}{1.0}\approx 0.53
+    \]
+    <div class="exp">
+    \(s\) 是成功率，\(t_{\mathrm{rel}}\) 是相对遥操作员的执行时间（遥操作员记为 1.0），\(\mathrm{Thp}\) 是「单位时间里的成功次数」——本文把它当作一条产线真正关心的指标。<br>
+    <b>说人话：</b>智能体一次能成 65%，但要花 2.6 倍时间；端到端一次成 53%，只花 1 倍时间。<b>按小时算，端到端反而是两倍产能。</b><br>
+    <b>这个换算改变了结论的措辞：</b>「智能体赢了」只在<b>成功率优先</b>的场景成立；一旦场景是「产线节拍优先」，530 次 / 1000 小时 对 250 次 / 1000 小时，赢的是端到端。<b>所以正确的说法是：智能体用时间换了成功率，换得还不算便宜——除非这个任务失败一次的代价高于多花的那 1.6 倍时间。</b>原文发现 5 报的 2.6~3.7 倍，就是这笔账的分母。
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>一场设计得很干净的对打，但结论别跨出自己的场地</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「练习方式决定成败」是全文最可迁移的一条。</b>六种模型同一套任务，差距主要不是模型强弱，而是<b>它有没有一个能验证动作的沙盒</b>：Fable 九项任务自建假工位，65%；Astra 只回放旧画面，某任务直接 0%。<b>做任何 agent 系统都可以先问一句：我的智能体有没有一个能跑完整动作、而不只是看一眼的地方？</b><br>
+    <b>2. 分工线画在「连续性」上，是可以直接用的判据。</b>毫米级、毫秒级、靠手感的（插入、贴合、拧螺丝）交给学出来的策略；需要组合、选取、异常恢复的交给写代码。<b>这条比「谁更通用」有用得多，因为它能落到具体任务上做决策。</b><br>
+    <b>3. 自评能力是可以量化的，而且它偏保守。</b>98.7% 的宣称精度、11% 的假阴性——<b>这个组合意味着它可以当质检员，不会把废品放行。</b>对一个要上产线的系统来说，这比多 10 个点的成功率更值钱。<br>
+    <b>4. 成本对照做得很诚实：token 13~232 美元 对 GPU 10~180 美元。</b>量级相同，说明「智能体更贵」这个常见直觉在这批任务上不成立。<b>真正的差别是成本结构——一边是可变的推理费，一边是固定的训练费，前者随任务数量线性涨，后者一次付清。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>最大的隐藏变量：技能库和运动规划器是白送的。</b>智能体起跑线上放着「一个技能库 + 一个运动规划器 + 一个仿真器」，这三样是人工资产，端到端那边一样都没有。<b>所以严格说，这场比的是「人的工程资产 + 智能体」对「纯数据」。</b>把它读成「智能体比模仿学习强」，是误读；读成「接口和工具比数据更值钱」，才站得住。</li>
+    <li><b>模型名字全是虚构或未来型号，无法复现。</b>Fable 5.2、GPT-6 Astra、Opus 5.5、Argon 4、Carbon 4、Mistral Large 4——<b>这些型号在公开渠道都不存在，也没有 API 可调。</b>这意味着整张表既不能被第三方重跑，也不能被用来选型。<b>结论的保质期，可能只有一次模型更新那么长。</b></li>
+    <li><b>十项任务全是桌面双臂，没有一个移动、没有一个人形。</b>而原文自己的结论却推到「AI 机器人学的未来属于智能体」。<b>从十项桌面任务推到整个领域的路线判断，中间缺了移动、缺了长时程、缺了人机共处。</b>作为实验它很扎实，作为宣言它越界了。</li>
+    <li><b>「慢」这件事被轻描淡写地放过了。</b>2.6~3.7 倍不是小数点问题——按式 3 换算，产能直接砍半。<b>原文把它列为「发现 5」，但在结论里只说「端到端仍然更快」，没有把这个代价折算进「谁赢了」。</b>如果任务是产线节拍，赢家其实换了人。</li>
+    <li><b>成功率全部由人工逐次评分，单实验室、无第三方。</b>901 次 / 模型的评估量确实不小，但评分标准、任务难度、初始布局都由作者自己定。<b>对照一下端到端那边的处境：它们的训练数据是 10/100/300 段，而智能体可以现场试 30 次仿真 + 10 次真机——「试错预算」这一项本身就没对齐。</b>这不是作弊，但确实让「少 30 倍数据」这个标题比实际更锋利。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>值得读，但要读对。<b>它证明的不是「智能体会取代模仿学习」，而是三件更小、更硬的事：</b>一，把能力从权重搬到上下文，能换来 30 倍的数据效率和一半的外推损失；二，这套能力的定价是 2.6 倍的时间，产线节拍场景要重新算账；三，<b>决定成败的第一变量不是模型选型，而是「有没有一个能验证动作的沙盒」——这一条今天就能用在你自己的 agent 上。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《Robotics 的未来属于 Agentic 吗？》（2026-11-30）· 原文 pokeandwiggle.com/blog/agentic-robotics · 13 项发现 / 三部分 · 十项双臂任务、六种智能体 × 900 次评估、三种布局各 30 次真机试验 · 前作对照：ASPIRE、RAX、CaP-X、Code as Policies</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号 human five · 深度拆解前沿成果，说人话讲明白</footer>
+
+</div>
+</body>
+</html>

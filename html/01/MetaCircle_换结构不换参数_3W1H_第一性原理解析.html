@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>换结构，不换参数 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>换结构，不换参数<span class="sub">元环智能（MetaCircle）· 让大模型给世界模型重新设计计算图 · 三个任务同一套打法：人形动作跟踪 0.897 → 0.938（参数 912 万 → 167 万）· 视频碰撞预测 59.0% → 85.7%（参数不变 1990 万）· 画面生成 FVD 13.62 → 11.11、降 18.4%（参数 441 万 → 419 万）· 二维小场景发现的架构不改结构迁到三维仍涨 28 个点</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-11-30</div>
+    <div><b>体裁</b> 厂商技术博客</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>三个不同的世界模型，同一套动作：不改数据、不改训练目标、不堆参数，只把网络内部「谁先跟谁交互、在哪一层交互」重新排一遍。结果人形动作跟踪的回报从 0.897 涨到 0.938，参数砍掉八成；碰撞预测从 59% 到 85.7%，参数一个没加；画面生成误差降 18%，参数还少了点。这说明架构不是装参数的容器，它本身就是计算——改它，等于改这道题被怎么算。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《当数据不再是唯一答案：AI 如何开始探索自己的计算架构？》（2026-11-30）撰写。原文是元环智能（MetaCircle）的技术博客，主张「让大模型从任务出发设计网络结构，再用真实实验检验」，并给出三个世界模型的改造案例：<b>SuperMimic</b>（Unitree G1 人形动作跟踪，可微世界模型内 32 步展开）、<b>V-JEPA</b>（CLEVRER 视频物理推理，缩小编码器 1990 万参数）、<b>DIAMOND</b>（Atari Krull 逐帧生成，NeurIPS 2024）。<b>关键数字均取自原文</b>：Return 0.897→0.938、参数 9.12M→1.67M、单卡 A100 45 分钟、工程优化后 H100 26.6 分钟对上原来 3 小时；碰撞预测 59.0%→85.7%、AUC 67.0→93.4、四类问题平均分 21.1→60.3（加扰动 13.3→41.8）、全部答对 13.1→51.8（加扰动 6.1→35.6）、二维小场景 67.4%→95.8%；LPIPS 0.0383→0.0355、FVD 13.62→11.11（−18.4%）、参数 4.41M→4.19M。<b>本篇第四节的三条式子是按原文架构描述与实验口径整理的形式化表达，非原文照抄</b>——原文是技术博客，没有损失函数、没有符号表，也没有公开论文编号；符号由本篇按物理含义命名。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>三个任务，三个「顺序」问题</h2>
+
+  <p>先把这件事说清楚：<b>元环没有提出一个叫 XXX 的新网络，也没有提出一个新的训练目标。</b>它做的是给三个已有的世界模型各换一套「内部连接方式」，其余一概不动——数据不动、损失不动、评测协议不动。</p>
+
+  <table>
+    <tr><th>任务</th><th>原架构怎么算</th><th>新架构怎么算</th><th>结果（同配方）</th></tr>
+    <tr><td><b>SuperMimic</b><br>人形动作跟踪</td><td>先把未来 10 帧参考动作压成 32 维向量，<b>再</b>和历史观测拼接</td><td>两类信息各转 10 个 Token，<b>先</b>联合注意力交互，<b>再</b>各自精炼</td><td>Return <b>0.897 → 0.938</b><br>参数 <b>9.12M → 1.67M</b></td></tr>
+    <tr><td><b>V-JEPA</b><br>视频物理理解</td><td>所有时空 Token 丢进同一个 Transformer，<b>让注意力自己学变化</b></td><td>先把相邻时刻<b>相减</b>拿到变化，走卷积+自注意力一条路；整体关系走另一条路，最后交叉读</td><td>碰撞预测 <b>59.0% → 85.7%</b><br>参数 <b>19.9M 不变</b></td></tr>
+    <tr><td><b>DIAMOND</b><br>逐帧画面生成</td><td>历史 4 帧和带噪当前帧<b>拼在通道上</b>，从第一层起同一组卷积处理</td><td>干净历史走深层多尺度 W 形路径；带噪当前帧走<b>单层全分辨率</b>直通，最后才合一次</td><td>FVD <b>13.62 → 11.11</b>（−18.4%）<br>LPIPS −7.4%，参数 4.41M → 4.19M</td></tr>
+  </table>
+
+  <p>这张表最该注意的不是分数，是<b>三个问题其实是同一句话的三种问法</b>：</p>
+
+  <ul>
+    <li>SuperMimic 问的是<b>「两类信息什么时候交互」</b>——先压缩再拼接，还是先交互再精炼？</li>
+    <li>V-JEPA 问的是<b>「时间变化该不该显式算出来」</b>——让注意力自己学，还是先把相邻帧相减拿到手？</li>
+    <li>DIAMOND 问的是<b>「两类任务该不该共用一条算路」</b>——理解历史要大局观，恢复噪点要像素细节，能挤在一条路上吗？</li>
+  </ul>
+
+  <p><b>换句话说：这三个案例改的都不是「算多少」，而是「按什么顺序算、谁跟谁算」。</b>而三个案例的结果都指向同一个方向：原来那个「统一处理」的设计，在三种场景下都不是最省的。</p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>公理链：为什么改顺序比加参数划算</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：网络的连接方式决定了信息在哪一层被丢掉，而丢掉的补不回来</div>
+    <div class="d">SuperMimic 的原架构有个非常典型的毛病：<b>参考动作在跟机器人当前状态发生任何交互之前，就已经被压成一个固定 32 维向量了。</b>这意味着「接下来该抬左手还是抬右手」这类细节，在遇到「我现在左手正被卡住」这个事实之前，就已经被抹平了。后面的网络再大，也读不回已经丢掉的东西。<b>这不是容量问题，是时序问题。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：同理，让注意力「自己学变化」，等于让模型用参数去重新发现减法</div>
+    <div class="d">V-JEPA 原架构把位置、运动、相互关系全都交给同一套自注意力去学。<b>但「相邻两帧之差」是一个确定的、可以用一行代码算出来的量，让上千万参数去逼近它，是纯粹的浪费。</b>把它显式算出来（时间差分），注意力就可以专心做它擅长的事——建模长程依赖。这就是为什么新架构<b>参数一个不加</b>，碰撞预测却能涨 27 个百分点。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：不同计算任务需要的感受野根本不同，硬塞一条路必然有一方受损</div>
+    <div class="d">DIAMOND 是最干净的例证：<b>理解历史画面需要大感受野、多尺度、看运动趋势；恢复当前带噪图像需要保住每一个像素的细节。</b>原架构从第一层就把两者拼在一起、一起下采样到 8×8，细节在这一步就没了。分开之后，历史走深而粗的路，当前帧走浅而全分辨率的路，<b>参数还少了一点，FVD 却降了 18.4%。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：所以「架构搜索」的真正变量不是模块，是拓扑</div>
+    <div class="d">原文对 NAS 的批评很到位：<b>传统 NAS 在一个预先定义好的空间里找组合，如果那个空间的语法里没有「先相减再卷积」这种结构，搜索算法永远找不到它。</b>所以元环改的不是搜索算法，是<b>把「结构本身」变成可以被重新提出的对象</b>——由大模型读任务、写代码、跑实验、再改。<b>这一步的野心不在三个案例的分数，而在于它把「架构」从人的先验里松了出来。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：但「参数少」不等于「算得省」，这条原文自己承认了</div>
+    <div class="d">原文写得很老实：参数量更少并不自动意味着计算成本更低，实际效率还受算子、硬件、内存访问和训练设置影响。<b>这句话必须记住</b>——因为「参数砍 82%」是最容易被当成标题党的数字。真正的证据是另一个：<b>新架构在单张 A100 上只训 45 分钟就到 0.938，而原架构在同样 45 分钟里因为单步更快、实际多训了 1000 多步，最终 Return 还是更低。</b>这条才说明它不是靠省算力换分数。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：最后一步才是真正有意思的——结构可能可以跨任务迁移</div>
+    <div class="d">V-JEPA 的架构最初是在一个极简的二维场景里搜出来的：画面里一个红球匀速运动，判断它会不会撞上静止方块，<b>准确率从 67.4% 提到 95.8%</b>。然后<b>不改结构</b>，只把输入换成 128×128 的三维 CLEVRER 视频、从头训练，仍然拿到 85.7%。<b>如果这条能推广，架构就从「一次性调参」变成了「可积累的知识」</b>——这是全文最大也最未被证明的一个猜想。</div>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>三个案例，三处具体的接线改动</h2>
+
+  <h3>案例一：SuperMimic —— 把「先压缩」换成「先交互」</h3>
+  <p>原架构：未来 10 帧参考动作 → 四层 MLP → 压成 32 维 → 和历史本体观测拼接 → 再四层 MLP → 输出 29 个关节角，共约 912 万参数。</p>
+  <p>新架构：未来 10 帧参考动作 → 10 个 Token；过去 10 帧本体观测 → 10 个 Token（共 20 个）；<b>这 20 个 Token 先一起做一次联合注意力</b>（两组各用自己的 Q/K/V 投影，共享交互但保留身份）；然后两组分别过一层 SwiGLU 精炼；最后展平、过一个小 MLP 输出 29 个关节角，<b>共约 167 万参数</b>。</p>
+  <p><b>为什么这个改动值钱：</b>它把「32 维瓶颈」拆掉了。原来的设计等于要求编码器在还不知道机器人当下处境的情况下，就决定哪些动作细节值得保留；新设计让细节一直活到交互那一刻。<b>参数量降了 82%，Return 反而从 0.897 升到 0.938——这条同时否掉了「分数是参数堆出来的」这个默认假设。</b>后续工程优化后，新架构在单张 H100 上 26.6 分钟就达到原架构训练 3 小时的水平。</p>
+
+  <h3>案例二：V-JEPA —— 把「让注意力学变化」换成「先把变化算出来」</h3>
+  <p>新编码器由一个小计算图重复两次组成，全部用常见算子：</p>
+  <ol>
+    <li><b>先做时间差分</b>：把相邻两个时刻的 Token 相减，直接拿到「变了什么」；</li>
+    <li>这条差分路径依次过<b>时间卷积 → 空间卷积 → 时间轴自注意力 → MLP</b>；</li>
+    <li>另一条路：所有时空 Token 走<b>时空自注意力</b>，建模整体关系；</li>
+    <li>最后用<b>交叉注意力</b>去读差分路径提取的特征，合并后进同一个预测器与读出网络。</li>
+  </ol>
+  <p><b>结果（总参数都是 1990 万、同数据划分、同预训练轮数、同读出网络）</b>：碰撞预测准确率 <b>59.0% → 85.7%</b>，AUC <b>67.0 → 93.4</b>。更狠的是鲁棒性：把四类物理问题（是否碰撞、撞几次、第一次何时、撞在哪个区域）在加入平移、遮挡、降帧率、放大、新颜色与光照之后重测，平均分 <b>13.3 → 41.8</b>，「全部答对」从 <b>6.1 → 35.6</b>——<b>原架构在被扰动后几乎跌回随机水平，新架构还留着相当一部分能力。</b></p>
+  <p>还有一个细节值得记：<b>基线需要学习率 Warmup 才能不塌，新架构不需要。</b>这通常意味着梯度路径更干净——是比分数更本质的一个信号。</p>
+
+  <h3>案例三：DIAMOND —— 把「一条路」换成「两条路，最后合一次」</h3>
+  <p>原架构：过去 4 帧 + 带噪当前帧在通道上拼成一张图，一起下采样到 8×8 再上采样回 64×64，噪声强度与动作通过归一化层注入每个残差块，约 441 万参数。</p>
+  <p>新架构两条路：<b>路径一</b>只处理干净信息（过去几帧、最后一帧、以及相邻帧差分），承担几乎全部计算，在 64×64 到 8×8 之间反复上下采样形成 W 形，并在 16×16 尺度上做三次注意力；<b>路径二</b>只接收带噪当前帧，单层卷积、全程全分辨率、不做多尺度；<b>两条路到最后才合并一次</b>，输出去噪后的下一帧，约 419 万参数。</p>
+  <p><b>结果</b>：测试集 512 段固定片段、从真实画面出发连续想象 50 帧、3 个随机种子取平均——<b>LPIPS 0.0383 → 0.0355（−7.4%），FVD 13.62 → 11.11（−18.4%），参数还少了一点。</b></p>
+  <p><b>一个跨案例的观察：</b>时间差分这个操作，在 V-JEPA（理解视频）和 DIAMOND（生成视频）两个完全不同的任务里被<b>独立选中</b>了。原文把它当作「可能存在跨任务的共同计算需求」的线索——这是全文最值得盯住的一句话，也是最需要更多证据的一句话。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">公式</span>原文没有方程，那就把三处接线写成式子</h2>
+
+  <p style="font-size:14.5px;color:#5b6472"><b>说明：</b>这一篇是厂商技术博客，原文通篇是架构描述与对照表，没有损失函数、没有符号表、没有论文编号。<b>下面三式是按原文的架构描述与实验口径整理出来的形式化表达，不是原文照抄</b>——把「它在优化什么」「两种接线的差别到底在哪」「分开算省了什么」写成可计算的样子，只为把话说准。</p>
+
+  <div class="fml">
+    <div class="name">式 1　跟踪目标：在可微世界模型里展开 32 步，再反传（按原文 SuperMimic 描述整理，非原文照抄）</div>
+    \[
+    \mathcal{L}(\theta)=\mathbb{E}\Big[\sum_{k=1}^{32}\big\|\,\hat{q}_{t+k}(\theta)-q^{\star}_{t+k}\,\big\|^{2}\Big],
+    \qquad
+    \hat{q}_{t+1}=f_{\phi}\big(\hat{q}_{t},a_{t}\big)
+    \]
+    <div class="exp">
+    \(\hat{q}_{t+k}\) 是世界模型 \(f_\phi\) 一路滚出来的第 k 步关节状态，\(q^{\star}_{t+k}\) 是参考动作给出的目标关节角，\(\theta\) 是策略网络参数，32 是展开步数。<br>
+    <b>说人话：</b>让策略在「模型自己想象出来的未来 32 步」里跑一遍，把每一步和参考动作的差平方加起来当损失，然后<b>穿过这个世界模型反传回去</b>改策略。<b>关键在「可微」两个字：正因为世界模型可微，才能在想象里反传；否则只能靠真机试错。</b><br>
+    <b>这个式子的用处：</b>它解释了为什么这篇的改造只动策略网络的内部接线——<b>世界模型和目标函数都没变，变的只是 \(\theta\) 那张图长什么样。</b>所以「0.897 → 0.938」这个差，可以干净地归因到架构上，不受训练信号变化的干扰。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　两种交互拓扑：先压缩再拼接，还是先交互再精炼（按原文 SuperMimic 改造整理，非原文照抄）</div>
+    \[
+    \text{原：}\ a_{t}=g\Big(\big[\,\phi(A_{t})\,;\,\mathrm{flat}(O_{t})\,\big]\Big),\quad \phi(A_t)\in\mathbb{R}^{32}
+    \]
+    \[
+    \text{新：}\ H=\mathrm{JointAttn}\big(\mathrm{Tok}(A_{t})\oplus \mathrm{Tok}(O_{t})\big),\quad
+    a_{t}=g'\Big(\mathrm{flat}\big(\mathrm{SwiGLU}(H)\big)\Big)
+    \]
+    <div class="exp">
+    \(A_t\) 是未来 10 帧参考动作，\(O_t\) 是过去 10 帧本体观测，\(\phi\) 是那个四层 MLP 编码器，\(\mathrm{Tok}(\cdot)\) 把每帧变成一个 Token，\(\oplus\) 是 Token 序列拼接，\(g,g'\) 是输出头。<br>
+    <b>说人话：</b>上面那行是「先把动作意图压成一张 32 维的小纸条，再连同身体状态一起交给决策」；下面那行是「动作意图和身体状态各自保留 10 张卡片，先摊在桌上互相看一遍，再各自整理，最后一起决策」。<b>差别只有一个词：压缩发生在交互之前，还是之后。</b><br>
+    <b>为什么后者参数更少还更准：</b>因为瓶颈被去掉了。原式的 \(\phi\) 必须<b>在不知道身体状态的前提下</b>决定哪些细节值得保留，这是个信息不足的决策，只能靠加大容量硬扛（912 万参数）；新式不需要提前做这个决策，让注意力在信息齐全时再筛（167 万参数）。<b>一句话：省下来的不是参数，是「提前猜」这件事。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　计算分工：把两类需求拆到两条路上，只在末端合一次（按原文 DIAMOND 改造整理，非原文照抄）</div>
+    \[
+    \Delta_{t}=\mathrm{Tok}_{t}-\mathrm{Tok}_{t-1},
+    \qquad
+    h_{\mathrm{hist}}=\mathcal{U}\big(\mathrm{Tok}(I_{t-4:t}),\ \Delta_{t}\big),
+    \qquad
+    h_{\mathrm{cur}}=\mathcal{W}\big(\tilde{I}_{t}\big)
+    \]
+    \[
+    \hat{I}_{t}=\mathrm{Merge}\big(h_{\mathrm{hist}},\,h_{\mathrm{cur}}\big),
+    \qquad
+    \mathrm{FLOPs}(\mathcal{U})\gg \mathrm{FLOPs}(\mathcal{W})
+    \]
+    <div class="exp">
+    \(\mathrm{Tok}_t\) 是第 t 帧的 Token，\(\Delta_t\) 是相邻帧差分（就是 V-JEPA 里那个操作），\(I_{t-4:t}\) 是干净历史帧，\(\tilde{I}_t\) 是带噪当前帧，\(\mathcal{U}\) 是深层多尺度 W 形网络，\(\mathcal{W}\) 是单层全分辨率直通，\(\mathrm{Merge}\) 只在末端发生一次。<br>
+    <b>说人话：</b>「看懂过去发生了什么」这种活又重又需要大局观，给它一条又深又粗的路；「把这一帧的噪点擦干净」这种活只需要看清每个像素，给它一条又浅又细、但一点不降分辨率的路。<b>两件事到最后才碰面。</b><br>
+    <b>最后那行不等式才是设计主张：</b>算力几乎全压在历史理解上，因为<b>真正难的是推断「世界接下来会怎么变」，不是「怎么把画面擦干净」</b>。原架构把两者等权对待、还一起下采样，等于让擦噪点这件细活陪着做粗活，细节就死在了 8×8 那一层。<b>这也解释了为什么参数只降了 5%，FVD 却能降 18.4%——省下的不是算力，是「无效的共担」。</b>
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>三条硬结果，一个还没被证明的大猜想</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「架构是计算，不是容器」这句话，在这三个案例里被量化了。</b>参数砍 82% 分数反升、参数不变涨 27 个点、参数略降误差降 18%——<b>三种不同的参数走向，三种都是提升。</b>这基本否掉了「涨点必须加参数」的默认假设。<br>
+    <b>2. 三个案例的共性可以直接当检查表用：</b>问自己三句话——<b>两类信息是不是被过早压缩了？有没有哪个量是能算却让网络去学的？两类任务是不是被迫共用了一条算路？</b>这三问不需要大模型，人也能问。<br>
+    <b>3. 「先算差分」这条特别便宜。</b>时间差分是个一行代码的操作，V-JEPA 里换来了 27 个点的碰撞预测提升，DIAMOND 里同样被选中。<b>凡是时序任务，先想想有没有一个确定的、能显式算出来的量，正在被上千万参数逼近。</b><br>
+    <b>4. 训练时间那条证据比分数更可信。</b>同样 45 分钟，原架构因为单步更快多训了 1000 多步，最后 Return 还是更低——<b>这排除了「新架构只是省算力」的解释</b>，也说明提升来自表达能力而不是预算。
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>这是厂商自评的技术博客，没有论文、没有 arXiv 编号、没有开源。</b>三个案例的基线都是「缩小版」或「原架构」，改动由自家元模型提案、也由自家团队评估。<b>没有第三方复现、没有同行评审，所有数字都必须打折看。</b>对照一下：正文提到的那些对照（SONIC 128 卡 7 天、DIAMOND NeurIPS 2024）都有公开论文，而这三组新架构没有。</li>
+    <li><b>「元模型设计了架构」这句话，其实没给出可检验的证据。</b>原文说三个新架构「均由元模型设计产生」，但没有交代：搜索空间多大、试了多少个候选、失败的那些长什么样、人工介入了几成。<b>没有这些，就无法区分「AI 发现了架构」和「人想到了架构、AI 帮忙写了代码」——而这两件事的价值差一个量级。</b></li>
+    <li><b>跨任务迁移只有一个案例，且是「从简单到复杂」这一个方向。</b>二维红球撞方块（67.4% → 95.8%）→ 三维 CLEVRER（59.0% → 85.7%），确实漂亮。<b>但原文自己也写了「严谨地讲不是所有架构都能够跨任务迁移」。</b>一个正例说明不了规律，尤其当源任务简单到只有两个物体时。</li>
+    <li><b>三个任务各调各的，「元模型」这个统一性没有被验证。</b>SuperMimic 改交互顺序、V-JEPA 加差分、DIAMOND 拆双路——<b>三套完全不同的解法。</b>这既可以说是「因任务而异」，也可以说是「三次独立的人工作业」。<b>真正的检验应该是：给第四个没见过的任务，它还能不能一次给出好架构？原文没做。</b></li>
+    <li><b>「参数少」被反复强调，但算力账没算。</b>原文自己承认参数量不自动等于计算成本。而 W 形多尺度 + 三次注意力、双路径合并，这些在真实硬件上的访存和并行效率如何，一个字没提。<b>对要落地的人来说，FVD 降 18% 但每帧慢 30%，这笔账是反的。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>把它当<b>三个具体的、可复用的架构改法</b>读，非常值——「别过早压缩」「能算的别让网络学」「不同需求别共用一条算路」，这三条今天就能拿去改自己的模型。<b>但把它当「AI 已经能自己发明架构」的证据，还差得远</b>：没有搜索过程、没有失败案例、没有第四个任务的盲测。真正被证明的是<b>「统一处理不是最优」这个老道理，在三类世界模型上各有一次干净的实证</b>——而那个「架构知识可以跨任务积累」的猜想，目前只有一个二维到三维的正例撑着。
+  </div>
+
+  <p class="src">来源：公众号 human five《当数据不再是唯一答案：AI 如何开始探索自己的计算架构？》（2026-11-30）· 原文元环智能（MetaCircle）技术博客 · 项目页 metacircleai.github.io/just-change-the-architecture · 三个案例：SuperMimic（Unitree G1 动作跟踪）/ V-JEPA（CLEVRER 物理推理）/ DIAMOND（Atari Krull，NeurIPS 2024）</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号 human five · 深度拆解前沿成果，说人话讲明白</footer>
+
+</div>
+</body>
+</html>

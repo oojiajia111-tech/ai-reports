@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>不建仿真器，改去微调一个画图的 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>不建仿真器，改去微调一个画图的<span class="sub">Pre-trained Image Generators for Adaptive Robot Simulation（arXiv 2611.38420）· 微调 FLUX.2 Klein base 4B（LoRA 9630 万参数 + 新增输入层 3230 万，主干冻结）· 给像素、末端位姿、相机位姿就画出整身机器人 · 体身 IoU <b>0.531 / 0.346 / 0.268</b>，最强通用大模型 0.187 / 0.165 / 0.116 · 夹爪质心误差 1.3~4.1 像素 · 换弯手臂的身体续训 300 条轨迹、省 30 倍算力</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-11-28 · arXiv 2611.38420</div>
+    <div><b>关键词</b> 生成式仿真 · 身体自模型 · Plücker 坐标 · 光线热图 · 流匹配</div>
+    <div><b>一句话</b> 不写渲染管线，让画图模型自己「想出」手臂该摆成什么样</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>训练机器人缺的不是数据量，是「换个体位、换个机位」的视角覆盖，而真机拍一张就要摆一次。这篇不去建物理仿真器，直接微调一个预训练画图模型：给它一张机器人照片，再告诉它手要挪到哪、镜头从哪拍，它就画出这只手挪过去之后整条手臂的样子，全程不需要关节角、不需要 URDF、不需要跑物理。代价是它只画 128 像素、没有物体、也没有时间。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2611.38420《Pre-trained Image Generators for Adaptive Robot Simulation》（2026-11-28 提交）撰写，正文与数据取自 arXiv HTML 版；作者信息以原文为准。原文核心主张：<b>用预训练图像生成器充当「第三人称、全身视角」的机器人模拟器</b>——给定机器人图像及其末端位姿、相机位姿，渲染其在新位姿/新视角下的整身图像。<b>关键数字均取自原文</b>：基座 FLUX.2 Klein base 4B，LoRA 秩与 α 均为 64、覆盖 5 个双流块 + 20 个单流块的全部线性层（9630 万可训练参数），新增输入层 3230 万，主干冻结；每帧检查自穿透与地面接触，缓冲区 3000 个 VAE 编码单元；训练对按 30% 新动作 / 20% 新视角 / 50% 两者混合；体身 IoU 三套测试为 0.531 / 0.346 / 0.268（VAE 上限 0.802 / 0.877 / 0.872，Copy input 仅 0.092 / 0.103 / 0.119）；夹爪质心误差 1.3~4.1 像素（最近邻 12~17 像素、语言模型 6.6~35 像素）；去掉光线热图后第 13k 步连杆 IoU 从 0.343 掉到 0.110、夹爪误差从 2.6 涨到 21.5 像素；20 步采样饱和，5 步无 guidance 保留 87~92% 连杆 IoU、0.041 秒/图；弯臂适配 300 条轨迹后 Δ=+0.051（30°）/ +0.069（45°）、正确率 76% / 79%，算力省 30 倍以上。<b>第四节公式为原文式 (1)(2) 的转写，第三式为按原文适配实验整理的算力账。</b>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>把「渲染器」这件苦活，外包给一个画画的</h2>
+
+  <p>先说清楚它解决的是哪种缺数据。<b>训练 VLA 需要同一个场景在「无数种手的位置 × 无数种相机角度」下的画面</b>——因为策略要能从任意视角判断手该往哪走。真机拍？每换一个手位就要摆一次、每换一个机位就要挪一次三脚架。物理仿真器？得先建模型、调材质、配光，而且渲染出来的「塑料感」和真实照片差着一大截，训出来的策略一到真机就废。</p>
+
+  <p>这篇换了个思路：<b>不建渲染管线，去微调一个会画画的模型。</b>输入是「一张机器人当前的全身照片 + 手要去的目标位姿 + 相机的新位姿」，输出是「这个新位姿、新视角下的全身照片」。<b>它要像逆运动学一样，自己推断出「要够到那个位置，手臂应该弯成什么样」——但它不是算出来的，是画出来的。</b></p>
+
+  <table>
+    <tr><th>维度</th><th>传统物理仿真器</th><th>本篇（生成式仿真器）</th></tr>
+    <tr><td>输入</td><td>URDF + 关节角 + 场景资产</td><td>一张图 + 末端位姿 + 相机位姿</td></tr>
+    <tr><td>需要标定吗</td><td>需要（内参、外参、动力学参数）</td><td><b>不需要</b></td></tr>
+    <tr><td>单帧耗时</td><td>约 3.5 毫秒（MuJoCo）</td><td>0.31 秒（batch 32，20 步采样）</td></tr>
+    <tr><td>能不能求导</td><td>一般不能</td><td><b>能</b>（对动作和相机输入可微）</td></tr>
+    <tr><td>像不像真的</td><td>一眼假（塑料感、光照平）</td><td>从真实照片微调，风格接近原图</td></tr>
+    <tr><td>有没有物理</td><td>有（碰撞、接触、摩擦）</td><td><b>没有</b>（纯像素，身体只是软约束）</td></tr>
+  </table>
+
+  <p><b>这张对照表最后两行才是重点。</b>它换来的不是「更快的渲染」，而是「<b>不需要 3D 资产，也能对任意位姿出图，而且出的是照片风格的图</b>」；它丢掉的是物理——<b>没有碰撞、没有接触、没有物体</b>。所以它不是一个「仿真器的替代品」，而是一个<b>「视角增广器」</b>：能给你无穷多种手位与机位的<b>外观</b>，但给不了任何<b>力学</b>。</p>
+
+  <h3>它到底画得多准</h3>
+  <table>
+    <tr><th>方法</th><th>彩色 WX200</th><th>写实 WX200</th><th>写实 FR3</th></tr>
+    <tr><td>直接复制输入图</td><td>0.092</td><td>0.103</td><td>0.119</td></tr>
+    <tr><td>最近邻检索（2500 万参数）</td><td>0.053</td><td>0.025</td><td>0.079</td></tr>
+    <tr><td>FLUX.2 零样本（不微调）</td><td>0.065</td><td>0.061</td><td>0.048</td></tr>
+    <tr><td>Claude Opus 5.5</td><td>0.161</td><td>0.073</td><td>0.080</td></tr>
+    <tr><td>GPT-6 Astra</td><td>0.187</td><td>0.165</td><td>0.116</td></tr>
+    <tr><td><b>本篇</b></td><td><b>0.531</b></td><td><b>0.346</b></td><td><b>0.268</b></td></tr>
+    <tr><td>VAE 重建上限（天花板）</td><td>0.802</td><td>0.877</td><td>0.872</td></tr>
+  </table>
+  <p>指标是<b>体身 IoU</b>（画出来的机器人身体轮廓和真值重叠多少），48 对测试样本。<b>三个数都远低于「VAE 上限」</b>——说明瓶颈不在编码解码，在模型本身还没学会；但<b>三个数都远高于「直接复制输入图」和「最强通用大模型」</b>，说明它确实在「按位姿重画」，而不是在「照抄原图」。<b>夹爪位置误差 1.3~4.1 像素</b>（最近邻 12~17、语言模型 6.6~35），这是更硬的一条——因为夹爪只占画面 2~5% 的像素，体身 IoU 高不代表手画对了，但夹爪误差小说明手确实画对了。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>公理链：为什么「画」能顶替「算」</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：视角覆盖是数据量的乘法项，不是加法项</div>
+    <div class="d">一个策略要能泛化，需要的不是「更多任务」，而是「同一任务在更多视角下的样子」。<b>假设一台机器人有 6 个自由度、相机能放 20 个位置，组合起来就是上万种画面。</b>真机采集是按「小时」计价的，仿真采集是按「小时」计价的，但<b>这篇的采集是按「秒」计价的</b>——0.31 秒一张，5 步采样 0.041 秒一张。<b>这不是把成本降了一点，是把「视角覆盖」从「买不起」变成「随便刷」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：预训练画图模型已经知道「世界长什么样」，缺的只是「这台机器人的身体」</div>
+    <div class="d">这是整篇的方法论前提，也是最省事的一步。<b>通用图像生成器在几十亿张图上见过金属反光、木桌纹理、室内光照、镜头景深——这些它已经会画了。</b>唯一不会的是「这台特定机器人弯曲手臂时，肩、肘、腕的相对关系」。所以它<b>冻结主干、只挂 LoRA</b>：9630 万可训练参数改「身体长什么样」，剩下的几十亿参数一个都不动。<b>这是把「学渲染」换成了「学一个身体先验」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：条件必须「像素对齐」，否则模型不知道该看哪</div>
+    <div class="d">这是全文技术上最关键的一处。<b>你不能只告诉模型一个数字「末端在 (x,y,z)」，因为它不知道该把这个数字对应到画面哪个位置。</b>所以它给的是两个<b>逐像素</b>的信号：每个像素对应的<b>相机光线方向</b>（Plücker 坐标，24 维），和每个像素<b>离目标末端有多远</b>（高斯热图，8 维）。<b>这两个信号直接加到 patch 嵌入上，等于在每个像素旁边贴了一张便签：你这条视线来自哪个方向、你离目标还有多远。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：这一设计有硬证据——拿掉就崩</div>
+    <div class="d">消融非常干净：<b>去掉光线热图后，第 13k 步的连杆 IoU 从 0.343 掉到 0.110</b>（彩色 WX200），<b>夹爪误差从 2.6 像素涨到 21.5 像素</b>。<b>也就是说，模型不是「画得差一点」，是「完全不知道手该往哪去」。</b>这条把「像素对齐条件」从「工程细节」提升成了「方法的核心」——<b>没有它，整个思路不成立。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：身体先验是软的——这是它和逆运动学的本质区别</div>
+    <div class="d">文中写得很直白：<b>身体是个软约束。</b>给它一个够不到的目标（会自碰撞、在地下、超出臂展、朝向不可达），它会把手臂<b>拉伸、甚至画脱离</b>——因为它学的是「长这样」，不是「能不能这样」。<b>这既是它的能力来源（不需要运动学模型），也是它的死穴（没有可行性判断）。</b>对照一下：真实 IK 会返回「无解」，它只会返回一张看起来像那么回事的图。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：所以它省下的不是「建模时间」，是「3D 资产」这个前置条件</div>
+    <div class="d">把这六步连起来：传统仿真器的门槛在<b>「先有一台数字孪生的机器人」</b>——URDF、材质、连杆惯量、关节限位，缺一样都跑不起来。这篇的门槛只有<b>「有几十张这台机器人的照片」</b>。<b>这个差别的意义在于：买一台新机器人，你不用先花两周建模型，先拍几十张照就能开始造数据。</b>这才是「Adaptive」（可适配）这个词的真实含义——<b>适配的成本从「周」降到「分钟」。</b></div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>三件事：喂数据、对齐条件、学速度场</h2>
+
+  <h3>一、数据：边训边渲染，不让数据集落地</h3>
+  <p>训练数据不是提前做好的，而是<b>在训练循环里用 MuJoCo 实时渲染</b>（每 GPU 20 个渲染 worker）。一个「场景单元」= 8 个手臂构型 × 4 个相机视角的轨迹；<b>每一帧都检查自穿透与地面接触</b>（画出自穿透的手臂是纯废样本），缓冲区存 3000 个 VAE 编码单元。训练对的采样比例是<b>30% 换动作、20% 换视角、50% 两者都换</b>——这个配比保证模型既学「手动了身体怎么变」，也学「镜头动了画面怎么变」，还学两者耦合。</p>
+  <p><b>为什么必须在线渲染：</b>因为如果离线把 790 万对图存下来，占的空间和预处理时间都无法接受；而且在线渲染才能保证「每一批都是新鲜的视角组合」，不会反复看同样的图。</p>
+
+  <h3>二、条件：把位姿翻译成「逐像素的便签」</h3>
+  <p>每个 latent token 除了图像本身，还接收两个像素对齐信号：</p>
+  <ul>
+    <li><b>Plücker 坐标（24 维）</b>：每个 token 覆盖 2×2 像素块，块内 4 条相机光线的方向与矩坐标——<b>它告诉模型「这条视线是从哪个方向射进来的」</b>；</li>
+    <li><b>末端光线热图（8 维）</b>：该像素对应的光线离目标末端 3D 点多远，用高斯形式编码——<b>它告诉模型「你离目标还有多远」</b>。</li>
+  </ul>
+  <p>另外用 <b>4 个条件 token</b> 分别编码「当前动作 / 目标动作 / 当前相机 / 目标相机」（各经 sin-cos 频率特征 + 两层 MLP）替代文本编码器，再加 4 个可学习 register token。<b>注意这里把「相机位姿」也当成条件——这意味着同一个画面上，你能同时要求换手位和换机位，两者解耦。</b></p>
+
+  <h3>三、生成：流匹配 + 20 步欧拉</h3>
+  <p>模型学一个速度场，采样时从高斯噪声出发、20 步欧拉积分（guidance scale 2）去噪出目标图，条件以 0.1 概率丢弃以支持无分类器引导。<b>20 步就饱和；但有意思的是 5 步、不加 guidance 也能保住 87~92% 的连杆 IoU，速度 0.041 秒/图，快 7.5 倍。</b>对一个「要刷几百万张图」的用途来说，<b>这个「质量-速度」的旋钮比绝对质量更重要</b>——因为数据增广不需要每张都完美，需要的是量大且不系统偏移。</p>
+
+  <h3>四、适配新身体：续训 300 条轨迹</h3>
+  <p>这是标题里「Adaptive」的实际内容。把手臂弯 30° 或 45° 做成一台「新身体」：</p>
+  <table>
+    <tr><th>状态</th><th>30° 弯臂</th><th>45° 弯臂</th></tr>
+    <tr><td>不续训（模型仍画原手臂）</td><td>Δ = −0.009</td><td>Δ = −0.043</td></tr>
+    <tr><td>续训 300 条轨迹后</td><td><b>Δ = +0.051</b>（正确率 76%）</td><td><b>Δ = +0.069</b>（正确率 79%）</td></tr>
+    <tr><td>算力</td><td colspan="2">250 步约 <b>6 分钟</b>，从头训约 <b>3 小时</b>，省 <b>30 倍以上</b></td></tr>
+  </table>
+  <p><b>这个数字解释了为什么「微调一个画图模型」比「写一个渲染器」有前途：</b>换一台机器人，写渲染器要重做；微调它只要 300 条轨迹、6 分钟。<b>「身体先验」是可继承的资产，不是每台机器重来的成本。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">公式</span>两式主干 + 一条适配账</h2>
+
+  <p style="font-size:14.5px;color:#5b6472"><b>说明：</b>本节前两式为原文式 (1)(2) 的转写（像素对齐条件嵌入、流匹配损失）。<b>第三式（换身体的适配成本）是按原文适配实验的数字整理的，非原文照抄</b>——原文没有把适配写成优化目标，但它换身体的流程本质上就是一次极短的热启动微调。</p>
+
+  <div class="fml">
+    <div class="name">式 1　像素对齐条件：把「位姿」翻译成每个 patch 上的两个数（原文式 1）</div>
+    \[
+    \boldsymbol{h}_i=W_{\mathrm{patch}}\,\boldsymbol{x}_i+W_{PH}\,[\,P_i\,;\,H_i\,],
+    \qquad
+    H=\exp\!\Big(-\big(\tfrac{\delta}{\sigma}\big)^{2}\Big),\ \
+    \delta=\big\|\,\boldsymbol{p}\times\boldsymbol{d}-\boldsymbol{m}\,\big\|,\ \
+    \boldsymbol{m}=\boldsymbol{o}\times\boldsymbol{d}
+    \]
+    <div class="exp">
+    \(\boldsymbol{x}_i\) 是第 i 个 patch 的图像嵌入，\(P_i\in\mathbb{R}^{24}\) 是该 patch 内 4 条相机光线的 Plücker 坐标，\(H_i\in\mathbb{R}^{8}\) 是末端光线热图，\(W_{PH}\) 零初始化（保证起步时等价于原模型）。热图里：\(\boldsymbol{o}\) 是相机光心，\(\boldsymbol{d}\) 是像素射线方向，\(\boldsymbol{p}\) 是目标末端 3D 点，\(\delta\) 是「这条射线到目标点的距离」，\(\sigma\) 控制热图衰减宽度。<br>
+    <b>说人话：</b>每个像素块除了看图像，还额外收两张便签——<b>「你这条视线是从哪个方向来的」（P）和「你离要够到的那个点还有多远」（H）</b>。后者用高斯钟形，越接近目标越亮，于是整张图上会出现一个「光斑」，模型就朝那个光斑去画手。<br>
+    <b>为什么零初始化很重要：</b><b>它让训练从「原模型」这个起点开始，而不是从「随机扰动」开始。</b>几十亿参数的预训练知识因此不会被新加的输入层一开始就打乱——这是微调大模型时最容易被忽略、但决定成败的一个细节。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　流匹配：不预测图，预测「从噪声到图的速度」（原文式 2）</div>
+    \[
+    \mathcal{L}(\theta)=\mathbb{E}_{t,z_0,z_1}\Big\|\,v_\theta\big(z_t,\,t\mid I,\boldsymbol{a},\boldsymbol{c},\boldsymbol{a}',\boldsymbol{c}'\big)-\big(z_1-z_0\big)\Big\|^{2},
+    \qquad z_t=(1-t)\,z_0+t\,z_1
+    \]
+    <div class="exp">
+    \(z_0\) 是高斯噪声，\(z_1\) 是目标图像的 latent，\(z_t\) 是两者连线上的插值点，\(v_\theta\) 是待学的速度场；条件是原图 \(I\)、当前动作 \(\boldsymbol{a}\)、当前相机 \(\boldsymbol{c}\)、目标动作 \(\boldsymbol{a}'\)、目标相机 \(\boldsymbol{c}'\)；时间 \(t=\mathrm{sigmoid}(n)\)，\(n\sim\mathcal{N}(0,1)\)（logit-normal 采样，让中间段训练更密）。<br>
+    <b>说人话：</b>在「噪声」和「目标图」之间连一条直线，随机取线上一点，<b>让模型猜「往哪个方向走能到终点」</b>。猜对了，采样时从纯噪声出发沿这个方向走 20 步就到了。<b>它不学「图长什么样」，学的是「怎么从乱到清楚」——这就是为什么它 20 步够用，而扩散模型往往要几百步。</b><br>
+    <b>条件里的分离设计是关键：</b>\(\boldsymbol{a}\) 与 \(\boldsymbol{a}'\)、\(\boldsymbol{c}\) 与 \(\boldsymbol{c}'\) 是分开喂的。<b>这意味着模型被迫学「动作变了会怎样」和「相机变了会怎样」两件独立的事，而不是把两者混成一个「目标状态」。</b>消融里 30%/20%/50% 的采样配比，就是在训练这两个因子以及它们的耦合。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　换一台机器人要多少钱：300 条轨迹 vs 从头训（按原文适配实验整理，非原文照抄）</div>
+    \[
+    \frac{C_{\mathrm{scratch}}}{C_{\mathrm{adapt}}}
+    \approx\frac{3\ \mathrm{h}}{6\ \mathrm{min}}=30\times,
+    \qquad
+    \Delta\mathrm{IoU}=\begin{cases}-0.009\ (30^\circ)\\ -0.043\ (45^\circ)\end{cases}
+    \ \longrightarrow\
+    \begin{cases}+0.051\ (30^\circ)\\ +0.069\ (45^\circ)\end{cases}
+    \]
+    <div class="exp">
+    \(C_{\mathrm{scratch}}\) 是从头训一个新身体的成本（约 3 小时），\(C_{\mathrm{adapt}}\) 是在已有模型上续训 300 条轨迹的成本（约 250 步、6 分钟），\(\Delta\mathrm{IoU}\) 是相对「原身体真值」的画对程度变化。<br>
+    <b>说人话：</b>模型天生只会画训练时那个身体，<b>手臂一弯，它还是照着直的画——所以 Δ 是负的</b>（30° 时 −0.009，45° 时 −0.043，弯得越多错得越狠）。给它 300 条弯臂轨迹续训 6 分钟，<b>Δ 转正到 +0.051 / +0.069，画对的比例回到 76% / 79%</b>。<br>
+    <b>这个式子的意义不在「省 30 倍算力」，在「路径」：</b>换机器人不再需要重建资产，而是<b>给它看几百条新轨迹</b>。<b>把一个「建模问题」换成一个「微调问题」——这是整篇工作真正的赌注。</b>但要注意 76% / 79% 这两个数：<b>它不是「学会了」，只是「大致画对了七八成」</b>，剩下两三成在需要精度的任务里仍然是废样本。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>一条便宜的路，但它画的不是世界</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「像素对齐条件」这个设计可以直接搬。</b>凡是「要模型按坐标画东西」的任务，别喂标量坐标，喂<b>逐像素的射线方向 + 距离热图</b>。消融证据很硬：去掉后夹爪误差从 2.6 涨到 21.5 像素，等于完全失效。<b>这条经验的适用范围远超机器人。</b><br>
+    <b>2. 「冻结主干 + 小 LoRA 学新先验」是换本体的正确姿势。</b>通用模型的视觉常识不用重学，只需要教它「这台机器的身体比例」。<b>9630 万参数改身体、几十亿参数不动——这个比例本身就是一条设计原则。</b><br>
+    <b>3. 换身体的成本从「建资产」降到「续训 6 分钟」，这是真正的可迁移性。</b>对一个要接很多型号机器人的团队，<b>这个差别决定了「能不能规模化」，而不只是「快不快」。</b><br>
+    <b>4. 5 步采样保留 87~92% 质量这条，说明它适合当「增广器」。</b>增广不需要每张完美，需要量大且不系统偏移。<b>0.041 秒一张的档位，让「刷十万张视角变体」变成一件随手可做的事。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>它没有物体、没有接触、没有力。</b>原文明确写：所有结果在 128×128 像素、<b>单机器人、无物体、无接触</b>的仿真中完成。也就是说<b>它画的是一个「空手做体操的机器人」，而不是「在桌上拧螺丝的机器人」。</b>而策略学习真正需要的恰恰是后一种——<b>手的位姿只是动作的一半，另一半是它与物体接触时的反应，这一半它完全给不了。</b></li>
+    <li><b>它比物理仿真器慢两个数量级。</b>0.31 秒/图 对 MuJoCo 的 3.5 毫秒——<b>慢 88 倍。</b>原文的辩护是「能批处理、能求导」，这确实有价值，但<b>如果用途是「造几百万条训练数据」，慢 88 倍意味着电费和时间都翻两个数量级</b>。它省的是建模人力，不是算力。</li>
+    <li><b>没有时间维度，串起来会漂。</b>模型是单帧生成，<b>把生成的帧再喂回去继续生成，误差会累积漂移</b>（原文自己列为局限）。而机器人数据必须是<b>连续轨迹</b>，不是一堆独立帧。<b>这条不解决，它就只能做「单帧视角增广」，做不了「造轨迹」。</b></li>
+    <li><b>身体是软约束，这是原理性的缺陷，不是调参能修的。</b>目标不可达时它会把手臂拉伸、画到脱离——因为它学的是「长这样」而不是「能不能这样」。<b>更麻烦的是评测口径：真值只是多个合法构型之一，模型画出另一个合法解反而被扣分</b>（原文承认在冗余度高的 FR3 上尤其严重，clean-IK 规则能带来 +0.041 的改善）。<b>这意味着表里的 0.531 / 0.346 / 0.268 可能被低估了，但也被「怎么算对」这个问题污染了。</b></li>
+    <li><b>离真实机器人图像还有一步没走。</b>所有训练与测试都在仿真渲染图上做，<b>真实照片（含估计出来的相机位姿与末端位姿）被列为未来工作。</b>而真实场景里位姿是估出来的、有误差的——<b>这篇的所有结论都假设「你给的条件是准的」</b>，这个假设在真机上恰好最难满足。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它不是「仿真器的替代品」，是<b>「视角增广器」</b>——把「换个体位、换个机位就有新图」这件事的成本压到几乎为零，代价是<b>画面里没有物体、没有接触、没有时间、也没有物理</b>。<b>值得拿走的不是它画的图，是三个设计：像素对齐的射线+距离热图条件、冻结主干只挂小 LoRA 学身体、换本体靠几百条轨迹续训。</b>真正被证明的是<b>「通用图像模型里已经装着足够的视觉常识，学过一台机器人的身体只需要很少的额外参数」</b>——而「这能替代仿真」这个更大的说法，它还差着物体、接触与时间三件东西。
+  </div>
+
+  <p class="src">来源：arXiv 2611.38420《Pre-trained Image Generators for Adaptive Robot Simulation》（2026-11-28）· 基座 FLUX.2 Klein base 4B · 训练规模：彩色 WX200 8×RTX 5090 / 11.0 小时 / 790 万对，写实 WX200 6.0 小时 / 410 万对，FR3 7.0 小时 / 480 万对 · 测试分辨率 128×128 · 指标：体身 IoU（48 对样本）+ 夹爪质心像素误差</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 深挖公式与消融，说人话讲明白</footer>
+
+</div>
+</body>
+</html>

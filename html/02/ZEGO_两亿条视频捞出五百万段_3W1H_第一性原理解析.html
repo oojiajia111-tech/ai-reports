@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZEGO：两亿条视频里捞出五百万段 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>两亿条视频里，捞出五百万段<span class="sub">ZEGO（浙大 &amp; 上海交大等）· 从开放网络视频策展第一视角人类操作数据 · 230M 候选 → 6.66M 源视频 / 207 万小时 → <b>511.7 万段 / 3.94 万小时</b> · 端到端可用率仅 0.54% · 统一第一视角精度 89.71% · 每洁净小时蒸馏成本 2.36 美元（无前级级联约 1000 美元，差两个数量级）</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-11-27 · arXiv 2611.37282</div>
+    <div><b>关键词</b> 第一视角人类视频 · 数据策展 · 手部检测融合 · 开放词汇标注</div>
+    <div><b>一句话</b> 数据不缺，缺的是「把九成九的废镜头切掉」的那套流水线</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>网上能搜到两亿多条视频，真正能拿去训机器人的第一视角操作片段只占千分之五。这篇没急着做模型，力气全花在筛：先用几张预览图砍掉九成六，再让三个手部检测模型互相补漏，最后让大模型按语义复核。从 2.3 亿条里捞出 511 万段、3.9 万小时，平均每段 27 秒。它真正的贡献不是数据量，而是证明「筛选」本身可以做成一条可控、可计价、成本低两个数量级的产线。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2611.37282《ZEGO: Large-Scale Egocentric Human Manipulation Video Curation from Unconstrained Web Videos》（2026-11-27 提交）撰写，正文与数据取自 arXiv HTML 版（/html/2611.37282v1）。<b>关键数字均取自原文</b>：约 90 万条多语言搜索词、约 2.3 亿候选视频；稀疏预筛后仅约 4% 进入全视频下载，去重后 666 万源视频 / 207 万小时；动态操作候选 31.45 万小时（15.16%）；统一第一视角精度 89.71%（按时长 89.79%）；最终核心集 <b>5,117,314 段 / 39,400.16 小时 / 686,914 条源视频</b>，每视频 7.45 段、均长 27.72 秒；ZEGO-Clean 2,583,138 段 / 21,018.85 小时；端到端产出率 4% × 15.16% × 89.79% ≈ 0.54%（洁净版 ≈0.44%）；手部融合消融（117.55 小时语料）单模型 2.61% / 6.75%，融合 8.82%；每候选片段 1,808 输入 token + 85 输出 token；每洁净小时约 3.15×10⁵ 输入 token、约 2.36 美元。<b>第四节公式为原文式 (1)(2)(3) 的转写与按其产出漏斗整理的成本式</b>，符号沿用原文。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>一篇「不做模型」的论文，只做数据筛子</h2>
+
+  <p>先把它的定位说清楚：<b>ZEGO 不训练任何策略，也不提出任何 VLA。</b>它做的是一件事——从完全不受控的公开网络视频里，把「人类用双手操作物体」的第一视角片段切出来、验一遍、标上词，做成一个能直接拿去预训练的数据集。</p>
+
+  <p>为什么这件事值得单独发一篇：<b>因为「有视频」和「有可用数据」之间差了两个数量级。</b>原文给的漏斗是这样的：</p>
+
+  <table>
+    <tr><th>阶段</th><th>剩下多少</th><th>砍掉了什么</th></tr>
+    <tr><td>搜索候选</td><td>≈ <b>2.3 亿</b> 条视频<br>（90 万条多语言搜索词）</td><td>—</td></tr>
+    <tr><td>稀疏预览预筛</td><td>≈ <b>4%</b> 进入全视频下载</td><td>没有手、或是主持人在讲话（人脸关联的手）、第三人称视角</td></tr>
+    <tr><td>解码级校验 + 镜头切分</td><td><b>666 万</b>源视频 / <b>207 万</b>小时</td><td>黑边、低分辨率、时间戳乱、帧率 &lt;24、短碎片镜头</td></tr>
+    <tr><td>手部融合 + 运动学裁剪</td><td><b>31.45 万</b>小时（15.16%）</td><td>手不可见、静止、被动展示（举着东西给人看）</td></tr>
+    <tr><td>多模态语义验证</td><td><b>89.71%</b> 合格</td><td>CG/游戏、驾驶视角、残余第三人称、分屏多视图</td></tr>
+    <tr><td>最终核心集</td><td><b>511.7 万段</b> / <b>3.94 万小时</b></td><td>—</td></tr>
+  </table>
+
+  <p><b>把三行乘起来就是全文最重要的一句话：</b>0.04 × 0.1516 × 0.8979 ≈ <b>0.54%</b>。也就是说，<b>你搜到的每 200 条视频里，只有一条能进数据集；如果再去掉水印和硬字幕，只剩 0.44%。</b></p>
+
+  <h3>数据集长什么样</h3>
+  <table>
+    <tr><th>维度</th><th>数字</th></tr>
+    <tr><td>片段 / 时长 / 源视频</td><td>5,117,314 段 / 39,400.16 小时 / 686,914 条</td></tr>
+    <tr><td>片段粒度</td><td>每源视频 7.45 段，中位 19.0 秒，均值 27.72 秒，P90 为 52 秒；&gt;60 秒的长片段 38.9 万个（7.60%）</td></tr>
+    <tr><td>画质</td><td>1080p 占 85.99%、4K 9.25%、2K 1.83%；均码率 7.51 Mbps；100% H.264 SDR、帧率 ≥30</td></tr>
+    <tr><td>语义多样性</td><td><b>40.16 万</b>个不重复动作短语、<b>40.44 万</b>个操作对象表述（99.92% 非空）、<b>2.11 万</b>种外部工具</td></tr>
+    <tr><td>裸手 vs 用工具</td><td>裸手 61.23%（313 万段）、工具辅助 38.77%（198 万段）；前 8 大工具只占工具片段的 36.5%（长尾极长）</td></tr>
+    <tr><td>洁净子集<br>ZEGO-Clean</td><td>258.3 万段 / 21,018.85 小时（无水印无字幕单视图，占单视图 83.50%）</td></tr>
+  </table>
+
+  <p><b>读这张表要注意一件事：</b>「40 万种动作短语」这个数看着漂亮，但它衡量的是<b>标注的多样性</b>，不是<b>技能的多样性</b>。原文没有给「同一动作出现多少次」的分布——一个动作出现 10 万次、另外 39 万个各出现 1 次，也能凑出这个数字。这是全文最需要补的一张图（见第五节）。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>公理链：为什么这活只能靠「物理先筛、语义后判」</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：网络视频的第一性事实——操作内容是稀疏的，而且被剪辑打碎了</div>
+    <div class="d">一段十分钟的手工教程，真正的「手在操作物体」可能只有四十秒，其余是讲解、特写、成品展示、口播。更麻烦的是<b>镜头一切，动作就断了</b>：一个装配动作被剪成五个机位，每段三秒。<b>这两件事决定了：不能按「视频」为单位处理，必须按「镜头内的连续区间」为单位处理。</b>这就是为什么它先做镜头切分，再把 ≤10 秒的碎片镜头整个丢掉——<b>宁可少要，也不让剪辑边界留在片段中间。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：单个手部检测器一定会断线，而断线就等于丢数据</div>
+    <div class="d">这是全文最实在的一个工程洞察：<b>工具会挡住手、快速运动会有拖影、侧向视角会有自遮挡</b>，任何一个检测模型都会间歇性丢帧。而流水线的规则是「手不可见就切段」——<b>丢一帧，一段连续动作就被劈成两段，两边可能都不足 10 秒，于是一起死掉。</b>原文的消融直接量化了这个代价：单用级联模型只能留下 2.61% 的语料，单用全帧检测留 6.75%，<b>三模型融合留 8.82%，相对单模型提升 30.7%~238.5%。</b>换句话说，<b>融合不是为了更准，是为了不断线。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：断线还得容错，容错又不能无限放宽</div>
+    <div class="d">原文给了两条轨道：<b>手腕允许断 2 秒、手指允许断 5 秒</b>。理由是手腕是刚性大目标、检测稳；手指细、易被工具挡，断得更频繁。<b>这两个数字是整条流水线的调参核心：设成 0，语料直接掉 44.1%（从 10.37 小时掉到 5.79 小时）；设太大，就会把「手其实已经离开画面」的片段也拼起来，等于造假。</b>所以它用「双轨」而不是「一个阈值」——按目标的可靠性分配容错额度，这是个很聪明的工程折中。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：但「手在动」不等于「手在操作」，还得砍掉被动展示</div>
+    <div class="d">这是最容易被忽略的一刀。手持一个产品对着镜头慢慢转、举着工具讲解——<b>手在动、有物体、是第一视角，但它不是操作数据。</b>原文用「手掌尺度归一化的运动学裁剪」解决：静止段 ≥3 秒、低运动段 ≥6 秒直接切除。消融给出了代价与收益：不做这一步能留 12.56 小时，但其中 <b>17.43% 是被动展示</b>、平均段长 31.34 秒；做了之后留 10.37 小时、平均 25.37 秒。<b>也就是说，多留的那 2 小时全是脏数据。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：物理筛完还剩一层语义，只能交给大模型</div>
+    <div class="d">手部几何、运动学、画质这些都能用规则和小模型判；但「这是不是 CG」「这是不是驾驶视角」「这是不是分屏」——<b>这些是语义判断，规则写不出来。</b>所以最后一道门是让大模型（原文用 GPT-6 Astra）看按时间排序的多帧序列做结构化验证，顺便产出 caption / action / object / tool 四元标注。<b>关键在于它只处理「已经通过物理筛的 4%」，而不是全部 2.3 亿条——这个顺序决定了成本能差两个数量级。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：所以整条流水线的设计原则是「漏斗越贵越靠后」</div>
+    <div class="d">把上五步连起来看，会发现它遵循一条非常朴素的成本规律：<b>最便宜的先做（拉几张预览图），最贵的最后做（大模型逐段看）。</b>原文把这个账算得很清楚：每个候选片段 1,808 输入 token + 85 输出 token，蒸馏 1 小时洁净视频约需 174.5 个候选、约 31.5 万输入 token、约 <b>2.36 美元</b>；<b>如果没有前端级联、直接让大模型看全部候选，洁净小时成本约 1 亿 token（约 1000 美元）——差两个数量级。</b></div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>四级漏斗，每一级都是一个可调旋钮</h2>
+
+  <h3>第一级：稀疏预览——用 5~256 张图决定要不要下载</h3>
+  <p>对每条候选视频，随机抽 5 到 256 张无序预览图，用一个共享的单帧「手-脸」感知策略判断。准入条件两条同时成立才能过：<b>合格预览图占比达到阈值，且第一视角帧数多于第三人称帧数。</b><b>这里有个关键设计：故意放宽手指完整性要求。</b>因为工具遮挡会让手指检测频繁失败，如果严格要求五指齐全，大量真实操作视频会被误杀。宁可让漏网的进下一级，也不要在这里错杀。</p>
+
+  <h3>第二级：解码级校验 + 镜头切分</h3>
+  <p>下载后先做硬性体检：亮度边缘裁剪去黑边、有效短边 ≥720px、时间戳单调、帧率 ≥24fps、区间变异系数 ≤0.5、帧复制填充比 ≤0.30。<b>然后用 TransNet V2 做神经镜头分割，把 ≤10 秒的碎片镜头整个丢掉，合格的长镜头以 1Hz 采样。</b>这一级的作用是保证「一个片段内部没有剪辑跳点」——否则模型会学到「动作可以从 A 瞬间跳到 B」这个错误先验。</p>
+
+  <h3>第三级：三模型手部融合——把断线接上</h3>
+  <p>并行跑三个模型，各管一段：</p>
+  <ul>
+    <li><b>MediaPipe Hands</b>：级联式（先找手掌、再裁剪回归），对手掌稳、对细节弱；</li>
+    <li><b>WiLoR</b>：单阶段多尺度全帧检测 + 2D 21 关键点，<b>只做 2D 定位、不重建 3D</b>（因为网络视频没有标定内参，3D 重建本来就不可靠）；</li>
+    <li><b>BlazeFace</b>：轻量人脸检测，专门用来把「主持人在比划的那只手」分离出去。</li>
+  </ul>
+  <p>三步同帧融合：<b>①跨模型一对一贪心匹配</b>（用 IoU 与关键点平均距离的较大者打分，需共享 ≥15 个有效关节）；<b>②置信度加权融合 2D 关键点</b>（级联模型权重 1.20、全帧模型 1.0——因为前者在手掌区域更准）；<b>③人脸关联手分离 + 手腕/手掌筛选</b>。之后才是双轨遮挡容错（手腕 2 秒、手指 5 秒）与手掌尺度归一化的运动学裁剪，存活子区间必须重新满足 10 秒最短时长。</p>
+
+  <h3>第四级：大模型语义验证 + 开放词汇标注</h3>
+  <p>只送已经过前三级的片段。让它看时间有序的多帧序列，做两件事：<b>拒绝</b>虚拟/CG/游戏场景、驾驶视角、残余第三人称、多视图分屏、纯空手手势、无法判定；<b>标注</b>一句英文 caption（平均 16.1 词）、动作、对象、工具，外加「有水印 / 有硬字幕 / 多视图」三个布尔属性。<b>注意最后这三个属性是有实用意义的——它们直接决定了 ZEGO-Clean 这个子集能不能被切出来。</b></p>
+
+  <h3>一个必须看的成本账</h3>
+  <table>
+    <tr><th>做法</th><th>每洁净小时的代价</th><th>倍数</th></tr>
+    <tr><td>先物理/几何筛，再让大模型看 4%</td><td>≈ 3.15×10⁵ 输入 token<br><b>≈ 2.36 美元</b></td><td>1×</td></tr>
+    <tr><td>有前缀缓存时（对照）</td><td>≈ 3.15 美元</td><td>1.3×</td></tr>
+    <tr><td>不做前端级联，直接全量送大模型</td><td>≈ 10⁸ token<br><b>≈ 1000 美元</b></td><td><b>≈ 420×</b></td></tr>
+  </table>
+  <p><b>这张表其实比数据集本身更有价值。</b>它给出了一个可复用的判据：<b>凡是「用大模型筛数据」的流水线，第一件事不是选模型，而是想清楚哪一级能用几毫秒的小模型挡掉九成。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">公式</span>三条判据 + 一条产出率</h2>
+
+  <p style="font-size:14.5px;color:#5b6472"><b>说明：</b>本节前三式是原文正文给出的式 (1)(2)(3)（稀疏预览准入、跨模型匹配评分、置信度加权融合）的转写；<b>第四式（产出漏斗与单位成本）是按原文各级留存率与 token 计数整理的，非原文照抄</b>。符号与阈值均沿用原文。</p>
+
+  <div class="fml">
+    <div class="name">式 1　稀疏预览准入：占比够、且第一视角压过第三人称（原文式 1）</div>
+    \[
+    \frac{1}{N_{\mathrm{pre}}}\sum_{r=1}^{N_{\mathrm{pre}}} I_{\mathrm{sup}}(r)\ \ge\ \theta_{\mathrm{pre}}
+    \quad\text{and}\quad
+    \sum_{r=1}^{N_{\mathrm{pre}}} I_{\mathrm{1st}}(r)\ >\ \sum_{r=1}^{N_{\mathrm{pre}}} I_{\mathrm{3rd}}(r)
+    \]
+    <div class="exp">
+    \(N_{\mathrm{pre}}\) 是抽的预览图数量（5 到 256 之间），\(I_{\mathrm{sup}}(r)\) 是第 r 张图有没有「有效且非人脸关联的手」，\(\theta_{\mathrm{pre}}=0.16\) 是占比阈值，\(I_{\mathrm{1st}}\)、\(I_{\mathrm{3rd}}\) 分别是第一视角帧与第三人称帧的计数。<br>
+    <b>说人话：</b>抽几张图看一眼——<b>有手的图要占到 16% 以上，而且第一视角的图必须比第三人称的多。</b>两条都过了才肯花流量下载。<br>
+    <b>0.16 这个阈值是怎么来的：</b>它是在「别把真货错杀」和「别把垃圾放进来」之间选的。<b>低一点，进下载的候选翻倍、后面几级的成本跟着翻倍；高一点，大量真操作视频（开场有一段口播、结尾有成品展示）会被直接判死。</b>这条式子的第二个条件更狠——它挡的不是「有没有手」，而是「这视频到底是谁的视角」。这一条把大量「博主拍别人干活」的内容滤掉了。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　跨模型手部匹配：用 IoU 与关键点距离的较大者打分（原文式 2）</div>
+    \[
+    A(i,j)=\max\!\Big(\ \mathrm{IoU}\big(B_i^{\mathrm{c}},\,B_j^{\mathrm{d}}\big),\ \ 1-\frac{\bar{d}_{ij}}{d_0}\ \Big),
+    \qquad d_0=0.20
+    \]
+    <div class="exp">
+    \(B_i^{\mathrm{c}}\) 是级联模型给出的第 i 个手框，\(B_j^{\mathrm{d}}\) 是全帧检测给出的第 j 个框，\(\bar d_{ij}\) 是两只手共享关节的平均像素距离（按手掌尺度归一化），\(d_0\) 是距离尺度。<br>
+    <b>说人话：</b>两个模型各报一只手，怎么判断它们报的是<b>同一只</b>？看框重叠多少，或者看关节离得多近，<b>哪个更能说明问题就用哪个</b>——工具遮挡时框会变形但关节仍在，运动模糊时关节会飘但框还稳。取 max 而不是加权平均，就是为了让两种证据各自独立成立。<br>
+    <b>还有一个硬门槛：必须共享至少 15 个有效关节。</b>这条防的是「两只不同的手恰好框重叠」——比如双手同时入镜时。配上「一对一」约束（贪心匹配，一个不能配两个），才把「左手配到右手」这种错配关住。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　关键点融合：按置信度加权，但给级联模型一点偏好（原文式 3）</div>
+    \[
+    \hat{\mathbf{p}}_k=\frac{\alpha_{\mathrm{c}}\,c_k^{\mathrm{c}}\,\mathbf{p}_k^{\mathrm{c}}+\alpha_{\mathrm{d}}\,c_k^{\mathrm{d}}\,\mathbf{p}_k^{\mathrm{d}}}
+    {\alpha_{\mathrm{c}}\,c_k^{\mathrm{c}}+\alpha_{\mathrm{d}}\,c_k^{\mathrm{d}}},
+    \qquad \alpha_{\mathrm{c}}=1.20,\ \alpha_{\mathrm{d}}=1.0
+    \]
+    <div class="exp">
+    \(\mathbf{p}_k^{\mathrm{c}}\)、\(\mathbf{p}_k^{\mathrm{d}}\) 是两个模型对第 k 个关节给出的坐标，\(c_k\) 是各自的置信度，\(\alpha\) 是先验权重，k 取 0 到 20（21 个手部关键点）。<br>
+    <b>说人话：</b>两个模型都说手在哪，就按「谁更自信」加权平均；<b>但级联模型的票重 1.2 倍，因为它在手掌区域确实更准。</b><br>
+    <b>为什么是加权平均而不是「挑一个更自信的」：</b>因为融合的真正目的不是精度，是<b>连续性</b>。挑一个赢家会让关键点在两个模型之间来回跳，轨迹抖动；加权平均能把抖动抹平——<b>而下游的「运动学裁剪」判据恰好依赖轨迹的差分。轨迹一抖，静止段就会被误判成运动段，脏数据就漏进来了。</b>这是「精度指标看不出、但直接影响产出」的一处设计。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4　产出漏斗与单位成本：0.54% 是怎么来的，2.36 美元又是怎么算的（按原文留存率与 token 计数整理，非原文照抄）</div>
+    \[
+    \eta=\eta_{\mathrm{pre}}\cdot\eta_{\mathrm{mot}}\cdot\eta_{\mathrm{sem}}
+    =0.04\times 0.1516\times 0.8979\approx 5.4\times 10^{-3}
+    \]
+    \[
+    C_{\mathrm{clean}}=\frac{n_{\mathrm{cand}}\cdot (T_{\mathrm{in}}+T_{\mathrm{out}}\cdot \rho)}{3.6\times 10^{3}}\ \ \text{美元/小时},
+    \qquad n_{\mathrm{cand}}\approx 174.5
+    \]
+    <div class="exp">
+    \(\eta_{\mathrm{pre}}\) 是预筛留存（约 4%），\(\eta_{\mathrm{mot}}\) 是运动学裁剪后的动态操作占比（15.16%），\(\eta_{\mathrm{sem}}\) 是语义验证合格率（89.79%），\(\eta\) 是端到端产出率；\(n_{\mathrm{cand}}\) 是凑出 1 小时洁净视频需要的候选片段数，\(T_{\mathrm{in}}=1808\)、\(T_{\mathrm{out}}=85\) 是每片段的输入/输出 token，\(\rho\) 是输出 token 的单价倍率。<br>
+    <b>说人话：</b>第一式是<b>「两亿条里出五百万段」的算术</b>——三个留存率连乘，0.54%。第二式是<b>「一小时干净视频多少钱」的算术</b>——174.5 个候选 × 每候选约 1893 个 token，按 token 单价折算，约 2.36 美元。<br>
+    <b>这两式的用处是给出「瓶颈在哪」的判据：</b>三个留存率里，<b>最低的是 4%（预筛），它一个人就把量砍掉了 96%</b>；而要提升总量，动 4% 的收益远大于动 89.79%。但动 4% 的代价是后面每一级都变贵——<b>所以 4% 这个数不是为了「省」，是为了「在 token 预算内最大化产出」，它就是式 4 第二式的分母在约束它。</b>这也解释了为什么原文反复强调成本：<b>数据规模的真正上限不是搜到多少视频，而是你愿意为「筛」付多少钱。</b>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>一条可复用的产线，一个还没验证的赌注</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「融合是为了不断线」这个洞察，比精度提升值钱得多。</b>三个手部模型堆在一起，指标上可能只涨几个点，但<b>留存率从 2.61% / 6.75% 跳到 8.82%（+30.7%~238.5%）</b>——因为流水线的瓶颈不是「测得准」，是「别断」。<b>凡是有「连续段必须完整」约束的流水线，都该按这个思路配模型。</b><br>
+    <b>2. 双轨容错（手腕 2 秒、手指 5 秒）是按可靠性分配预算的范式。</b>不是拍一个统一阈值，而是<b>按每个信号源的实际稳定度分别给额度</b>。<b>这个思路可以直接搬到任何多源融合的工程里。</b><br>
+    <b>3. 「漏斗越贵越靠后」被算成了硬数字：2.36 美元 vs 1000 美元。</b>两个数量级的差，全部来自「先用几毫秒的小模型挡掉 96%」。<b>这条是本文对任何用大模型做数据筛选的团队最直接的贡献。</b><br>
+    <b>4. 它把「数据规模的上限」重新定义为「筛的预算」。</b>0.54% 这个数不好看，但它是诚实的——<b>比那些只报「我们收了 500 万段」、不报「我们看了多少才收到」的论文有用得多。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>最要命的一条：没有下游验证。</b>原文自己写了——本文重点是策展方法、语料刻画与数据集构建，<b>用这批数据去训世界动作模型的规模化实验、以及到真机的迁移，留待后续专门研究。</b>也就是说，<b>「511 万段 / 3.9 万小时有用」这件事，本文一个字都没证明。</b>它证明的是「能筛出这么多、这么干净」，不是「筛出来的能训出更好的模型」。这两件事差着一整篇论文。</li>
+    <li><b>只有 2D 关键点，没有 3D。</b>发布的 .hands.json 只给图像空间的融合 2D 坐标，<b>没有度量 3D 网格、没有深度图、没有相机外参标定。</b>这对「从人类视频学操作」是个硬伤——因为动作最终要落到 3D 空间里。把 2D 锚点提升到 3D 是「自然的后续方向」，但这一步目前是空的。</li>
+    <li><b>「40 万种动作短语」掩盖了长尾的真实形状。</b>唯一短语数是多样性指标，不是覆盖度指标。<b>真正该报的是「每个动作出现多少次」的直方图</b>——如果 40 万个短语里九成只出现一两次，那这批数据对「学某个具体技能」的帮助远小于对「扩词汇量」的帮助。原文给了工具的分布（前 8 大只占 36.5%），却没给动作的分布，这是个明显的缺口。</li>
+    <li><b>关键一步依赖闭源商用模型，且没有替代方案对比。</b>语义验证与全部标注都靠 GPT-6 Astra，<b>没有开源模型对照、没有跨模型一致性检验。</b>这意味着：89.71% 这个合格率是「某个模型在某天的判断」，<b>换模型、换版本，这个数会动，而整条流水线的产出率是乘在这个数上的。</b>对要做长期数据集的项目，这是个脆弱点。</li>
+    <li><b>数据不重新托管，可复现性依赖平台。</b>原文只发布结构化元数据与派生的几何-语义包，原始视频要靠重剪脚本按元数据去平台重新拉。<b>平台内容下架、链接失效、地区限制，任何一条都会让「复现」变成不可能。</b>这是合规上正确的选择，但也意味着这个数据集<b>实际上不可独立审计</b>。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>把它当<b>一份「怎么把脏视频洗成训练数据」的工程手册</b>读，价值很高——四级漏斗、三条判据、一条成本不等式，都是可以直接抄的。<b>但别把它当成「具身数据问题解决了」的证据</b>：它交付的是一批<b>尚未被下游验证</b>的 2D 片段，以及一条<b>依赖闭源模型、不可独立复现</b>的产线。<b>真正被证明的只有一件事：在开放网络视频上，「筛」的边际成本可以被压到每洁净小时 2.36 美元——这确实让「用互联网规模的人类视频预训练机器人」从口号变成了预算表上的一行。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2611.37282《ZEGO: Large-Scale Egocentric Human Manipulation Video Curation from Unconstrained Web Videos》（2026-11-27）· 25 页 · 项目与数据以元数据 + 派生包形式发布 · 四级流水线：稀疏预览预筛 → 解码级校验与镜头切分 → 三模型手部融合与运动学裁剪 → 多模态语义验证与开放词汇标注</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 深挖公式与消融，说人话讲明白</footer>
+
+</div>
+</body>
+</html>

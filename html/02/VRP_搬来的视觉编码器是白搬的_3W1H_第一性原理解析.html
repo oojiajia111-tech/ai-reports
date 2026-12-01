@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>搬来的视觉编码器是白搬的 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>搬来的视觉编码器，是白搬的<span class="sub">VRP: Vision Pretraining for Efficient Online RL（arXiv 2611.38518）· 斯坦福 · DINOv2 / 模仿学习 / 时间对比学出来的编码器，喂给在线 RL 跟随机初始化没差别，有时更差 · 改成「TD + 动作对比」一起预训练：样本效率 <b>2.08×</b>、robomimic <b>90.6% → 97.8%</b>、RLBench <b>79.1% → 90.5%</b> · PPO 上 <b>86.4% → 96.8%</b> · critic 对图像的依赖从 0.09 拉到 0.53</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-11-28 · arXiv 2611.38518</div>
+    <div><b>关键词</b> 视觉预训练 · 在线强化学习 · 动作对比损失 · 本体感知捷径 · 样本效率</div>
+    <div><b>一句话</b> 编码器该学的是「哪个动作更好」，不是「这是什么」</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>现在做在线强化学习，习惯先挂一个通用视觉编码器当初始化——DINOv2、ImageNet、或者模仿学习训出来的。这篇把这层习惯拆了：跟随机初始化比，几乎没有提升，有时更差。原因不复杂，模仿学习只需要认出示范里那一个动作，不需要知道别的动作差在哪；而 critic 恰恰只需要后者。所以它换了目标：让编码器和 critic 一起学，并专门加一条损失逼它排序，效率翻一倍。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2611.38518《Vision Pretraining for Efficient Online Reinforcement Learning》（2026-11-28 提交）撰写，正文与数据取自 arXiv HTML 版（/html/2611.38518v1）；作者含 Kuo-Han Hung、Perry Dong、Dorsa Sadigh、Chelsea Finn。<b>关键数字均取自原文</b>：EXPO（离线→在线）18 任务平均，robomimic 90.6% → 97.8%、RLBench 79.1% → 90.5%、平均样本效率 2.08×；PPO（on-policy）robomimic 平均 86.4% → 96.8%（Square 64.2 → 93.8）；消融（square/can/lift 平均最终成功率）完整 VRP 0.98 / 去 IL 正样本 0.93 / 去动作对比 0.92（≈从头训 0.91）/ SAC+IL 0.82（低于随机）/ 迁编码器但随机初始 f_φ 0.91；本体捷径量化「跟随 q / 跟随图像」：SAC 0.90 / 0.09、SAC+IL 0.94 / 0.06、离线 EXPO 0.62 / 0.33、VRP <b>0.35 / 0.53</b>；线性探针 R²（预测物体相对夹爪偏航角）随机 0.45 / IL 0.50 / DINOv2 0.60 / TCN 0.60 / VRP <b>0.81</b>；编码器 ViT-2M / ViT-20M，critic 为 10 头集成（REDQ）。<b>第四节三式均为原文目标的转写</b>（TD 损失、actor 损失、动作对比损失），第三式另附按原文消融与捷径指标整理的解释。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>一个负面结果，加一个很小的修正</h2>
+
+  <p>先把论文的「反常发现」摆在前面，因为它比方法本身更重要：</p>
+
+  <div class="box bad">
+    <b>把 DINOv2、ImageNet 预训练、时间对比学习（TCN）、或者模仿学习（IL）训出来的视觉编码器，接到在线强化学习上做初始化——效果跟随机初始化基本持平，有的还更差。</b>
+  </div>
+
+  <p>这在直觉上是反的：视觉编码器见过几千万张图，怎么可能不比随机强？原文的解释很干净：<b>这些预训练目标要的信息，跟 critic 要的信息，不是同一份。</b></p>
+
+  <table>
+    <tr><th>预训练方式</th><th>它被要求学会什么</th><th>它对 critic 的价值</th></tr>
+    <tr><td>ImageNet / DINOv2</td><td>「这是什么物体」——类别、纹理、语义</td><td>知道是「杯子」不代表知道「现在离抓住它还差多少」</td></tr>
+    <tr><td>模仿学习（IL）</td><td>「示范里那个动作用什么特征能复现」</td><td><b>只需要认出那一个动作</b>，可以放心丢掉「别的动作为什么更差」</td></tr>
+    <tr><td>时间对比（TCN）</td><td>「这两个时刻是不是同一个片段」</td><td>主要区分不同轨迹，不区分任务进度</td></tr>
+    <tr><td><b>VRP（本篇）</b></td><td><b>「这个动作比别的动作好多少」</b></td><td><b>正好是 critic 要排序的那个量</b></td></tr>
+  </table>
+
+  <p><b>所以这篇的贡献不是「提出了一个更好的编码器」，而是「说清了预训练目标和下游目标必须对齐」这件事，并给出了一个最小可行版本。</b>方法本身很克制：<b>在 SAC 的目标上，只多加了一条动作对比损失。</b></p>
+
+  <h3>三个必须先记住的数</h3>
+  <table>
+    <tr><th>指标</th><th>数字</th><th>它在说什么</th></tr>
+    <tr><td>样本效率</td><td><b>2.08×</b>（18 任务平均）</td><td>同样的效果只要一半样本——这是在线 RL 最贵的那个资源</td></tr>
+    <tr><td>robomimic / RLBench</td><td>90.6% → <b>97.8%</b><br>79.1% → <b>90.5%</b></td><td>起点已经不低（90.6%），还能再挤出 7 个点，说明瓶颈确实在表示</td></tr>
+    <tr><td>critic 对图像的依赖</td><td>SAC 0.09 → VRP <b>0.53</b></td><td><b>这才是机制层面的证据</b>：它真的开始看图了，而不是靠本体感知抄近路</td></tr>
+  </table>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>公理链：为什么「搬来的编码器」注定白搬</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：critic 要回答的问题，是一个「排序」问题，不是一个「识别」问题</div>
+    <div class="d">critic 的工作是给「当前状态下做某个动作」打分。<b>它要区分的是「抓这里」和「抓那里」哪个更可能成功——这两个画面的差别可能只有几毫米。</b>而 ImageNet 那类预训练要区分的是「猫和狗」——<b>差别巨大、语义清晰。两个任务的判别边界根本不在同一个尺度上。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：模仿学习更糟——它被明确要求「只认一个动作」</div>
+    <div class="d">这一条是全文最锋利的洞察。<b>行为克隆的损失是「让策略输出接近示范动作」，它是一个单点回归目标。</b>一个编码器只要能把「示范那个动作」区分出来，损失就能降下去——<b>它没有任何动力去学「别的动作差在哪」，因为训练信号里根本没出现过「别的动作有多差」。</b>所以 IL 编码器是「为了复现一个点而优化的表示」，而 critic 需要的是「在动作空间里排出优劣的表示」。<b>目标不同，表示就不同。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：更隐蔽的一层——它会走「本体感知捷径」</div>
+    <div class="d">这是我觉得这篇最值钱的一段。原文量化了「critic 到底在看什么」：<b>普通 SAC 的 critic，跟随本体状态（关节角、夹爪开合）的程度是 0.90，跟随图像只有 0.09。</b>也就是说，<b>它几乎完全无视摄像头，靠「我现在手在哪」就能把 Q 值拟合得不错。</b>为什么能？因为训练数据里的成功轨迹本就高度相关于本体状态——<b>这是个统计捷径，短期降损失、长期毁泛化。</b>加了 IL 正则之后更糟（0.94 / 0.06）：<b>IL 本来就让编码器少看画面，两个目标叠加，等于把眼睛彻底闭上。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：要破捷径，就得让「看图」成为降损失的必要条件</div>
+    <div class="d">这是方法的全部动机。<b>如果只用 TD 损失，critic 有不看图的自由；那就加一条损失，逼它在「没有本体信息可用」的情况下也要能排序动作。</b>动作对比损失干的就是这件事：<b>把一个好动作的 Q 值抬到「所有动作的 soft-max 之上」</b>。因为 soft-max 要对整个动作空间求和，<b>模型没法靠「记住那一个好动作」蒙过去，必须真的理解「为什么这个动作比周围那些好」。</b>而「为什么更好」这件事，只能从画面里读。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：那为什么不直接用 CQL？差在正样本的定义</div>
+    <div class="d">原文点得很明确：<b>CQL 只用示教动作当正样本，于是 critic 可以「只认那一个动作」而不学好坏区分</b>——等于绕回了 IL 的老问题。<b>VRP 把正样本扩成「示教动作 + 模仿策略采样」的混合分布</b>，要求对<b>整个好动作区域</b>排序，而不是对一个点。<b>这一改动把「识别单点」变成了「划分区域」，也就把「必须看图」变成了硬约束。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：最后一个反直觉结论——离线数据里的 Q 值会过期，但表示不会</div>
+    <div class="d">原文的洞见是：<b>离线价值学习的有用知识，是通过「表示」而不是「Q 值」迁移的。</b>因为策略一改进，Q 值立刻过时；但「能追踪任务进度、能排序动作」的特征依然有用。<b>这句话解释了整套方法的合法性：你不该搬 Q 网络，该搬那个「学会了怎么看图」的编码器。</b>所以它只迁移编码器和 critic 第一层，其余全部重新随机初始化——<b>而且消融证明这一步不能省：只迁编码器、随机初始化第一层，效果回落到 0.91（≈从头训）。</b></div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>一个损失加一项，但加在哪很讲究</h2>
+
+  <h3>一、预训练阶段：SAC 的目标 + 一条对比损失</h3>
+  <p>整个预训练就是在离线数据上跑一个改造过的 SAC：<b>TD 损失</b>让 critic 学会预估回报，<b>actor 损失</b>让策略追高 Q，<b>动作对比损失</b>逼 critic 把好动作抬到全体动作之上。三者共享同一个编码器。<b>关键在第三项的正样本怎么造：一半用数据集里的示教动作（狄拉克分布），一半用模仿策略当场采样出来的动作。</b>后者是重点——<b>它让「好动作」从一个点变成一个带，critic 必须学「这个带子的边界在哪」，而这个边界只能从画面里看出来。</b></p>
+
+  <h3>二、迁移阶段：只搬两样，其余扔掉</h3>
+  <p>预训练完，只保留<b>编码器和 critic 的第一层</b>（含本体感知编码器），后面全随机初始化，然后跑在线 RL。<b>这个「只搬两样」的选择是被消融逼出来的：</b></p>
+  <table>
+    <tr><th>变体</th><th>成功率（square/can/lift 平均）</th></tr>
+    <tr><td><b>VRP（完整）</b></td><td><b>0.98</b></td></tr>
+    <tr><td>去掉 IL 正样本（只用示教动作，退化成 CQL 式）</td><td>0.93</td></tr>
+    <tr><td>去掉动作对比损失（只留 TD）</td><td>0.92（≈从头训的 0.91）</td></tr>
+    <tr><td>只迁编码器、随机初始化第一层</td><td>0.91（≈从头训）</td></tr>
+    <tr><td>SAC + IL（把 IL 当 actor 正则）</td><td>0.82（<b>低于随机初始化</b>）</td></tr>
+  </table>
+  <p><b>这张表每一行都在说话：</b>去掉对比损失就退回「白搬」（0.92 对 0.91）；只搬编码器不搬第一层也退回「白搬」；<b>而「SAC + IL」这一行最扎人——用模仿学习当正则，比什么都不做还差。</b>这不是调参问题，是目标冲突：<b>IL 让编码器少看图，正好是 critic 最不需要的方向。</b></p>
+
+  <h3>三、机制的证据：它真的开始看图了</h3>
+  <p>光有分数不够，还得证明机制对了。原文给了三组互相独立的证据：</p>
+  <ul>
+    <li><b>依赖度指标</b>：critic 对本体 q 的跟随度，SAC 0.90 → VRP <b>0.35</b>；对图像的跟随度，0.09 → <b>0.53</b>。<b>也就是说 VRP 是唯一一个「更依赖图像而不是本体」的 critic。</b></li>
+    <li><b>线性探针</b>：用冻结的表示去回归「物体相对夹爪的偏航角」，R² 分别是随机 0.45、IL 0.50、DINOv2 0.60、TCN 0.60、<b>VRP 0.81</b>。<b>这条说明它学到的表示里，真正编码了「手和物体的相对几何」。</b></li>
+    <li><b>t-SNE 与 Grad-CAM</b>：VRP 的表示沿任务进度形成跨 episode 的光滑排序（IL 是各阶段混杂、DINOv2 不随阶段聚类、TCN 主要按轨迹分）；注意力先落在方螺母、后落到钉子上——<b>跟任务推进的顺序一致。</b></li>
+  </ul>
+  <p><b>这三组证据的分量比 2.08× 更重。</b>因为「样本效率」很容易被调参污染，而「critic 从看本体改成看图」是一个结构性变化，不太可能是巧合。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">公式</span>三式：TD、对比、以及「捷径」的度量</h2>
+
+  <p style="font-size:14.5px;color:#5b6472"><b>说明：</b>本节三式均为原文目标的转写。<b>第三式（本体捷径的度量）是按原文那组「跟随 q / 跟随图像」指标整理的解释</b>，原文用它作诊断而非损失项。</p>
+
+  <div class="fml">
+    <div class="name">式 1　TD 损失：critic 的老本行，也是走捷径的入口（原文转写）</div>
+    \[
+    \mathcal{L}_{\mathrm{TD}}=\mathbb{E}_{(s_t,a_t,r_t,s_{t+1})\sim\mathcal{D}}\Big[\big(y_t-Q(s_t,a_t)\big)^{2}\Big],
+    \qquad
+    y_t=r_t+\gamma\,\bar{Q}\big(s_{t+1},\tilde{a}^{\star}_{t+1}\big)
+    \]
+    <div class="exp">
+    \(Q\) 是 critic，\(\bar Q\) 是目标网络，\(\tilde a^{\star}_{t+1}\) 是下一状态由策略选出的动作，\(\gamma\) 是折扣因子，\(\mathcal D\) 是离线数据。<br>
+    <b>说人话：</b>看一步真实的奖励，加上「下一步大概还能拿多少」，两者加起来就是这一步该值的分数，让 critic 去拟合它。<b>这是所有 value-based RL 的地基。</b><br>
+    <b>但地基里埋着一个漏洞：</b>状态 \(s_t\) 同时包含图像 \(o_t\) 和本体 \(q_t\)。<b>如果 \(q_t\) 单独就足以预测回报（在成功轨迹占多数的离线数据里，这几乎必然成立），那 critic 就可以完全不看图像，把损失压到很低。</b>这就是下一式的动机——<b>不是 TD 错了，是 TD 单独存在时，模型没有理由去看图。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　动作对比损失：逼 critic 在「没有本体可用」时也能排序（原文转写）</div>
+    \[
+    \mathcal{L}_{\mathrm{AC}}=\mathbb{E}_{s\sim\mathcal{D}}\Big[\log\sum_{a}\exp Q(s,a)\ -\ \mathbb{E}_{a\sim p^{+}(\cdot\mid s)}\big[Q(s,a)\big]\Big],
+    \qquad
+    p^{+}(a\mid s)=\tfrac{1}{2}\delta_{a_{\mathcal{D}}}(a)+\tfrac{1}{2}\pi_{\mathrm{IL}}(a\mid s)
+    \]
+    \[
+    \mathcal{L}_{Q}=\mathcal{L}_{\mathrm{TD}}+\alpha\,\mathcal{L}_{\mathrm{AC}}
+    \]
+    <div class="exp">
+    第一项 \(\log\sum_a \exp Q(s,a)\) 是「所有动作的 soft-max」，把全体 Q 值往上推；第二项把好动作的 Q 值往下（相对地）压——<b>两者相减，等于要求「好动作的分数必须高于全体动作的软最大」</b>。正样本分布 \(p^{+}\) 一半是数据里的示教动作（\(\delta_{a_{\mathcal D}}\)），一半是模仿策略 \(\pi_{\mathrm{IL}}\) 当场采样的动作；\(\alpha\) 是权重。<br>
+    <b>说人话：</b>不许 critic 只记住「那个对的动作用多少分」，<b>必须做到「凡是好动作，分数都高于随便一个动作的平均水平」。</b>而要判断「哪个是随便的动作」，它只能看画面里手和物体的相对位置——<b>本体信息在这里帮不上忙，因为本体只告诉你手在哪，不告诉你物体在哪。</b><br>
+    <b>为什么正样本要掺模仿策略的采样：</b>这是和 CQL 的关键差别。只用示教动作，正样本是一个点，critic 可以「只认那个点」而不学边界；<b>掺进策略采样，正样本变成一个带，「带的边界在哪」只能从图像里读。</b>消融印证：去掉这一半，0.98 → 0.93。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　「捷径」怎么被量出来：跟随度指标（按原文诊断口径整理，非原文照抄）</div>
+    \[
+    \mathrm{Fol}_{q}=\frac{\big|\nabla_{q}Q\big|}{\big|\nabla_{q}Q\big|+\big|\nabla_{o}Q\big|},
+    \qquad
+    \mathrm{Fol}_{o}=1-\mathrm{Fol}_{q}
+    \]
+    <div class="exp">
+    \(\mathrm{Fol}_{q}\) 是 critic 对本体状态 \(q\) 的依赖占比，\(\mathrm{Fol}_{o}\) 是对图像 \(o\) 的依赖占比（原文按梯度敏感度归一到两者之和为 1）。<b>原文实测：SAC 0.90 / 0.09，SAC+IL 0.94 / 0.06，离线 EXPO 0.62 / 0.33，VRP 0.35 / 0.53。</b><br>
+    <b>说人话：</b>这个指标就是问一句——<b>「你把本体信息遮住，critic 的判断会崩多少？把图像遮住又会崩多少？」</b>崩得多的那个，就是它真正在看的。<br>
+    <b>为什么这个式子是整篇最该被抄走的：</b>因为它给了一个<b>不需要跑完整实验就能做的诊断</b>。任何一个「多模态输入 + 单模态就能作弊」的系统，都可以用这个比值立刻看出模型是不是抄了近路——<b>而不是等到部署到新场景、泛化崩了才发现。</b>顺带一提，它的读法也有意思：<b>0.35 / 0.53 这两数加起来是 0.88，不是 1</b>（原文只对两项归一），说明还有约一成依赖来自动作本身——这正好是「动作价值」该有的那部分。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>一个诚实的小结果，被一个更大的野心包着</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「预训练目标必须和下游目标对齐」这条，适用范围远超机器人。</b>DINOv2 白搬、IL 白搬甚至更差、SAC+IL 0.82 低于随机——<b>三组负面结果合起来说明：预训练不是「见得多就有用」，是「学的东西得是下游要用的那个量」。</b>任何「拿现成 backbone 做初始化」的决定，都该先问这句。<br>
+    <b>2. 「本体感知捷径」是个可复用的诊断，而且大多数系统没在测。</b>0.90 对 0.09 这组数说明，<b>一个「成功率很高」的 critic 可能压根没在看摄像头。</b>把它遮一遮、看崩多少，比看成功率更能判断系统是否真的学到了该学的东西。<br>
+    <b>3. 「搬表示、不搬 Q 值」这条工程结论可以直接用。</b>策略一变 Q 就过期，但「会看图的特征」不会。<b>所以迁移时该保留编码器，其余重新初始化——而且消融证明第一层也得一起搬（只搬编码器 0.91，等于白搬）。</b><br>
+    <b>4. 它诚实得少见：承认「离线 EXPO 单独用在 robomimic 上反而更差」。</b>原文写离线 EXPO 在 RLBench 83.7%（高于从头训的 79.1%），但 robomimic 89.7%（低于 90.6%），并归因于本体感知捷径。<b>一个论文主动报告自己方法的短板出现在哪种条件下，比多刷两个点更值得信任。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>每个任务单独预训练一个编码器——这基本抵消了「预训练」的意义。</b>原文自己列为第一条局限。<b>「预训练」这个词的全部价值在于「一次投入、多处复用」；如果每个新任务都要重跑一遍离线价值学习，那它更像「一个更好的初始化技巧」，而不是「一个可复用的视觉骨干」。</b>对要接几十种任务的团队，这条是致命的。</li>
+    <li><b>它假设离线数据由「成功示教」组成，次优数据完全没测。</b>现实里的离线数据大量是「人试了半天才成功」的混合轨迹，甚至包含失败。<b>而动作对比损失的正样本定义依赖于「数据里的动作是好动作」这个前提</b>——一旦数据掺了次优动作，等于把坏动作当正样本抬上去。<b>这个假设在真实产线数据上几乎一定不成立。</b></li>
+    <li><b>只在仿真验证，没上真机，也没接大模型骨干。</b>18 个任务全部来自 robomimic 与 RLBench，编码器是 ViT-2M / ViT-20M（<b>200 万到 2000 万参数级</b>）。<b>而今天真正的具身模型是亿级、十亿级的 VLA。</b>这套结论能不能放大到那个量级，一个字没提——<b>而「小模型上有效的预训练目标，大模型上常常失效」是这个领域的常见剧本。</b></li>
+    <li><b>2.08× 这个数很显眼，但它的分母是「随机初始化」，不是「最好的基线」。</b>真正该比的是「离线 EXPO 直接微调」——而这一项在 RLBench 上已经能到 83.7%，VRP 是 90.5%，<b>差距从「2 倍」缩到「7 个点」。</b>换句话说，<b>大部分收益可能来自「先离线训过」，而 VRP 的相对贡献是那 7 个点。</b>这不否定方法价值，但把标题数字冷静下来了。</li>
+    <li><b>「动作对比」这一项在 PPO（on-policy）上是怎么接的，交代很薄。</b>PPO 没有 Q 函数（用的是价值基线 V），<b>而原文报的 PPO 结果是从 86.4% 到 96.8%——提升幅度和 EXPO 相当，但机制上「动作对比损失」在 PPO 里其实无处安放，只能靠预训练阶段的编码器带过去。</b>这恰好说明收益可能主要来自「编码器被逼着看了图」，而不是「对比损失本身」——<b>这跟原文的机理解释略有出入，值得追问。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它的价值不在 2.08×，在<b>三组负面结果</b>——<b>DINOv2 白搬、模仿学习白搬、把模仿学习当正则比不学还差</b>。这三条把「预训练万能」这个默认假设证伪了，也顺手给出了替代方案：<b>让编码器学「哪个动作更好」，而不是学「这是什么」。</b>但要清楚它的边界：<b>每任务单独预训练、只吃成功示教、只在仿真小模型上验证</b>——它更像一份「预训练目标要对齐」的严谨证明，而不是一个可以明天就接进大 VLA 的现成组件。
+  </div>
+
+  <p class="src">来源：arXiv 2611.38518《Vision Pretraining for Efficient Online Reinforcement Learning》（2026-11-28）· 作者 Kuo-Han Hung、Perry Dong、Dorsa Sadigh、Chelsea Finn · 项目页 khhung-906.github.io/vrp · 评测：EXPO（离线→在线）18 任务 + PPO（on-policy）robomimic 三任务 · 编码器 ViT-2M / ViT-20M，critic 为 10 头 REDQ 集成</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 深挖公式与消融，说人话讲明白</footer>
+
+</div>
+</body>
+</html>
