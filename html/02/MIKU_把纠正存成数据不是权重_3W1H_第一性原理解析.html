@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>把纠正存成数据，不是存成权重 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>把纠正存成数据，不是存成权重<span class="sub">MIKU（京都大学）· 冻结的 VLA 不改一个参数就能变强 · 一次人为纠正把成功率从 <b>24% 提到 68%</b>，零梯度步 / 十次纠正 77%（微调 74%、5000 步微调 84%）· key 取语言模型<b>第 8 层</b>图像 token · 召回半径由最孤立的 key 自动定 · LIBERO-plus 六项扰动任务</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-11-30 · arXiv 2612.00519</div>
+    <div><b>关键词</b> 免训练适配 · 流匹配 VLA · 检索增强 · 人为干预复用</div>
+    <div><b>一句话</b> 纠正的有效期不是一次，而是「所有相似状态」</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>人看一眼就能把机器人掰回来，可这份纠正要想「学进去」，就得跑一次训练——于是每次纠正都晚一个训练周期。这篇的想法很朴素：相似状态下的纠正应该仍然有效，那就把它存成「键 + 方向」的条目，需要时按最近邻取出来，直接写进采样噪声。一次纠正，成功率从 24% 到 68%，一个梯度步都没走。代价是它只擅长少量、精确、立刻的那部分经验。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2612.00519《MIKU: Training-Free Adaptation of Vision-Language-Action Models via Retrieval-Augmented Flow Steering》（2026-11-30 提交）撰写，正文与数据取自 arXiv HTML 版（/html/2612.00519v1）。<b>关键数字均取自原文</b>：基础策略为冻结的 π0.5（LIBERO rank-16 LoRA，5,225 条成功 episode、808,143 帧 @10 Hz、训练 20,000 步），六项 LIBERO-plus 扰动任务基础成功率 5–39%、平均 <b>24%</b>；单次纠正 episode 后 MIKU <b>68%</b>，约等于 5,000 步微调（66%）与五次 episode 微调（65%）；十次 episode：MIKU <b>77%</b>、微调 74%、5000 步微调 84%；方向消融：随机方向 29%（n=1）/ 31%（n=10）、零平移 24%、随机条目 63%，MIKU 68% / 77%；key 消融（n=10）：第 8 层 76.7%、现成 SigLIP 80.0%、π0.5 内 SigLIP 74.7%、最后一层 52.2%、动作专家 pre-projector 54.8%；超参：chunk H=50、每 10 步重规划、噪声尺度 s=0.1、注入强度 σ=1.5、前 L=10 个动作、10 个 Euler 步；每任务 18–39 条记忆条目、10 个 episode 耗时 6–15 分钟。<b>第四节公式为原文式 (1)–(6) 的转写</b>，符号沿用原文。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>一份「不训练也能记住」的纠正记忆</h2>
+
+  <p>先把问题摆清楚。流匹配的 VLA 采样时是这样：从一团高斯噪声出发，沿着学到的速度场积分出动作块。有意思的是——<b>如果你往那团噪声里写一个方向，这个方向会一路留到最终动作里。</b>这就是原文说的 Flow Control：操作员在某个时刻按个键，给出一个世界坐标系下的方向，机器人就朝那个方向动。<b>但这只是一次性的</b>：纠正只在那一个瞬间有效，下一轮采样又把噪声重置了。</p>
+
+  <p>要让它持续生效，常规做法是微调：把纠正的 episode 拿去训练。<b>但微调的问题不是效果差，是「晚」</b>——每次纠正都要等一次训练跑完。原文的假设很直接：<b>一次纠正，在「和它发生时相似的状态」下应该仍然有效。</b>那么为什么不把它存成数据，需要时取出来用？</p>
+
+  <h3>它到底存了什么</h3>
+  <table>
+    <tr><th>存的东西</th><th>是什么</th><th>为什么是它</th></tr>
+    <tr><td><b>键</b></td><td>策略自身骨干网络<b>第 8 层</b>图像 token 的隐状态，每相机平均池化成 4×4 网格，展平后中心化、归一化</td><td>它是模型「当前看到什么」的内部表示——<b>比原始像素更稳，比最终动作更早</b></td></tr>
+    <tr><td><b>值</b></td><td>操作员给出的单位方向（沿世界轴，三选一，如 +x / −y / +z）</td><td>只要方向，不要轨迹——<b>剩下的交给策略自己补</b></td></tr>
+  </table>
+
+  <p><b>注意「键」取的是第 8 层，不是最后一层。</b>这个选择在消融里被验证过：第 8 层 76.7%、现成 SigLIP 80.0%、π0.5 内部 SigLIP 74.7%，而<b>最后一层只有 52.2%、动作专家只有 54.8%</b>。<b>越靠近输出，表示越针对「这次要出的动作」，反而不适合当「状态指纹」。</b></p>
+
+  <h3>六项任务，基础成功率都很低</h3>
+  <table>
+    <tr><th>任务</th><th>扰动类型</th><th>基础成功率</th></tr>
+    <tr><td>Robot-bowl</td><td>机器人本体变化</td><td><b>5%</b></td></tr>
+    <tr><td>Camera-butter</td><td>相机位姿变化</td><td>39%</td></tr>
+    <tr><td>Noise-bowl</td><td>观测噪声</td><td>18%</td></tr>
+    <tr><td>Lang-bowl</td><td>语言指令变化</td><td>18%</td></tr>
+    <tr><td>Camera-milk</td><td>相机位姿变化</td><td>26%</td></tr>
+    <tr><td>Noise-book</td><td>观测噪声</td><td>36%</td></tr>
+  </table>
+
+  <p><b>这套任务选得有讲究：</b>六项覆盖四类扰动（本体、相机、噪声、语言），<b>而且基础成功率都在 5–39% 之间——既不是完全不会（那样纠正也救不回来），也不是已经很好（那样看不出增益）。</b>这是评估「快速适配」方法时最合适的区间。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>公理链：为什么「相似状态」是个成立的假设</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：流匹配的采样是确定性的，所以噪声里写的东西不会被冲掉</div>
+    <div class="d">同一个观测、同一个噪声，积分出来的动作块是固定的。<b>所以往噪声的平移维度里写一个方向，它就会一路影响到最终动作。</b>这是整个方法能成立的物理基础——<b>不是模型听懂了方向，是噪声被改了，而噪声决定轨迹的起点。</b>原文把这叫 Flow Control。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：但也正因为它只是「改起点」，所以它只在那一次采样里有效</div>
+    <div class="d">下一轮重规划会重新采一团噪声，方向就没了。<b>原文把这个困境说得很清楚：这种纠正只在给出的那一刻起作用，要保住它就得微调，而微调让每次纠正都晚一个训练周期。</b>这就是它要解决的问题。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：关键假设——「相似状态下的纠正仍然有效」</div>
+    <div class="d">这一步是全文的地基，也是最该被质疑的地方。<b>它的合理性来自一个朴素的观察：人在旁边看着，看到机器人偏了，会说「往左一点」；下次遇到同样的偏法，这句话仍然对。</b>换句话说，<b>纠正不是一条轨迹，是一条「在这个状态下该往哪修正」的规则。</b>如果这个假设成立，纠正就可以被当作数据复用，而不必被压进权重。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：但「相似」必须有个阈值，否则会乱用</div>
+    <div class="d">这是设计上最难的一步。<b>阈值太松：在完全不同的状态下回放一个方向，等于乱指挥；阈值太紧：永远召回不到，等于没有记忆。</b>原文的解法很巧：<b>把阈值定成「记忆里最孤立的那个 key 到它最近邻的距离」。</b>也就是说，<b>只要新状态落在「这条记忆自己覆盖的范围」内，就算相似。</b>这个半径由数据自己决定，不需要调参。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：于是「记忆」和「权重」变成了两种可互换的存储介质</div>
+    <div class="d">这是本文最有意思的视角。<b>微调把经验存进权重：慢、不可解释、会覆盖旧知识；记忆把经验存进一个表：快、可查、可删。</b>原文的对照实验说明，<b>在「一次纠正」这个量级上，两者效果相当（68% vs 66%），而记忆是立刻可用的。</b>这暗示了一条更一般的结论：<b>少量经验不该急着进权重。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：但经验多了以后，记忆的优势会被「覆盖不全」拖住</div>
+    <div class="d">原文的十次 episode 数据正好显示了这一点：MIKU 77% 对微调 74%（相当），<b>但 5000 步微调到 84%</b>。也就是说，<b>经验一多，权重开始占优。</b>原因不难推：记忆只在「召回半径内」起作用，<b>而权重是把所有经验压成一个连续的函数，能外推到没见过的状态。</b><b>这就是为什么原文把微调定位成「后续巩固」，而不是「替代方案」。</b></div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>四步：记、找、判、写</h2>
+
+  <h3>一、记：每次纠正存一条（键, 方向）</h3>
+  <p>操作员看第三人称 + 腕部两个视角，按键选一个方向（沿世界轴的三个值，取 ±1 组合再归一化），<b>该重规划步跑一次带 Flow Control 的查询，其余步策略自主。</b>每个被引导的重规划步存一条记录。<b>同时也存那些没被引导的步的键——但只用来算均值和半径，从不回放。</b></p>
+  <p><b>这个细节很重要：</b>如果不存「自主执行」的键，半径就只覆盖被纠正过的那些点，<b>会窄得几乎召回不到。</b>把自主步也纳入，等于告诉系统「这条 episode 走过了这一整片状态空间」。</p>
+
+  <h3>二、找：在记忆里做最近邻</h3>
+  <p>每个重规划步，把当前的键和记忆里所有键做余弦相似度，取最大。<b>复杂度是线性的，条目数只有 18–39 条——这就是它能跑到实时的主要原因。</b></p>
+
+  <h3>三、判：距离小于半径才回放</h3>
+  <p>判据是「1 减余弦相似度 ≤ τ」，τ 由记忆自己算出来（最孤立 key 的最近邻距离）。<b>τ 在每个新纠正 episode 后重算。</b>原文给的六个任务的 τ 值在 0.354–0.642 之间——<b>Camera-butter 最小（0.354，说明它的记忆最密），Robot-bowl 最大（0.642，说明它的状态最分散）。</b></p>
+
+  <h3>四、写：把方向盖到噪声的平移维度上</h3>
+  <p>对前 L=10 个动作，把噪声的平移三维覆盖成「强度 × 方向」，旋转三维置零，<b>其余（夹爪维度、后续动作）保持原采样值。</b>强度 σ=1.5。<b>换句话说，它只告诉机器人「往哪走」，不告诉它「怎么抓」——后者仍然交给策略。</b></p>
+
+  <h3>五、结果：一次纠正顶五千步</h3>
+  <table>
+    <tr><th>方法</th><th>需要多少纠正</th><th>要不要梯度</th><th>平均成功率</th></tr>
+    <tr><td>原始策略</td><td>0</td><td>否</td><td>24%</td></tr>
+    <tr><td><b>MIKU</b></td><td><b>1 个 episode</b></td><td><b>否</b></td><td><b>68%</b></td></tr>
+    <tr><td>微调（单 episode，早停）</td><td>1 个 episode</td><td>是</td><td>58%</td></tr>
+    <tr><td>微调（5000 步）</td><td>1 个 episode</td><td>是</td><td>66%</td></tr>
+    <tr><td>微调（早停）</td><td>5 个 episode</td><td>是</td><td>65%</td></tr>
+    <tr><td>MIKU</td><td>10 个 episode</td><td>否</td><td><b>77%</b></td></tr>
+    <tr><td>微调（早停）</td><td>10 个 episode</td><td>是</td><td>74%</td></tr>
+    <tr><td>微调（5000 步）</td><td>10 个 episode</td><td>是</td><td><b>84%</b></td></tr>
+  </table>
+
+  <p><b>这张表最值钱的两行是「一次」和「十次」。</b>一次的时候，免训练的 68% 已经压过了微调；<b>十次的时候，微调到 84% 反超了。</b>这说明记忆不是万能的——<b>它擅长「少量、精确、立刻」，不擅长「大量、泛化、外推」。</b></p>
+
+  <h3>六、消融：增益究竟来自哪里</h3>
+  <p>这一组实验设计得很干净，值得单独看。同样的召回规则，只换「写什么进去」：</p>
+  <table>
+    <tr><th>写进去的东西</th><th>平均成功率</th><th>说明</th></tr>
+    <tr><td>零平移（什么都不写）</td><td>24%</td><td>等于原始策略——<b>证明「改噪声」本身无效</b></td></tr>
+    <tr><td>随机方向</td><td>29% / 31%</td><td><b>证明「随便写个方向」也没用</b></td></tr>
+    <tr><td>随机条目（从记忆里乱取一条）</td><td>63%</td><td>已经有效——<b>说明「方向大致对」就有六成</b></td></tr>
+    <tr><td><b>MIKU（最近邻条目）</b></td><td><b>68% / 77%</b></td><td>再往上抬 5~14 点——<b>这部分才是「检索对了」的贡献</b></td></tr>
+  </table>
+  <p><b>这组数的意义：</b>它把增益拆成了两段——<b>「往噪声里写一个大致合理的方向」贡献了大部分（24→63），「检索到正确的那一条」贡献了剩下的一截（63→77）。</b>如果不做这个消融，很容易把全部功劳归给检索。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">公式</span>四式：注入、判据、半径、可加性</h2>
+
+  <div class="fml">
+    <div class="name">式 1　往噪声里写方向：只改平移，不动旋转与夹爪（原文式 2）</div>
+    \[
+    \mathrm{FC}(\boldsymbol{\epsilon},\mathbf{u})_{h,\,1:3}=\sigma\,\mathbf{u},
+    \qquad
+    \mathrm{FC}(\boldsymbol{\epsilon},\mathbf{u})_{h,\,4:6}=\mathbf{0},
+    \qquad h\le L
+    \]
+    <div class="exp">
+    \(\boldsymbol{\epsilon}\in\mathbb{R}^{H\times D}\) 是采样噪声（\(H=50\) 个动作步），\(\mathbf{u}\in\mathbb{S}^2\) 是世界坐标系下的单位方向，\(\sigma=1.5\) 是写入强度，\(L=10\) 是被覆盖的前若干个动作步，索引 1:3 是平移、4:6 是旋转。<br>
+    <b>说人话：</b>把「这一步该往哪走」直接盖在噪声的平移位上，<b>把旋转位清零（表示不指定姿态），夹爪和后面的动作一概不动。</b><br>
+    <b>为什么只改平移：</b>因为操作员给的就是一个方向，<b>他没有说手腕该怎么转、也没说该不该闭合夹爪。</b>把没说的部分留空，才让策略有机会自己补——<b>这是「少量干预 + 大量自主」的关键取舍。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　检索与回放判据：最近邻 + 半径门（原文式 4）</div>
+    \[
+    j^{\star}=\arg\max_{j}\ \mathbf{k}_t^{\top}\mathbf{k}_j
+    \quad\text{over }(\mathbf{k}_j,\mathbf{u}_j)\in\mathcal{M},
+    \qquad
+    \boldsymbol{\epsilon}_t\leftarrow
+    \begin{cases}
+    \mathrm{FC}(\boldsymbol{\epsilon}_t,\mathbf{u}_{j^{\star}}), & 1-\mathbf{k}_t^{\top}\mathbf{k}_{j^{\star}}\le\tau\\[2pt]
+    \boldsymbol{\epsilon}_t, & \text{otherwise}
+    \end{cases}
+    \]
+    <div class="exp">
+    \(\mathbf{k}_t\) 是当前状态的键（已归一化），\(\mathcal{M}\) 是记忆表，\(\mathbf{u}_j\) 是第 \(j\) 条记录的方向，\(\tau\) 是召回半径；\(1-\mathbf{k}^{\top}\mathbf{k}'\) 就是余弦距离。<br>
+    <b>说人话：</b>先在记忆里找最像的那一条；<b>如果「够像」就把它的方向写进去，不够像就什么都不做，交给策略自己。</b><br>
+    <b>「什么都不做」这个分支和「做对」一样重要。</b>原文特意指出：在同一个随机种子下，MIKU 在第一次召回之前的轨迹与原策略<b>完全一致</b>——<b>所以它的增益是可归因的，不会污染基线。</b>这也是它能做「可加性分析」的前提。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　半径自己定：取记忆里最孤立那个点的最近邻距离（原文式 5）</div>
+    \[
+    \tau=\max_{\mathbf{k}\in\mathcal{K}}\ \min_{\mathbf{k}'\in\mathcal{K}\setminus\{\mathbf{k}\}}\big(1-\mathbf{k}^{\top}\mathbf{k}'\big)
+    \]
+    <div class="exp">
+    \(\mathcal{K}\) 是该纠正 episode 里所有重规划步的键集合（含被引导与未被引导的），\(\tau\) 由此算出的召回半径。<br>
+    <b>说人话：</b>找出记忆里「最不合群」的那个点，<b>它到最近邻居的距离，就是整张记忆的召回半径。</b>意思是——<b>只要新状态落在这个最稀疏的空隙以内，就算「这条记忆覆盖得到」。</b><br>
+    <b>为什么这么定：</b>它不需要调参，也不需要假设状态空间的尺度。<b>但也正是它最脆弱——一个异常的重规划步（比如某次奇怪的视角）会生成一个远离其他点的键，把整个半径撑大，然后到处乱召回。</b>原文的局限里明确写了这一点：单 episode 记忆曾因此低于原策略。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4　增益分解：记忆多常起作用 × 起作用时改了多少（原文式 6）</div>
+    \[
+    S_{\mathrm{MIKU}}-S_{\pi_\theta}=C\cdot G
+    \]
+    <div class="exp">
+    \(S\) 是成功率，\(C\) 是至少发生一次召回的 episode 比例，\(G\) 是这些 episode 内的平均成功率变化。<br>
+    <b>说人话：</b>总增益 = 「有多少 episode 用上了记忆」×「用上的那些平均涨了多少」。<b>这是一个恒等式，不是模型</b>——它的用处是把「方法的贡献」拆成两个可分别测量的量。<br>
+    <b>原文用它做了一个关键判断：</b>当纠正次数增加到 10 次时，微调开始超过 MIKU，<b>而拆开看发现——微调的优势恰恰出现在「记忆会召回」的那些状态上。</b>这就否掉了「微调只是覆盖了记忆够不到的角落」这个解释。<b>换句话说，记忆不是覆盖不全，是「用上了也不如学进去」。</b>这个结论对做在线适配的人很重要。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>一个干净的想法，但现场只有一间实验室</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「少量经验不该急着进权重」是一条能直接用的判据。</b>一次纠正就能从 24% 到 68%，而微调要跑完才有效。<b>对真实部署来说，「立刻可用」这件事的价值往往高于「最终效果多几个点」</b>——因为操作员就在旁边等着。<br>
+    <b>2. 用策略自己的中间层当「状态指纹」，比用原始像素更稳。</b>第 8 层 76.7%，最后一层只有 52.2%。<b>这说明「表示该取多深」是有正确答案的：太浅没有语义，太深绑定到具体动作。</b>这个观察可以迁移到任何「按状态检索经验」的系统。<br>
+    <b>3. 消融把增益拆得很干净，这是最值得学的实验设计。</b>零平移 24%、随机方向 29%、随机条目 63%、最近邻 77%——<b>四档一摆，谁贡献了多少一目了然。</b>很多论文只报「我们的方法比基线好」，而不拆「好在哪一步」。<br>
+    <b>4. 它诚实地报告了「记忆在十次之后不如微调」。</b>77% 对 84%，作者没有藏。<b>并且用可加性恒等式定位了原因（微调在会召回的状态上也更强），而不是含糊地说「各有优势」。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>单一模型、单一基准、纯仿真。</b>全部结果来自一个流匹配 VLA（π0.5）与一个 benchmark（LIBERO-plus），<b>而且只在仿真中测。</b>作者自己把「SmolVLA + RoboTwin 2.0 + UR5e 真机」列进了下一步。<b>也就是说：真机上到底行不行，这篇还没有答案。</b></li>
+    <li><b>召回半径的规则有结构性缺陷，作者自己承认了。</b>半径取「最孤立点的最近邻距离」——<b>一个异常 key 会为整张记忆放宽门限。</b>原文实测过单 episode 时因此低于原策略；<b>更麻烦的是成功率随记忆增长非单调：五个到十个 episode 时，三个任务在「记忆有召回」的状态上反而下降。</b></li>
+    <li><b>「方向」这个干预接口，是人为简化的。</b>操作员只能沿世界轴三选一（±1 组合），<b>不能给「转一下手腕」「慢一点」「张开点」这类更自然的指令。</b>这套接口在仿真里好用，<b>是因为按键就是离散的；真实遥操作里，人的意图远比三个轴复杂。</b></li>
+    <li><b>微调 + 记忆会打架，而且打得很惨。</b>FT+MIKU 在五个任务上超过 FT，<b>但在 Robot-bowl 上从 92% 掉到 25%。</b>原文的诊断是：微调已经部分学会了这些纠正，<b>再在最初的重规划步回放旧方向，反而把它推出轨道。</b>这意味着<b>「记忆」和「权重」不能简单叠加，必须先决定谁是主。</b></li>
+    <li><b>key 的层选择有实验支持，但没有理论解释。</b>第 8 层好、最后一层差、现成 SigLIP 也不差（80.0%，甚至略高于第 8 层）。<b>原文没有解释为什么是第 8 层，也没有解释为什么一个没在机器人数据上训过的编码器能打得过它。</b>这留下一个尴尬的可能：<b>这个 key 的选择没那么关键，起作用的可能只是「有一个稳定的视觉表示」。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它把「人怎么教机器人」这件事拆出了一个很实用的中间态。<b>三件事值得记住：</b>一，<b>纠正可以当数据用，不必立刻变成权重——一次纠正就顶五千步微调，而且零延迟可用</b>；二，<b>但记忆擅长「少量、精确、立刻」，不擅长「大量、泛化、外推」——十次之后微调反超，且反超的正是记忆召回得到的那些状态</b>；三，<b>状态指纹该取中间层，不该取最后一层——最后一层已经绑死在具体动作上了。</b>至于真机能不能用，等它的下一版。
+  </div>
+
+  <p class="src">来源：arXiv 2612.00519《MIKU: Training-Free Adaptation of Vision-Language-Action Models via Retrieval-Augmented Flow Steering》· 2026-11-30 提交 · 京都大学（Kaneyoshi Hiratsuka、Satoshi Yamamori、Jun Morimoto）· 基础模型 π0.5（LIBERO rank-16 LoRA）· 基准 LIBERO-plus · 模型与数据已公开（HuggingFace）</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

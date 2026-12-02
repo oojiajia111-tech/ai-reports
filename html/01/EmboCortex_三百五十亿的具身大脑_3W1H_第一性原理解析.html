@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>350 亿参数的具身大脑，先证明的是 scaling 还在 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>350 亿参数的具身大脑，先证明的是 scaling 还在<span class="sub">Embo（旧金山，2026-11-23 结束隐身）· Cortex 官方发布稿 · 350 亿稠密参数 / 统一多模态 Transformer / 互联网视频预训练 + 自有集群后训练 / 云端 30 Hz 实时推理 / 40 多项基础技能 / 部分任务每小时最高 700 次 / 成功率随训练算力呈幂律，跨 400 倍预算成立 / 1.1 亿美元种子轮（a16z 领投）</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-01</div>
+    <div><b>体裁</b> 厂商发布稿 · 无 arXiv 号</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这不是论文，是一份产品公告。但它给了一件很少被量化的事：任务成功率随训练算力的幂律关系，跨 400 倍预算仍然成立。对具身智能来说，这比「40 项任务」重要得多——它意味着加算力是可预期的投资，不是赌博——而一旦这条曲线站住，行业比的就不再是谁的算法巧，是谁买得起算力、喂得起数据。要打问号的地方也很清楚：曲线、视频、评测全部来自自家集群，没有同行评审，也没有第三方复现。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《Embo 发布 Cortex，35B 具身基模》（2026-12-01）撰写，原文编译自 Embo 官方发布页 embo.com/cortex，另含公司背景与融资信息。<b>关键数字均取自原文</b>：Cortex 为 <b>350 亿稠密参数</b>的统一多模态 Transformer；从零开始用互联网视频及其他数据预训练，再用自有人形机器人集群数据后训练；云端 <b>30 Hz</b> 实时多模态推理；支持 <b>40 多项</b>基础技能；大多数任务每小时完成量超 100 次（含失败尝试耗时），部分任务最高 <b>700 次/小时</b>且每次均成功；成功率与以 FLOPs 计的训练算力呈幂律，<b>在 400 倍算力跨度内成立</b>；公司 1.1 亿美元种子轮由 a16z 领投，投资方含 Khosla Ventures、DST Global、NVIDIA NVentures、Striker Venture Partners。<b>这是一篇产品发布稿，全文没有损失函数、没有动作方程、没有符号表</b>——第四节三式为按原文公开的图表与工程参数整理的「反问题」形式化表达，<b>非原文照抄</b>，符号由本篇命名。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>一台人形机器人的「大脑」，卖点是一个斜率</h2>
+
+  <p>先把体裁说清楚：<b>这是厂商发布稿，不是论文。</b>没有方法章节，没有消融表，也没有 arXiv 编号。它给出的是一个产品定义加三组能力演示：能连做几分钟的长任务、能扛扰动、能随算力变强。</p>
+
+  <p>原文对定位的表述很直接：<b>Cortex 通过底层运动控制指令控制人形机器人，使其能完全自主地执行持续时间较长的日常任务。</b>所有演示视频标注为「实时运行、无剪辑、完全自主」。</p>
+
+  <h3>规格与三项能力</h3>
+  <table>
+    <tr><th>项目</th><th>公开信息</th></tr>
+    <tr><td>规模</td><td><b>350 亿稠密参数</b>，原文称是「迄今为止规模最大的人形机器人大脑」</td></tr>
+    <tr><td>架构</td><td>统一多模态 Transformer；定制稀疏注意力模式 + <b>单步生成</b>机制</td></tr>
+    <tr><td>训练</td><td>从零开始用互联网视频及其他模态数据预训练 → 自有机器人集群数据后训练 → 强化学习优化运动</td></tr>
+    <tr><td>推理</td><td>云端 <b>30 Hz</b> 实时多模态推理；输入原始像素与机载传感器，输出供 System 0 控制器使用的<b>姿态</b></td></tr>
+    <tr><td>技能</td><td><b>40 多项</b>：全身协调、抓取放置、与橱柜/洗碗机/冰箱等可动关节物体交互</td></tr>
+  </table>
+
+  <h3>三个能力主张，各自配了什么证据</h3>
+  <table>
+    <tr><th>主张</th><th>原文给的证据</th><th>证据强度</th></tr>
+    <tr><td><b>长时序</b></td><td>连续数分钟的任务序列，例：从橱柜取碗→放桌→放洗碗机→取出→放回橱柜；开抽屉取除尘掸→走到架子除尘→放回</td><td>定性 + 视频</td></tr>
+    <tr><td><b>可扩展</b></td><td>40 多项任务的平均成功率与训练 FLOPs 呈幂律，<b>400 倍算力跨度内成立</b>；纵轴为「平均任务误差」</td><td>一张图，无数据点</td></tr>
+    <tr><td><b>鲁棒</b></td><td>抓取失败后主动重试、瓶子倒下后重新拾起、洗碗机门被推后仍能打开、碗在最后一刻被移动仍能完成抓取</td><td>定性 + 视频</td></tr>
+  </table>
+
+  <p><b>请注意第三列。</b>三项主张里，只有「可扩展」是定量的，而它只有一张图；另外两项是视频。<b>这不是说它们不成立</b>——对发布稿来说这是常规做法——<b>但意味着「Cortex 到底多强」这件事，目前无法被外部独立验证。</b>这一点在第五节还会回来。</p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>公理链：为什么它必须先解决「规模」这件事</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：语言模型吃不了机器人的输入输出，所以不能照搬</div>
+    <div class="d">原文的表述是：<b>语言模型无法直接处理控制人形机器人所需的连续视频流输入和高频运动输出。</b>这句话点出了一个常被忽略的差异——语言模型的输入是离散 token、输出也是离散 token，可以慢慢生成；<b>机器人的输入是连续视频流，输出是高频关节位姿，中间没有「等它想完」的余地。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：因此需要新的架构，也需要新的缩放律</div>
+    <div class="d">原文把这两件事并列：<b>「我们需要新的模型架构和缩放定律，才能构建真正适用于物理世界的通用模型。」</b>注意它说的是「缩放定律」而不只是「架构」——<b>因为架构决定能不能跑，缩放律决定加钱有没有用。后者才是能说服投资人的东西。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：而当前机器人模型比语言模型小近一千倍，天花板还远</div>
+    <div class="d">这是原文给出的最重要的一条自我定位：<b>「当前机器人模型的规模仍然比最先进的语言模型小近 1000 倍。」</b>这句话的作用是双重的：一方面它解释了为什么要做 35B（已经很大，但按这个比例仍不算大）；<b>另一方面它暗示了一条路线——如果缩放律成立，接下来只要继续加规模。</b>这是整篇发布稿的论证骨架。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：预训练用互联网视频，因为它有「物理世界的广度」但没有动作标签</div>
+    <div class="d">原文说「从零开始，利用互联网视频及其他数据预训练」。<b>为什么是视频</b>：它便宜、量大、覆盖的场景远超任何机器人集群。<b>为什么必须「从零」</b>：这是本篇的推断——如果从一个语言/视觉模型微调起步，模型会带着大量与动作无关的先验；<b>而如果目标是把「物理世界的规律」压进权重，从头训反而更干净。</b>代价是没有语言常识，需要后训练补。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：后训练用自有集群，因为它有动作标签但数量有限</div>
+    <div class="d">原文的顺序是「先互联网视频预训练，再用自有人形机器人集群采集的数据后训练」。<b>这个顺序不是随意排的：预训练解决「见过多少世界」，后训练解决「知道自己的手能怎么动」。</b>前者可以借别人的数据，后者只能自己采——<b>这也解释了为什么一家做模型的公司在发布模型的同时强调自己有机器人集群。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：把「平衡」这件事分包出去，30 Hz 才够用</div>
+    <div class="d">这是全文工程上最值得注意的一句：<b>Cortex 把原始像素和机载传感器映射为「供 System 0 控制器使用的姿态」，而 System 0 负责始终维持机器人的平衡。</b><b>换句话说，35B 的模型不管平衡——它只决定「身体该去哪」，维持不倒交给一个更小、更快的控制器。</b>这个分工直接决定了 30 Hz 是够的：大脑每秒想 30 次，小脑每秒想几百次。<b>如果让大模型直接闭环关节力矩，30 Hz 根本不够。</b></div>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>四件事撑起了这个 30 Hz</h2>
+
+  <h3>一、单步生成：把「迭代去噪」这一步省掉</h3>
+  <p>原文提到的两个工程手段是<b>定制化稀疏注意力模式</b>和<b>单步生成机制</b>。第二个特别值得说：多数生成式动作模型（扩散、流匹配）需要多步迭代才能出结果，<b>每一步都是一次前向，直接乘在延迟上</b>。单步生成意味着一次前向就出位姿。<b>代价是表达能力的损失</b>——单步生成通常意味着模型不能表示太复杂的多模态分布。<b>原文没有说它怎么解决这个权衡，这是发布稿的典型留白。</b></p>
+
+  <h3>二、稀疏注意力：让 35B 在 30 Hz 下跑得动</h3>
+  <p>稠密 35B 的每一步前向都是实打实的算力。原文只说了「定制化稀疏注意力模式」，没给稀疏度、没给用了多少卡、也没给端到端延迟分解。<b>但可以推算量级：30 Hz 意味着每 33 毫秒要完成一次完整的多模态前向。</b>这个约束非常硬，也解释了为什么它必须是云端推理——<b>机身本地很难放下这个算力预算。</b></p>
+
+  <h3>三、两级控制：大脑出位姿，小脑保平衡</h3>
+  <p>这是 Cortex 与「端到端 VLA 直接输出关节力矩」最本质的区别。<b>位姿是一个低维、语义清晰的中间表示</b>：它把「要去哪」和「怎么保持不倒」解耦。好处有三个——<b>大模型不必学动力学；小脑可以用经典控制保证安全；出了问题时责任边界清楚。</b>坏处也有一个：<b>位姿层的误差无法被下游修正</b>，如果大脑给出的位姿本身不可达，小脑只能尽力而为。</p>
+
+  <h3>四、鲁棒性：没专门训长尾，靠「一直试」</h3>
+  <p>原文的原话值得逐字读：<b>「尽管 Cortex 并未专门针对这类长尾场景进行训练，但我们发现它能够持续尝试，直至成功完成任务，甚至能够抵御人类施加的外部扰动。」</b><b>这句话其实交代了恢复机制的性质</b>——不是学会了「洗碗机门被关时该怎么办」这个具体策略，而是学会了「目标没达成，就继续朝目标走」这个更抽象的行为。<b>这跟上一轮那篇 Agentic Policy 的结论正好互为镜像：那边是靠代码里写好的恢复策略，这边是靠大规模预训练里长出来的行为倾向。</b></p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">公式</span>发布稿没有公式，那就把它的三条主张写成可检验的形状</h2>
+
+  <p style="font-size:14.5px;color:#5b6472"><b>说明：</b>原文是产品公告，通篇是规格、能力描述与一张示意图，<b>没有任何损失函数或符号定义</b>。<b>下面三式是按原文公开的图表与工程参数整理的形式化表达，不是原文照抄</b>——把「加算力到底值不值」「每小时 700 次是什么概念」「30 Hz 为什么够」写成可计算的样子，只为把话说准。</p>
+
+  <div class="fml">
+    <div class="name">式 1　成功率随算力的幂律（按原文「平均任务误差 vs 训练算力」图整理，非原文照抄）</div>
+    \[
+    \bar{E}(C)=\bar{E}_{\infty}+k\,C^{-\alpha},
+    \qquad
+    \frac{\bar{E}(C_0)-\bar{E}(300C_0)}{\bar{E}(C_0)}\ \text{在 }1\!\times\!\sim\!300\!\times\ \text{内单调下降}
+    \]
+    <div class="exp">
+    \(C\) 是以 FLOPs 计的训练算力，\(\bar{E}\) 是 40 多项任务上的平均任务误差（百分比），\(\bar{E}_{\infty}\) 是算力趋于无穷时的误差下限，\(k\) 与 \(\alpha\) 是拟合常数。<br>
+    <b>说人话：</b>算力每加一档，错误率按固定比例往下掉，掉的速度由指数 \(\alpha\) 决定。<b>原文说的是这个关系在 400 倍算力跨度内都成立——这才是这条曲线的价值：它可以外推。</b><br>
+    <b>为什么它比「40 项任务」重要：</b>因为「40 项」只说明今天能做什么，<b>而一条稳定的幂律说明明天加多少钱能换多少能力</b>。对一家要融资的公司来说，后者是可以写进商业计划的；对一家要采购的工厂来说，后者意味着「现在不够用」不等于「明年也不够用」。<b>但外推有边界：幂律在接近 \(\bar{E}_{\infty}\) 时会失效，而原文没有给 \(\bar{E}_{\infty}\) 的估计。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　「每小时 700 次」到底意味着多快（按原文吞吐数字整理，非原文照抄）</div>
+    \[
+    N_{\mathrm{hr}}=\frac{3600}{T_{\mathrm{cycle}}}\cdot s,
+    \qquad
+    N_{\mathrm{hr}}=700,\ s=1\ \Rightarrow\ T_{\mathrm{cycle}}\approx 5.1\ \mathrm{s}
+    \]
+    <div class="exp">
+    \(N_{\mathrm{hr}}\) 是每小时完成次数，\(T_{\mathrm{cycle}}\) 是单次任务的平均循环时间（秒），\(s\) 是单次尝试成功率。<br>
+    <b>说人话：</b>700 次/小时、每次必成，意味着平均 <b>5.1 秒</b>完成一次；而原文说大多数任务「即使把失败尝试的时间也算进去，每小时仍超过 100 次」，对应的是<b>平均 36 秒一次</b>。<b>两个数差 7 倍，说明任务难度分布很宽。</b><br>
+    <b>这个换算的用处：</b>拿它和人工比。一个工人做「开柜取碗」大概几秒到十几秒，<b>5.1 秒意味着已经进入同一量级；而 36 秒意味着还差一个身位。</b>原文没有做这个对比，但它是采购方第一个会问的问题。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　两级控制为什么让 30 Hz 变得够用（按原文 System 0 分工整理，非原文照抄）</div>
+    \[
+    \dot{\mathbf{q}}=J^{\dagger}\big(\mathbf{p}_{\mathrm{ref}}-\mathbf{p}\big)+\big(I-J^{\dagger}J\big)\boldsymbol{\xi},
+    \qquad
+    \mathbf{p}_{\mathrm{ref}}\sim\pi_{\mathrm{Cortex}}(\cdot\mid o_{t})\ \text{@}30\,\mathrm{Hz}
+    \]
+    <div class="exp">
+    \(\mathbf{p}_{\mathrm{ref}}\) 是 Cortex 每 33 毫秒给出的一次目标位姿，\(\mathbf{q}\) 是关节角，\(J\) 是雅可比矩阵，\(J^{\dagger}\) 是伪逆，\(\boldsymbol{\xi}\) 是零空间里的附加指令（用于保持平衡、避障等）。<br>
+    <b>说人话：</b>大模型只负责说「手应该到这儿」，小脑用逆运动学把这句话翻译成关节角，并在零空间里塞进「别摔倒」这件事。<b>所以大模型不需要高频，它只需要给对目标。</b><br>
+    <b>这条式子同时说明了风险在哪：</b>零空间项只能在不影响主任务的前提下起作用。<b>一旦大脑给出的位姿本身会导致失衡，小脑只能在「执行」和「不执行」之间选，没有第三条路。</b>这就是为什么分层架构的鲁棒性上限，最终取决于大脑给的位姿有多合理——<b>而这一层，恰好是发布稿没有量化说明的部分。</b>
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>值得读的信号，不能当结论用的证据</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「成功率随算力呈幂律」是这一年少见的、可外推的声明。</b>绝大多数机器人论文报的是某个固定规模下的成功率；<b>而这条说的是「规模本身是一个可控变量」。</b>如果它成立，行业的竞争重心会从「谁的算法巧」转向「谁买得起算力、喂得起数据」。<b>这个判断的后果比模型本身大。</b><br>
+    <b>2. 两级控制的分工是可以直接抄的架构决策。</b>让大模型出位姿、小控制器保平衡，<b>把「智能」和「稳定」解耦，是让 30 Hz 够用的关键。</b>任何想做云端大模型控制机器人的团队，都会撞上同一个延迟墙，这条分工是一条现成的出路。<br>
+    <b>3. 从零预训练 + 自有集群后训练，是一套清楚的成本结构。</b>预训练烧的是公开视频和算力，后训练烧的是自家机器人和时间。<b>前者可以靠融资解决，后者只能靠时间——这也解释了为什么它要在发布模型的同时强调自己有集群。</b><br>
+    <b>4. 团队背景解释了它为什么敢这么干。</b>创始人 Danijar Hafner 是 Dreamer 系列世界模型的主要开创者，CTO Wilson Yan 是 VideoGPT 的创建者之一，团队来自 DeepMind、Meta Superintelligence Labs、NVIDIA Cosmos、伯克利与 MIT，并有跨 <b>70,000 块 GPU</b> 的训练基础设施经验。<b>「世界模型 + 视频生成 + 大规模训练」这三件事恰好是这条路线需要的全部前置能力。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>厂商自评、无同行评审、无第三方复现。</b>幂律曲线、40 项任务清单、700 次/小时的吞吐、鲁棒性演示，<b>全部由 Embo 自己定义、自己测量、自己剪辑。</b>这不是指控，是引用时的边界：<b>它现在属于「公司声明」，不属于「可复现结果」。</b></li>
+    <li><b>幂律的纵轴是自己定的「平均任务误差」，横轴是自己选的算力档位。</b>纵轴刻度是 15%/20%/30%/40%/60%/80%，横轴是 1X/3X/10X/30X/100X/300X。<b>换成「任务成功率」画同一条曲线，斜率会完全不同</b>；而任务集合由自己选，误差的定义也由自己定。<b>一条能画出幂律的曲线，和一条能预测未来的曲线，中间差着「任务分布是否稳定」这个前提。</b></li>
+    <li><b>40 项任务全是家务类，且集中在一个厨房/洗衣区。</b>开橱柜、取碗、拉洗碗机篮、开冰箱、除尘。<b>这些任务的共同点是物体固定、场景固定、成功判据清晰。</b>把它读成「通用人形大脑」，跨度太大；读成「单场景长时序操作」，才站得住。</li>
+    <li><b>30 Hz 云端推理，意味着网络断了机器人就停。</b>原文没有提本地回退、没有提延迟抖动、也没有提云端推理的成本。<b>对一台要在家里工作几小时的机器来说，这三件事全都是硬约束。</b>把大脑放云端是能力上的合理选择，但它是部署上的重大负担，发布稿对此一字未提。</li>
+    <li><b>「没专门训长尾却能恢复」这个说法，无法区分两种可能。</b>一种是模型真的学到了抽象的目标导向行为；另一种是演示里本来就包含了大量失败重试的片段，<b>它只是把「再试一次」也学成了策略。</b>原文没有做这个区分，也没有给恢复成功率。<b>而这两件事对「能不能上产线」的影响完全不同：前者可以外推到新故障，后者只能覆盖见过的故障类型。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>把它当「路线声明」读，不要当「性能报告」读。<b>它真正有价值的三件事是：</b>一，<b>把 scaling law 从语言模型搬到了真机人形上</b>，并且声称跨 400 倍算力成立——如果这条被第三方证实，行业竞争逻辑会变；二，<b>两级控制（大脑出位姿、小脑保平衡）是让云端大模型能跑 30 Hz 的关键工程决策</b>，可以直接借鉴；三，<b>「从零预训练 + 自有集群后训练」划出了一条清楚的成本线——前者能融资解决，后者只能靠时间。</b>至于它现在到底多强，等有第三方在统一任务集上跑一遍再说。
+  </div>
+
+  <p class="src">来源：公众号 human five《Embo 发布 Cortex，35B 具身基模》（2026-12-01）· 原文 embo.com/cortex · 公司 2026-11-23 结束隐身，1.1 亿美元种子轮（a16z 领投）· 团队前作：Dreamer、VideoGPT、Diffusion Forcing · 关联篇目：《Robotics 的未来属于 Agentic 吗？》《2026 具身智能年度复盘：数据与部署走向融合》</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号 human five · 深度拆解前沿成果，说人话讲明白</footer>
+
+</div>
+</body>
+</html>

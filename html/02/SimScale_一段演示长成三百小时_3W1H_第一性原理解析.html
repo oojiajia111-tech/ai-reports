@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一段演示，长成三百小时 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>一段演示，长成三百小时<span class="sub">SimScale（NVIDIA GEAR 等）· 智能体把仿真数据放大 300 倍 · AssetEngine 生成类别级程序化资产 + DemoEngine 把一段人类演示改编到所有几何体 · 三项双臂任务（PutPot / HangMug / PutCharger）· <b>5000+ 次真机试验</b> · 比真实演示 +30.0%、比最强仿真基线 +31.7% · 资产 10→160、轨迹 1,000→16,000，三项任务真机全 <b>&gt;96%</b>，零真实数据</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-11-30 · arXiv 2611.41502</div>
+    <div><b>关键词</b> 合成数据 · sim-to-real · 程序化资产 · 轨迹重定向</div>
+    <div><b>一句话</b> 瓶颈不是渲染不够真，是物体不够多、演示不够多</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>仿真数据的瓶颈从来不是「画面不够真」，而是「物体不够多、演示不够多」。这篇把这两件事都交给智能体：先让它上网看图、写一个类别级的程序化生成器，再让另一个智能体挑毛病，不过审就重写；然后拿一段人类演示，让它改编到几百种几何体上。一段演示长出三百小时，真机零样本做到 96% 以上。它真正证明的是：覆盖比保真更值钱。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2611.41502《SimScale: Agentic Simulation Data Scaling for Sim-to-Real Policy Learning》（2026-11-30 提交）撰写，正文与数据取自 arXiv HTML 版（/html/2611.41502v1）。<b>关键数字均取自原文</b>：每任务仅 1 段人类演示，自动生成 <b>300 小时以上</b>数据；<b>5000+ 次真机试验</b>、三项任务、两种策略架构；相对真实演示（每任务 60 条）平均 <b>+30.0%</b>，相对最强仿真基线 SimFoundry cousins + DexMimicGen（每任务 120 条人类演示）平均 <b>+31.7%</b>；未见物体上 +46.0% / +35.5%；GR00T N1.6 后端 +24.3% / +32.9%；扩展曲线：10 资产 / 1,000 轨迹平均 <b>57.6%</b>，160 资产 / 16,000 轨迹三项均 <b>&gt;96%</b>；资产来源消融：相对 GPT-6-Astra 资产 <b>+41.5%</b>、相对 Articraft 资产 <b>+48.3%</b>；DemoEngine 消融：与「为每个新资产重新采人类演示」差距在 <b>5% 以内</b>；策略：3 路 RGB + 14 维本体感受，预测 <b>50 步</b>动作块；GR00T N1.6 微调 40k 步、DINOv3+FMT 微调 50k 步（160 资产实验 80k 步）。<b>第四节公式为原文式 (1) 与生成器定义 (2) 的转写</b>，第三式为按其数据分布论证整理的补充表达，已单独标注。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>输入一句物体类别 + 一段演示，输出几千条可用轨迹</h2>
+
+  <p>先把它的定位说清楚：<b>SimScale 不提出新的策略网络，它做的是「喂什么」。</b>给定一句物体类别的短描述（比如「带把手的马克杯」），它生成大量物理上合理、几何上各不相同的仿真资产；给定这个类别里的一段人类演示，它把这段演示改编到所有资产的所有初始姿态上。</p>
+
+  <p><b>整篇论文的问题设定只有一句话：</b>仿真能提供可扩展的训练数据，但<b>「造出多样且物理合理的资产」与「在这些不同几何体上生成演示」是两大瓶颈</b>。它把这两个瓶颈分别交给两个引擎。</p>
+
+  <h3>两个引擎，各管一段</h3>
+  <table>
+    <tr><th>引擎</th><th>它做什么</th><th>关键机制</th></tr>
+    <tr><td><b>AssetEngine</b><br>资产生成</td><td>从一句类别描述生成一个<b>程序化生成器</b>，再采样出成百上千个不同几何的资产</td><td>三个子智能体分工：<b>写生成器</b> / <b>查覆盖度</b> / <b>验几何有效性</b>，循环到过审</td></tr>
+    <tr><td><b>DemoEngine</b><br>轨迹生成</td><td>把一段人类演示改编到每个资产、每个新初始姿态</td><td>四阶段：<b>分镜</b> → <b>自举</b> → <b>并行特化</b> → <b>姿态扩展</b></td></tr>
+  </table>
+
+  <h3>三项任务，都是双臂、都要精细对位</h3>
+  <table>
+    <tr><th>任务</th><th>做什么</th><th>评分</th></tr>
+    <tr><td><b>PutPot</b></td><td>双臂抓锅、直立放到灶台</td><td>直立放置并释放 = 1 分</td></tr>
+    <tr><td><b>HangMug</b></td><td>拿杯、<b>左右手交接</b>、挂到杯架</td><td>完成交接 0.5、挂上并释放 1</td></tr>
+    <tr><td><b>PutCharger</b></td><td>拿充电器、开抽屉、放入、关抽屉</td><td>拿起 0.3、开抽屉 0.7、放入并关闭 1</td></tr>
+  </table>
+
+  <p><b>HangMug 那个「交接」是关键：</b>它要求两只手在时间上配合，<b>而 DemoEngine 改编的是一段人类演示的时间结构——先抓、再交、左臂去看、右臂去挂。</b>能改编成功，说明它不仅搬了动作，还搬了「顺序」。</p>
+
+  <h3>主结果：一段演示打六十条真机演示</h3>
+  <table>
+    <tr><th>对比对象</th><th>对方有多少数据</th><th>SimScale 的优势</th></tr>
+    <tr><td>真实演示（Real-Demos）</td><td>每任务 <b>60 条</b>真实演示</td><td>平均 <b>+30.0%</b></td></tr>
+    <tr><td>最强仿真基线（SimFoundry cousins + DexMimicGen）</td><td>每任务 <b>120 条</b>人类演示</td><td>平均 <b>+31.7%</b></td></tr>
+    <tr><td>同上，但在<b>未见物体</b>上</td><td>—</td><td>+46.0% / +35.5%</td></tr>
+    <tr><td>换 GR00T N1.6 后端</td><td>对比上面两者</td><td>+24.3% / +32.9%</td></tr>
+  </table>
+
+  <p><b>注意最后一行。</b>换一个策略架构，优势还在，只是缩水了。<b>这一点很重要：它说明增益不是某个网络的偶然，而是数据本身带来的</b>——但同时也说明增益的大小依赖策略容量。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>公理链：为什么「多样」比「真实」更值钱</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：策略要泛化到的是「真实物体的分布」，而演示只覆盖了其中一个很窄的角落</div>
+    <div class="d">原文的出发点就是这个缺口：目标是让策略在真实物体分布上成功，<b>但真实演示只覆盖一个更窄、而且带偏的训练分布。</b>所以即使你把 60 条真机演示全部完美拟合，<b>你也只是拟合了那 60 个物体的那 60 个姿态。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：所以问题不是「像不像」，是「覆盖不覆盖」</div>
+    <div class="d">这是全篇最关键的视角转换。<b>传统 sim-to-real 关心的是视觉与物理的差距（gap），而这篇关心的是支撑集（support）的宽度。</b>一个渲染得毫无破绽的杯子，如果全类别只有这一个杯子，<b>它对泛化毫无贡献。</b>反过来，几何变化足够多的资产，<b>即使渲染粗糙一些，也能覆盖真实世界的变化。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：手工建模资产太慢，所以要让「造资产」本身可扩展</div>
+    <div class="d">要覆盖一个类别，需要的不是 10 个模型，是几百个参数化变体。<b>手工建模做不到，于是它让智能体写一个「生成器」——不是写一个模型，而是写一段能生成一整个族的程序。</b>这个跳跃是本文的核心：<b>把「资产」变成了「资产的分布」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：让写生成器的智能体自评会自欺，所以必须有独立评审</div>
+    <div class="d">原文设了两个独立的批评者：<b>Coverage Critic</b> 去搜普通的同类别实例，比对生成器采样出来的资产，<b>看它是不是漏了常见变体、或者偏向不真实的样本</b>；<b>Geometry Validator</b> 则用两份清单（网格质量 + 任务兼容性）写检查函数，<b>去查编译后的样本在物理上是否成立。</b><br><b>为什么必须分开：</b>写生成器的那个智能体，它的目标是「写出来」；<b>如果让它自己判断好不好，它一定会说好。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：光有资产还是死的，必须有「在新几何体上怎么动」的演示</div>
+    <div class="d">这一步是很多人漏掉的：<b>一个千变万化的资产库，配上只在原始物体上采过的演示，等于没用。</b>所以 DemoEngine 必须把一段演示「重定向」到每个新几何体上，<b>而且要保住时序结构（先抓、再交、再挂）。</b>原文的验收标准很硬：物理成功 + <b>里程碑时刻与人类相差 2 秒以内</b> + 总时长差 15% 以内。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：于是「一个演示」变成了「一个分布的一个样本」</div>
+    <div class="d">把上面串起来：<b>资产从「一个」变成「一个族」；演示从「一条」变成「在所有族成员上的一条」；两者相乘，就是几千条轨迹。</b>原文的扩展曲线印证了这个乘法：10 资产 / 1,000 轨迹平均 57.6%，<b>160 资产 / 16,000 轨迹三项全部超过 96%</b>。<b>而 57.6% 这个数还有个含义：只用 10 个资产，就已经超过了 40 资产的仿真基线。</b></div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>两条流水线，每一步都有验收标准</h2>
+
+  <h3>一、AssetEngine：写一个「生成器」，而不是写一个模型</h3>
+  <p>生成器的定义是一个从参数空间到资产空间的映射：给定一组参数 θ，吐出一个资产。<b>三类参数：连续绝对量</b>（如杯身高度）、<b>连续相对量</b>（如底径相对杯口直径的比例）、<b>离散量</b>（椭圆把手还是方形把手）。</p>
+  <p>三个子智能体的分工是：</p>
+  <ul>
+    <li><b>Generator Author</b>：主动搜网上的图与尺寸数据，找出几何变化、特征依赖与测量范围，写覆盖率计划，然后用 Python 调用几何基元库与网格操作库（基于 Articraft SDK）实现。</li>
+    <li><b>Coverage Critic</b>：独立搜普通实例，与采样资产和关键部件对比，<b>发现缺常见变体或偏向不真实样本就提修改建议。</b></li>
+    <li><b>Geometry Validator</b>：制定两份清单——网格质量清单 + 任务兼容性清单，<b>为每一项写检查函数</b>，用网格探针库（基于 trimesh）查编译后的样本。</li>
+  </ul>
+  <p><b>原文一个很诚实的细节：所有实验里 Coverage Critic 只跑了一轮。</b>作者也写了「复杂类别可能需要更多轮」。<b>这说明这套循环目前是「够用」，不是「收敛」。</b></p>
+
+  <h3>二、DemoEngine：四阶段，从一段演示到几千条轨迹</h3>
+  <table>
+    <tr><th>阶段</th><th>做什么</th><th>用的工具</th></tr>
+    <tr><td><b>1 分镜</b></td><td>从一段人类演示里抽出关键帧序列与时间标注（HangMug 例：左手抓杯 → 交接 → 左臂移动腕部相机观察 → 右臂悬挂）</td><td>智能体</td></tr>
+    <tr><td><b>2 自举</b></td><td>写一段脚本，随机采 3 个资产，反复改到成功</td><td>CuRobo 运动规划 + 夹爪控制 + 碰撞检测</td></tr>
+    <tr><td><b>3 并行特化</b></td><td>多个并行智能体（每个一个脚本、一个任务、<b>一块 GPU</b>）把脚本适配到其余资产，每资产产出 3 条源演示</td><td>仿真反馈闭环</td></tr>
+    <tr><td><b>4 姿态扩展</b></td><td>在新初始姿态下生成轨迹，只保留仿真成功的</td><td>DexMimicGen</td></tr>
+  </table>
+  <p><b>第 3 步的验收标准值得单独看：</b>物理任务成功、<b>各里程碑到达时间与人类相差 2 秒以内</b>、总完成时间在人类时长的 15% 以内、保持运动连贯穿过关键帧、按弧长重定时匹配人类平滑速度曲线、夹爪运动匹配遥操作速率。<b>这六条加起来，说明它要的不是「能做」，而是「做得像人」——因为策略学的是人的节奏。</b></p>
+
+  <h3>三、真机对齐：三步把仿真调到能对上</h3>
+  <p>这一节是很多 sim-to-real 论文会省略、但对复现最关键的部分。机器人是双臂 YAM（每臂 6 旋转关节 + 平行夹爪，关节空间 PD + 重力补偿），对齐分三步：</p>
+  <ol>
+    <li><b>重测连杆质量</b>，修正质量模型；</li>
+    <li><b>重力补偿尺度</b>从出厂默认 [1.0, 1.1, 1.1, 1.2, 1.0, 1.0] 调到 [1.0, 1.15, 1.2, 1.325, 1.0, 1.0]；</li>
+    <li><b>控制器辨识</b>：k_p = [80, 120, 120, 60, 10, 10]、k_d = [5, 5, 5, 1.5, 1.5, 1.5]，用幅值 0.15 rad、0.3–2 Hz、12 秒、100 Hz 的扫频正弦激励，Levenberg–Marquardt 拟合每关节刚度与阻尼。</li>
+  </ol>
+  <p><b>这套做法的意义：</b>它把「仿真不真实」这个模糊问题，拆成了三个可测量的量——质量、重力补偿、PD 增益。<b>对齐之后，仿真里的成功率才有资格被当成真机成功率的预测。</b></p>
+
+  <h3>四、外观随机化：每 30 个控制步换一次</h3>
+  <p>材质旋转 0–360°、纹理平移 0–100、物体色调 0.5–1.5、工位/机械臂色调 0.9–1.1、穹顶光强 300–1,200、色温 2,000–8,000 K、HDRI 旋转 0–360°。<b>训练集与评测集的材质和 HDRI 是分开的</b>（训练 5 类 43 种材质 + 210 个 HDRI；评测 7 类 17 种材质 + 10 个 HDRI）。<b>这个分离很关键：它保证了「换个外观」不是靠记住纹理过关的。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">公式</span>两式来自原文，第三式补上它没写明的那个缺口</h2>
+
+  <div class="fml">
+    <div class="name">式 1　目标：在真实物体分布上最大化成功率（原文式 1）</div>
+    \[
+    \max_{\psi}\ \mathbb{E}_{O_{\mathrm{real}}\sim p_{\mathrm{real}}(O\mid \ell)}\Big[\mathrm{SR}\big(\pi_\psi,\,O_{\mathrm{real}}\big)\Big]
+    \]
+    <div class="exp">
+    \(\psi\) 是策略参数，\(\pi_\psi\) 是策略，\(\mathrm{SR}\) 是在随机初始物体姿态下的成功率，\(O_{\mathrm{real}}\) 是真实物体，\(\ell\) 是类别标签，\(p_{\mathrm{real}}\) 是真实的物体分布。<br>
+    <b>说人话：</b>要最大化的不是「在这几个物体上成得多好」，而是<b>「在这个类别的所有真实物体上，平均成得多好」</b>。<br>
+    <b>这个式子的全部意义在于 \(p_{\mathrm{real}}\) 是未知的。</b>你只能用一个样本去估计它——<b>而真实演示给的那个样本，恰好又窄又有偏。</b>所以这不是一个优化问题，是一个「用一个坏估计去做期望」的问题。<b>整篇论文都在补这个估计。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　生成器与采样：把「资产」变成「资产的分布」（原文式 2 与采样定义）</div>
+    \[
+    G:\Theta\to\mathcal{A},\qquad
+    \mathcal{A}=\{G(\theta_i)\}_{i=1}^{N},\qquad
+    O_{\mathrm{sim}}\sim p_{\mathrm{sim}}(O\mid \ell)
+    \]
+    <div class="exp">
+    \(\Theta\) 是参数空间（含连续绝对量、连续相对量、离散量），\(G\) 是程序化生成器，\(\mathcal{A}\) 是采样出的资产集合，\(N\) 是资产数量。<br>
+    <b>说人话：</b>不是手工建 160 个杯子，而是写一段程序，<b>让它能吐出任意参数的杯子，然后采 160 个。</b><br>
+    <b>为什么要写成函数而不是列表：</b>因为函数可以外推、可以扩展、可以被批评者挑错后修改。<b>原文把资产数从 10 扩到 160 时的做法，就是把少数主要参数范围加宽最多 10%</b>——这个操作只有在「有生成器」的前提下才成立。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　它真正在补的那个缺口：训练支撑集 vs 目标支撑集（按原文数据分布论证整理，非原文照抄）</div>
+    \[
+    \underbrace{\mathrm{supp}\,p_{\mathrm{real,train}}}_{\text{60 条演示覆盖的}}\ \subsetneq\ \underbrace{\mathrm{supp}\,p_{\mathrm{real}}}_{\text{要泛化到的}}\ ,
+    \qquad
+    \mathrm{supp}\,p_{\mathrm{sim}}\ \approx\ \mathrm{supp}\,p_{\mathrm{real}}\ \text{且}\ \big|\mathrm{supp}\,p_{\mathrm{sim}}\big|\gg\big|\mathrm{supp}\,p_{\mathrm{real,train}}\big|
+    \]
+    <div class="exp">
+    \(p_{\mathrm{real,train}}\) 是真实演示覆盖的分布，\(p_{\mathrm{real}}\) 是真实物体分布，\(p_{\mathrm{sim}}\) 是仿真资产分布；\(\mathrm{supp}\) 指分布非零的区域（支撑集）。<br>
+    <b>说人话：</b>真实演示只覆盖了真实物体分布里的一个小角；<b>SimScale 要做的是让仿真的覆盖范围与真实分布大致齐平，并且远大于那个小角。</b><br>
+    <b>这一式是本文的隐藏论证：</b>它解释了为什么「换掉真实演示、改用仿真」不但不掉点反而涨 30%——<b>因为决定泛化的不是「像不像真的」，而是「覆盖得够不够宽」。</b>这也解释了扩展曲线为什么在 160 资产时还能涨：<b>支撑集还没有覆盖到饱和。</b>⚠️ 此式是按原文的分布论证整理的，<b>原文没有写出这个式子</b>，它用的是文字与实验来支撑。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>这一年最扎实的一篇「数据工程」论文，但它的前置条件很重</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「覆盖」比「保真」更决定泛化，这个视角可以直接改你的数据预算分配。</b>过去大家把钱花在渲染与物理精度上；<b>这篇的证据说：把同一笔钱花在「多造几百个几何变体」上，回报更高。</b>因为策略要泛化的是物体多样性，不是像素级真实感。<br>
+    <b>2. 用「独立批评者」治智能体的自欺，是可迁移的工程模式。</b>写生成器的智能体不能自己判好坏；<b>必须有一个去搜普通实例、一个去查物理有效性的独立角色。</b>这条不只适用于资产，<b>适用于任何「让模型生成东西」的流水线——生成与验收必须分家。</b><br>
+    <b>3. 真机对齐那三步（质量、重力补偿、PD 辨识）比大多数方法论都实用。</b>很多人做 sim-to-real 卡在「仿真里好好的，真机就不行」，<b>而这里的诊断顺序是可执行的：先查质量模型，再查重力补偿尺度，最后用扫频辨识刚度阻尼。</b><br>
+    <b>4. 5000+ 次真机试验、两种策略架构、四类基线，这个实验规模很难得。</b>而且它给了消融：<b>光换资产来源（AssetEngine vs GPT-6-Astra 资产）就差 41.5%，光换演示来源（DemoEngine vs 重新采人类演示）差距在 5% 以内。</b>这说明<b>瓶颈在资产多样性，不在演示改编的质量。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>前置条件极重：Articraft SDK + CuRobo + DexMimicGen + 多卡并行。</b>AssetEngine 依赖 Articraft 的几何与网格库，DemoEngine 依赖 CuRobo 做运动规划、DexMimicGen 做姿态扩展，第 3 阶段还要<b>一块 GPU 一个智能体</b>并行。<b>换句话说，这套流水线的门槛不在想法，在基础设施——没有这套工具链的团队难以复现。</b></li>
+    <li><b>每任务仍然需要一段人类演示，而且需要一个搭好的仿真工位。</b>「零真实数据」这个说法要读准：<b>是零真实训练数据，不是零人类介入。</b>那一段演示仍然是人在真机（或遥操作）上做的，场景、相机、机器人模型也都得先建好。<b>对「每上一个新任务就要重新来一遍」的产线场景，这个成本仍然存在。</b></li>
+    <li><b>评审是定性的、二值的，没有打分公式。</b>Coverage Critic 靠搜图对比，Geometry Validator 靠写检查函数，<b>通过或驳回，中间没有连续分数。</b>好处是简单；<b>坏处是无法判断「差一点通过」和「完全不行」的区别，也无法优化。</b>原文也没有报告评审的通过率。</li>
+    <li><b>三项任务全是桌面双臂，物体的几何变化集中在少数几个类别上。</b>锅、杯、充电器——<b>都是有明确功能结构的刚体。</b>对可变形物体（布、绳、食物）、对透明/反光物体、对需要工具的任务，<b>这套「程序化生成器」的写法能不能成立，原文没有验证。</b></li>
+    <li><b>「96% 以上」是自家真机、自家评分规则。</b>每任务 5 组真实物体 × 每组 20 次 rollout，评分按子步骤加权（如 PutCharger 拿起 0.3、开抽屉 0.7）。<b>这些规则由作者定义，没有第三方复跑。</b>另外策略后端里 GR00T N1.6 与 DINOv3+FMT 都是微调，<b>微调步数与基线不同（40k vs 20k，理由是防过拟合），这种不对等会放大优势。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它把 sim-to-real 的问题从「像不像」改成了「够不够宽」，<b>并且用一段演示 + 一个生成器把这个宽度撑开了 300 倍。</b>最值得拿走的三件事：<b>一，资产要写成「生成器」而不是「模型」——这样批评者才能改它、你也才能扩它；二，生成与验收必须由不同角色完成，否则智能体会自欺；三，真机对齐有确定的诊断顺序（质量 → 重力补偿 → 刚度阻尼辨识），照这个顺序查，比盲调有效得多。</b>至于它能不能推广到可变形物体与更杂的场景，<b>要等有人把生成器写到那些类别上才知道。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2611.41502《SimScale: Agentic Simulation Data Scaling for Sim-to-Real Policy Learning》· 2026-11-30 提交 · Tianyuan Dai、Kevin Lin、Yunfan Jiang、Minghuan Liu、Junhong Xu、Justin Tran、Benjamin Nguyen、Yingrui Huang、Linxi "Jim" Fan、Ajay Mandlekar、Yuke Zhu · 项目页 simscale-agentic.github.io · 依赖：Articraft SDK、CuRobo、DexMimicGen、trimesh</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

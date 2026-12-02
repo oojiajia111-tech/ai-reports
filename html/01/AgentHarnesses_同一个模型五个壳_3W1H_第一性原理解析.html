@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>同一个模型，五个不同的壳 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>同一个模型，五个不同的壳，五个不同的人<span class="sub">Maarten Grootendorst《A Visual Guide to Agent Harnesses》· 逐行读源码 + 30 多张自制图 · TinyAgent 约 600 行 / Pi 超过 10 万行 / OpenCode 客户端-服务器 / Hermes 50+ 工具 50+ 技能 / OpenClaw 30+ 聊天渠道 · Pi 在 184K token 触发压缩、保留最近 20K · 子智能体把 40K token 压成 200</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-01</div>
+    <div><b>体裁</b> 源码级对比 · 五个框架</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>把同一个大模型塞进五个不同的壳，会得到五个完全不同的智能体。壳负责写提示词、执行工具、存会话、设护栏、管上下文和记忆——模型本身只是一台无状态的 token 机器。所以「模型能力」只是上限的一半，另一半是壳的设计。这篇把壳拆到代码行数级别，最实用的判据是：先看它怎么处理上下文，再看它怎么记住东西——因为 Agent 的经验不在权重里，在磁盘上。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《万字学习 Agent Harnesses》（2026-12-01）撰写，原文是 Maarten Grootendorst 的 newsletter 长文《A Visual Guide to Agent Harnesses》（newsletter.maartengrootendorst.com），作者逐行读源码并自制 30 多张可视化图。<b>关键数字均取自原文</b>：对比五个项目——TinyAgent v0.1.1（约 <b>600 行</b>、6 个 Python 模块）、Pi v1.2.0（<b>首个生产级</b>、代码超 <b>10 万行</b>、终端运行、默认 4 个工具 read/write/edit/bash）、OpenCode v2.0.29（客户端-服务器、SQLite 会话、Code Mode）、Hermes（提交 0e427d7、50 多种工具、50 多种技能、Slack/WhatsApp 集成）、OpenClaw v2026.10.3（支持 <b>30 多种</b>聊天渠道、每 <b>30 分钟</b>心跳、夜间三阶段记忆整理）。Pi 在 <b>184K token</b> 触发压缩、保留最近 <b>20K</b>；日志只回传最后 <b>2,000 行</b>；子智能体在 25 个文件里消耗约 <b>40K token</b>、只回约 <b>200 token</b> 摘要；Hermes 技能索引约 <b>30 token</b>、完整指令约 <b>1,200 token</b>；OpenClaw 混合检索 <b>0.7 向量 + 0.3 BM25</b>、30 天时间衰减 + MMR；Hermes 有 21 种工具、OpenClaw 只暴露 7 种核心工具。<b>原文是源码分析，不给损失函数</b>——第四节三式为按其机制整理的「反问题」形式化表达，<b>非原文照抄</b>，符号由本篇命名。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>五个壳，从 600 行到 10 万行</h2>
+
+  <p>原文的起点是一个很朴素的定义：<b>Agent Harness 是围绕任何可插拔推理型 LLM 构建的软件系统。</b>模型本身是无状态的——它不会自己改变，也不会自动记住发生过什么。所有「记住」「会做」「不乱来」都是壳做的。</p>
+
+  <p>正因为模型无状态，<b>壳要做的事就被固定成了五类</b>：创建提示词、执行工具、保存会话、实施护栏、管理上下文与记忆。<b>这五件事没有一件是「智能」，但它们决定了智能能不能用出来。</b>原文甚至给了一个很硬的判断：如果模型一样、壳不同，你会得到四个完全不同的 Agent。</p>
+
+  <h3>五个项目，各自的独门设计</h3>
+  <table>
+    <tr><th>项目</th><th>定位</th><th>它最独特的一招</th><th>代价</th></tr>
+    <tr><td><b>TinyAgent</b><br>v0.1.1</td><td>教学项目，约 600 行、6 个模块，能把本地 Gemma 4 变成 Agent</td><td>把 ReAct 循环压到 <b>不到 20 行 Python</b>，是理解一切的地基</td><td>关掉终端对话就没了（消息存在内存列表里）</td></tr>
+    <tr><td><b>Pi</b><br>v1.2.0</td><td>极简终端编程 Agent，超 10 万行</td><td><b>会话写成 JSONL 树</b>（ID + 父指针），可以像 Git 一样回退到任意一轮再开新分支</td><td>只有终端，关掉进程循环就停</td></tr>
+    <tr><td><b>OpenCode</b><br>v2.0.29</td><td>客户端-服务器架构，终端与桌面端共享同一个 SQLite 会话</td><td><b>Code Mode</b>：让模型写一段脚本串联多个工具调用，把三轮交互压成一轮</td><td>多一层服务器，部署复杂度上升</td></tr>
+    <tr><td><b>Hermes</b><br>0e427d7</td><td>加了「个人助理层」的大框架：Slack/WhatsApp、50+ 工具、50+ 技能</td><td><b>技能反写</b>：会话里工具调用超过 10 次，Review Agent 就把这条轨迹提炼成新的 SKILL.md</td><td>初始上下文被 21 个工具定义吃掉一大块</td></tr>
+    <tr><td><b>OpenClaw</b><br>v2026.10.3</td><td>始终在线的多渠道网关，30+ 聊天渠道</td><td><b>心跳 + 夜间睡眠</b>：每 30 分钟醒一次自主判断要不要说话；每晚按浅睡/深睡/REM 三阶段整理记忆</td><td>代码库最庞大，只暴露 7 个核心工具但极度依赖工作区文件</td></tr>
+  </table>
+
+  <p><b>这张表的读法：</b>五个项目不是「功能多少」的排序，而是<b>四种不同的取舍</b>——极简 vs 全能、终端 vs 服务器、编程 vs 助理、被动响应 vs 主动唤醒。<b>每一行都在回答同一个问题：把有限的上下文窗口花在哪。</b></p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>公理链：所有设计都是在跟一个有限的窗口较劲</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：模型无状态，所以「记住」必须外置</div>
+    <div class="d">原文的定义把这件事说得最清楚：模型不会自行改变，也不会自动记住过去发生的事。<b>于是「记忆」不是模型的能力，是壳的功能。</b>这一条推出后面所有设计——会话要存文件、上下文要压缩、跨会话要召回。<b>换句话说，Agent 的「经验」全部活在磁盘上，不在权重里。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：窗口有限且昂贵，所以壳的第一功能是「压缩」</div>
+    <div class="d">编程会话迟早撞上上下文上限——AI 要读大代码库、要研究、要写代码。<b>Pi 的做法最有代表性：到 184K token 就把较早的轮次交给另一个 LLM 总结，但最近 20K 原样保留。</b><b>为什么必须留一截原样：</b>因为模型需要准确知道自己「正在做什么」，摘要会丢掉当下的细节。<b>「压缩过去、保留近端」这个结构，在四个生产级框架里都能看到变体。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：压缩必然丢信息，所以还要有「持久化」</div>
+    <div class="d">TinyAgent 把消息放在内存的 Python 列表里——关掉终端就全没了。Pi 改成 append-only 的 session.jsonl，用 ID 与父指针建树；OpenCode 写进 SQLite，所以 CLI 关掉后 Web 端还能接着跑；OpenClaw 则写每日 Markdown 笔记。<b>三种存法对应三种「回得来」的粒度：回到某一轮（Pi）、回到某个会话（OpenCode）、回到某一天（OpenClaw）。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：工具粒度决定轮数，轮数决定上下文消耗</div>
+    <div class="d">这是最容易被忽略的一条经济账。TinyAgent 只有「写整个文件」的工具，<b>改一行也要重写整个文件</b>——模型要多生成几千个 token。Pi 加了精确 edit 工具，只改那一行。<b>而 OpenCode 走得更远：Code Mode 让模型写一段脚本，把三个工具调用串起来一次执行，三轮模型交互变成一轮。</b><b>同一个任务，壳的设计直接决定了烧多少 token。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：权限边界就是行为边界，不需要另造一套架构</div>
+    <div class="d">原文有一段很漂亮的观察：OpenCode 的「规划模式」并没有专门的规划架构，<b>它只是禁止 edit 工具改任何文件——除了 plan.md。</b>模型改不了别的，只能专心写计划。<b>切回构建模式就是把这条权限放开。</b>原文的评价值得抄下来：<b>随着模型能力提升，我们可能越来越不需要复杂架构，一条权限规则就能塑造行为。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：于是「主动」也必须被设计出来，否则永远是被动响应</div>
+    <div class="d">普通 Agent 是你问它才动。OpenClaw 的心跳机制改了这一条：<b>每 30 分钟唤醒一次，自己检查有没有新消息、要不要开新任务，没事就保持安静。</b>原文用「定时任务 vs 心跳」的对比把它讲透了：<b>定时任务是「到点就干活」，心跳是「到点先判断要不要干活」。</b>差别在于——前者会按时打扰你，后者只在真有事时说话。</div>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>六个可以直接抄的设计</h2>
+
+  <h3>一、压缩要设「阈值 + 保留区」，不要等爆</h3>
+  <p>Pi 的 184K / 20K 是一组很实用的参数：<b>提前触发，避免在极限处做压缩导致质量崩塌；保留最近 20K，让模型对当前任务有完整记忆。</b>原文还提到 Hermes 压缩得更早、OpenClaw 则把大量上下文落到每日日志里再检索——<b>三种策略对应三种使用场景：长会话编程、短会话多任务、始终在线。</b></p>
+
+  <h3>二、会话做成树，而不是流水账</h3>
+  <p>append-only + ID + 父指针，带来的是「回退到某一轮再开分支」。<b>这个能力对调试 Agent 特别重要</b>：你可以在第 12 轮换一句提示词，重新跑一条分支，而不用把整个会话重来。<b>原文直接说「这与 Git 的工作方式非常相似」——这不是巧合，是同一个问题（如何记录可变历史）的同一个解。</b></p>
+
+  <h3>三、把「搜索」外包给子智能体，把它的上下文丢掉</h3>
+  <p>这是全文最漂亮的一个数字：<b>子智能体在 25 个文件里搜索，消耗约 40K token，最后只回一份约 200 token 的摘要。</b>主 Agent 拿到的是一句话结论，而不是一整个探索过程。<b>原文的评价很准：这比事后压缩更高效，因为那些无关信息从来没进过主上下文。</b><b>可迁移的判据：凡是「读一堆东西只为得出一个结论」的活，都该外包。</b></p>
+
+  <h3>四、用一条权限规则实现两种工作模式</h3>
+  <p>规划模式禁改文件、允许写 plan.md；构建模式放开。<b>整个 Agent Loop 一行没改。</b>这条设计的价值不在省事，在于它承认了一件事：<b>模型的很多「不听话」，其实是工具给它的空间太大。</b>与其写复杂的调度逻辑，不如直接收窄它能碰的东西。</p>
+
+  <h3>五、技能要「渐进加载」，初始化只给索引</h3>
+  <p>Hermes 内置 50 多种技能，但初始化时<b>只加载每个技能的 YAML 头（名称 + 描述），约 30 token</b>；真正需要时才用 skill_view 读取完整指令，<b>约 1,200 token</b>。<b>50 个技能全量加载要 6 万 token，只加载索引只要 1,500——差 40 倍。</b>这就是「技能多」和「上下文够用」能同时成立的原因。</p>
+
+  <h3>六、让 Agent 把自己的熟练活写成技能</h3>
+  <p>Hermes 的 Review Agent 在会话结束后触发（原文的触发条件是<b>一次会话调用工具超过 10 次</b>），检查这段轨迹能不能归纳成可复用的模式——<b>比如原本要 10 多次工具调用，总结后发现 3 次就够。</b>它把这个模式写成新的 SKILL.md，下次直接调用。<b>原文点明这是两个思路的合体：Voyager 的不断扩张的技能库 + Reflexion 的自我反思。</b></p>
+  <p><b>这一条对做长期 Agent 的人最有价值：</b>它把「优化」从「改提示词」变成了「长出新工具」，<b>而后者是可以累积的。</b></p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">公式</span>三式：预算、检索、以及技能为什么值得提炼</h2>
+
+  <p style="font-size:14.5px;color:#5b6472"><b>说明：</b>原文是源码分析，通篇是结构图与代码片段，<b>没有优化目标或符号定义</b>。<b>下面三式是按原文公开的机制参数整理的形式化表达，不是原文照抄</b>——把「上下文怎么分预算」「混合检索怎么打分」「技能提炼划不划算」写成可计算的样子，只为把话说准。</p>
+
+  <div class="fml">
+    <div class="name">式 1　上下文预算与压缩触发（按原文 Pi 的 184K / 20K 与各框架工具数整理，非原文照抄）</div>
+    \[
+    C_{\mathrm{tot}}=C_{\mathrm{sys}}+C_{\mathrm{tools}}+C_{\mathrm{ws}}+C_{\mathrm{hist}}\le C_{\max},
+    \qquad
+    C_{\mathrm{hist}}>C_{\mathrm{th}}\ \Rightarrow\ \text{compress}(C_{\mathrm{hist}}\setminus C_{\mathrm{recent}})
+    \]
+    <div class="exp">
+    \(C_{\mathrm{sys}}\) 是系统指令、\(C_{\mathrm{tools}}\) 是工具定义、\(C_{\mathrm{ws}}\) 是工作区文件（如 SOUL.md、MEMORY.md）、\(C_{\mathrm{hist}}\) 是对话历史；\(C_{\mathrm{th}}\) 是压缩阈值，\(C_{\mathrm{recent}}\) 是原样保留的最近一段。<br>
+    <b>说人话：</b>窗口是一块固定大小的桌子，系统指令、工具说明书、项目文件、聊天记录都要摆上来。<b>摆满了就得把旧记录收进抽屉，只留最近那一叠在桌上。</b><br>
+    <b>原文最有信息量的一条对比就写在这个式子里：</b>Hermes 与 OpenClaw 的初始 token 消耗几乎相同，<b>但 Hermes 把钱花在 \(C_{\mathrm{tools}}\)（21 个工具定义），OpenClaw 花在 \(C_{\mathrm{ws}}\)（一堆 md 规则文件，只暴露 7 个工具）。</b>同样是「开局占满」，一个是把能力写在工具里，一个是把规矩写在文件里——<b>这就是两种完全不同的 Agent 哲学。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　混合检索的打分：0.7 语义 + 0.3 关键词，再衰减、再去重（按原文 OpenClaw 的 Agentic RAG 整理，非原文照抄）</div>
+    \[
+    s(d)=e^{-\lambda\,\Delta t(d)}\Big(0.7\cdot\cos(\mathbf{q},\mathbf{d})+0.3\cdot \mathrm{BM25}(q,d)\Big),
+    \qquad
+    \text{再按 MMR 重排}
+    \]
+    <div class="exp">
+    \(\mathbf{q},\mathbf{d}\) 是查询与文档的向量，\(\cos\) 是余弦相似度，\(\mathrm{BM25}\) 是关键词得分，\(\Delta t(d)\) 是文档距今的天数，\(\lambda\) 控制 30 天衰减的强度，MMR 用来去掉重复条目。<br>
+    <b>说人话：</b>先按「意思像不像」和「字面像不像」加权打分，再让旧文档自动降权，最后把内容雷同的去掉。<b>三个动作分别解决三个问题：语义检索会漏专有名词、关键词检索会漏同义表达、而记忆库会越积越多重复。</b><br>
+    <b>为什么必须做衰减：</b>一个始终在线的 Agent 会存下几个月的日志。<b>如果不衰减，「上周的做法」和「三个月前的做法」会以同样权重进入上下文——而后者很可能已经过期了。</b>这条对任何长期运行的 Agent 都成立。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　技能提炼划不划算（按原文「10 多次调用 → 3 次」整理，非原文照抄）</div>
+    \[
+    G=n\cdot\big(c_{\mathrm{before}}-c_{\mathrm{after}}\big)-c_{\mathrm{distill}},
+    \qquad
+    c_{\mathrm{before}}\approx 10,\ \ c_{\mathrm{after}}\approx 3
+    \]
+    <div class="exp">
+    \(n\) 是这个模式未来还会被用到的次数，\(c\) 是单次任务的工具调用轮数，\(c_{\mathrm{distill}}\) 是提炼与维护这个技能的成本（一次 Review Agent 的推理 + 一份 SKILL.md 的上下文占用）。<br>
+    <b>说人话：</b>如果一个套路以后还要用很多次，就值得把它写成技能；只用一次，就不值得。<b>原文的触发条件是「一次会话调用工具超过 10 次」——这其实是在用 \(c_{\mathrm{before}}\) 当 \(n\) 的代理指标：调用越复杂，说明这类任务越难，越可能重复出现。</b><br>
+    <b>这条式子的用途是提醒一个陷阱：</b>技能库会无限膨胀。<b>每加一个技能，初始上下文里的索引就多一条，检索的候选也多一个。</b>所以「该不该加」这件事必须有个成本判断，而不是「能提炼就提炼」。
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>一张难得的技术地图，但它不是排行榜</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 它把「Agent」从玄学拉回了工程。</b>五个项目的差异被拆成可数的东西：多少行代码、几个工具、压缩阈值多少、会话存哪、技能怎么加载。<b>读完你能回答「我的 Agent 为什么笨」这类问题——多半不是模型不行，是上下文预算分配错了。</b><br>
+    <b>2. 「初始上下文就已经花掉一部分预算」这个观察非常实用。</b>Hermes 与 OpenClaw 初始消耗接近，但一个花在 21 个工具定义上、一个花在 md 规则文件上。<b>这解释了为什么很多 Agent 在长任务后期会「变傻」——开局就占了一半桌子。</b><br>
+    <b>3. 子智能体的 40K → 200 token 是最干净的一个效率证据。</b>它给了一条可执行判据：<b>凡是「读一堆东西只为得一个结论」的活，外包给子智能体，然后把它的上下文丢掉。</b>这比任何「上下文工程」的口号都具体。<br>
+    <b>4. 技能反写这条路，把「优化」变成了可积累的资产。</b>从「改提示词」到「长出新工具」，<b>后者会随使用次数增值，前者每次都要重来。</b>原文点明它合了 Voyager 与 Reflexion 两个思路，这个定位很准。
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>它讲的是软件 Agent，不是机器人 Agent。</b>五个项目全是编程/个人助理框架，<b>没有一个是控制物理身体的</b>。所以「学到了就能用在具身智能上」这句话要打折——<b>机器人多了一道硬约束：动作有物理后果，工具调用失败不能靠重试解决。</b></li>
+    <li><b>版本号锁得很死，结论会很快过期。</b>TinyAgent v0.1.1、Pi v1.2.0、OpenCode v2.0.29、OpenClaw v2026.10.3，Hermes 甚至用的是提交哈希。<b>这说明作者很严谨，但也意味着半年后这些细节多半已经变了。</b>把它们当「设计模式」读，不要当「当前实现」读。</li>
+    <li><b>代码行数的比较不完全公平。</b>Pi「超过 10 万行」包含了什么、OpenClaw「尤其庞大」是否是插件也算进去了，原文自己都写了「我不确定是否应该将这些插件也计入代码规模」。<b>行数是个粗指标，用它推「复杂度」要留余地。</b></li>
+    <li><b>作者是同一本书的作者，视角有立场。</b>TinyAgent 是「我们书里从零构建的」，Pi 被称作「第一个生产级 Harness」。<b>这不是说结论不可信，而是说选谁做基准、按什么维度比较，都带着作者自己的框架。</b>比如「极简」被普遍褒扬，但极简也可能意味着功能不足——原文没有对称地讨论这一点。</li>
+    <li><b>没有量化 benchmark，全是结构性对比。</b>哪个 Harness 更能完成任务、token 效率高多少、成功率差多少——<b>这些都没有测。</b>所以它能告诉你「它们不一样、差在哪」，不能告诉你「哪个更好」。<b>原文最后的选型建议也是按场景分的，这很诚实，但也说明它回避了「哪个更强」。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>这是目前少见的、把 Agent Harness 拆到代码级的材料。<b>最值得带走的三个判断是：</b>一，<b>模型无状态，所以 Agent 的「经验」全在磁盘上——壳的设计就是记忆的设计</b>；二，<b>所有壳都在跟同一个有限窗口较劲，压缩阈值、保留区、子智能体、渐进加载，全是同一个问题的不同解</b>；三，<b>权限边界就是行为边界——一条「只许改 plan.md」的规则，比一整套规划架构更有效。</b>至于选哪个：极简选 Pi，多端共享选 OpenCode，要助理与自学习选 Hermes，要始终在线选 OpenClaw，要理解原理回 TinyAgent 那 600 行。
+  </div>
+
+  <p class="src">来源：公众号 human five《万字学习 Agent Harnesses》（2026-12-01）· 原文 Maarten Grootendorst《A Visual Guide to Agent Harnesses》· 对比版本：TinyAgent v0.1.1 / Pi v1.2.0 / OpenCode v2.0.29 / Hermes 0e427d7 / OpenClaw v2026.10.3 · 关联篇目：《Robot Harnesses：盘点 29 项前沿探索》《Robotics 的未来属于 Agentic 吗？》</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号 human five · 深度拆解前沿成果，说人话讲明白</footer>
+
+</div>
+</body>
+</html>

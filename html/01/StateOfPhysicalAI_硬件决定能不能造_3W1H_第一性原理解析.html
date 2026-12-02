@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>硬件决定能不能造，数据决定能不能长大 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>硬件决定能不能造，数据决定能不能长大<span class="sub">Core Matter《State of Physical AI 2026》年度复盘 · 11 个垂直行业 / 25 万台仓储车队 / 上半年人形出货约 2 万台（全年预测 3~9 万台）/ 单轮 5000 万美元以上融资 435 亿美元（2025 年 165 亿）/ 宇树 G1 执行器占成本 66% / Optimus 一对灵巧手约占 33% / 评测要证明 95% 成功率需连续 59 次全成</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-02</div>
+    <div><b>体裁</b> 产业年报 · 11 行业 + 9 项 2027 预测</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这一年真正值得记的不是某个模型又高了几分，而是产业链四段终于接上了：模型给智能，仿真给练习场，触觉给接触感，制造给成本。报告里最硬的一句是「硬件决定能不能造出来，数据决定能不能长大」——所以真正该盯的不是排行榜，而是两个数：每个新任务的训练成本，和每次成功要花多少时间。前者决定这套能力能不能被复制，后者决定它能不能赚到钱。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《2026 具身智能年度复盘：数据与部署走向融合》（2026-12-02）撰写，原文对应 Core Matter 的年度产业报告《State of Physical AI 2026》（site: stateofphysical.ai）。<b>关键数字均取自原文</b>：2026 年上半年全球人形机器人出货量很可能超过 2 万台，全年预测 3 万~9 万台；仓储机器人车队超过 25 万台（AutoStore 约 10 万、Geek+ 约 8.1 万）；截至 11-30，单轮 5000 万美元及以上融资累计 <b>435 亿美元</b>（2025 年 165 亿），轮数 73→111，其中机器人系统 209 亿（48%）、模型与控制 179 亿；宇树 G1 基础版零部件成本约 5,770 美元，执行器占 <b>66%</b>（约 3,820 美元）；Optimus 规格中一对灵巧手约占 33%（约 15,000 美元）；乐聚单驱动轴 433→202 美元（−53%），模块采购量约 370→36,000 个；RPG 15 轮练习把未见任务成功率 28.6%→95%，真机 30 次全成功；Walden Sage 两次人工干预间隔 78.5→340.3 秒；Moonlake 仿真成功率 43%→81%。<b>原文是产业综述，通篇没有公式</b>——第四节三式是按原文给出的经济性与评测口径整理的「反问题」形式化表达，<b>非原文照抄</b>，符号由本篇按物理含义命名。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>一份把「技术、钱、工厂、法规」放在同一张表上的年报</h2>
+
+  <p>先把定位说清楚：<b>这不是一篇论文，是一份产业年报。</b>它不提出新模型，也不刷榜，做的是把 2026 年具身智能的四个断面拼到一起——技术进展、成本结构、真实交付、资本与政策——然后给出四种企业位置和九条 2027 年可验证的预测。</p>
+
+  <p>原文最值钱的一句话放在数据那一节：<b>「如果说硬件决定机器人能否大规模生产，那么数据决定机器人能否持续进化。」</b>这句话把整篇报告切成两半，也解释了为什么它不谈单一指标。</p>
+
+  <h3>四个断面，各自的代表数字</h3>
+
+  <table>
+    <tr><th>断面</th><th>2026 年的状态</th><th>最能说明问题的数</th></tr>
+    <tr><td><b>智能</b></td><td>通用大模型开始进入机器人基础模型，形成「任务规划 / 动作决策 / 运动控制」三层分工</td><td>GPT-6 Astra 在 RoboColosseum 真实机器人盲测 1,925 分排第一，但每次调用 <b>11~19 秒</b>；π0.5 响应约 <b>47 毫秒</b></td></tr>
+    <tr><td><b>数据</b></td><td>真实部署数据成为最贵也最值钱的一类，数据商与机器人运营商开始互相吞并角色</td><td>RPG 只改练习方式不动权重，15 轮把未见任务 28.6%→<b>95%</b></td></tr>
+    <tr><td><b>硬件</b></td><td>成本靠供应链规模化往下走，但算力在涨价</td><td>单驱动轴 433→<b>202</b> 美元（−53%）；Jetson Thor T5000 <b>2,999→4,999</b> 美元</td></tr>
+    <tr><td><b>资本</b></td><td>融资与并购同时加速，前三大待完成交易合计约 255 亿美元</td><td>NVIDIA 拟 119 亿收 Hugging Face、AMD 82 亿收 World Labs、SoftBank 54 亿收 ABB Robotics</td></tr>
+  </table>
+
+  <h3>11 个行业不是并列的，进度差得很远</h3>
+  <p>原文按「工作流程是否清晰、任务是否容易量化、客户是否容易算投资回报」把 11 个行业排了一遍。这个排序比罗列行业名有用得多：</p>
+  <table>
+    <tr><th>进度</th><th>行业</th><th>判据</th></tr>
+    <tr><td>已规模化</td><td>物流、家庭清洁、服务与零售</td><td>仓储车队 25 万台；扫地机 2025 年出货 <b>2,410 万台</b>（+17%）；清洁机器人收入超 4 亿美元</td></tr>
+    <tr><td>进真实产线</td><td>制造业、矿业、医疗</td><td>机床上下料与视觉检测已规模化；无人矿卡超 1,900 辆；手术机器人累计 38 万例</td></tr>
+    <tr><td>早期但有订单</td><td>建筑、国防、农业、娱乐</td><td>国防已有 540 亿美元预算申请（2027 财年）；农业受季节性窗口约束</td></tr>
+    <tr><td>仍在验证</td><td>家庭通用操作、科学研究</td><td>洗衣、整理仍属探索；实验室自动化刚起步</td></tr>
+  </table>
+
+  <p><b>这张表真正的信息是：</b>机器人能不能卖出去，和它聪不聪明关系不大，和<b>这个场景的工作流程有多干净</b>关系很大。清洁和搬运先跑通，不是因为它们技术简单，是因为它们的成功可以被数出来。</p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>公理链：为什么价值最后落到运营商和稀缺制造商手里</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：机器人的能力上限，由它见过的物理世界决定</div>
+    <div class="d">这不是一句口号，是模型的结构决定的。策略权重里存的是「在这个观测下该出什么动作」的统计规律，<b>没见过的摩擦、重量、接触状态，它没有对应的输出</b>。所以原文反复回到同一件事：数据覆盖面 = 能力边界。In-Context Learning 那组数字最直白——GEN-1.5 一次示范 59%，1~5 分钟数据少样本微调到 83%；Skild S1 用一段视频学新任务累计 66%，换成语言提示只有 9%。<b>同样是「教」，给的样本形态不同，结果差 7 倍。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：真实数据最值钱，但它天生覆盖窄、还贵</div>
+    <div class="d">真实示范只在少数几个初始状态下采过，分布窄且带偏。原文给的对照很锋利：Walden Sage 在丰田发动机产线把两次人工干预的间隔从 <b>78.5 秒拉到 340.3 秒</b>，代价是每个任务多约 1.4 小时人工干预数据。<b>也就是说，自主性的提升是可以用「人盯了多久」直接标价的</b>——这是全篇最可复用的一条度量。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：仿真能扩规模，但「画面真」不等于「物理真」</div>
+    <div class="d">原文把这件事说得不留情面：<b>一个虚拟杯子可能看起来和真杯子一样，但重量、摩擦、碰撞特性未必对。</b>在这样的环境里学出来的动作，到真机就失效。所以 2026 年的分水岭不是渲染质量，而是<b>物理保真</b>：Moonlake 在瓶子分拣上把仿真成功率从 43% 提到 81%，靠的是让仿真里的成功率和真机对得上，不是让画面更好看。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：视觉缺的那一维，只能靠触觉补</div>
+    <div class="d">视觉告诉你物体在哪，不告诉你它有多重、会不会滑、接触面有多大。<b>而「抓得住」恰恰由这三个量决定。</b>所以触觉从辅助硬件变成智能的一部分：TouchWorld 六项任务 65%（加人类扰动 53.7%）；UVTA 阶段得分 70% 对基准 29%；Figure Helix 02 把触觉与掌心相机纳入世界状态预测，六项手部任务 70.6 分对最强基准 38 分。<b>翻倍不是传感器变好了，是模型终于有了一路能看见「力」的输入。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：成本结构决定规模化的速度，而成本集中在两个零件上</div>
+    <div class="d">宇树 G1 的 5,770 美元里，执行器占 66%；Optimus 规格里一对灵巧手约占 33%（约 15,000 美元）。<b>两个零件吃掉整机成本的一大半，意味着整机降价的速度基本等于这两个零件的降价速度。</b>原文给的就是这条曲线：单驱动轴 433→202 美元，谐波减速器均价 −28% 而销量 ×2.5，模块采购量 ×100。<b>反过来，算力在涨价</b>——Jetson Thor T5000 从 2,999 涨到 4,999 美元，这会直接压回整机毛利。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：于是价值往两头集中——有真实工作的运营商，和有认证产能的制造商</div>
+    <div class="d">把上面五步串起来就得到原文的四类企业位置：<b>没有工作控制权的中间商最容易被挤掉；能持续学习的模型公司要证明跨本体迁移；每一单活都在改善自己的运营商最稳；有客户认证的稀缺产能最难复制。</b>逻辑很干净：模型能力会普及，数据不会——因为<b>数据长在场景里，而场景被运营商握着</b>。这就是为什么原文说「数据供应商开始成为机器人运营商，机器人运营商也开始成为数据供应商」。</div>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>如果要在 2027 年活下来，报告实际上提了五件事</h2>
+
+  <h3>一、架构上分层，别指望一个模型干完所有事</h3>
+  <p>原文给的三层是：任务规划层（理解指令、判断要做什么）、动作决策层（拆成具体动作）、运动控制层（控关节、手指、底盘）。<b>这个分法的价值不在概念，在于它把「延迟」和「智能」解耦了</b>——GPT-6 Astra 每次调用 11~19 秒，π0.5 是 47 毫秒，两者根本不可能放在同一个频率上跑。Google DeepMind 与奔驰的概念验证就是按这个分工做的：Gemini Robotics-ER 管流程，Gemini Robotics 2.5 管手和臂，成功率 96%。</p>
+
+  <h3>二、把部署当成训练，而不是训练的终点</h3>
+  <p>2026 年最实质的转变在这里：过去一轮训练结束要等工程师重新采数据、调参、再部署；现在每一次真实工作都被当成新样本。π0.6 Recap 直接用部署经验学；AgiBot 用 100 台真机做后训练；特斯拉计划部署 1~2 万台做自我对弈。<b>「部署规模越大 → 数据越多 → 模型越好 → 能接的活越多」这个闭环一旦转起来，就是护城河。</b></p>
+
+  <h3>三、仿真要对着物理校准，不是对着画面校准</h3>
+  <p>具体做法原文点名了几个方向：真实场景重建（World Labs、SceniX 用 2,000 次仿真 + 100 次真机验证每个检查点）、世界模型生成（NVIDIA Cosmos 3 把生成、推理、动作预测合在一起）、开放仿真器（Genesis AI）、以及用仿真做自我对弈（Skild AI）。<b>共同点是把真机当标尺，仿真只是放大数量的工具。</b></p>
+
+  <h3>四、评测口径要先改，否则排行榜没有意义</h3>
+  <p>原文给了两个可直接用的结论。第一，<b>要以 95% 置信度证明成功率 95%，需要连续 59 次全部成功</b>——一次演示什么都证明不了。第二，<b>采购方真正关心的不是成功率，而是「每个新任务的训练成本」和「每个成功完成任务所需的时间」</b>。后者包含所有尝试、失败重置、故障恢复、人工监督和停机。<b>这两个数才是能不能进生产体系的判据。</b>原文还点了一个技术细节：LIBERO 部分任务已接近饱和，一个没有语言编码器、仅 0.09B 参数的探测模型就能接近 SOTA——这说明榜单上的提升可能只是统计噪声。</p>
+
+  <h3>五、安全与集成，是进开放环境的门票</h3>
+  <p>机器人从隔离区走进真实现场，要过三关：与客户系统对接（WMS/ERP/订单队列，DHL 与 SVT 已连 30 个场地）、车队管理接口（ISO 21423:2026）、以及安全认证（NVIDIA Halos、Agility Digit 5 的人体检测、SafeStage 的 97 种场景）。<b>原文有一句判断很实在：如果每个工作小时都要一个人盯着，或者必须关在隔离区里，那它的经济价值就等于零。</b></p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">公式</span>年报没有公式，那就把它的判据写成三个可算的式子</h2>
+
+  <p style="font-size:14.5px;color:#5b6472"><b>说明：</b>原文是产业综述，通篇是指标、金额与案例，没有损失函数也没有符号表。<b>下面三式是按原文给出的经济性与评测口径整理的形式化表达，不是原文照抄</b>——把「一个任务值不值得做」「数据飞轮转得多快」「一次评测能证明什么」这三件事写成可计算的样子，只为把话说准。</p>
+
+  <div class="fml">
+    <div class="name">式 1　一个任务值不值得自动化（按原文字段「训练成本 / 每次成功所需时间」整理，非原文照抄）</div>
+    \[
+    C_{\mathrm{succ}}(t)=\frac{C_{\mathrm{demo}}+C_{\mathrm{train}}+C_{\mathrm{infer}}+C_{\mathrm{human}}}{N_{\mathrm{succ}}(t)},
+    \qquad
+    t_{\mathrm{succ}}(t)=\frac{T_{\mathrm{run}}(t)}{N_{\mathrm{succ}}(t)}
+    \]
+    <div class="exp">
+    \(C_{\mathrm{succ}}\) 是摊到每次成功上的总成本，\(N_{\mathrm{succ}}\) 是成功次数，\(t_{\mathrm{succ}}\) 是每次成功实际占用的墙钟时间（含失败重试、重置、人工监督与停机）。<br>
+    <b>说人话：</b>不要问「成功率多少」，要问「做成一次要花多少钱、多少时间」。<b>这两件事才是客户拿去和人工比的东西。</b><br>
+    <b>为什么这个式子比成功率狠：</b>成功率翻倍但时间翻三倍，\(t_{\mathrm{succ}}\) 反而更差；而原文明说「每次成功所需的时间包含失败后的重置与人工监督」——<b>这一项在多数 demo 里根本不计，所以 demo 的经济性永远比产线好看。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　部署数据飞轮的转速（按原文 Walden 干预间隔与 RPG 练习轮次整理，非原文照抄）</div>
+    \[
+    \Delta \mathrm{MTBI}\ \approx\ \kappa\cdot \frac{n_{\mathrm{int}}}{n_{\mathrm{task}}},
+    \qquad
+    \mathrm{MTBI}\in[78.5,\ 340.3]\ \text{s}
+    \]
+    <div class="exp">
+    \(\mathrm{MTBI}\) 是两次人工干预之间的间隔（Mean Time Between Interventions），\(n_{\mathrm{int}}\) 是新增的人工干预数据量，\(n_{\mathrm{task}}\) 是任务数量，\(\kappa\) 是该任务的可改善系数。<br>
+    <b>说人话：</b>自主性可以直接用「人多久才需要插手一次」来度量。原文里 Walden 每任务多喂约 1.4 小时干预数据，把间隔从 78.5 秒拉到 340.3 秒——<b>4.3 倍，这是 2026 年最干净的一条自主性提升证据。</b><br>
+    <b>它的用处：</b>把「模型变强了」翻译成「一个操作员能同时看几台机器」。<b>78.5 秒意味着人基本不能离开；340 秒意味着一个人可以轮着看三到四台。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　一次评测到底能证明什么（按原文「95% 置信需 59 次连续成功」整理，非原文照抄）</div>
+    \[
+    n=\left\lceil \frac{\ln(1-\delta)}{\ln p}\right\rceil,
+    \qquad
+    p=0.95,\ \delta=0.95\ \Rightarrow\ n=59
+    \]
+    <div class="exp">
+    \(p\) 是单次成功率，\(\delta\) 是置信水平，\(n\) 是需要的连续成功次数（零失败规则）。<br>
+    <b>说人话：</b>想用「全成功」证明成功率至少 95%，得连着成 <b>59 次</b>，中间一次都不能失手。想证明 99%，要 299 次。<br>
+    <b>这条直接杀掉了大部分榜单叙事：</b>20 次演示全成，只能说明成功率大概在 86% 以上。原文还补了一刀——LIBERO 上 0.09B 的探测模型就能接近 SOTA，<b>说明部分基准已经饱和到测不出差异了。</b>所以看论文成绩表时，先数 rollout 次数，再看结论。
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>一份罕见的、敢把「不体面」的数字也写进去的年报</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 它给了「怎么判断一家机器人公司」的可操作判据。</b>不是看融资额，是看四件事：有没有真实工作控制权、能不能跨本体迁移、每次工作是否真在改善模型、产能是否过了客户认证。<b>这四条比任何估值模型都好用，因为它们都是可以直接问出来的。</b><br>
+    <b>2. 它把自主性量化成了「干预间隔」。</b>78.5 秒 → 340.3 秒。<b>这个指标的好处是它同时含了成功率、恢复能力和人机接口质量，而且客户一听就懂。</b>比报「任务成功率 92%」有用得多。<br>
+    <b>3. 它敢写坏消息。</b>Agility 2026 年前九个月净销售额约 36 万美元、机器人销售收入为零、销售成本约 580 万美元、2025 年毛利率 −151%；Unitree 市销率约 166 倍。<b>一份由产业方自己编写的年报，把自家赛道的负毛利和超高估值都列出来，这一点值得信任。</b><br>
+    <b>4. 九条 2027 预测是可验证的，且大部分能否证伪。</b>比如「至少一家人形厂商披露单驱动轴成本低于 150 美元」「发布超 3,000 小时真实触觉数据集、覆盖 3 种以上手或传感器」「至少 3 家企业公开付费部署的运营小时数与干预间隔」。<b>这种写成数字的预测，一年后可以逐条对账——比「明年会更好」有价值得多。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>大量数字来自厂商自述，没有独立核验。</b>「每小时最高 700 次任务」「96% 成功率」「干预间隔 340 秒」这类数，原文本身标注的是「报告记录」「企业披露」。<b>这不是造假，但它是二手数据</b>——引用时不能当成第三方实测。</li>
+    <li><b>出货量区间宽到 3 倍，说明这个数现在还不能用。</b>上半年「很可能超过 2 万台」，全年预测「3 万到 9 万台」。<b>一个差 3 倍的预测，作为趋势可以，作为决策依据不行。</b>原文自己也用了「很可能」这种措辞，读的时候要接住。</li>
+    <li><b>并购金额里包含未完成交易。</b>NVIDIA 收 Hugging Face（119 亿）、AMD 收 World Labs（82 亿）、SoftBank 收 ABB Robotics（54 亿）——原文写的是「拟收购」「同意收购」「前三大待完成交易」。<b>把 255 亿美元算进「已发生」的产业整合，会高估集中度。</b></li>
+    <li><b>「大模型直接控制机器人」这条主线，证据仍然偏演示。</b>GPT-6 Astra 在盲测里 1,925 分排第一，但每次调用 11~19 秒；Luma 的 27B ZAP 成本只有它十七分之一而表现相当。<b>这两条放在一起，说明「通用大模型 + 通用机器人」的路线还没有跨过延迟与成本这两道坎</b>，而报告在结论部分对这点着墨偏轻。</li>
+    <li><b>11 个行业的「市场规模」用的是下游产业规模，不是机器人可服务市场。</b>制造业 16.6 万亿美元增加值、建筑 2.2 万亿美元支出、国防 2.9 万亿美元军费——<b>这些数说明的是天花板，不是可及市场。</b>拿它算 TAM 会得到一个荒谬的数字，正确读法是「这个行业的活够多，值得去啃一小块」。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>把它当地图读，不要当成绩单读。<b>它最硬的三件事是：</b>一，价值正在从「会做 demo 的人」转向「有真实工作的人」，因为数据长在场景里；二，成本集中在执行器和灵巧手，所以整机降价的速度 = 这两个零件的降价速度，而算力在反向涨价；三，<b>评测必须换口径——先数 rollout 次数（95% 要 59 连成），再算每次成功的成本与时间，否则成功率这个数没有意义。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《2026 具身智能年度复盘：数据与部署走向融合》（2026-12-02）· 原文 Core Matter《State of Physical AI 2026》· 11 个垂直行业 / 25 万台仓储车队 / 435 亿美元融资 / 9 项 2027 预测 · 关联篇目：《Robotics 的未来属于 Agentic 吗？》《Robot Harnesses：盘点 29 项前沿探索》</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号 human five · 深度拆解前沿成果，说人话讲明白</footer>
+
+</div>
+</body>
+</html>
