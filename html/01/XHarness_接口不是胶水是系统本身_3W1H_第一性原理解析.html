@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>接口不是胶水，是系统本身 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>接口不是胶水，是系统本身<span class="sub">X-Harness · Google Research 用 47 万次机器人运行测了 4,025 种接口配置 · 同一套模型换接法差几十个百分点 · VLM 直接预测夹爪位姿 <b>13.1%</b>，改成语言子目标加二维目标点 <b>51.9%</b> · 结构化模板帮弱模型 <b>+7.6 点</b>、伤强模型 <b>−5.9 点</b> · 全在线调用的 token 是半在线的 <b>4–17 倍</b> · 组合后最高 <b>+42.8 点</b></span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-03</div>
+    <div><b>体裁</b> 论文解读 · 智能体机器人系统</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>机器人智能体最容易被误解的一点，是以为把最强的 VLM 和最强的 VLA 接起来就完事了。这篇用 47 万次机器人运行证明：接法比模型更值钱——同一套模型，换一种接口设计，成功率能差几十个百分点。因为 VLM 会想但不会精确地动，VLA 会动但没有记性和推理，接口的职责不是把它们粘起来，而是把每件事派给对的那一方。派错了，最强的模型也会互相拖累。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《Agentic Robotics 大时代，投降要快！》（2026-12-03）撰写，原文是对 arXiv <b>2611.34778</b>（X-Harness / x-as-policies，Google Research，代码与数据在 github.com/google-research/x-as-policies）的整篇解读。<b>关键数字均取自原文</b>：<b>4,025 个实验单元、489,380 次机器人运行</b>、8 个仿真基准、267 项任务、6 种 VLM、15 个 VLA/WAM 检查点，每单元至少 20 个测试回合；RoboMME 上 Flash 直接预测夹爪位姿 <b>13.1%</b>、关键位姿 <b>17.3%</b>、语言子目标加二维目标点 <b>51.9%</b>（+34.6 点）；π0.5 在 LIBERO 标准环境 <b>超过 95%</b>，到 LIBERO-PRO 位置偏移掉到<b>约四分之一</b>；五种结构化模板相对自由形式 Python：Flash <b>+7.6 点</b>、Sonnet <b>−5.9 点</b>、Opus <b>−3.0 点</b>（888 个候选实验）；Offline 策略完成任务 <b>31–35 秒</b>，在线设计 <b>43–327 秒</b>；Full-online 每回合平均调用 VLM <b>约 10 次</b>、token 是 Semi-online 的 <b>4–17 倍</b>；Semi-online 多轮恢复把 token 降 <b>42%</b>；X-Harness 在 VLABench <b>+42.8 点</b>、LIBERO-PRO <b>+36.8 点</b>、RoboCasa365 移动底盘 <b>+22.7 点</b>、RoboDojo <b>+18.5 点</b>。<b>原文给的是实验协议与统计口径，没有排版损失函数</b>——第四节三式按原文机制整理，非原文照抄。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>Policy Harness：五个零件，决定两套模型怎么分工</h2>
+
+  <p>先把研究对象说清楚。所谓智能体机器人，是把两类能力拼在一起：</p>
+  <ul>
+    <li><b>VLM</b>（视觉语言模型）：能看懂场景、能回忆、能写代码，但<b>精确控制很差</b>——它说不准三维夹爪位姿该是多少；</li>
+    <li><b>VLA / WAM</b>（视觉语言动作模型 / 世界动作模型）：在训过的任务上又快又稳，但<b>没有显式记忆、不会多步推理，一遇领域偏移就崩</b>。</li>
+  </ul>
+  <p>把这两者连起来的那层东西，就叫 <b>Policy Harness（策略挽具）</b>。名字很形象：VLM 是马，VLA 是车，挽具决定力怎么传。它由五个零件构成：</p>
+
+  <table>
+    <tr><th>零件</th><th>管什么</th><th>原文给出的选项</th></tr>
+    <tr><td><b>上下文</b></td><td>VLM 能看到什么</td><td>指令、图像帧或完整视频、工具输出、可选任务说明</td></tr>
+    <tr><td><b>工具</b></td><td>代码能调什么</td><td>感知工具（检测/分割/跟踪/深度）、运动原语（开合夹爪 + 移动到目标位姿）、VLA 本身</td></tr>
+    <tr><td><b>策略代码</b></td><td>决策写成什么</td><td>自由形式 Python 或固定模板（协程 / 条件-动作规则 / 行为树 / PDDL / ReKep）；闭环或开环</td></tr>
+    <tr><td><b>测试前进化</b></td><td>代码怎么变好</td><td>默认 10 个训练回合，按失败报告改代码，过选择门控才保留</td></tr>
+    <tr><td><b>运行时层级</b></td><td>测试时叫不叫 VLM</td><td>Offline（0 次）/ Semi-online（失败才叫）/ Full-online（每子目标都叫）</td></tr>
+  </table>
+
+  <p><b>这五个零件一组合，就是数千种配置。</b>原文的规模是：4,025 个实验单元、489,380 次机器人运行、8 个基准、267 项任务、6 种 VLM、15 个 VLA 检查点，每个单元至少 20 个回合，关键比较用双层配对 Bootstrap 加 Holm 校正、α = 0.05。</p>
+
+  <p><b>为什么值得花 47 万次运行去测一个「接口」？</b>因为原文的核心观察是：<b>同样的 VLM、同样的 VLA，只改接口，成功率能差几十个百分点。</b>如果接口是胶水，胶水不该有这么大的权重。<b>接口能差出几十个点，说明它本身就是系统的一部分，而且是之前没被认真测过的那部分。</b></p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>公理链：为什么「接起来」这件事必须被当成设计问题</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：VLM 的能力边界，卡在「怎么动」而不是「做什么」</div>
+    <div class="d">原文的对照组很干净：同样在 RoboMME 上用 Flash，<b>直接预测夹爪位姿 13.1%，预测关键位姿 17.3%，改成「语言子目标交给 VLA 执行 + 在图上标一个二维目标点」51.9%</b>。<b>三十四点六个百分点的差距，不是模型变强了，是任务被换给了更合适的执行者。</b>而且把 VLM 换成更强的 Opus、把推理强度拉满，也补不上这个缺口。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：VLA 的能力边界，卡在「没记性、不会推」</div>
+    <div class="d">π0.5 在标准 LIBERO 上超过 95%，看着已经能用；<b>但 LIBERO-PRO 只把物体位置换了一下，成功率掉到约四分之一。</b><b>这说明它学的是「这个场景下这只手怎么动」，不是「这个任务该怎么完成」。</b>换位置这种在人类看来毫无难度的事，对它就是分布外。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：两边互补是真的，但「互补」不会自动发生</div>
+    <div class="d">既然一个会想不会动、一个会动不会想，理论上拼起来就完美。<b>可原文测出来的是：拼法不同，结果从「不如单跑 VLA」到「比单跑高四十多点」都出现过。</b>互补是<b>有条件的</b>——条件就是接口把哪件事派给谁。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：更反直觉的是，同一个技巧对不同模型的作用方向相反</div>
+    <div class="d">结构化模板（行为树、PDDL、ReKep 之类）听上去是「给模型一个规范」。实测：<b>对 Flash 是 +7.6 点，对 Sonnet 是 −5.9 点，对 Opus 是 −3.0 点</b>（888 个候选实验）。<b>同一个设计，帮了弱模型、伤了强模型。</b>这就否掉了「找一套最佳实践」的思路——<b>接口必须随模型能力变化，没有普适解。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：控制频率是硬约束，不是体验问题</div>
+    <div class="d">在控制循环里频繁调 VLM，机器人会<b>停住等</b>。原文用「把等待时间也算进去的每秒控制步数」来衡量：<b>Offline 策略完成任务 31–35 秒，在线设计要 43–327 秒。</b><b>一个要等模型返回才动的机器人，在物理世界里就是不可用的</b>——这不是慢一点，是闭环断了。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：所以正确的分工是「代码跑日常、VLM 管异常」</div>
+    <div class="d">既然频繁调用不可行，那日常的每一步判断就该交给<b>闭环策略代码</b>：读实时图像、夹爪状态、物体位置，自己决定分支和重试；<b>只有当保护机制检测到停滞或失败、需要更高层恢复时，才叫 VLM。</b>原文实测：在代码进化之前，加这层保护能让 Flash 最高 <b>+19 点</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 7 步：代码可以自己变好，但改完必须过回归检查</div>
+    <div class="d">VLM 一次写出的代码一定会漏掉物理世界的边界情况，所以要用训练回合的失败报告迭代。<b>关键是「改完算不算数」不能看训练集涨没涨，要看有没有把别的任务改坏。</b>原文的选择门控是：训练成功率提高<b>且</b>没有严重退化才接受。去掉这道门，RoboDojo 的测试准确率会掉——<b>也就是说，不设闸门的自我改进是负收益。</b></div>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>七项受控实验，最后拼成一套 X-Harness</h2>
+
+  <h3>从 VLM 出发的四项</h3>
+  <p><b>一、动作层级。</b>结论是让 VLM 输出「子目标」而不是「位姿」。除了主结果，还有个细节值得记：<b>当 VLM 在图像上标出二维目标点再交给 VLA 时，Flash 的表现能超过 VLA 单独运行的基线</b>——<b>也就是说，多这一笔标注，等于给 VLA 补了它缺的那点空间意图。</b></p>
+  <p><b>二、上下文与感知。</b>四件事：给完整视频历史（只给两帧会漏掉中间事件）；给简短任务说明（RoboMME 的 Swing 任务里，机器人坐标系的「右」其实是图像的「左」，一句话就能解决）；<b>在写代码之前先跑一次 Grounding DINO 拿检测框</b>（比让模型对着原图写颜色阈值靠谱得多）；深度要用相机深度，别用单目估计——五个基准上相机深度都更好。</p>
+  <p><b>三、调用时机。</b>这是全篇最实用的一条：<b>别在循环里调 VLM。</b>Offline 策略在测试期一次都不调用 VLM，却能打赢在循环里频繁调用的子目标规划器，而且快一个数量级。</p>
+  <p><b>四、代码形态。</b>结论是「看模型」。弱模型需要模板兜住结构，强模型会自己把自由形式 Python 写成紧凑的闭环状态机——<b>给它模板反而是束缚。</b></p>
+
+  <h3>从 VLA 出发的三项</h3>
+  <p><b>五、Harness 该在什么时候介入。</b>18 组「基准 × VLA」组合给出的规律很稳：<b>越是分布内、VLA 越可靠的任务，进化后的代码越会直接调 VLA</b>（几乎每个成功回合都在调）；<b>越是需要记忆、空间泛化、多阶段推理的任务，Harness 的增益越大；而且基础 VLA 越弱、VLM 越强，增益越明显。</b></p>
+  <p><b>六、测试前进化。</b>四轮就拿到大部分收益，八轮趋于稳定，再加到十六、三十二轮只动约 1 个百分点。有意思的是<b>进化不需要仿真器的详细诊断</b>：只给动作日志和二值成功结果，也能保留大部分收益，Opus 甚至接近完整保留。</p>
+  <p><b>七、运行时参与方式。</b>三种模式的账算得很清楚：</p>
+
+  <table>
+    <tr><th>模式</th><th>成功率</th><th>成本</th><th>问题</th></tr>
+    <tr><td><b>Offline</b></td><td>基准</td><td><b>0 次调用</b></td><td>长时序任务撞墙就停</td></tr>
+    <tr><td><b>Full-online</b></td><td>最高</td><td>每回合约 <b>10 次</b>调用，token 是半在线的 <b>4–17 倍</b></td><td>只对困难任务有用，简单任务白花钱</td></tr>
+    <tr><td><b>Semi-online 一次性接管</b></td><td><b>可能更差</b></td><td>低</td><td>三个模型上，接管导致的失败回合都多于成功恢复</td></tr>
+    <tr><td><b>Semi-online 多轮恢复</b></td><td>接近 Full-online</td><td>token <b>−42%</b></td><td>需要失败信号可靠</td></tr>
+  </table>
+
+  <p><b>「一次性接管」那一行是整篇最反直觉的结果。</b>让 VLM 在失败时直接接管机器人，听起来理所当然，实测却是<b>净负收益</b>：弱模型会过度触发，把已经靠代码进化修好的行为又覆盖掉。<b>改成多轮恢复——不覆盖代码，只根据新图像和执行反馈一步步给恢复动作——才拿到 Full-online 的效果，还把 token 降了 42%。</b></p>
+
+  <h3>组合起来：X-Harness</h3>
+  <p>把七条结论拼成一个方案：<b>VLM 写闭环 Python 代码 → 用每任务 5–40 个训练回合进化 → 进化时用回归检查选版本 → 六个基准纯 Offline、两个最长时序的加失败触发的 Semi-online 多轮恢复</b>。<b>全程不更新任何模型权重。</b></p>
+  <table>
+    <tr><th>基准 / 基础策略</th><th>Offline</th><th>Semi-online</th><th>Full-online</th><th>相对官方成绩</th></tr>
+    <tr><td>RoboCasa365（50 项）· Awomo-0.5I</td><td>65.0</td><td>65.7</td><td>75.2</td><td><b>+10.8</b></td></tr>
+    <tr><td>RoboCasa365 · 三 VLM 候选池</td><td>65.6</td><td><b>77.3</b></td><td>—</td><td><b>+12.9</b></td></tr>
+    <tr><td>RoboDojo（42 项）· 三 VLM 候选池</td><td>45.1</td><td>51.4</td><td>53.2</td><td><b>+23.6</b></td></tr>
+    <tr><td>RoboDojo · WALL-OSS-1.0-lite</td><td>57.0</td><td>62.2</td><td>—</td><td><b>+27.2</b></td></tr>
+  </table>
+  <p>两个细节必须一起看：<b>第一，纯 Offline 的进化代码已经能超过官方排行榜</b>；<b>第二，在 RoboCasa365 里几乎所有成功的回合仍然在调 Awomo-0.5I</b>——<b>说明 X-Harness 没有取代强大的视觉运动控制，它做的是调度。</b>这也解释了为什么它能「不更新权重」就涨点：<b>它没让模型变强，只是让每件事落到了更合适的执行者手里。</b></p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">公式</span>三式：一个频率、一个路由、一个闸门</h2>
+  <p class="src">原文没有排版损失函数，以下三式<b>按原文的指标定义与机制整理，非原文照抄</b>；符号为本篇统一约定。</p>
+
+  <div class="fml">
+    <div class="name">式 1　把等待算进去的控制步频</div>
+    \[
+    \mathrm{SR}_{\mathrm{adj}}=\frac{N_{\mathrm{step}}}{T_{\mathrm{exec}}+T_{\mathrm{wait}}}
+    \]
+    <div class="exp">
+    \(N_{\mathrm{step}}\) 是一次任务里实际执行的控制步数，\(T_{\mathrm{exec}}\) 是执行耗时，\(T_{\mathrm{wait}}\) 是等 VLM 返回的耗时，单位为步/秒。<br>
+    <b>说人话：</b>把「等模型想」的时间也算进分母，才是机器人真实的动作频率。<br>
+    <b>这个指标把「延迟」从体验问题变成了能力问题：</b>只要 \(T_{\mathrm{wait}}\) 一涨，分母就爆，<b>而分母一爆，闭环控制就断了</b>——不是慢，是没法在物体掉落前做出反应。原文的 31–35 秒对 43–327 秒，量的是同一件事。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　能力感知路由：每一步该派给谁（反问题形式）</div>
+    \[
+    a^{\star}(s)=\arg\max_{a\in\mathcal{A}}\ \mathbb{E}\Big[\mathbf{1}_{\mathrm{succ}}\ \Big|\ s,\ a,\ \pi_{\mathrm{VLA}},\ \pi_{\mathrm{VLM}}\Big]
+    \]
+    <div class="exp">
+    \(s\) 是当前状态，\(\mathcal{A}\) 是可选的执行方式——原文档位上是三选一：<b>语言子目标交给 VLA</b>、<b>调三维感知工具驱动运动原语</b>、<b>让 VLM 直接接管写代码</b>；\(\pi_{\mathrm{VLA}},\pi_{\mathrm{VLM}}\) 是两个冻结模型。<br>
+    <b>说人话：</b>每一步都问一句「这件事交给谁成功率最高」，而不是「默认交给谁」。<br>
+    <b>为什么写成反问题而不是损失函数：</b>因为原文没有训练这个路由，它是<b>用 47 万次运行把答案测出来、再写进策略代码的规则</b>。<b>这个式子的实际含义是：路由是一个可测量的决策，不是一个可以拍脑袋定的架构。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　进化闸门：改完算不算数</div>
+    \[
+    v_{k+1}=
+    \begin{cases}
+    v_{k}\oplus\Delta_{k}, & S_{\mathrm{train}}(v_{k}\oplus\Delta_{k})>S_{\mathrm{train}}(v_{k})\ \wedge\ \min_{j}S_{j}(v_{k}\oplus\Delta_{k})\ \ge\ \min_{j}S_{j}(v_{k})-\epsilon\\[4pt]
+    v_{k}, & \text{否则}
+    \end{cases}
+    \]
+    <div class="exp">
+    \(v_k\) 是第 \(k\) 版策略代码，\(\Delta_k\) 是 VLM 根据失败报告提出的一次修改，\(S_{\mathrm{train}}\) 是训练回合成功率，\(S_j\) 是各子任务的分数，\(\epsilon\) 允许的退化容差。<br>
+    <b>说人话：</b>新版本要同时满足两条才留下——<b>总分涨了，而且没有哪一项被改崩了。</b><br>
+    <b>第二条才是这道闸门的意义。</b>只看总分，模型会把「牺牲一个任务换三个任务小涨」的修改全留下，<b>改到第八轮时你得到一个平均分更高但某项归零的策略</b>。原文实测：去掉回归检查，RoboDojo 的测试准确率就掉。
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>一个被当成系统变量来测的接口，和四个它没回答的问题</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 它把「接口」从工程细节提升成了一等公民。</b>过去讨论智能体机器人，焦点是「用哪个 VLM、哪个 VLA」；这篇用 47 万次运行说明：<b>同一对模型，接口能差出几十个点。</b>这个量级足以让「选模型」退居第二。<br>
+    <b>2. 「能力感知路由」是可以直接抄的设计原则。</b>分布内、VLA 可靠 → 直接调 VLA 保留控制精度；需要记忆/推理/抗偏移 → 用子目标和三维原语兜。原文最有说服力的证据是：<b>RoboCasa365 里几乎每个成功回合仍在调 Awomo-0.5I。</b>好接口不抢功，它只调度。<br>
+    <b>3. 「一次性接管是净负收益」这条，纠正了一个很自然的直觉。</b>失败时让更强的模型直接上手，听起来天经地义；实测三个模型上接管造成的失败都多于救回的。<b>原因是它会把已经进化好的行为覆盖掉。</b>该记的是：<b>恢复要增量，不要接管。</b><br>
+    <b>4. 成本账算得很诚实。</b>Full-online token 是 Semi-online 的 4–17 倍，而多轮恢复能拿到接近的效果、token 还降 42%。<b>在一个 API 调用就是真金白银的领域，这种账比成功率更影响能不能落地。</b>
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>绝大部分结论来自仿真，真机只在附录里补了一小段。</b>489,380 次运行听着惊人，但<b>绝大多数是仿真回合</b>；真机验证是双臂平台上的补充实验。<b>而「控制步频」这种指标，仿真里的等待和真机里的等待不是一回事。</b></li>
+    <li><b>所有 VLM 都是云端闭源模型，结论带版本号。</b>Flash / Sonnet / Opus 的具体版本一升级，「模板帮弱模型、伤强模型」这条分界线就可能移动。<b>它给的是方法论（要按能力选形态），不是可以照抄的配置单。</b></li>
+    <li><b>「最高 +42.8 点」是最好基准上的最好组合，不是平均水平。</b>VLABench +42.8、LIBERO-PRO +36.8，但 RoboTwin 只有 +6.7。<b>把这几个数放在一起看，才知道增益高度依赖任务类型</b>——需要记忆和推理的任务涨得多，分布内任务几乎没有空间。</li>
+    <li><b>它没证明这套接口在「没有强 VLA」时还成立。</b>整篇的地基是「VLA 在分布内很好用」。<b>如果换一个基础策略本身就不行的场景，Harness 是在放大一个不存在的优势，还是在掩盖它？</b>原文的「基础 VLA 越弱增益越大」暗示是后者，但没有正面回答。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有造出更强的机器人模型，而是<b>证明了「怎么把两个模型接起来」本身就是一个能值几十个百分点的问题</b>。三件事值得记住：一，<b>VLM 会想不会动，VLA 会动不会想，接口的活是分工不是粘合</b>；二，<b>同一个技巧对弱模型是助力、对强模型是束缚，接口必须随能力变</b>；三，<b>失败时别接管，要增量恢复——接管会把已经修好的东西覆盖掉。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《Agentic Robotics 大时代，投降要快！》· 2026-12-03 · 原始论文 arXiv 2611.34778（X-Harness / x-as-policies，Google Research）· 代码与 47 万条运行日志 github.com/google-research/x-as-policies</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>
