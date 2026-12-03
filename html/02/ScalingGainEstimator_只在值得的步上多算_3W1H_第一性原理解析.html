@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>只在值得的步上多算 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>只在值得的步上多算<span class="sub">Scaling Gain Estimator · 用一个线性回归判断「这一步该不该多采几个候选」 · 只对 <b>30~40%</b> 的步做 best-of-N · π0+CoVer <b>60.8%</b>（全程扩展 59.0%、不扩展 40.1%）· 推理频率 <b>1.2~2.0 倍</b>、每个成功 episode 少花 <b>16~49%</b> 时间 · 决策本身只要约十万分之一秒</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-01 · arXiv 2612.02941</div>
+    <div><b>关键词</b> 测试时算力 · best-of-N 选择 · 因果增益估计 · VLA 推理效率</div>
+    <div><b>一句话</b> 算力不该平均分给每一步，只有少数步值得</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>让 VLA 变强有个笨办法：每一步都多采几个动作候选，再挑一个最好的。这办法确实有效，但代价是每一步都要养一个「评委」，慢得没法上线。这篇的观察是：这种「多采样」的收益极不均匀——绝大多数步多采几个毫无用处，少数关键步却能救回整个回合。所以问题不是「要不要扩展」，而是「哪一步值得扩展」。它用一个线性模型去预测「这一步扩展能带来多少提升」，只在预测为正时才掏这笔钱。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2612.02941《Scaling Gain Estimator: Learning to Allocate Test-Time Compute Dynamically for Vision-Language-Action Models》（2026-12-01 提交）撰写，正文与数据取自 arXiv HTML 版。<b>关键数字均取自原文</b>：基础策略覆盖 π₀、GR00T N1.7、π₀.₅，基准为 SIMPLER 与 RoboLab，真机为 AgileX PiPER 六自由度机械臂；仿真每步分别采 <b>40 / 100</b> 个候选；训练量：SIMPLER 每策略 <b>15,000 条 rollout</b>（<b>66~103 GPU 小时</b>）、RoboLab 每策略 5,400 条，触发率取 <b>0.1~0.9</b> 九档；九种设定全部优于基线，SGE 只对 <b>30~40%</b> 的步扩展；推理频率提升 <b>1.2~2.0 倍</b>、每成功 episode 推理时间减少 <b>16~49%</b>；真机：香蕉任务 <b>60%</b>、洋葱任务 <b>54%</b>（全程扩展 50%），耗时比全程扩展少 <b>19%</b>；消融：九种手工规则平均低 <b>9.1 个点</b>，只用结果信号的标签掉 <b>12~15 个点</b>。<b>第四节四式为原文式 (1)~(4) 的转写</b>，符号沿用原文。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>给「多算一点」这件事装一个开关</h2>
+
+  <p>先把两种做法摆出来。</p>
+
+  <p><b>做法 A（不扩展）</b>：策略看一帧，出一串动作，直接执行。<b>快，但决策一次定生死。</b>抓偏了也没有第二次机会。</p>
+
+  <p><b>做法 B（全程扩展）</b>：每一步都采 40 个候选动作，让一个「评委」模型逐个打分，挑最高的那个执行。<b>效果明显更好，但每一步都要跑 40 次策略 + 40 次评委。</b></p>
+
+  <p>原文给的实测代价很难看：在 π₀ + RoboMonkey 这个组合里，<b>评委调用占了一个回合实际耗时的 50% 以上，整体执行时间涨了 3.4 倍。</b>换句话说，<b>你花三倍的钱，买了一个「稍微好一点」的结果。</b></p>
+
+  <p><b>这篇的做法 C</b>：只在「值得」的步上开扩展。<b>它不改变候选怎么采、也不改变评委怎么打分，只加了一个前置开关</b>：先预测这一步扩展能涨多少，涨得为正才掏钱。</p>
+
+  <h3>那个开关长什么样</h3>
+
+  <table>
+    <tr><th>要素</th><th>它选了什么</th><th>为什么这么选</th></tr>
+    <tr><td><b>输入</b></td><td>策略内部表示的 token 均值（2048 维）</td><td>候选动作还没生成时就存在，<b>所以不花钱</b></td></tr>
+    <tr><td><b>模型</b></td><td>一个线性回归（岭回归）</td><td>闭式解，CPU 上几分钟就能拟合完</td></tr>
+    <tr><td><b>输出</b></td><td>标量「增益」预测值</td><td>超过阈值才触发，<b>一次点积的事</b></td></tr>
+    <tr><td><b>开销</b></td><td>约十万分之一秒</td><td>相对于「跑 40 次策略」，完全可以忽略</td></tr>
+  </table>
+
+  <p><b>「用线性模型」这个选择很关键，不是偷懒。</b>因为它的意义在于<b>「判断一次要不要花一笔大钱」——那判断本身必须是免费的。</b>如果开关自己也用一个 7B 模型，那省下来的钱又被它吃掉了。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>公理链：为什么收益必然集中在少数步</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：best-of-N 的收益来自「候选之间有差异」，不是来自「候选很多」</div>
+    <div class="d">这一点决定了收益的分布。<b>如果 40 个候选动作几乎一样，评委挑哪个都一样，多采就是白采。</b>候选之所以有差异，是因为策略在那个状态下「不确定」。<b>所以收益的大小，本质上由「当前这一步有多不确定」决定。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：而一条轨迹里，真正的不确定只出现在少数几个转折点</div>
+    <div class="d">想想人做菜：切菜的时候手很稳，几乎不用想；<b>但「把刀放下、换成锅铲」那一下，犹豫最久。</b>机器人也一样——<b>伸手接近、抓取闭合、松手放下，这些是状态切换点；中间那段平移，几乎是确定的。</b>所以扩展的收益天然呈尖峰分布，不是均匀分布。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：更反直觉的是，有些步扩展了反而更差</div>
+    <div class="d">原文观察到了这一点：<b>对某些步施加扩展，成功率会下降。</b>机理不难推——评委模型本身不是完美的，<b>当所有候选都差不多好时，评委的排序近似随机，此时「挑一个」等于「在几个正确动作里随机扔掉一些」。</b>也就是说：<b>没有真实差异的地方，评委只能引入噪声。</b>这是「全程扩展」最大的隐性损失。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：所以要预测的不是「这一步难不难」，是「扩展能带来多少净收益」</div>
+    <div class="d">这个区别很重要，也是它和已有做法的分界。<b>「难度」是可以用不确定性衡量的，但「收益」不是</b>——<b>因为难度高不代表扩展有用：如果所有候选都错，多采 40 个也还是错。</b>所以它要学的量，是「采了之后减去不采之后」的差，<b>不是「当前有多不确定」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：但这个差值没法直接测——你不可能在同一步既采又不采</div>
+    <div class="d">这是全文技术含量最高的一处。<b>反事实是测不到的</b>：一条轨迹只能走一次，你没法知道「如果不扩展会怎样」。<b>而在真机上做分支 rollout 需要回滚状态，根本做不到。</b>原文的解法是把这个问题<b>转成一个随机实验</b>：每步按固定概率随机决定要不要扩展，跑很多条轨迹，<b>用「同一触发率下的平均成功率」当基线，再把这个观测折算成单步的增益估计。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：于是问题变成「一个带噪声的回归」，而线性模型刚好够用</div>
+    <div class="d">因为标签是从随机实验里折算出来的，<b>它天然带方差、而且只在回合结束时才有一个总的结果。</b>这种情况下，复杂的模型容易过拟合噪声；<b>线性模型参数少、有闭式解、还能跨策略稳定。</b>原文的消融也支持这一点：<b>标签里三个成分（中心化、加权、结果项）缺任何一个都会掉 5~15 个点</b>——<b>说明起作用的是标签构造方式，而不是模型容量。</b></div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>四步：随机试、造标签、拟合、上线</h2>
+
+  <h3>一、随机试：让每一步都有机会被扩展，也有机会不被</h3>
+  <p>从任务起点正常跑 rollout，<b>每一步以固定概率独立决定要不要触发扩展</b>；不同批次用不同概率（0.1 到 0.9 九档）。<b>这样做的目的是「让数据里同时存在采与不采的样本」，从而能估出对比。</b></p>
+  <p><b>这一点设计得很省：</b>它<b>不需要专家演示，也不需要状态重置</b>——就是普通地跑，只是加了个抛硬币。<b>对真机部署特别友好，因为你不用为了采集去搭一套可回滚的环境。</b></p>
+
+  <h3>二、造标签：把「整回合的成败」拆回「每一步的贡献」</h3>
+  <p>这是它真正的核心。<b>一次回合只有一个 0/1 的结果，但要归因到几百个决策步上。</b>做法是用「是否触发」和「该触发率下的平均成功率」构造一个加权残差：<b>在结果好于平均、且这一步被扩展过时给正标签；结果差于平均、且被扩展过时给负标签；没扩展的步按反向折算。</b></p>
+  <p><b>原文证明了这个构造是无偏的</b>（在触发决策与潜在结果独立的假设下）。<b>说人话：虽然每一步只看到一个总结果，但平均下来，这个标签的期望正好等于「采与不采的真实差值」。</b></p>
+
+  <h3>三、拟合：一次岭回归，CPU 上几分钟</h3>
+  <p>把所有决策步的标签和对应的内部表示放在一起，解一个带 L2 正则的最小二乘。<b>SIMPLER 上每个策略要 15,000 条 rollout（66~103 GPU 小时），RoboLab 上 5,400 条。</b></p>
+  <p><b>这笔训练成本要说清楚：它不是零。</b>省的是「上线后的推理」，<b>但前期得先跑一批随机实验。</b>换句话说，<b>这是「用一次性的大量试错，换长期的每步省钱」——适不适用，取决于你要跑多少次。</b></p>
+
+  <h3>四、上线：预测为正才扩展</h3>
+  <p>部署时，每个决策步先算一次点积，得到增益预测；<b>大于阈值（默认 0）就采 40/100 个候选让评委挑，否则直接执行原动作块。</b>实测只有 <b>30~40%</b> 的步被触发。</p>
+
+  <h3>结果：九种设定全胜，而且比「全程扩展」还好</h3>
+  <table>
+    <tr><th>设定</th><th>不扩展</th><th>全程扩展</th><th>随机跳过（同预算）</th><th><b>SGE</b></th></tr>
+    <tr><td>π₀ + CoVer（SIMPLER）</td><td>40.1</td><td>59.0</td><td>55.9</td><td><b>60.8</b></td></tr>
+    <tr><td>π₀ + RoboMonkey（SIMPLER）</td><td>60.3</td><td>60.9</td><td>54.4</td><td><b>63.9</b></td></tr>
+    <tr><td>GR00T + CoVer（SIMPLER）</td><td>42.5</td><td>51.4</td><td>47.5</td><td><b>57.2</b></td></tr>
+    <tr><td>π₀.₅ + RoboMonkey（RoboLab）</td><td>34.2</td><td>41.0</td><td>43.3</td><td><b>53.6</b></td></tr>
+    <tr><td>π₀.₅ + CoVer（RoboLab）</td><td>39.4</td><td>45.6</td><td>45.6</td><td><b>48.3</b></td></tr>
+  </table>
+
+  <p><b>这张表里最值得看的一行是 π₀.₅ + RoboMonkey：全程扩展 41.0%，反而低于「随机跳过」的 43.3%。</b>也就是说，<b>在 RoboLab 上，无脑全程扩展是有害的。</b>SGE 在同一个预算下做到 53.6，<b>比全程扩展高 12.6 个点，比随机跳过高 10.3 个点。</b></p>
+  <p><b>而「随机跳过」和 SGE 的差距，恰好就是「预测对了」的净价值。</b>两者花一样多的算力，<b>区别只在于「在哪一步花」——这个差值就是这篇文章的核心贡献，可以干净地量出来。</b></p>
+
+  <h3>它到底学会了什么</h3>
+  <p>原文分析了触发模式，三条发现都很好懂：</p>
+  <ul>
+    <li><b>扩展集中发生在「抓取状态变化」附近</b>——正好是手从张开到闭合、从接触到离开的那几步；</li>
+    <li><b>扩展是「成串」的</b>：一个扩展步之后，下一步仍扩展的概率 <b>64%~73%</b>；而跳过步之后只有 <b>14%~17%</b>；</li>
+    <li><b>手臂慢速运动之后的步反而更少被扩展</b>（最慢段 23%~30%，最快段 35%~45%）。</li>
+  </ul>
+  <p><b>第二条最有意思：它说明「犹豫期」是连续的一段，不是孤立的一帧。</b>这符合直觉——<b>你在「要不要松手」这件事上犹豫，不会只犹豫一帧。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">公式</span>四式：定义、开关、造标签、拟合</h2>
+
+  <div class="fml">
+    <div class="name">式 1　增益的定义：采与不采的成功率之差（原文式 1）</div>
+    \[
+    g^{\star}(h_{i,t})=\mathbb{E}\left[\,y^{(1)}_{i,t}-y^{(0)}_{i,t}\mid h_{i,t}\,\right]
+    \]
+    <div class="exp">
+    \(h_{i,t}\) 是第 \(i\) 个回合第 \(t\) 步的内部表示，\(y^{(1)}\) 是「这一步扩展」时的回合成败，\(y^{(0)}\) 是「不扩展」时的成败。<br>
+    <b>说人话：</b>在当前这个状态下，多采几个候选到底能让这个回合更容易成功多少。<b>注意它是个「差值」，不是「难度」。</b><br>
+    <b>这个定义里藏着一个根本困难：</b>同一回合里，你只能观测到 \(y^{(1)}\) 或 \(y^{(0)}\) 中的一个。<b>另一个是反事实，永远看不到。</b>整篇论文的技术难点，全在「怎么把这个看不到的量估出来」。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　开关：线性预测 + 阈值门（原文式 2）</div>
+    \[
+    \hat{g}(h_{i,t})=w^{\top}h_{i,t}+b,
+    \qquad
+    \hat{g}(h_{i,t})>\theta,\quad \theta\ge 0
+    \]
+    <div class="exp">
+    只有预测增益超过阈值 \(\theta\) 才触发扩展，默认取 0；不触发就直接执行原始动作块。<br>
+    <b>说人话：</b>先用一次向量点积猜「这一步扩展值不值」，猜它值就花钱，猜不值就省。<br>
+    <b>阈值默认取 0 是个很自然的选择</b>——增益为正才划算，天经地义。<b>但这也是它的一个粗糙处：</b>阈值为 0 意味着「只要预期涨一点点就扩展」，<b>没有把「这一次扩展的成本」算进去。</b>如果某个场景下算力极度紧张，最优阈值应该大于 0，<b>而原文只扫了曲线，没给自适应选阈值的办法。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　造标签：把整回合的结果折算成单步贡献（原文式 3）</div>
+    \[
+    g_{i,t}=
+    \left(y^{(a_{i,t})}_{i,t}-\bar{y}_{e_{i}}\right)
+    \left(\frac{a_{i,t}}{e_{i}}-\frac{1-a_{i,t}}{1-e_{i}}\right)
+    \]
+    <div class="exp">
+    \(a_{i,t}\in\{0,1\}\) 表示这一步是否触发扩展，\(e_{i}\) 是该批次的触发概率，\(\bar{y}_{e}\) 是在该触发率下所有回合的平均成功率，\(y\) 是回合成败。<br>
+    <b>说人话：</b>如果这一步扩展了、而整个回合比平均更好，就记一笔正贡献；如果扩展了、回合却比平均更差，就记一笔负贡献；没扩展的按相反方向折算。<b>后面的分式是个「放大倍数」——触发率越低，被触发的那一步就越稀有，权重就越大。</b><br>
+    <b>为什么必须这样加权：</b>因为触发率 0.1 的批次里，被触发的步很少，<b>每一条都更「说明问题」；</b>触发率 0.9 的批次里，被触发是常态，<b>信息量就小。</b>不按稀有度加权，高触发率的批次会把估计拉偏——<b>原文消融里「不加权」掉 5~9 个点，就是这个原因。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4　拟合：一次带正则的最小二乘（原文式 4）</div>
+    \[
+    \min_{w,\,b}\ 
+    \frac{1}{M}\sum_{i\in[n]}\sum_{t\in[T_{i}]}
+    \left(w^{\top}h_{i,t}+b-g_{i,t}\right)^{2}
+    +\lambda\lVert w\rVert_{2}^{2}
+    \]
+    <div class="exp">
+    \(n\) 是回合数，\(T_{i}\) 是第 \(i\) 个回合的步数，\(M\) 是总决策步数，\(\lambda\) 是正则权重（原文取 1）。<br>
+    <b>说人话：</b>找一条直线，让它尽量贴合那些「这一步值多少」的标签，同时别让权重太大。<b>闭式解，几分钟跑完。</b><br>
+    <b>为什么要正则：</b>因为标签是带噪声的估计值，<b>不加正则的话，2048 维的权重会去拟合噪声。</b>这里 \(\lambda=1\) 是个偏大的值，<b>说明作者宁可欠拟合也不愿过拟合——这个取向和「开关必须便宜、必须稳」是一致的。</b>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>一个干净的调度器，和四个没解决的问题</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 它把「算力该花在哪」变成了一个可测量的问题，而不是一种直觉。</b>「随机跳过」这条基线是关键——<b>它和 SGE 花一样多的算力，唯一区别是「花在哪」。</b>两者差 5~10 个点，<b>这个差值就是「调度」这件事的全部价值，干净得没法反驳。</b><br>
+    <b>2. 「增益」而不是「不确定性」，是这类系统的正确目标。</b>原文明确测过：按不确定性触发的做法（ATTC 那一类）<b>在多数场景下连随机跳过都不如。</b>原因很直白——<b>不确定不等于扩展有用，如果所有候选都错，多采还是错。</b>这个纠偏对做 TTS 的人很有价值。<br>
+    <b>3. 用随机实验代替反事实，是这套方法最可复用的部分。</b>真机上没法回滚状态、没法做分支，<b>但可以抛硬币。</b>「用随机化制造可比较的组」这个思路，<b>可以搬到任何「想知道某个干预值不值、但没法做对照」的在线场景里。</b><br>
+    <b>4. 它诚实地报告了「全程扩展在某些设定下有害」。</b>RoboLab 上 RoboMonkey 全程扩展 41.0%，随机跳过 43.3%。<b>这个结果如果不说，读者会以为「越多越好」。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>每个策略都得单独训一个开关，这个成本不能忽略。</b>原文明确说：不同策略下同一个状态该不该扩展可能不同，<b>所以要为每个策略分别训练。</b>SIMPLER 上每个策略要 15,000 条 rollout、<b>66~103 GPU 小时</b>。<b>换一个策略、换一个基准，这套东西就得重来一遍。</b></li>
+    <li><b>线性模型是刻意的限制，但上限也被锁死了。</b>作者把「线性」当优点（快、稳、可解释），<b>但没有给出「换成非线性能涨多少」的对照。</b>所以无法判断：<b>现在的收益是「调度思路对」，还是「碰巧线性就够」。</b></li>
+    <li><b>无偏性的前提在真实环境里未必成立。</b>标签无偏依赖两条：触发决策与潜在结果独立、每个触发率下的平均成功率是固定常数。<b>真实机器人上，环境在漂、物体在动、操作员在干预，这两个条件都容易破。</b>原文只在仿真里严格验证了无偏性。</li>
+    <li><b>真机实验规模很小。</b>一个平台（AgileX PiPER）、两个任务（香蕉、洋葱）、每任务 50 个 episode、5 个固定布局。<b>60% 和 54% 这两个数，置信区间恐怕很宽。</b>而且它只报了成功率<b>和「比全程扩展少 19% 耗时」</b>，没报「和随机跳过比省多少」——<b>而后者才是调度本身的净收益。</b></li>
+    <li><b>它治的是「评委太贵」，没治「评委不准」。</b>整套方法假设评委的打分是可信的，<b>只优化「什么时候请评委」。</b>但如果评委在某些状态下系统性偏错，<b>扩展得越多、错得越多——原文观察到的「有些步扩展反而更差」，很可能就是这个原因，而它没有深挖。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它把「测试时算力」从一个「开大开小」的旋钮，变成了一个「按需分配」的调度问题。<b>三件事值得记住：</b>一，<b>额外算力的收益极不均匀，集中在少数状态切换点上，平均分配等于浪费</b>；二，<b>该预测的是「增益」不是「不确定性」——不确定的地方往往扩展了也没用</b>；三，<b>用随机抛硬币代替反事实对照，是在线系统里测量「某个干预值不值」的通用手法。</b>至于换策略就要重训一遍、线性模型的天花板在哪，这篇留了白。
+  </div>
+
+  <p class="src">来源：arXiv 2612.02941《Scaling Gain Estimator: Learning to Allocate Test-Time Compute Dynamically for Vision-Language-Action Models》· 2026-12-01 提交 · 佛罗里达大学 + 杜克大学 + NVIDIA（Yangchenchen Jin、Yuning Han、Yudong Liu、Yunze Man、Lin Duan、Tamer Kahveci、Hongxu Yin、Jingwei Sun）· 基准 SIMPLER / RoboLab · 真机 AgileX PiPER</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

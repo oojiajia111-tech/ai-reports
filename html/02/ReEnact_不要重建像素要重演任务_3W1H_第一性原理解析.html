@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>不要重建像素，要重演任务 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>不要重建像素，要重演任务<span class="sub">ReEnact · 把人类视频「编译」成人形机器人数据 · Unitree G1 + 双 Dex3-1 三指手 / 43 自由度 · 只用 RGB，不要任何 3D 标注 · 物理可行率 <b>88.7%</b>（GRAIL 0%、V2D 0%）· VLA 成功率 <b>66.6%</b>（原始演示 62.4%、编辑重放 58.2%）· 每条合格序列约 <b>51 分钟</b> · 足部偏差 2 厘米就有 20 次里 14 次中途失败</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-01 · arXiv 2612.01632</div>
+    <div><b>关键词</b> 人类视频转数据 · 人形全身操作 · 物理可行性校验 · 零遥操作</div>
+    <div><b>一句话</b> 视频里最值钱的不是像素怎么动，是「发生了什么」</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>把人类视频变成机器人数据的常规做法，是先把手和物体在三维里重建出来，再让机器人去模仿那串轨迹。这条路几乎总是失败，因为重建设出来的是「像素的运动」，而机器人要的是「任务的语义」。这篇换了个方向：只从视频里读出发生了什么——用哪个杯子、走哪条路、什么时候松手——然后用一个确定性的编译器把它重新编排成机器人自己的动作。同一个任务，被重演一遍，而不是被复制一遍。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2612.01632《Re-enact, Don't Reconstruct: Compiling Human Videos into Physically Grounded Humanoid Data》（2026-12-01 提交，第一作者 Jin Pan）撰写，正文与数据取自 arXiv HTML 版。<b>关键数字均取自原文</b>：目标本体 Unitree G1 + 双 Dex3-1 三指手，<b>J = 43</b> 关节（12 腿 + 3 腰 + 14 臂 + 14 手）；源视频为 ACE 数据集 <b>70+ 段</b>双视角家庭片段，<b>只用原始 RGB</b>；物理可行率房间视角 <b>88.7%</b>、头顶视角 <b>87.3%</b>，而 GRAIL 与 V2D 均为 <b>0.0%</b>；留出片段 <b>91.1%</b>；语义复现率 <b>88.8%</b>；SIMPLE 基准 17 任务 680 回合：原始演示 <b>62.4%</b>、已发布 30k 数据 55.3%、编辑重放 58.2%、ReEnact <b>66.6%</b>；16 任务多难度基准平均 <b>68.8%</b>（Ψ0 20k 为 61.7%，+9.2）；零遥操作后训练：仅自视角 48% / 23.5%，配对双视角 <b>86% / 55.0%</b>；外观迁移后手臂掩码 IoU 中位数 <b>0.97</b>、深度相对误差中位数 <b>3.3%</b>；单会话约 <b>32 分钟</b>、计入被拒尝试后约 <b>51 分钟/条</b>。<b>第四节四式为原文式 (1)–(3) 与数据映射式的转写</b>，符号沿用原文。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>把视频当「剧本」，不当「录像」</h2>
+
+  <p>先看两种思路的差别。一条人类视频里有两种信息：</p>
+  <ul>
+    <li><b>像素的运动</b>：每一帧里手在画面哪个位置、朝哪个方向、遮住了什么；</li>
+    <li><b>任务的语义</b>：这个人打开抽屉、取出螺丝刀、拧了三圈、放回去。</li>
+  </ul>
+
+  <p><b>主流路线（重建）要的是第一种</b>：先把人体、手、物体、相机全部在三维空间里恢复出来，再把这串三维轨迹重定向到机器人身上。<b>这条路的问题在于，它把一个本来就不唯一的问题当成了唯一解的问题</b>——单目视频恢复三维人体本身就有多解，重定向再引入一层本体差异，误差叠两层。</p>
+
+  <p><b>这篇要的是第二种（再造）</b>：只读出「发生了什么」，然后<b>用机器人自己的能力，把这个任务重新做一遍</b>。原文的说法很直白：人类视频最有价值的信息是「什么发生了」，不是「像素怎么动」。</p>
+
+  <h3>它到底输出什么</h3>
+
+  <table>
+    <tr><th>产物</th><th>内容</th><th>为什么这么设计</th></tr>
+    <tr><td><b>动作序列</b></td><td>43 自由度的关节角与力矩，逐帧</td><td>直接可仿真的机器人轨迹，不是人体姿态</td></tr>
+    <tr><td><b>同步多视角渲染</b></td><td>自视角 / 第三人称 / 任意相机，含 16 位深度、实例掩码、内外参</td><td><b>所有标签来自同一条已验证运动</b>，天然对齐</td></tr>
+    <tr><td><b>物体真值</b></td><td>6D 物体位姿</td><td>策略要学「手相对物体的关系」，不只是手</td></tr>
+  </table>
+
+  <p><b>「所有标签来自同一条运动」这一点是它的结构性优势。</b>传统做法里，图像是一段视频、深度是另一次估计、物体位姿又是另一个模型的输出，<b>三者之间要靠后处理对齐，对不齐就互相污染。</b>这里是从已经被校验过的关节轨迹<b>渲染</b>出来的，<b>图像和标签天生是同一件事的两个视图。</b></p>
+
+  <h3>三个必须同时成立的性质</h3>
+  <p>原文把目标写成了三条硬性要求，缺一条这套数据就不能用：</p>
+  <ul>
+    <li><b>物理可行</b>：没有毫米级穿模、关节不超限、重心投影落在支撑多边形内、接触力在摩擦锥内、力矩不超上限、抓取稳定；</li>
+    <li><b>标签精确</b>：视觉与所有模态标签都来自同一条被接受的轨迹；</li>
+    <li><b>可编辑</b>：改动剧本（换个杯子、挪个位置）后，要么得到一条同样合格的新序列，要么在渲染前就被拒掉。</li>
+  </ul>
+  <p><b>第三条是最容易被忽略的，也是它相对「重建」路线的真正护城河。</b>因为剧本是结构化的，改一个字段就能生成一个新变体；<b>而一段重建出来的三维轨迹，你没法「改一下杯子」——它已经焊死在原始画面上了。</b></p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>公理链：为什么「重建」这条路注定低产</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：机器人数据的本质要求是「物理上能执行」，不是「视觉上像人」</div>
+    <div class="d">这一条决定了评价标准。<b>一条数据哪怕手的位置和人类一模一样，只要重心越界、足底打滑、穿模，机器人就执行不了。</b>而「像人」和「能执行」之间没有必然联系——<b>人的身体比例、关节范围、质量分布都和机器人不同。</b>所以模仿人类轨迹，从一开始就选错了目标。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：而单目三维重建本身，就是多解的</div>
+    <div class="d">从二维像素反推三维位置，缺一个深度。<b>即使模型输出一组看起来很顺的骨架，它的尺度、坐标系、运动连续性都还需要单独验证。</b>换句话说，<b>重建这一步的输出，天生就不是「真值」，而是「一个猜测」。</b>把猜测当作模仿目标，误差会一路传下去。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：更麻烦的是，重建还带着相机运动</div>
+    <div class="d">头戴相机随头转动。<b>画面里手在位移，实际是手和相机两套运动叠加。</b>不把相机运动解耦出来，人手的真实轨迹就是错的。<b>而一旦要解耦，就得引入 SLAM、标定、尺度对齐——每一环都是新的误差源，也都是新的失败点。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：于是「重建 + 重定向」这条链，每加一环就掉一批成功率</div>
+    <div class="d">原文的对照实验把这件事量化了：<b>GRAIL 在房间视角下的物理可行率是 0.0%，V2D 在头顶视角下也是 0.0%。</b>不是差，是<b>一条都没有通过</b>。原因是它们的输出在运动学上可能像，<b>但过不了动力学校验</b>（重心、摩擦、力矩）。<b>而 ReEnact 在同两个设置下是 88.7% 和 87.3%。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：既然「像人」不是目标，那就换个目标——只要任务语义对得上</div>
+    <div class="d">这是全文的转折点。<b>如果机器人不需要和人类动作一模一样，只需要完成同一件事，那么视频的作用就从「轨迹模板」降级成了「任务说明书」。</b>这句话一旦成立，整个问题的难度就变了：<b>你不再需要精确的三维人体，只需要「拿了哪个物体、走到哪、什么时候松手」。</b>而这些，从 RGB 里读出来要容易得多。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：但「重新做一遍」必须有人保证它做得对，这就是校验存在的理由</div>
+    <div class="d">换成重演之后，风险从「模仿得不像」变成了「演得不对」。<b>所以这套方法的核心不是生成，是那四道校验闸门。</b>原文的设计是按计算代价从低到高排序、失败即早停：<b>先查剧本本身在不在能力范围内，再查每个抓取点够不够得着，再查每帧有没有穿模超限，最后才算动力学。</b>这个顺序很重要——<b>便宜的先跑，能把贵的挡在门外。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 7 步：校验必然有失败，所以必须能修——而且要修两层</div>
+    <div class="d">这一层设计是它比「一次性生成」实用的关键。<b>失败分两种：编译器自己能调的（节奏、站位、抓取方式），和需要改剧本的（这个任务在这个场景下根本做不了）。</b>前者局部重规划，后者把结构化的失败报告回给上游的编码智能体，让它改规格再重编。<b>上限 3 轮——这个数字本身说明作者清楚，反复重试的边际收益很快就没了。</b></div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>五段流水线：读剧本、编译、校验、修、渲染</h2>
+
+  <h3>一、读剧本：把视频变成一份声明式的三维任务规格</h3>
+  <p>输入是<b>未标定</b>的单目 RGB——第一人称或第三人称都行。<b>一个编码智能体逐帧看，记录手与物体的接触变化、身体的移动事件，把长视频切成链式的子任务段</b>，然后输出一份结构化规格：场景布局、家具、可操作物体（类别、外观、尺寸、支撑关系），以及带时间戳的任务原语。</p>
+  <p><b>关键设计是「视角无关」：规格不要求人体或手全程可见。</b>第一人称下，它靠相机扫视累积房间布局、靠头的朝向初始化机器人朝向、靠间歇的手部接触和物体状态变化推断动作。<b>这条设计直接决定了它对视频质量的要求比别人低一个档次。</b></p>
+  <p>原语只有 <b>11 种</b>（走、抓放、倒、开关关节等）。<b>这是个刻意的限制：</b>原语少，编译器才能穷举校验；原语多了，就退化成「什么都能演、什么都不可靠」。</p>
+
+  <h3>二、编译：确定性求解，不做任何生成</h3>
+  <p>这一步很反直觉——<b>它不用神经网络生成动作，而是用一个确定性的编译器</b>，按技能与资产库逐帧解全身逆运动学，生成足步、骨盆、手和手指轨迹；候选抓取按可达性和姿态自然性打分。</p>
+  <p>里面真正让它「站得住」的是四项工程细节：</p>
+  <ul>
+    <li><b>Savitzky–Golay 求导</b>——把单帧的加速度尖峰抹掉，否则动力学校验永远过不了；</li>
+    <li><b>负载感知的浮基逆动力学</b>——算重心投影时把手里的物体和交互力旋量一起算进去，<b>空手站得稳不等于端着东西站得稳</b>；</li>
+    <li><b>迭代精化</b>——毫米级挪骨盆和全身逆解交替做，直到收敛；</li>
+    <li><b>跨段混合</b>——把上一段结尾的骨盆残差平滑传给下一段，<b>否则段与段的接缝处会「跳一下」</b>。</li>
+  </ul>
+  <p>消融数据说明这些细节不是装饰：<b>不加任何平衡处理时，动力学通过率只有 22/80，重心越界帧多达 7268 帧；加上负载感知逆动力学后升到 60，加大迭代到 73，加跨段混合到 74，完整编译器加重规划到 78。</b><b>而越界帧从 7268 降到 20——三个数量级。</b></p>
+
+  <h3>三、校验：四道闸门，按代价排序</h3>
+  <table>
+    <tr><th>闸门</th><th>查什么</th><th>什么时候跑</th></tr>
+    <tr><td><b>规格校验</b></td><td>这个任务在不在能力边界内</td><td>规划之前，最便宜</td></tr>
+    <tr><td><b>预检</b></td><td>每个抓取/放置点，从站姿出发够不够得着</td><td>编译之前</td></tr>
+    <tr><td><b>运动学校验</b></td><td>逐帧穿模、关节限位、速度限、手部跟踪误差、足底打滑、物体支撑</td><td>编译之后</td></tr>
+    <tr><td><b>动力学校验</b></td><td>重心裕度、摩擦锥、力矩上限，含机器人与物体的协同仿真</td><td>最贵，最后跑</td></tr>
+  </table>
+
+  <h3>四、修：编译器级 + 智能体级，两档</h3>
+  <p>编译失败先试<b>局部重规划</b>：调节奏、换站位、换抓取方式。<b>这档解决的是「做得出来但没做好」。</b>如果不行，就把结构化的失败报告回给编码智能体改规格，最多 <b>3 轮</b>，<b>这档解决的是「剧本本身写得不对」</b>。原文给的数：头顶视角片段，3 轮内运动学通过率 62.5% → 100%，动力学 62.5% → 87.5%。</p>
+
+  <h3>五、渲染与扩展：一条轨迹，多个视角，还能改剧本</h3>
+  <p>被接受的轨迹 <b>同时渲染</b>自视角、第三人称和任意相机，附带深度、掩码、内外参、关节角、力矩、6D 物体位姿。<b>然后用一个深度条件的视频模型做外观迁移</b>——只改光照、材质、背景，不动几何和帧率。<b>实测手臂掩码 IoU 中位数 0.97，尺度对齐深度误差中位数 3.3%</b>，说明它确实只改了「看起来的样子」。</p>
+  <p>再往上一层是<b>剧本级多样性</b>：同类别换物体、扰动布局、加干扰物、改材质和节奏。<b>每个改过的剧本都要重新编译、重新校验</b>——这就是「可编辑」这条性质的落地方式，<b>也是它比「重建」路线更容易批量扩数据的原因。</b></p>
+
+  <h3>结果：物理可行率 88.7%，VLA 成功率反超真实数据</h3>
+  <table>
+    <tr><th>设置</th><th>方法</th><th>运动学通过</th><th><b>物理可行</b></th></tr>
+    <tr><td>ACE 房间视角</td><td>GRAIL</td><td>0.0%</td><td><b>0.0%</b></td></tr>
+    <tr><td>ACE 房间视角</td><td><b>ReEnact</b></td><td>94.4%</td><td><b>88.7%</b></td></tr>
+    <tr><td>ACE 头顶视角</td><td>V2D</td><td>0.0%</td><td><b>0.0%</b></td></tr>
+    <tr><td>ACE 头顶视角</td><td><b>ReEnact</b></td><td>91.5%</td><td><b>87.3%</b></td></tr>
+    <tr><td>GRAIL 自己的数据</td><td>GRAIL 原版</td><td>52.9%</td><td><b>0.0%</b></td></tr>
+    <tr><td>GRAIL 自己的数据</td><td><b>ReEnact</b></td><td>88.2%</td><td><b>88.2%</b></td></tr>
+  </table>
+
+  <p><b>「GRAIL 在自己发布的原生数据上物理可行率还是 0.0%」这一行值得单独看。</b>它说明问题不在数据适配，<b>而在那条技术路线本身：重建立得再准，也过不了动力学。</b>换成 ReEnact 处理同一批数据，88.2%。</p>
+
+  <p>更硬的是下游：在 17 任务、680 回合的 SIMPLE 基准上，<b>用 ReEnact 数据训出来的 VLA 成功率 66.6%，比用原始人类演示训练还高 4.3 个点</b>，比已发布的 30k 数据高 <b>11.3 点</b>，比单纯「把原视频重放一遍」高 <b>8.4 点</b>。</p>
+  <p><b>为什么重演能打赢真数据？</b>原文给了一个直接解释：<b>编译产生的腰部指令抖动比原始演示低 7~95 倍。</b>换句话说，人类演示里那些「人不自觉的抖」，对策略来说是噪声；<b>重演把这层噪声滤掉了，同时还保留了任务语义。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">公式</span>四式：读、编、修、换皮</h2>
+
+  <div class="fml">
+    <div class="name">式 1　读剧本：视频 → 声明式规格（原文式 1）</div>
+    \[
+    s=\mathcal{A}\big(v;\mathcal{L}\big)
+    \]
+    <div class="exp">
+    \(v\) 是原始 RGB 视频，\(\mathcal{A}\) 是视觉语言编码智能体，\(\mathcal{L}\) 是技能与资产库，\(s\) 是输出的三维任务规格（场景布局、物体、带时间戳的原语序列）。<br>
+    <b>说人话：</b>让一个能看会写的模型，把视频翻译成一张「做什么、拿什么、放哪里」的清单。<b>注意输出的是清单，不是轨迹。</b><br>
+    <b>这个式子的重量全在「输出不是轨迹」上。</b>一旦输出是清单，视频里那些重建不准的地方（手的具体角度、深度、遮挡）就<b>从「必须算准」降级成了「可以不知道」</b>——这才是把成功率从 0% 抬起来的原因。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　编译：规格 → 全身参考轨迹（原文式 2）</div>
+    \[
+    \hat{x}_{1:T}=\mathcal{C}\big(s\big)
+    \]
+    <div class="exp">
+    \(\mathcal{C}\) 是确定性编译器（逐帧全身逆运动学 + 负载感知逆动力学 + 迭代精化），\(\hat{x}_{1:T}\) 是 T 帧的关节轨迹。<br>
+    <b>说人话：</b>把清单变成机器人真能走的一串关节角。<b>这一步没有神经网络，是解方程。</b><br>
+    <b>为什么不用生成模型：</b>因为生成模型不能保证「不穿模、不超力矩」。<b>而解方程加校验，能保证。</b>代价是它只能演 11 种原语——<b>这是拿通用性换可靠性的明确取舍。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　两级修复：编译失败就把报告喂回去改规格（原文式 3）</div>
+    \[
+    s^{(k+1)}=\mathcal{A}\Big(s^{(k)},\ \mathrm{fb}\big(\mathcal{V}(\mathcal{C}(s^{(k)}))\big);\ \mathcal{L}\Big)
+    \]
+    <div class="exp">
+    \(k\) 是迭代轮次，\(\mathcal{V}\) 是四道校验闸门（规格/预检/运动学/动力学），\(\mathrm{fb}\) 把失败原因整理成结构化反馈，\(\mathcal{A}\) 据此改写规格。<br>
+    <b>说人话：</b>演砸了，不是硬演，而是先看是哪一步砸的，再把剧本改一改重来。<b>最多改 3 轮。</b><br>
+    <b>这个环是整套方法能「自己变好」的唯一来源。</b>没有它，编译器一次过不去的场景就永久废弃；有了它，<b>运动学通过率能从 62.5% 修到 100%。</b>但 3 轮的上限也说明作者清楚：<b>修不好的剧本，再多轮也修不好。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4　换皮：只改外观，不动几何</div>
+    \[
+    O=g\big(O_{\mathrm{sim}},\ D\big)
+    \]
+    <div class="exp">
+    \(O_{\mathrm{sim}}\) 是仿真渲染出的序列，\(D\) 是对应的深度图，\(g\) 是深度条件视频模型，\(O\) 是照片级真实化的输出。<br>
+    <b>说人话：</b>拿深度当「骨架约束」，让视频模型把画面做得像真的，<b>但不许挪动任何东西的位置。</b><br>
+    <b>为什么必须用深度做条件：</b>纯图像到图像的风格迁移会顺手改几何——<b>杯子被「美化」得偏了两厘米，标签就全废了。</b>用深度锁住空间关系，才能保证「换皮之后标签还准」。<b>实测深度相对误差中位数 3.3%，就是这个约束在起作用的证据。</b>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>一次路线的转向，和三个还没解决的边界</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「降级目标」是这篇最高明的一步。</b>不再要求机器人像人，只要求完成同一件事。<b>目标一降，三维重建的精度要求、相机解耦的精度要求、本体差异的对齐要求全都松了。</b>这是典型的「把不可解问题改成可解问题」，比在旧目标上堆算力有效得多。<br>
+    <b>2. 校验闸门的排序本身是可复用的工程范式。</b>按计算代价从低到高排、失败即早停：<b>先查剧本、再查够不够得着、再查穿模、最后算动力学。</b>这个顺序让 7268 帧的重心越界在早期就被挡掉，<b>而不是等最贵的仿真跑完才发现不行。</b><br>
+    <b>3. 「所有标签来自同一条已验证轨迹」这一条，比任何精度指标都值钱。</b>渲染出来的图像、深度、掩码、关节角、物体位姿天生对齐，<b>省掉的是一整层后处理对齐和它带来的隐性误差。</b><br>
+    <b>4. 它诚实地给出了「重演打赢真数据」的机制解释，而不是只报数字。</b>66.6% 对 62.4% 看上去只是 4 个点，<b>但作者指出编译后腰部抖动低 7~95 倍——</b>也就是说人类演示里那层「手抖」对策略是纯噪声，<b>重演顺手把它滤了。这个解释比数字本身更有说服力。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>只有 11 种原语，只支持刚体和关节物体。</b>原文自己写得很清楚：<b>不支持可形变物体，不支持精细的手内操作（折叠、拧螺丝）。</b>而真实家庭任务里，这两类恰恰占很大比例。<b>也就是说它擅长的是「搬、放、开、关」，不是「揉、折、拧」。</b></li>
+    <li><b>它是「任务级重演」，代价是丢了力与速度。</b>原文承认：牺牲精确的人体轨迹、接触力与速度，<b>动作比人类慢 1.5~3 倍。</b>对于需要动态稳定或精确接触时序的任务（比如抛接、快速插入），<b>「慢版正确」未必能教会机器人「快版正确」。</b></li>
+    <li><b>物理校验在仿真里做，用的是运动学步态和未标定的手指摩擦。</b>这意味着 88.7% 这个数<b>是「在仿真里物理可行」，不是「在真机上物理可行」。</b>原文自己把「接触标定 + sim-to-real 控制器适配」列为后续工作——<b>换句话说，真机验证还没做。</b></li>
+    <li><b>对几何偏差极其敏感，而且敏感得不均匀。</b>足部垂直偏移 <b>1 厘米还 0 失败，2 厘米就有 20 次里 14 次中途终止</b>；物体压进手里 <b>20 毫米，稳定抓取从 20/20 掉到 6/20</b>。<b>这说明整条流水线的鲁棒性集中在一个很窄的区间里——1 到 2 厘米之间就翻车。</b></li>
+    <li><b>成本不低，而且失败率被隐藏在「每条合格序列」里。</b>单会话平均 32 分钟，<b>计入被拒尝试后约 51 分钟才产出一条合格序列。</b>按这个速率，扩到十万条要多少机器时间，算一下就知道它现在还是「精加工」而非「量产」。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它把「人类视频转机器人数据」这件事的目标从<b>「复刻人的动作」换成了「重演人的任务」</b>，于是三维重建从必需品变成了可选项。<b>三件事值得记住：</b>一，<b>物理可行率和视觉相似度是两回事——GRAIL 原生数据 52.9% 运动学通过、0.0% 物理通过</b>；二，<b>确定性编译 + 分层校验，比生成模型更容易保证「能用」</b>，代价是原语种类被锁死；三，<b>它的天花板不在算法，在 11 种原语和刚体假设——</b>要覆盖真实家庭，还差可形变和手内操作这一大块。
+  </div>
+
+  <p class="src">来源：arXiv 2612.01632《Re-enact, Don't Reconstruct: Compiling Human Videos into Physically Grounded Humanoid Data》· 2026-12-01 提交 · 第一作者 Jin Pan · 本体 Unitree G1 + 双 Dex3-1 · 仿真 MuJoCo / Pinocchio · 渲染 Blender 4.2 / Isaac Sim · 源数据 ACE 数据集 70+ 段</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>看懂动作，不等于恢复动作 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>看懂动作，不等于恢复动作<span class="sub">Ego Video 转机器人动作监督的整条流水线 · 人类视频从 1 万小时卷到 402,730 小时 · 标注成本从每小时 76 美元压到 9 美元 · EgoStandard 关节误差 9.19 毫米（HaWoR 24.90）· 16 秒视频 6.7 秒出标注，五模型串联要 8 分钟 · 手腕误差 2 万小时降到 22.5 毫米（−61%）</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-02</div>
+    <div><b>体裁</b> 技术长文 · 数据标注</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>机器人要的不是「人拿起了杯子」这句话，而是每根手指当时在哪、手腕怎么走、相机怎么动。视频里能看到的，和训练策略需要的，根本不是同一种东西——前者是投影到二维的像素，后者是三维空间里逐帧的动作。这中间的差距，一个模型补不上，得靠一条流水线一级一级往上垒。等到百万小时量级，问题就从「能不能标」变成「标得对不对、便不便宜」。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《Egocentric video如何转化为机器人的动作监督》（2026-12-02）撰写。原文是一篇长篇技术综述，正文主角是 Anneal（基于 NVIDIA Cosmos 3 的标注系统），并引用 DexGEM 的技术介绍、Perceptron Egocentric 的公开评测以及 GR00T 2 / Dyna-2 / Liber-0 / 1X 等团队的数据规模。<b>关键数字均取自原文</b>：GR00T 2 三类数据合计 <b>436,414 小时</b>（Ego 402,730 / UMI 10,184 / 遥操作 23,500）；EgoScale 用 <b>20,854 小时</b>带标注人类视频，22 自由度灵巧手成功率较无预训练提升 <b>54%</b>；Liber-0 扩到 <b>220 万小时</b>，其 1 万小时手套数据在部分灵巧基准上胜过 <b>200 万小时</b>网络视频；Isaac GR00T 合成流水线 <b>11 小时</b>生出 <b>780,000 条</b>轨迹（≈6,500 小时），与真实数据混训后 GR00T N1 提升 <b>40%</b>；Anneal 骨干 <b>15.2B</b>、实际参与训练 <b>81M</b>（约 <b>0.53%</b>）；16 秒视频耗时 <b>6.7 秒</b>，GPT-6 Astra 为 <b>603 秒</b>、FLORA 为 <b>208 秒</b>；训练数据扩到 <b>20,000 小时</b>时手腕误差 <b>57.9→22.5 毫米</b>、手指误差 <b>12.7→6.6 毫米</b>。<b>原文给的是评测指标与评分式，不是训练损失函数</b>——第四节三式为原文指标的转写，符号沿用原文。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>把「人怎么干」翻译成「机器人怎么学」</h2>
+
+  <p>先把这条流水线在干嘛说清楚。<b>人类第一人称视频记录的是人自己视角下的操作过程</b>：头戴相机拍下双手、物体和环境。它不需要给每次演示配一台机器人，也不要求操作员穿遥操作设备，<b>采集门槛低到可以铺进家庭、办公室和工厂</b>——这就是它能规模化的唯一原因。</p>
+
+  <p>但它的短板同样硬：<b>视频只拍了「怎么干」，没记「用了多大力、每根手指几度、相机挪了多少」。</b>而这些恰好是机器人训练要的东西。于是整条流水线的任务就一句话：<b>把只有画面的视频，变成带三维动作标签的数据。</b></p>
+
+  <h3>先看需求有多大</h3>
+
+  <p>原文列了一张很能说明问题的表。GR00T 2 把三种来源塞进同一个预训练体系：</p>
+
+  <table>
+    <tr><th>数据来源</th><th>原报告时长</th><th>它提供什么</th><th>它的短板</th></tr>
+    <tr><td><b>第一人称人类视频</b></td><td><b>402,730 小时</b></td><td>大规模的人类视觉经验与操作分布</td><td>没有显式动作标签</td></tr>
+    <tr><td><b>手持 UMI 演示</b></td><td>10,184 小时</td><td>带夹爪接口的人类演示，可跨本体复用</td><td>要专门硬件与动作映射</td></tr>
+    <tr><td><b>机器人遥操作</b></td><td>23,500 小时</td><td>与本体直接对应的状态与动作</td><td>贵、慢、受本体限制</td></tr>
+  </table>
+
+  <p><b>三个数量级差在一张表里，这就是全部矛盾的来源。</b>最便宜、最多的那种数据（视频），恰恰是监督最弱的；<b>监督最全的那种（遥操作），恰恰是采不动的。</b>所以整个领域的技术路线，本质都是在回答同一个问题：<b>怎么让最便宜的那一档，产出接近最贵那一档的监督。</b></p>
+
+  <h3>监督本身还分四层，一层比一层难</h3>
+
+  <p>很多人以为「标注视频」是一件事，其实它是四件难度完全不同的事：</p>
+
+  <table>
+    <tr><th>层次</th><th>要回答的问题</th><th>用什么东西评</th><th>难在哪</th></tr>
+    <tr><td><b>语义</b></td><td>在干什么、涉及什么物体</td><td>动作/物体识别准确率</td><td>最成熟，VLM 已够用</td></tr>
+    <tr><td><b>时序</b></td><td>动作从哪帧开始、哪帧结束</td><td>时间交并比、边界 F1</td><td>能描述 ≠ 能定位</td></tr>
+    <tr><td><b>手物交互</b></td><td>哪只手、抓哪儿、怎么抓、何时接触</td><td>接触判对率、交互一致性</td><td>单目只能给视觉线索，给不了力</td></tr>
+    <tr><td><b>几何与运动</b></td><td>每根手指三维坐标、手腕轨迹、相机怎么动</td><td>关节位置误差、轨迹误差、抖动</td><td>二维投影回三维，本身不唯一</td></tr>
+  </table>
+
+  <p><b>这四层的关键区别在于：前三层可以靠「看懂」解决，第四层不行。</b>你可以让模型描述「右手捏住杯沿」，但它没有义务知道食指第二关节的毫米级坐标——<b>因为那个信息在单张图里本来就不存在。</b></p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>公理链：为什么一个模型补不上这个缺口</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：视频是三维世界压到二维的结果，逆推天然不唯一</div>
+    <div class="d">相机拍下的每一帧，都是真实三维场景投影到平面的结果。<b>两个不同深度的点，可以投到几乎相同的位置。</b>所以「从像素反推三维坐标」这件事，从数学上就没有唯一解——<b>你得靠先验去猜。</b>这就是为什么单目 Ego 视频的三维标注，本质上是一个带不确定性的估计问题，而不是一个确定性换算问题。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：更要命的是相机自己在动，手和相机的位移混在一起</div>
+    <div class="d">头戴相机随着头转、随着身体走。<b>画面里手在往左移动，可能是手真的往左，也可能是头往右转了。</b>不估计相机位姿，就分不清这两者。<b>所以「恢复手的三维轨迹」这件事，实际上是「同时恢复手和相机两套运动」</b>——这就是它比单纯的手部姿态估计难一个量级的原因。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：于是「理解动作」和「恢复动作」被分成了两件事</div>
+    <div class="d">这是全文最核心的一句判断。<b>VLM 能告诉你「他在拿杯子」，但它不知道每根手指在哪。</b>这不是模型不够大，是任务目标不同：<b>语言描述要求抓住语义，几何重建要求抓住坐标，两者优化的方向不一样。</b>把它们混为一谈，是很多「用大模型标注视频」的方案失败的根因。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：既然一个模型干不了，就只能拼装——但拼装会带来坐标系的割裂</div>
+    <div class="d">传统做法是串一条流水线：手部检测 + 姿态估计 + SLAM 估相机 + 深度模型定尺度 + 语言模型写描述。<b>每一环都专业，但它们的输出各有各的时间基准和坐标系。</b>你要把「手在相机坐标系下的姿态」和「相机在世界坐标系下的轨迹」对齐，中间还要处理尺度、时间戳、窗口拼接。<b>这就是为什么五模型串联处理 16 秒视频要 8 分钟，而且误差会沿着链条放大。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：真正的机会是让这些输出共享一个表征，一次前向出三样东西</div>
+    <div class="d">如果手部姿态、相机运动、子任务描述都从<b>同一个视频表征</b>里解码出来，坐标系和时间基准的问题就从「后处理对齐」变成了「训练时就绑在一起」。<b>这是 Anneal 的全部设计动机</b>：它的两个分支共用 Cosmos 3 的骨干，动作分支去噪出「手腕姿态 + 相机增量」，语言分支自回归出带时间戳的子任务。<b>省掉的不只是时间，是那堆对齐误差。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：但到百万小时，成本反过来成了最硬的约束</div>
+    <div class="d">这是原文最容易被忽略的一层推演。<b>即使前沿模型标得准，逐段调 API 也标不起。</b>原文给的数是：GPT-6 Astra 处理一段 16 秒视频要 603 秒、每视频小时约 76 美元，专用系统 9 美元。<b>200 万小时的视频，乘一下就知道这不是「优化」问题，是「可行不可行」问题。</b>所以真正的解法是 Teacher-Student：<b>先用贵模型标一小批、人工筛过，再训一个便宜的学生模型铺开。</b>但这一步有个无法绕开的代价——<b>学生一定会继承老师的错，而且会把它当成标准答案学下去。</b></div>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>五步：从一段 RGB 到一套结构化动作数据</h2>
+
+  <h3>一、判断这段视频有没有资格进训练集</h3>
+  <p>原文反复强调一件事：<b>数据规模不等于监督规模。</b>同样是 100 小时视频，可能只有 RGB 和一句笼统的任务描述，也可能带三维手姿态、腕部轨迹和抓取状态——<b>它们对模型的训练价值差一个数量级。</b>所以第一步不是标，是<b>分清你手上这批数据到底属于哪一档</b>：原始时长、筛选后时长、带动作标注的时长、真正参与训练的时长，是四个不同的数。</p>
+  <p><b>原文引用了一个很扎心的对照：</b>Liber-0 的 1 万小时手套数据，在部分灵巧操作基准上胜过 200 万小时网络人类视频。<b>也就是说，在这类任务上，一条数据「有没有动作监督」，比「有多少条」重要得多。</b></p>
+
+  <h3>二、按层拆任务，别指望一个模型全包</h3>
+  <p>语义交给通用 VLM，时间边界交给专门的分段模型，手部姿态交给姿态估计模型，相机运动交给视觉几何与 SLAM。<b>原文的判断是：完整标注不可能靠一个通用模型完成，合理的形态是模块化组合，让每类输出能单独评估质量。</b></p>
+  <p>但模块化不等于简单串联。原文特意点出<b>两件常被混淆的事</b>：能回答「他拿起了杯子」，和能准确说出「抓取从第几帧到第几帧」是两种能力；同理，<b>PA-MPJPE 这类经过对齐的指标降低了，不代表绝对空间位置准了——因为它把全局平移、旋转和尺度差异消掉了。</b>而机器人要的恰恰是绝对位置。</p>
+
+  <h3>三、把三样输出压进一次前向：Anneal 的架构选择</h3>
+  <p>Anneal 保留 Cosmos 3 的预训练骨干，用 LoRA 适配，<b>只训练约 81M 参数，占 15.2B 总量的 0.53%</b>。骨干分两条路径：</p>
+  <ul>
+    <li><b>生成路径</b>负责去噪动作 token，输出双手姿态（手腕位姿 + 局部关节偏移）与相机运动增量；</li>
+    <li><b>理解路径</b>（基于 Qwen3-VL 初始化）负责读视频、产出带时间戳的子任务描述；</li>
+    <li><b>两路单向连接</b>：生成路径逐层读取理解路径的键值状态，反向不读。<b>这就是它能在同一表征上同时干几何和语言的原因。</b></li>
+  </ul>
+  <p>相机运动从原点开始累加得到轨迹，再把手部姿态从相机坐标系变换到世界坐标系——<b>手的世界坐标 = 相机轨迹 + 相机坐标系下的手姿态，两步乘法。</b>这也是它敢说「不依赖额外深度模型恢复度量尺度」的底气：<b>尺度不是事后拟合的，是训练时被监督进去的。</b></p>
+
+  <h3>四、用「漏检惩罚」逼模型找全所有的手</h3>
+  <p>这是原文里最值得学的一个评测设计。<b>传统流水线先检测手、再估姿态，检测器一旦漏掉一只手，后面的模块连补救的机会都没有。</b>而只报「检测到的手有多准」会掩盖这个问题。</p>
+  <p>Anneal 的做法是：<b>如果某只可见的手没被检出，就按相机原点处的标准静止姿态计入误差。</b>效果立刻显出来——HOT3D 上 WiLoR 的匹配手误差是 18.76 毫米，<b>加上漏检惩罚后变成 34.61 毫米，几乎翻倍</b>；而 Anneal 因几乎不漏，两个数几乎相同（15.22 对 15.33 一带）。<b>它测的不是「准不准」，是「下游到底能收到多少可用的手」。</b></p>
+
+  <h3>五、结果：几何赢了，语言没赢</h3>
+  <table>
+    <tr><th>维度</th><th>Anneal</th><th>对手</th><th>怎么读</th></tr>
+    <tr><td>手部姿态（EgoStandard 关节误差）</td><td><b>9.19 mm</b></td><td>V-JEPA Hand 16.97 / HaWoR 24.90</td><td>比 HaWoR 低约 <b>63%</b>，明确领先</td></tr>
+    <tr><td>手部姿态（HOT3D 关节误差）</td><td>15.22 mm</td><td>V-JEPA Hand <b>14.42</b></td><td><b>输了</b>，但覆盖率仍占优</td></tr>
+    <tr><td>相机轨迹尺度（弧长比，理想 1.0）</td><td>0.941 / 0.987</td><td>HaWoR 2.217 / MegaSaM 0.605（ARCTIC）</td><td>唯一在两个数据集上都接近 1 的方法</td></tr>
+    <tr><td>世界坐标手部轨迹（ARCTIC 相对轨迹误差）</td><td>16.98%</td><td>HaWoR 29.34%</td><td>加 BA 后降到 <b>7.54%</b></td></tr>
+    <tr><td>世界坐标手部轨迹（HOT3D 首帧对齐误差）</td><td>83.2 mm</td><td>HaWoR <b>54.6</b></td><td><b>输了</b>，加 BA 后 60.6 仍高于它</td></tr>
+    <tr><td>子任务描述（AnnealBench 总分）</td><td>80.57</td><td>GPT-6 Astra <b>83.36</b></td><td><b>输了</b>，但描述具体性 0.974 最高</td></tr>
+    <tr><td>处理一段 16 秒视频</td><td><b>6.7 秒</b></td><td>Astra 603 秒 / FLORA 208 秒</td><td>快 <b>90 倍</b>，这才是规模化意义</td></tr>
+  </table>
+
+  <p><b>这张表最诚实的地方是它没有全赢。</b>几何上两个数据集互有胜负，语言上明确输给通用大模型。<b>但它的卖点在第三列最后一行：快 90 倍。</b>对「要处理 200 万小时」这个目标来说，<b>单段质量差 3 分不重要，吞吐量差 90 倍是致命的。</b></p>
+  <p>数据规模的实验也支持这条路：<b>训练数据从起点扩到 20,000 小时，手腕位置误差从 57.9 毫米降到 22.5 毫米（−61%），手指误差从 12.7 降到 6.6 毫米（−48%），而且两条曲线都还没饱和。</b>原文特意解释了为什么手腕误差更值得看：<b>手指再准，手腕偏十几厘米，机器人还是抓不到东西。</b></p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">公式</span>三式：尺度、坐标、评分</h2>
+
+  <div class="fml">
+    <div class="name">式 1　弧长比：只问「整条轨迹的总长度对不对」（原文指标定义）</div>
+    \[
+    R_{\mathrm{arc}}=\frac{\text{预测路径长度}}{\text{真值路径长度}},\qquad R_{\mathrm{arc}}\to 1
+    \]
+    <div class="exp">
+    \(R_{\mathrm{arc}}\) 是预测相机轨迹的总弧长与真值之比，理想值 1.0；原文在<b>不做任何尺度拟合</b>的前提下直接计算它。<br>
+    <b>说人话：</b>把预测的轨迹拉直量一量，和真实轨迹拉直量一量，比一下长度。<b>短了说明整体缩水，长了说明吹胀了。</b><br>
+    <b>为什么这个指标狠：</b>单目 SLAM 天生只能恢复「差一个未知倍数」的轨迹，很多方法靠事后拟合一个系数把长度凑回去——<b>但那个系数是从真值里偷的。</b>原文坚持不拟合，就是要看模型自己有没有把尺度学进去。结果 HaWoR 在 ARCTIC 上是 2.217（吹大一倍多），MegaSaM 是 0.605（缩到六成），<b>Anneal 是 0.941 / 0.987，两个数据集都贴着 1。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　相机坐标 → 世界坐标：手部轨迹的最后一步乘法</div>
+    \[
+    \begin{bmatrix}\mathbf{p}_{\mathrm{world}}\\1\end{bmatrix}
+    =T_{\mathrm{world}\leftarrow\mathrm{camera}}
+    \begin{bmatrix}\mathbf{p}_{\mathrm{camera}}\\1\end{bmatrix}
+    \]
+    <div class="exp">
+    \(\mathbf{p}_{\mathrm{camera}}\) 是相机坐标系下的手部关节位置，\(\mathbf{p}_{\mathrm{world}}\) 是同一关节在世界坐标系下的位置，\(T_{\mathrm{world}\leftarrow\mathrm{camera}}\) 是 4×4 齐次变换（含旋转与平移）。<br>
+    <b>说人话：</b>手的位置是相对摄像头说的，摄像头自己在动，所以要先把摄像头「走到哪了」算出来，再把手的相对位置搬进房间的绝对坐标里。<br>
+    <b>这一步看着只是个矩阵乘，其实是整条链最脆弱的地方：</b>手在相机系里再准，只要相机轨迹有偏差，乘出来的世界坐标就跟着偏。<b>这解释了原文为什么单独评「世界坐标手部轨迹」而不只评相机系姿态——</b>因为下游机器人要的是「手在房间里到过哪些位置」，不是「手在画面里怎么动」。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　AnnealBench：用加权和给子任务描述打分（原文评分式）</div>
+    \[
+    \mathrm{Score}=100\times \mathrm{FormatGate}\times
+    \left(\frac{B}{3}+\frac{G}{4}+\frac{C}{3}+\frac{S}{12}\right)
+    \]
+    <div class="exp">
+    \(B\) 是边界是否对应真实操作变化、\(G\) 是每段时长是否合理、\(C\) 是描述与画面是否一致、\(S\) 是描述是否够具体；\(\mathrm{FormatGate}\) 是格式有效性门控（输出解析不出有效时间轴就直接 0 分）。<br>
+    <b>说人话：</b>先看格式合不合格，不合格直接零分；合格了再按四件事加权——边界占 1/3，粒度和内容各占 1/3 上下，具体性只占 1/12。<br>
+    <b>为什么要有这个指标：</b>传统做法是拿模型输出的时间轴去比一份人工时间轴，<b>但同一段操作，两个人切分的粒度本来就不同，比不齐就判错。</b>AnnealBench 改成让裁判模型直接看视频判断「这条描述对不对」，<b>并且允许左右手各有独立时间轴</b>——因为「左手按住、右手拧」本来就是同时发生的两件事，硬塞进一条不重叠的时间轴必然失真。<br>
+    <b>但这里有个必须点出的循环：</b>用模型当裁判，裁判的偏好就成了评分的一部分。原文自己也承认，需要验证裁判与人工判断的一致性，<b>不能因为「它看了视频」就认为评分没有偏差。</b>
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>一条能落地的产线，和四个没解决的硬问题</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「数据规模 ≠ 监督规模」是这篇最该记住的一句。</b>1 万小时手套数据打赢 200 万小时网络视频，说明<b>在选择数据源之前，先问「这条数据带不带动作」比先问「有多少条」有用得多。</b>这个判据可以直接用在任何数据采购决策上。<br>
+    <b>2. 评测要按「下游实际收到什么」设计，不是按「模型输出多准」设计。</b>漏检惩罚那一招很典型：<b>它把「漏掉一只手」的代价显式算进误差里，于是 WiLoR 的 18.76 毫米立刻变成 34.61 毫米。</b>如果你的标注系统只报「检测到的手有多准」，你永远不知道自己漏了多少。<br>
+    <b>3. 共享表征省掉的不只是时间，是对齐误差。</b>五模型串联要 8 分钟、还要处理坐标系和时间戳；统一模型 6.7 秒。<b>但真正的收益是「三样输出天生在同一个时间索引上」</b>——这是后处理拼不出来的。<br>
+    <b>4. 吞吐量才是规模化的门槛，单段质量不是。</b>16 秒视频 6.7 秒对 603 秒，差 90 倍。<b>在百万小时这个量级上，「质量差 3 分」和「成本差 8 倍」不是同一量级的取舍。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>这是厂商自评，没有同行评审，也没有第三方复现。</b>原文的多项成绩（尤其 Perceptron 的 9 美元/小时、Anneal 的 6.7 秒）来自厂商自己的配置与定价口径。<b>原文自己也反复加限定：「特定配置」「特定 Benchmark」「不能外推到其他任务」。</b>读这些数字时，要把限定语一起读。</li>
+    <li><b>它没有全赢，而且输的地方很关键。</b>HOT3D 上手部误差输给 V-JEPA Hand（15.22 对 14.42），世界坐标轨迹输给 HaWoR（83.2 对 54.6 毫米，加 BA 后 60.6 仍输），子任务总分输给 GPT-6 Astra（80.57 对 83.36）。<b>换句话说：几何不是全面最强，语言明确不是最强，它赢在「一个模型同时干三件事还很快」。</b></li>
+    <li><b>用模型当裁判，评分本身就需要被评。</b>AnnealBench 让视觉语言模型看视频打分，<b>这解决了「人工参考轴粒度不一」的老问题，同时引入了「裁判偏好」的新问题。</b>原文承认这一点但没给出裁判与人工一致性的量化结果——<b>而这个数不公布，80.57 和 83.36 的 3 分差距就不该被当成定论。</b></li>
+    <li><b>三维手姿态不等于机器人动作，这中间还差一整层。</b>原文写得很清楚：世界坐标手姿态不包含关节命令、夹爪控制、接触力、力矩和触觉。<b>要真拿去控机器人，还得做人手到机器人的重定向、运动学约束、碰撞检查、本体适配。</b>把「标注好了」当成「能用了」，是最常见的误读。</li>
+    <li><b>「百万小时」的数字口径混着算。</b>原文专门提醒：有些数字是原始采集时长，有些是筛选后时长，有些含手套/腕部相机/可穿戴设备，还有些是实际训练时长。<b>402,730 小时、220 万小时、100 万小时这些数放在一起比大小，前提是口径一致——而它们并不一致。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>这条流水线的价值不在「标得多准」，而在<b>把「便宜但没监督」的视频，变成了「够用且标得起」的训练数据</b>。三件事值得记住：一，<b>理解动作和恢复动作是两件事，通用大模型能给你前者，给不了后者</b>；二，<b>几何误差里最该看的是覆盖率——漏掉一只手，等于那一帧全错，而多数评测不罚这个</b>；三，<b>到百万小时量级，赢的从来不是最准的那个，是最便宜且够准的那个</b>。至于这条产线产出的数据能不能直接控机器人，答案是还不能——它还差一层重定向和本体适配。
+  </div>
+
+  <p class="src">来源：公众号 human five《Egocentric video如何转化为机器人的动作监督》· 2026-12-02 发布 · 原文涉及 Anneal（基于 NVIDIA Cosmos 3，骨干 15.2B / 训练 81M）、Perceptron Egocentric 1.0、Argus、Vidur、NVIDIA FLORA 等多条技术路线 · 数据规模引用 GR00T 2 / EgoScale / Dyna-2 / Natura-1 / 1X / Liber-0</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>
