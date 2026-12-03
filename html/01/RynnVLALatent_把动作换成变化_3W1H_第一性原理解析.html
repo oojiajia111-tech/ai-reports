@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>把动作换成变化，三万小时视频就都能用 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>把动作换成"变化"，三万小时视频就都能用<span class="sub">RynnVLA-Latent · 阿里达摩院 + 香港具身智能实验室 · 25 个视频源合成 3.01 万小时 / 7.4552 亿条潜在动作 · 608 维 = 512 运动 token + 64 全局动作 + 32 相机 · 4B 模型 LIBERO <b>98.8%</b>、LIBERO-Plus <b>84.7%</b>、真机六任务<b>全部第一</b> · 去掉残差预测，控制可预测性 MSE 从 <b>0.38</b> 涨到 <b>0.57</b></span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 量子位（RynnVLA-Latent 团队投稿，经「小言说谈」转载）</div>
+    <div><b>公众号发布</b> 2026-11-24</div>
+    <div><b>体裁</b> 论文解读 · 具身基模数据接口</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>机器人数据的瓶颈从来不是"动作不够多"，而是"动作空间是私有的"。每台机器人的关节维度、坐标系、语义都不相同，人类视频更是连指令都没有。这篇把监督接口从动作向量换成了"前后两帧发生了什么"——608 维的潜在动作只描述变化本身，与哪台机器人无关。接口一换，3 万小时异构视频同时可用，4B 模型在六项真机任务上全部第一。但代价同样清楚：它买到的是分布外的鲁棒性，不是分布内的上限。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号量子位《3万小时视频教会机器人干活，六项真机任务全登顶！阿里达摩院给出具身新策略》（2026-11-24，经「小言说谈」转载，<b>正文由 RynnVLA-Latent 团队自行投稿</b>）撰写。原始论文 arXiv <b>2610.34356</b>《RynnVLA-Latent: Scaling Robotic Manipulation Foundation Models with 3D-Grounded Latent Actions》（2026-10-25，阿里达摩院 / 香港具身智能实验室 / 港中文 / 协和医学院）。<b>关键数字均取原文与论文</b>：25 个视频源、<b>30,117.68 小时</b>、1,663 万 episode、30.57 亿帧、<b>7.4552 亿条潜在动作描述符</b>；4B 模型 LIBERO <b>98.8%</b>、LIBERO-Plus <b>84.7%</b>、VLABench 五赛道均值 <b>51.9%</b>、RoboTwin 2.0 Native <b>88.6%</b>；真机六任务每项 35 次试验，牛排上菜 <b>57.14%</b>、桌面清理 <b>40.00%</b>。LARY 表示评测上完整描述符平均 MSE <b>0.27</b>（相对设置 <b>0.38</b>）。<b>公众号原文未列任何公式</b>，第四节三式取自论文原文的损失函数定义，为篇幅计做了符号统一。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>一个有 608 个数的"过渡描述符"，和一套两阶段的训练路线</h2>
+
+  <p>先把研究对象说清楚。这件事要解决的是一个很具体的死结：</p>
+  <ul>
+    <li><b>要训机器人基模，动作标注是刚需</b>——但真机示教按小时算钱，一个任务几百条就是大成本；</li>
+    <li><b>现成的视频海量且免费</b>——人类做饭、擦桌、装东西，画面里全是怎么操作物体；</li>
+    <li><b>可是视频里没有关节角，也没有夹爪开合</b>。更麻烦的是，就算有，A 机器人的 7 维手臂和 B 机器人的 54 自由度双手，动作向量根本不在一个空间里，<b>没法放进同一个监督信号</b>。</li>
+  </ul>
+
+  <p>这篇的办法是：<b>不去对齐动作，改去对齐"变化"。</b>它造了一个叫 <b>RynnLAM</b> 的潜在动作模型，输入前后两帧画面，输出一个 608 维的连续向量，这个向量只回答一个问题——<b>从这一帧到下一帧，世界里发生了什么</b>。它不知道是什么机器人在动，也不需要知道。</p>
+
+  <table>
+    <tr><th>分量</th><th>维度</th><th>管什么</th></tr>
+    <tr><td><b>运动 token</b></td><td>512</td><td>8 个局部 token × 64 维，描述画面里各区域各自怎么动</td></tr>
+    <tr><td><b>全局动作潜变量</b></td><td>64</td><td>整段过渡的总体交互意图</td></tr>
+    <tr><td><b>相机潜变量</b></td><td>32</td><td>镜头自己怎么动的（相对位姿）</td></tr>
+    <tr><td><b>合计</b></td><td><b>608</b></td><td>完整描述符，喂给策略当监督目标</td></tr>
+  </table>
+
+  <p><b>为什么要把相机单独拆出去？</b>因为"镜头在动"和"物体被操作"在画面上长得几乎一样。<b>如果不拆，模型学到的"动作"里会混进一半是拍摄者自己在走路</b>——人手视频尤其严重，第一人称镜头晃得厉害。</p>
+
+  <p>路线分两段。<b>第一段预训练</b>：只用视觉观测和语言指令，让策略预测未来的潜在动作片段，<b>完全不碰机器人动作和本体状态</b>——这一步是视频能大规模进来的原因。<b>第二段后训练</b>：换到目标机器人上，把同一个预测目标从"潜在动作"重定向到"这台机器人的原生动作空间"，这时才引入关节状态，输出层换成一个薄投影。<b>视频负责提供通用的运动经验，真机演示负责把经验接到具体执行上。</b></p>
+
+  <p>数据盘是这样堆起来的：</p>
+
+  <table>
+    <tr><th>类别</th><th>来源数</th><th>时长</th><th>典型来源</th></tr>
+    <tr><td>人类交互视频</td><td>6</td><td>11,939.53 h</td><td>HowTo100M（7,633 h）、EgoVid（2,209 h）、EPIC-KITCHENS</td></tr>
+    <tr><td>真机数据</td><td>14</td><td>12,038.97 h</td><td>RoVid-X（5,417 h）、AGIBOT-Beta（2,342 h）、DROID、OpenX</td></tr>
+    <tr><td>仿真数据</td><td>4</td><td>6,139.18 h</td><td>RoboCasa（2,169 h）、RoboTwin 2.0、BEHAVIOR-1K</td></tr>
+    <tr><td><b>合计</b></td><td><b>25</b></td><td><b>30,117.68 h</b></td><td>1,663 万 episode / 30.57 亿帧 / 7.4552 亿条描述符</td></tr>
+  </table>
+
+  <p><b>这张表最值得看的是第一行的占比。</b>人类视频贡献了近 4 成时长、7 成 episode 数，而它<b>一条动作标注都没有</b>。按传统做法这批数据是完全用不上的。</p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>公理链：为什么"接口"必须建在变化上，而不能建在动作上</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：动作是本体私有的，这是数据合并不了的第一因</div>
+    <div class="d">7 维手臂 + 二指夹爪，和 54 自由度的双臂灵巧手，动作向量连维数都不一样。<b>更要命的是语义也不同</b>：同一个数值 0.3，在一台上是"肘关节转 0.3 弧度"，在另一台上可能是"手腕俯仰 0.3"。<b>所以"把不同机器人的动作拼成一个大批次"这件事，在原理上就不成立</b>——不是工程没做好，是数据本身没有公共坐标。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：但"变化"是本体的公共语言</div>
+    <div class="d">不管是谁在动——人手、7 维臂、54 自由度双手——<b>镜头里呈现的都是"某块区域从这里移到了那里"</b>。这个描述不依赖执行者的结构，只依赖画面。<b>所以可合并的接口只能建在变化上，这是唯一的落点。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：可是像素位移不等于空间运动，这一步必须补几何</div>
+    <div class="d"><b>画面里移动 20 个像素，可能是手指在近处横移 2 厘米，也可能是远处的一辆车开了 10 米。</b>只学二维位移，模型会把这两种完全不同的物理量当成同一件事。<b>所以必须加三维场景流监督</b>：用估计出来的深度和位姿，把像素位移还原成空间运动；而且<b>补偿掉相机运动之后，静止区域的动态流应该约等于零</b>——这一条约束强迫潜变量去抓"物体级"的运动，而不是"画面级"的变化。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步："镜头在动"必须被显式地赶出去，靠的是梯度反转</div>
+    <div class="d">光加相机分支不够——模型完全可以把操作信息也偷偷塞进相机潜变量里，那样解耦就是假的。<b>这篇用一个梯度反转层：相机潜变量要能被解码出真实位姿，同一个解码器读动作潜变量时则被反向梯度"惩罚"，逼它读不出来。</b>结果就是：<b>自我运动被路由到相机通道，交互线索留在动作通道。</b>消融显示去掉这个机制，相对 MSE 从 0.38 退化到 0.49。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：只预测未来画面，模型会去记外观；要预测的是"变化量"</div>
+    <div class="d">如果目标是重建下一帧的特征，最省事的解法是<b>把这一帧的样子记住、少改一点</b>——那样学到的表示里塞满了纹理和颜色，对控制毫无用处。<b>改成预测"差值"（下一帧特征减去当帧特征），512 维的瓶颈就被迫只装真正的转移信息。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：消融给出的排序，和直觉不一样</div>
+    <div class="d">看 LARY 上的相对 MSE（越低越好，完整模型 <b>0.38</b>）：<b>去掉残差约束 → 0.57（退化最大）</b>；去掉三维流 → 0.50；去掉梯度反转 → 0.49；去掉相机分支 → 0.47；冻结编码器 → 0.52。<b>最值钱的一招不是"三维几何"这个卖点，而是"预测变化量"这个朴素的写法。</b>这个结果值得单独记住。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 7 步：所以预训练可以完全不看机器人，后训练才接线</div>
+    <div class="d">既然监督信号已经是"变化"，那<b>视频有没有动作标签就无关紧要了</b>。于是预训练阶段可以彻底不用本体状态和动作——这是 25 个异构源能一起进同一批次的全部原因。<b>原生动作对齐被推迟到后训练：那时数据量小、只有几千条，但每条都有精确的关节指令，正好用来学"我这台机器人怎么完成这个变化"。</b></div>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>四件事：造描述符、学表示、预训练策略、接原生动作</h2>
+
+  <h3>一、RynnLAM：四个互补的自监督目标</h3>
+  <p>编码器基于 Depth-Anything-3，输入一对帧，先算两帧骨干特征的<b>门控时间差分</b>（显式表达变化、压掉静态外观），再由读出 token 汇总出全局动作和相机潜变量、由运动查询注意出 8 个运动 token。<b>训练用四项目标，全部是自监督的</b>：归一化残差预测、三维场景流、对比式特征扭曲（要求流扭曲后的源特征更接近目标帧而不是当帧）、相机位姿解码加梯度反转。<b>权重上残差、流、位姿各 5，扭曲 3，反转 2。</b></p>
+
+  <h3>二、预训练：在潜在动作上做流匹配</h3>
+  <p>策略是 MoT 结构：预训练的视觉语言骨干 RynnBrain 加一个<b>同深度、更窄</b>的动作专家，两者用逐层联合注意力交换信息。训练目标是流匹配——直接把噪声插值到真实描述符，让网络回归速度场。<b>一次预测 6 个连续描述符（约 1 秒），每个 608 维，合计 3,648 个标量。</b>两个尺寸：2B 总参 2.51B、4B 总参 5.04B。</p>
+  <p><b>时间步采样偏了。</b>用的是 Beta(1.5, 1) 再线性映射到 0.001~0.999，<b>刻意多采含噪的时间步</b>——因为生成式策略的难点从来不在"从干净样本往前走"，而在"从一团噪声里判断方向"。</p>
+
+  <h3>三、后训练：同一目标换个输出空间</h3>
+  <p><b>这一步是整套设计里最省的地方。</b>它没有另训一个"潜在动作转原生动作"的解码器——那个解码器会变成新的信息瓶颈，也会把潜在动作里已经被几何约束过的结构再打散一次。<b>做法是把流匹配目标直接重定向到原生动作维度，保留骨干和动作专家主体，只换一个新建的薄投影层。</b>换句话说：<b>视频教会了"怎么动"，真机数据只负责"用我的关节怎么动"。</b></p>
+
+  <h3>四、实验：四个仿真基准 + 两台真机</h3>
+  <p>仿真上 4B 的数是：<b>LIBERO 98.8%</b>（比 Xiaomi-Robotics-0 的 98.7% 高 0.1 个点）、<b>LIBERO-Plus 84.7%</b>（略高于 π0.5 的 84.4%）、<b>VLABench 五赛道成功率均值 51.9%</b>、<b>RoboTwin 2.0 Native 88.6%</b>。<b>值得注意的是 LIBERO-Plus 这一列：它没有针对这个基准做任何专项适配，就是拿 LIBERO 微调过的权重直接跑。</b></p>
+
+  <p>真机两台：Marvin-WUJI（双 7 维臂 + 双 20 自由度灵巧手，共 54 自由度，固定式）和 Astribot-S1（轮式底盘 + 双 7 维臂 + 平行夹爪）。<b>每任务 35 次试验</b>，六项任务 4B 全部是所列方法里最高的：</p>
+
+  <table>
+    <tr><th>任务</th><th>π0</th><th>π0.5</th><th>GR00T-N1.7</th><th>本方法 2B</th><th><b>本方法 4B</b></th></tr>
+    <tr><td>盘子摆放</td><td>80.00</td><td>82.86</td><td>74.29</td><td>80.00</td><td><b>85.71</b></td></tr>
+    <tr><td>牛排翻面</td><td>34.29</td><td>28.57</td><td>28.57</td><td>34.29</td><td><b>42.86</b></td></tr>
+    <tr><td>擦盘子</td><td>71.43</td><td>77.14</td><td>74.29</td><td>68.57</td><td><b>82.86</b></td></tr>
+    <tr><td>桌面清理</td><td>22.86</td><td>25.71</td><td>17.14</td><td>34.29</td><td><b>40.00</b></td></tr>
+    <tr><td>牛排上菜</td><td>37.14</td><td>40.00</td><td>45.71</td><td>42.86</td><td><b>57.14</b></td></tr>
+    <tr><td>餐具回收</td><td>45.71</td><td>45.71</td><td>37.14</td><td>48.57</td><td><b>54.29</b></td></tr>
+  </table>
+
+  <p><b>这张表要横着看，也要竖着看。</b>横着看：六行全部第一，2B 就已经在四行上压过 π0.5。<b>竖着看：绝对值并不高</b>——桌面清理最好的方法也只有 40%，牛排翻面 42.86%。<b>"全登顶"是在一个整体都不算高的基线上登顶的。</b></p>
+
+  <h3>五、最该看的一组消融：潜动作到底买到了什么</h3>
+  <p>论文在约 1,000 小时的子集上把监督信号换成别的东西对比，这组数比主表更有信息量：</p>
+  <table>
+    <tr><th>监督方式（4B）</th><th>LIBERO（分布内）</th><th>LIBERO-Plus（分布外）</th></tr>
+    <tr><td>显式共享向量对齐</td><td><b>99.2</b></td><td>83.5</td></tr>
+    <tr><td>领域特定投影</td><td>99.1</td><td>83.6</td></tr>
+    <tr><td><b>RynnLAM 潜动作</b></td><td>98.7</td><td><b>84.2</b></td></tr>
+    <tr><td>换成 LAPA 目标</td><td>98.0</td><td>81.3</td></tr>
+  </table>
+  <p><b>方向是反的：显式对齐在分布内更高（99.2 对 98.7），潜动作在分布外更高（84.2 对 83.5）。</b>这不是巧合，是两种监督的固有取舍——<b>直接对齐原生动作，学到的就是"这个场景下怎么动"，所以在本分布里最锋利；学变化，学到的是"这类操作长什么样"，所以在换场景时更抗打。</b>论文没有藏这一点，明确写了"显式原生动作对齐在 LIBERO 上更强"。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">公式</span>三式：一个残差、一个流匹配、一个反转</h2>
+  <p class="src">以下三式取自论文原文的损失定义，符号做了本篇内统一；公众号解读原文未列公式。</p>
+
+  <div class="fml">
+    <div class="name">式 1　残差未来特征预测</div>
+    \[
+    \mathcal{L}_{\mathrm{rec}}=\frac{\bigl\lVert(\hat{\mathbf{X}}_{t+\Delta}-\mathbf{X}_{t})-(\mathbf{X}_{t+\Delta}-\mathbf{X}_{t})\bigr\rVert^{2}}{\lVert\mathbf{X}_{t+\Delta}-\mathbf{X}_{t}\rVert^{2}+\epsilon_{0}}
+    \]
+    <div class="exp">
+    \(\mathbf{X}_{t}\) 是当帧骨干特征，\(\mathbf{X}_{t+\Delta}\) 是 \(\Delta\) 帧后的特征，\(\hat{\mathbf{X}}_{t+\Delta}\) 是由运动 token 和源特征预测出来的目标特征；分母做归一化，\(\epsilon_{0}\) 防除零。<br>
+    <b>说人话：</b>要模型猜的不是"下一帧长什么样"，而是<b>"下一帧比这一帧变了多少"</b>。<br>
+    <b>为什么这一条是四个目标里最关键的：</b>因为残差把"不变的部分"整体减掉了。<b>背景、桌面、墙——这些占了画面绝大部分面积却与任务无关的东西，在减法里一次性消失</b>，模型没有机会靠记住它们来降低损失。消融里去掉这条约束，相对 MSE 从 0.38 涨到 <b>0.57</b>，退化幅度超过去掉三维几何（0.50）。<b>在"大规模异构视频"这个场景下，抗外观捷径比加几何先验更重要。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　潜在动作上的流匹配（含后训练的重定向）</div>
+    \[
+    \mathcal{L}_{\mathrm{FM}}=\mathbb{E}_{i,\tau,\bm{\epsilon}}\frac{1}{|\mathcal{V}_{i}|}\sum_{v\in\mathcal{V}_{i}}\frac{1}{Cd_{z}}\Bigl\lVert \mathbf{v}_{\theta}^{(v)}-\bigl(\bm{\epsilon}^{(v)}-\mathbf{z}_{t:t+C}^{(v)}\bigr)\Bigr\rVert_{2}^{2}
+    \]
+    <div class="exp">
+    \(\mathcal{V}_{i}\) 是第 \(i\) 个样本可用的视角集合，\(C=6\) 是预测的描述符个数，\(d_{z}=608\) 是单个描述符维度；\(\tau\) 是插值系数，\(\bm{\epsilon}\) 是标准高斯噪声，\(\mathbf{z}\) 是真实潜在动作，\(\mathbf{v}_{\theta}\) 是网络输出的速度场。<br>
+    <b>说人话：</b>把噪声和真实描述符按比例混起来，让网络判断"该往哪个方向把噪声推成真的"。<br>
+    <b>这个式子的关键不在形式，在它被用了两次。</b>预训练时 \(\mathbf{z}\) 是 608 维潜在动作，监督来自 25 个来源的视频；后训练时<b>同一个式子、同一个骨干，只把 \(\mathbf{z}\) 换成目标机器人的原生动作向量、维度换成该机器人的动作维数</b>，同时引入本体状态。<b>公式没变，变的是被回归的那个量的语义——这就是"接口可以换而不需要换模型"的数学表述。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　相机解耦：一边学会、一边被禁止</div>
+    \[
+    \mathcal{L}_{\mathrm{pose}}=\bigl\lVert g_{\mathrm{pose}}(\mathbf{z}_{t}^{c})-\mathbf{p}_{t}^{\mathrm{cam}}\bigr\rVert^{2},
+    \qquad
+    \mathcal{L}_{\mathrm{grl}}=\bigl\lVert g_{\mathrm{pose}}\bigl(\mathrm{GRL}(\mathbf{z}_{t}^{a})\bigr)-\mathbf{p}_{t}^{\mathrm{cam}}\bigr\rVert^{2}
+    \]
+    <div class="exp">
+    \(\mathbf{z}_{t}^{c}\) 是 32 维相机潜变量，\(\mathbf{z}_{t}^{a}\) 是 64 维全局动作潜变量，\(\mathbf{p}_{t}^{\mathrm{cam}}\) 是两帧间的真实相对 6 自由度位姿，\(g_{\mathrm{pose}}\) 是<b>同一个</b>位姿解码器；\(\mathrm{GRL}\) 前向不变、反向时把梯度取负。<br>
+    <b>说人话：</b>相机通道必须能报出"镜头怎么动的"；动作通道必须<b>报不出来</b>。而且两个通道用的是同一个解码器——<b>所以这不是让动作通道"不想说"，是让它在结构上说不出。</b><br>
+    <b>为什么要用反转而不是直接惩罚：</b>直接惩罚只会让动作潜变量把位姿信息编码成另一种线性组合，解码器换个读法又读出来了。<b>梯度反转把"读得出位姿"这件事本身变成了训练要消除的目标</b>，两个通道被迫占据互不重叠的子空间。这一条正是 \(\mathbf{z}^{a}\) 能干净地只装交互线索的原因——而干净的动作通道，是后训练能直接接上原生动作的前提。
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>一次把瓶颈从"采集"改写成"接口"的重述，和四个它没解决的问题</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 它把"数据不够"重新定义成了"接口不对"。</b>行业里讨论机器人数据，默认框架是"要采多少小时"。<b>这篇说：问题不在小时数，在于你要求数据必须带本体的动作标签——这个要求本身就是设计选择，不是物理约束。</b>把要求换掉，可用的数据从"几家真机厂"一下扩到"整个互联网的视频"。<b>这是第一性原理级的重述：不是把旧路走得更快，是把"必须走这条路"的前提拆掉了。</b><br>
+    <b>2. 它给出了"哪些视频能用"的可操作判据。</b>不是"越多越好"，而是需要<b>帧间存在可观测的三维变化</b>。所以静态展示视频、纯特写、贴着镜头晃的素材价值很低——<b>这个判据直接决定采数据时该拍什么。</b><br>
+    <b>3. 消融排序纠正了一个流行直觉。</b>大家都觉得"三维几何约束"是潜动作模型的胜负手；<b>实测最值钱的是"预测残差"这个几乎不需要额外标注的写法，几何只能排第二。</b>对想复现的人来说，这意味着<b>先做对减法，再谈加先验</b>。<br>
+    <b>4. 取舍被量化了，没有粉饰。</b>显式对齐在分布内 99.2、潜动作 98.7；分布外 83.5 对 84.2。<b>"潜动作买鲁棒性、不买上限"这句话是有数字支撑的，不是修辞。</b>知道自己买的是什么，比听到"全部第一"有用得多。
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>这篇稿子是团队自己投稿的。</b>公众号正文明确标注"RynnVLA-Latent 团队 投稿"，<b>属自评口径，无同行评审、无第三方复现</b>。所有"全部第一"的比较都是团队自己选的基线与自己的试验协议。<b>看数字时要按宣传稿的标准打折</b>——尤其"六项真机任务全登顶"这句，它成立，但成立的基线是 π0、π0.5、GR00T-N1.7 三家，且绝对值最高只有 57.14%。</li>
+    <li><b>几何监督全靠伪标签，作者自己承认。</b>深度、相机位姿、光流<b>全都是估计出来的</b>，论文局限一节写得很直白：无法保证度量级准确，也无法保证相机与操作被完全分开。<b>也就是说，"三维约束"这个名字给的确定性，比它实际提供的要多。</b>在遮挡严重、反光、透明物体的场景上，这层约束会不会反向污染表示，论文没有回答。</li>
+    <li><b>它没有建立 scaling law，而且曲线不单调。</b>10%、30%、50%、70%、100% 五档语料：2B 单调升，<b>4B 在 10% 到 30% 之间反而下降</b>，之后才回升。<b>作者明确说"未建立通用 scaling law，也无法把预训练数据量的贡献从优化暴露量里分离出来"。</b>这句话很重要——<b>它意味着"加到 3 万小时"这个数字本身不构成因果证据</b>，贡献可能来自训练步数、源配比、或者骨干本身。</li>
+    <li><b>它没有取消真机数据，只是减少了。</b>后训练仍然需要目标本体的动作标注演示，六项任务每项 35 次试验的协议也是真机跑的。<b>"视频替代真机"是个误读——它替代的是预训练阶段的规模，不是部署前的对齐。</b>对新本体来说，那几百条真机示教仍然是硬门槛。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有造出一个更强的机器人，而是<b>证明了"动作"不是唯一的监督接口，"变化"也可以——而换一个接口，能让三万小时本来用不上的视频变成可用数据</b>。三件事值得记住：一，<b>动作是本体私有的，变化是本体的公共语言</b>；二，<b>最有效的一招是把"预测下一帧"改成"预测变化量"，比加三维几何更关键</b>；三，<b>潜动作买到的是分布外的鲁棒性，分布内的上限仍属显式对齐——这是一次交换，不是一次全面胜利。</b>
+  </div>
+
+  <p class="src">来源：公众号量子位《3万小时视频教会机器人干活，六项真机任务全登顶！阿里达摩院给出具身新策略》· 2026-11-24（RynnVLA-Latent 团队投稿，经「小言说谈」转载）· 原始论文 arXiv 2610.34356（Alibaba DAMO Academy / 香港具身智能实验室）· 代码与权重 github.com/alibaba-damo-academy/RynnVLA-Latent</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>
