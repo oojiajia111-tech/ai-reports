@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>先对齐皮肤，再对齐数据 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>先对齐皮肤，再对齐数据<span class="sub">SoTa · 人手与机器人手共用一张 202 taxel 的触觉皮 · Stanford + 清华 + 剑桥 · 单张材料成本不到 10 美元 · 一万次加载后仍保留 <b>97.31%</b> 响应 · 同一个触觉编码器直接吃两套手 · 加人类演示把平均成功率从 <b>22.8%</b> 拉到 <b>45.9%</b></span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-10-01 · arXiv 2610.02338</div>
+    <div><b>关键词</b> 触觉皮肤 · 人机共享布局 · 协同训练 · 灵巧操作</div>
+    <div><b>一句话</b> 对齐该在硬件里做，不该在模型里学</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>人机数据能不能合起来训，过去卡在「跨传感器映射」——两套触觉皮肤响应不同，模型得先学会互相翻译。这篇把这件事挪到了硬件层：人手和机器人手各做一套皮肤，几何按各自手型定制，但 202 个 taxel 的数量与语义分区严格一致。于是「同一个索引对应同一块指腹」成了构造出来就成立的事实，不需要学。数据在物理层就已经对齐，模型只负责学动作。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2610.02338《SoTa: Soft Tactile Skins for Dexterous Manipulation》（2026-10-01，共同一作 Jingyun Yang、Baiyu Shi，单位 Stanford / 清华 / 剑桥，项目页 sota-skin.github.io）撰写，正文与数据取自 arXiv HTML 版。<b>关键数字均取自原文</b>：人手套装与机器人套装各 <b>202 taxel</b>（拇指 40、食指 24、中/无名/小指各 16，其余在手掌）；材料成本每片 <b>不到 10 美元</b>，读出板约 <b>30 美元</b>（100 件起）；量程 <b>20 mN – 10 N</b>；滞回 <b>11.05 ± 0.13%</b>（STAG 为 17.5 ± 2.8%）；8 N 峰值加载-卸载 <b>1 万次</b>后保留 <b>97.31%</b> 响应跨度；紧握拳循环中织物电极撑过 <b>1,280 次</b>（铜-聚酰亚胺 80 次、TPU 上银浆 640 次即开路）；运动伪影最大为食指区 RMS <b>6.18%</b>；三任务共 <b>8 个评测条件</b>，平均成功率 <b>22.8% → 45.9%</b>，<b>5 个 OOD 条件全部提升</b>。<b>第四节三式按原文设计流程整理，非原文照抄</b>（原文未排版损失函数）。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>一手一套皮，但索引是同一套</h2>
+
+  <p>先看它到底解决了什么。做灵巧操作的触觉策略，最大的瓶颈不是模型，是<b>数据太少</b>：带触觉的机器人演示必须遥操作，一条一条攒，规模上不去。人类演示便宜得多，可<b>只有两只手戴着「信号对得上」的触觉传感器，人的数据才能喂给机器人的模型</b>。</p>
+
+  <p>SoTa 做的就是这套传感器：<b>一块成本极低的电容式触觉皮，人手套装和机器人套装各一副，全手覆盖，202 个 taxel，布局一致</b>。这里的关键词是「布局一致」而不是「长得一样」——</p>
+
+  <table>
+    <tr><th>设计维度</th><th>做法</th><th>为什么</th></tr>
+    <tr><td><b>整体几何</b></td><td>按各自手型定制，taxel 间距随手的尺寸调整</td><td>人手和机械手形状不同，硬套一个形状两边都贴不牢</td></tr>
+    <tr><td><b>taxel 数量</b></td><td>两边都是 202 个</td><td>数量不同，编码器输入维数就对不上</td></tr>
+    <tr><td><b>语义分区</b></td><td>第 k 个 taxel 在手和机器手上落在同一语义区（指尖、各指节、掌）</td><td><b>「同一索引 = 同一块皮肤」成了构造性事实</b></td></tr>
+    <tr><td><b>覆盖范围</b></td><td>全手（所有指节 + 掌），不只是指尖</td><td>抓握时的接触在掌和指节，只看指尖会漏掉大半</td></tr>
+  </table>
+
+  <p><b>「构造性对应」这四个字是全文的地基。</b>常见做法是两套传感器各采各的，再训一个模型把 A 的信号翻译成 B 的——这叫学习式跨传感器映射。它有两个绕不过去的毛病：<b>翻译模型本身要吃配对数据</b>（可你正是缺数据才要合并），<b>翻译误差还会一路传进策略</b>。SoTa 的答案是：<b>别翻译，让两边天生就说同一种话。</b></p>
+
+  <h3>它产出的不是器件，是一条数据流水线</h3>
+  <p>每套皮肤配一块约 39.6 mm × 36 mm 的读出板：ESP32-S3 调度、74HC4067 多路复用、PCAP04 做电容-数字转换，<b>30 fps</b>，机器人端走有线串口，人手端走 Wi-Fi，850 mAh 电池撑约 <b>7 小时</b>。采集时同步记录三路：<b>前置 RGB、机器人本体状态、202 路触觉</b>。</p>
+  <p>所以这套东西的真实定位是：<b>它把「人类演示」从「只能看」变成「能直接进训练流」</b>。人戴着手套做一遍任务，出来的触觉张量和机器人做一遍的<b>形状、维数、语义含义完全相同</b>，模型分不出这条数据来自哪种手。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>公理链：为什么对齐必须发生在硬件里</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：触觉数据稀缺，根因在采集方式，不在传感器价格</div>
+    <div class="d">视觉数据可以从网上视频里捞，触觉不行——<b>触觉是接触时刻的物理量，只有真正摸到才有</b>。而机器人摸一次就要遥操作一次。<b>所以规模问题的解法只有一条：把采集端从机器人换成人的手。</b>这决定了后面所有设计都必须围绕「人的手也能戴」来展开。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：但人的手一进来，就带进一个新问题——两套传感器信号不同构</div>
+    <div class="d">同样是按压，人的传感器贴在指腹、机器人的贴在刚性指尖壳上，<b>基底材料、曲率、受力路径全不一样</b>。<b>同一件事，两边读出来的波形不同。</b>模型如果直接吃，会把这些「传感器差异」当成「任务差异」学进去——<b>这是比数据少更隐蔽的坑，因为它不会报错，只会让模型学偏。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：学一个翻译器，会掉进「先有鸡还是先有蛋」</div>
+    <div class="d"><b>训练翻译器需要配对数据</b>：同一次接触、两套传感器同时记录。而要采这种配对数据，<b>你还是得让人和机器人做同一件事</b>——成本没省，只是换了个地方花。<b>更麻烦的是，翻译器一旦有误差，这个误差会作为「输入噪声」永久留在策略里</b>，而且没法用更多数据消掉，因为它是系统性的。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：那就把对齐从「模型要学的东西」改成「硬件设计出来的事实」</div>
+    <div class="d">这是全文的转折点。<b>如果两套皮的 taxel 数量和语义分区严格一致，那么「第 17 号 taxel 是右手食指第一指节」在人手上和机器手上同时成立。</b>对应关系不再需要被学习，它<b>在制造的那一刻就成立了</b>。<b>于是「跨传感器对齐」这个问题被直接删除，而不是被更好地解决。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：可是人的数据没有动作标签——这是硬件解决不了的第二道墙</div>
+    <div class="d">机器人遥操作时，关节角是现成的；<b>人做任务时，机器人的动作是不存在的</b>。你只有视频、触觉、手部姿态，<b>没有「该输出什么动作」这个监督信号</b>。所以人类数据<b>不能进动作损失</b>——硬塞进去就是让模型去拟合一个不存在的答案。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：那就让人类数据走「表征」这条路，而不是「动作」这条路</div>
+    <div class="d">原文的解法是两阶段：<b>先只用语言监督（预测当前处于任务的哪个阶段）把视觉与触觉的联合表征学出来，人和机器人的数据都参与；再从这份表征出发，只用机器人数据学动作。</b>人类数据的价值被限定在「<b>教会模型怎么看懂接触</b>」，而不是「教它怎么动」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 7 步：这条链路能不能成立，取决于「触觉是否真的进了辅助目标」</div>
+    <div class="d">这是全文最值得抄的一个消融。<b>同样是有人类数据，如果辅助目标只看视觉（不含触觉），结果比「完全不用人类数据」还差。</b>也就是说，<b>人类数据的增益不是白来的——它必须带着触觉一起进监督，才有正贡献。</b>只借人的视频、不借人的触感，等于把最有信息量的那一路丢了，还引入了分布差异。</div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>从一层织物电极，到一套协同训练方案</h2>
+
+  <h3>一、硬件：五层，靠激光和手工就能做</h3>
+  <p>堆叠从外到内是：<b>浇铸的软 SEBS 外层 → 80 微米导电织物电极（热压到 25 微米聚酰亚胺支撑层，用 30 微米热熔 TPU 粘合）→ 用紫外激光选择性烧蚀出上下两组绝缘走线 → 砂纸成型的 SEBS 介电层 → 边缘 Kapton 胶带密封</b>。激光图案化约 6 小时，手工装配约 2 小时。</p>
+  <p><b>「不到 10 美元」这个数不是噱头，它是这套方法能不能规模化的前提。</b>因为要采人类数据，皮肤是<b>消耗品</b>——几十个人同时采、磨损了要换，成本必须低到「不做预算」的程度。<b>而织物的意义也在这里：铜箔在紧握拳循环 80 次就断，银浆在 TPU 上撑到 640 次，织物撑过 1,280 次还没断。</b></p>
+
+  <h3>二、采集：两套手，同一套时钟</h3>
+  <ul>
+    <li><b>机器人侧</b>：Meta Quest 追踪腕部位姿 + Rokoko 手套追踪五指关节，<b>30 Hz 融合</b>，经优化式重定向（AnyTeleop）得到手指关节角，腕部位姿走逆运动学（Pinocchio）映射成臂关节角，两路都低通滤波；同步记录前置 ZED Mini 左目、本体状态、202 路触觉。</li>
+    <li><b>人类侧</b>：戴 Rokoko 手套加人用手型皮肤，用同一台 ZED Mini 拍，<b>同样 30 Hz</b> 记录视频与触觉。</li>
+    <li><b>对齐</b>：所有流用共享墙钟打时间戳，按 episode 存盘并附任务元数据。<b>因为布局共享，人这一段数据不需要任何逐传感器对齐就能进训练流。</b></li>
+  </ul>
+  <p>触觉后处理是四步：<b>减前 30 帧均值当基线并置零 → 抑制尖峰 → 按基线归一化后做指数变换 → 把 [0.1, 2.0] 区间线性重标定到 [0, 1] 并截断</b>。<b>这套归一化的目的是把「不同皮肤、不同批次的绝对电容值」压成同一种量纲</b>，否则第 3 片和第 30 片皮的读数根本不可比。</p>
+
+  <h3>三、训练：先学表征，再学动作</h3>
+  <p>基座是 <b>FTP-1</b>（约 3,000 小时、21 种触觉传感器预训练；PaliGemma 视觉语言骨干 + 触觉 transformer 专家 + flow-matching 动作专家）。共享部件从 FTP-1 检查点初始化，<b>SoTa 的触觉编码器从头训，且人和机器人共用这一个</b>。</p>
+  <div class="step">
+    <div class="t">阶段一：只学表征，不学动作</div>
+    <div class="d">用人与机器人的全部演示，更新视觉编码器及其投影、触觉编码器与专家、以及一个<b>只在训练时存在的辅助语言分支</b>（预测任务阶段，如「靠近盒子 / 翻转盒子 / 松手」）；<b>动作分支和语言主干冻住</b>。</div>
+  </div>
+  <div class="step">
+    <div class="t">阶段二：从这份表征出发学策略</div>
+    <div class="d">联合优化<b>机器人数据上的 flow-matching 动作目标</b>与<b>人机数据上的辅助语言目标</b>，两项权重都取 1.0。<b>人类演示从不参与动作损失。</b>推理时辅助语言分支整条省略——动作专家不 attend 它。</div>
+  </div>
+
+  <h3>结果：三个接触密集任务，8 个条件</h3>
+  <p>任务是<b>盒子重定向（持续接触）、杯子抓取（从若干薄壁杯里只取一只）、插头插入（精确对位）</b>。机器人演示盒子与插头各 75 条、杯子 50 条；人类演示每任务 <b>150 条、跨 3 个物体</b>（其中 1 个与机器人训练物体重叠）。每个策略×任务×条件跑 <b>40 次</b>，完全成功才算成功。</p>
+  <table>
+    <tr><th>训练数据组合</th><th>平均成功率</th><th>OOD 表现</th></tr>
+    <tr><td>仅机器人视觉</td><td>基准最低</td><td>—</td></tr>
+    <tr><td>机器人视觉 + 触觉</td><td>ID 普遍提升</td><td>盒子提升明显，杯子与插头未改善</td></tr>
+    <tr><td>机器人视触觉 + 人类触觉（缺动作侧）</td><td><b>多数条件反而更差</b></td><td>劣于完整方法与基准</td></tr>
+    <tr><td><b>机器人视触觉 + 人类视触觉</b></td><td><b>45.9%</b>（基准 22.8%）</td><td><b>5 个 OOD 条件全部提升</b></td></tr>
+  </table>
+  <p><b>22.8% → 45.9%，是「翻倍还多」这个量级。</b>但真正值得记的是第三行：<b>人类数据不是免费的正则项，它必须连着触觉一起进辅助目标才有用。</b>原文的说法是，增益依赖「含触觉」的辅助监督；人类数据同时把训练分布从 1 个物体拓宽到 3 个物体，OOD 提升很可能也来自这里。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">公式</span>三式：对应、两阶段、以及那条「不许进」的项</h2>
+  <p class="src">原文未排版损失函数，以下三式<b>按原文设计流程整理，非原文照抄</b>；符号为本篇统一约定。</p>
+
+  <div class="fml">
+    <div class="name">式 1　构造性对应：第 k 个 taxel 在两套手上是同一个语义区</div>
+    \[
+    \kappa_{H}(k)=\kappa_{R}(k)=r_k,\qquad k=1,\dots,202
+    \]
+    <div class="exp">
+    \(\kappa_H,\kappa_R\) 分别是人手与机器人手上「taxel 索引 → 手部语义区」的映射，\(r_k\) 是第 \(k\) 个 taxel 所属的区（指尖、某指节、掌）。<br>
+    <b>说人话：</b>两套皮的几何各自定制，但编号规则完全一样——1 号在人手上是拇指尖，在机器人手上也是拇指尖。<br>
+    <b>这个式子的重量在「不需要一个映射矩阵」。</b>常见写法是 \(c_R = M\,c_H\)，\(M\) 要学。这里 \(M\) 恒等于单位阵，<b>因为它压根不需要存在</b>。省掉的不只是一个参数模块，是「翻译误差」这条永远消不掉的噪声通路。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　两阶段目标：先表征，后动作</div>
+    \[
+    \mathcal{L}_{1}=\mathcal{L}_{\mathrm{CE}}^{\mathrm{lang}}\big(D_R\cup D_H\big),\qquad
+    \mathcal{L}_{2}=\mathcal{L}_{\mathrm{FM}}^{\mathrm{act}}\big(D_R\big)+\lambda\,\mathcal{L}_{\mathrm{CE}}^{\mathrm{lang}}\big(D_R\cup D_H\big)
+    \]
+    <div class="exp">
+    \(D_R\) 是机器人演示，\(D_H\) 是人类演示，\(\mathcal{L}_{\mathrm{CE}}^{\mathrm{lang}}\) 是任务阶段的交叉熵，\(\mathcal{L}_{\mathrm{FM}}^{\mathrm{act}}\) 是 flow-matching 动作目标，原文取 \(\lambda=1.0\)。<br>
+    <b>说人话：</b>第一步只让模型学会「现在处于哪个阶段」，不管怎么动；第二步才开始学动作，但阶段预测这项作业一直保留。<br>
+    <b>为什么不能一步到位：</b>人的数据没有动作标签，混进动作项就是让模型拟合不存在的答案。<b>而「阶段」这个标签人机都有，所以它是唯一能让两批数据共用同一个损失的接口。</b>这就是辅助分支存在的全部理由。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　人类数据不进动作项：这条约束是硬的，不是权重小</div>
+    \[
+    \frac{\partial \mathcal{L}_{2}}{\partial \theta_{\mathrm{act}}}\bigg|_{D_H}=0
+    \]
+    <div class="exp">
+    \(\theta_{\mathrm{act}}\) 是动作专家的参数。<br>
+    <b>说人话：</b>人类演示对动作分支的梯度贡献严格为零。<b>不是「权重给很小」，是这条路根本没接。</b><br>
+    <b>为什么必须写成零：</b>如果只是把权重调小，人的动作分布仍会以「弱拉力」的形式把策略往人手形态上拽。<b>而人和机器人的手在运动学上根本不是一回事</b>——这个拉力没有正确方向，只有偏差。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>把对齐成本从模型挪到硬件的四个收获，和五个还没验的假设</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「删除问题」比「解决问题」便宜一个数量级。</b>跨传感器对齐本来是模型侧要攻关的课题，这篇用「两边 taxel 数一样、分区一样」把它变成制造约束。<b>这是第一性原理最典型的动作：先问这个问题为什么必须存在。</b><br>
+    <b>2. 成本压到 10 美元以下，才谈得上「规模」。</b>人戴的皮肤是消耗品，几十人同时采、磨坏就换。<b>成本不降下来，共享布局再优雅也只能在实验室里跑三个任务。</b><br>
+    <b>3. 那个「人类数据反而更差」的消融，比正结果更有信息量。</b>它说明<b>人机数据的价值不在「多了一批样本」，而在「多了一路模态」</b>。只借视频不借触感，等于只拿走了最便宜的那部分。<b>做协同训练的人应该先看这一行。</b><br>
+    <b>4. 器件指标是照着「能用」定的，不是照着「好看」定的。</b>滞回 11.05% 对 STAG 的 17.5%，一万次加载保留 97.31%，紧握拳 1,280 次不断线——<b>这三项分别对应「读数可重复」「长期不漂」「弯折不裂」，正好是数据采集最怕的三件事。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>「不需要学映射」是个设计主张，没有对照实验。</b>原文明确列为局限：<b>没有把共享布局方案和学习式跨传感器映射做对比</b>。所以在「省掉翻译器到底值多少成功率」这件事上，目前只有论证，没有数字。</li>
+    <li><b>人类数据的作用被锁死在「阶段预测」上，天花板很低。</b>人类演示从不进动作损失，<b>能提供的只有「看得懂接触」，提供不了「怎么动」</b>。这也解释了为什么提升集中在 OOD，而不是 ID 的绝对水平。</li>
+    <li><b>只测了 3 个任务，每个方法每个任务只有 1 个训练种子。</b>原文自己写了受时间与算力所限。<b>40 次 rollout 能压低评测噪声，但压不掉训练种子带来的方差</b>——尤其杯子抓取那条「触觉让 OOD 更差」的反常结果，换种子未必复现。</li>
+    <li><b>人类数据的规模固定 150 条，没测「人的数据能替代多少机器人的数据」。</b>这是最关键的未知：<b>如果 150 条人数据只能换 10 条机器人数据，那这套皮肤的经济性就站不住。</b>原文把这一点列为未来工作。</li>
+    <li><b>长期磨损没测。</b>1 万次加载、1,280 次弯折都是台架指标，<b>而真实采集是几个人戴一整天、反复抓握带汗</b>。器件寿命能不能撑住「数据工厂」的强度，还是空白。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有让触觉模型更聪明，而是<b>让「人机数据能不能合并」这个问题不再需要模型来回答</b>。三件事值得记住：一，<b>对齐可以是一次制造决策，而不是一次训练任务</b>；二，<b>人类数据的增益有条件——必须连着触觉一起进监督，只借视频会更差</b>；三，<b>它现在的证据链止于 3 个任务、1 个种子，而「人能替代多少机器人数据」这个经济性问题还没被回答。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2610.02338《SoTa: Soft Tactile Skins for Dexterous Manipulation》· 2026-10-01 · 共同一作 Jingyun Yang、Baiyu Shi · Stanford / 清华 / 剑桥 · 基座 FTP-1（PaliGemma + 触觉专家 + flow-matching 动作专家）· 项目页 sota-skin.github.io</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>
