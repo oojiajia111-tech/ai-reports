@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从倒一杯液体到做完一个实验，中间掉的三十二个点 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>从倒一杯液体到做完一个实验，中间掉的三十二个点<span class="sub">SAGE-LabBench · 10 任务三级 / 2,000 条演示 / 53.67 小时 / 5,796,766 帧 · 双平台每任务 40 回合 · 最强 InternVLA-A1.5 平均 <b>67.8%</b>，基础 <b>88.3%</b> 掉到长程 <b>56.3%</b> · 水热合成最低仅 <b>5.0%</b> · GR00T-N1.7 换个平台从 75.5% 掉到 <b>42.5%</b> · 最慢策略延迟 <b>1555 ms</b></span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-01 · arXiv 2612.01851</div>
+    <div><b>关键词</b> 双臂操作基准 · 实验室工作流 · 完成度指标 · 子任务级失败定位</div>
+    <div><b>一句话</b> 「会做一步」和「能做完一套」是两种能力</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>实验室工作流提供了一个天然的难度阶梯：倒一次液体、把塞子塞进锥形瓶、跑完一整套水热合成。这篇把「会做一步」和「能做完一套」拆成两个指标——成功率与完成度，再按子任务算累进成功率来定位掉点。最强策略基础任务 88.3%、长程任务 56.3%，掉的这三十二个点几乎全落在「上一步的结果决定下一步能不能做」的环节。而聚合指标看不出来任何一条，必须拆到子任务。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2612.01851《SAGE-LabBench: A Hierarchical Benchmark for Bimanual Manipulation in Scientific Laboratory Workflows》（2026-12-01，上海人工智能实验室）撰写。<b>关键数字均取自原文</b>：<b>10 个任务</b>（基础单臂 3 / 精密双臂 3 / 长程双臂 4）、<b>2,000 条演示</b>（每任务每平台 100 条）、<b>53.67 小时</b>（Flexiv Rizon 4 为 23.35 h、Franka Research 3 为 30.32 h）、<b>5,796,766 帧</b>、30 fps；每任务每平台 <b>20 次</b>评测（合计 40 次），基础与精密任务限时 300 s、长程 600 s；平均 <b>InternVLA-A1.5 0.678 / CR 0.851</b>、π0.5 0.675 / 0.832、GR00T-N1.7 0.590 / 0.780、LingBot-VA 0.440 / 0.696；延迟 <b>109 ms（9.17 Hz）/ 167 ms / 531 ms / 1555 ms</b>。<b>第四节三式为原文指标定义转写，符号做了本篇内统一。</b>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>十个任务、三级难度、两台真机，和一把能拆到步骤的尺子</h2>
+
+  <p>先把它的取材说清楚。<b>它选的是科学实验室的湿实验流程，理由不是「实验室重要」，而是实验室任务天生带一条现成的难度阶梯</b>：</p>
+
+  <table>
+    <tr><th>层级</th><th>任务数</th><th>考的是什么</th><th>例子</th></tr>
+    <tr><td><b>基础单臂</b></td><td>3</td><td>单手的抓取、搬运、倾倒</td><td>量筒入烧杯、量筒入锥形瓶、烧杯加搅拌子</td></tr>
+    <tr><td><b>精密双臂</b></td><td>3</td><td>两只手在同一处配合，误差不能互相让</td><td>塞瓶塞、锥形瓶加搅拌子、左右分色</td></tr>
+    <tr><td><b>长程双臂</b></td><td>4</td><td>多步串接，每步依赖上一步的结果</td><td>水热合成（HT-S）、开环反应（ROR）</td></tr>
+  </table>
+
+  <p><b>这条阶梯的价值在于：三级的失败原因完全不同。</b>基础层失败多半是抓取与定位；精密层失败是<b>双手的时间同步与空间对齐</b>；长程层失败是<b>误差累积与前置条件</b>。<b>把三级压成一个平均分，这三类原因就混成一句话「它还不太行」。</b></p>
+
+  <p>规模是克制的：<b>2,000 条演示、53.67 小时、579 万帧</b>，每任务每平台 100 条。<b>两台真机</b>——Flexiv Rizon 4 与 Franka Research 3。评测是每任务每策略每平台 20 次，合计 40 次；<b>基础与精密任务限 300 秒，长程任务限 600 秒</b>，初始位置随机化，<b>步骤必须严格按编号顺序完成、且满足前置条件</b>。</p>
+
+  <h3>三个指标，各管一件事</h3>
+  <table>
+    <tr><th>指标</th><th>算的是</th><th>能回答什么</th><th>不能回答什么</th></tr>
+    <tr><td><b>SR</b> 成功率</td><td>成功回合 / 总回合</td><td>这件事最终做成了没有</td><td>差在哪一步</td></tr>
+    <tr><td><b>CR</b> 完成度</td><td>完成步骤 / 规定步骤</td><td>做到了几成流程</td><td>哪一步是致命的那一步</td></tr>
+    <tr><td><b>PR</b> 累进成功率</td><td>前 K 个子任务各自成功率的均值</td><td>掉点发生在第几步</td><td>为什么掉</td></tr>
+  </table>
+
+  <p><b>CR 和 SR 的差额是这篇最有信息量的地方。</b>因为它能把「做得远但没做成」和「一开始就不行」分开——<b>这两种失败需要的修法完全不同：前者要收尾精度，后者要开头能力。</b></p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>公理链：为什么「单步会做」不能推出「整套能做」</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：单步成功率是乘法的，不是加法的</div>
+    <div class="d">一整套流程如果有 10 个必须按序完成的步骤，<b>每步 95% 的成功率，整套只有 0.95 的 10 次方，约 60%</b>。这就是为什么基础任务 88.3% 的策略，到长程任务只剩 56.3%——<b>不是它退化了，是任务从「一次判断」变成了「十次判断连乘」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：实验室任务的每一步都有前置条件，误差没有第二次机会</div>
+    <div class="d">倒液体进了烧杯，下一步才能加搅拌子；搅拌子放进去了，才能开搅拌器。<b>这不是「顺序建议」，是物理约束</b>——<b>上一步偏了两厘米，下一步的抓取位姿就已经错了，而策略看到的画面里并没有任何东西告诉它「你已经偏了」。</b><b>这正是长程任务和「多个短任务拼起来」的本质区别。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：策略不会「检查」，它只会「继续」</div>
+    <div class="d">人类做实验时会中途看一眼：液面到刻度了吗、塞子进了吗、搅拌子转了吗。<b>现有 VLA 策略的输入是当前帧，它没有显式的「验收」环节</b>——<b>上一步失败，它照样往下执行，只是后面每一步都在一个错误的状态上继续错。</b>原文的 ROR 子任务曲线正是这个形状：<b>某个子任务一掉，后面所有子任务跟着一起掉，而且掉下去的坡很陡、不会恢复。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：所以必须有一个指标，专门测「流程走了多远」</div>
+    <div class="d">如果只看成功率，<b>「做了 9 步倒在最后一步」和「第一步就没抓住」得分为 0，完全等价</b>。<b>但这两件事对改进的含义相反</b>——前者要提最后一步的精度，后者要提第一步的可靠性。<b>CR 就是为这个差额设计的：它允许「做成了几成」独立于「最终成没成」被记录。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：还得能指到「第几步」，否则 CR 也只是个更细的平均分</div>
+    <div class="d">CR 是整体的，<b>它能告诉你「走了 7 成」，不能告诉你「卡在第 6 步」</b>。所以要按子任务算累进成功率：<b>把每个关键子任务上「到这里还活着」的比例记下来，画成一条单调下降的曲线，斜率最大的那一段就是致命的环节。</b>原文用这个方法定位出了很具体的东西——<b>π0.5 与 InternVLA-A1.5 的最大跌幅都在「把漏斗放回架孔」，一次掉 22.5 个点；GR00T-N1.7 掉在「把烧瓶放到搅拌器」；LingBot-VA 掉在「握稳带漏斗的烧瓶」，一次掉 27.5 个点。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：还有一个变量必须单独控住——换机器人</div>
+    <div class="d">同一个策略在两台真机上跑，<b>GR00T-N1.7 平均从 75.5% 掉到 42.5%，长程层从 62.5% 掉到 30.0%</b>；π0.5 只从 73.0% 掉到 62.0%。<b>同一份代码、同一批任务，差 33 个点。</b><b>这说明「跨本体」不是一件可以顺带解决的事：它对某些架构是致命伤，对另一些只是打折。</b>如果基准只在一台机器上跑，这个结论永远看不到。</div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>两平台采集、双指标评测、子任务定位、延迟对照</h2>
+
+  <h3>一、数据怎么来的</h3>
+  <p>全部遥操作采集，<b>每任务每平台 100 条</b>，两平台合计 2,000 条、53.67 小时、579 万帧（30 fps）。各层的数据量刻意不平均：<b>基础单臂 600 集 / 9.28 小时、精密双臂 600 集 / 12.17 小时、长程双臂 800 集 / 32.22 小时</b>。</p>
+  <p><b>长程层的时长占了六成，条数只占四成。</b>这反映的是任务本身的形状——<b>长程任务单条就长，而它的失败模式又最多，所以必须给足样本。</b>这也提醒一件事：<b>按「条数」比较不同基准的数据量是会误导的，长程任务的一条能顶短任务的好几条。</b></p>
+
+  <h3>二、评测协议</h3>
+  <p>每任务每策略每平台 20 次，合计 40 次。<b>初始物体位置随机化，时间上限基础/精密 300 秒、长程 600 秒，步骤必须严格按序且满足前置条件。</b>判分用 LLM 辅助加人工复核，判据围绕放置、液体容纳、设备状态这些任务特定标准。</p>
+  <p><b>「严格按序 + 前置条件」这一条比看起来严。</b>它意味着<b>不能靠蒙对终态拿分</b>——把烧杯放对位置但搅拌子没放进去，不算完成。<b>这是它和「终态匹配型」基准最大的差别。</b></p>
+
+  <h3>三、总体结果</h3>
+  <table>
+    <tr><th>模型</th><th>平均 SR</th><th>平均 CR</th><th>延迟</th><th>频率</th></tr>
+    <tr><td><b>InternVLA-A1.5</b></td><td><b>0.678</b></td><td><b>0.851</b></td><td>531 ms</td><td>1.88 Hz</td></tr>
+    <tr><td>π0.5</td><td>0.675</td><td>0.832</td><td><b>109 ms</b></td><td><b>9.17 Hz</b></td></tr>
+    <tr><td>GR00T-N1.7</td><td>0.590</td><td>0.780</td><td>167 ms</td><td>5.99 Hz</td></tr>
+    <tr><td>LingBot-VA</td><td>0.440</td><td>0.696</td><td>1555 ms</td><td>0.64 Hz</td></tr>
+  </table>
+  <p><b>前两名只差 0.3 个百分点，但延迟差 4.87 倍。</b>这个对照很有用：<b>在成功率几乎打平的情况下，延迟成了唯一的分水岭</b>——<b>531 毫秒意味着每次控制的间隔里，物体有半秒在被重力接管。</b></p>
+
+  <h3>四、分层看，掉点在长程那一格</h3>
+  <table>
+    <tr><th>模型</th><th>基础单臂</th><th>精密双臂</th><th>长程双臂</th></tr>
+    <tr><td>InternVLA-A1.5</td><td><b>0.883</b></td><td><b>0.658</b></td><td>0.538</td></tr>
+    <tr><td>GR00T-N1.7</td><td>0.875</td><td>0.475</td><td>0.463</td></tr>
+    <tr><td>π0.5</td><td>0.858</td><td>0.642</td><td><b>0.563</b></td></tr>
+    <tr><td>LingBot-VA</td><td>0.767</td><td>0.458</td><td><b>0.181</b></td></tr>
+  </table>
+  <p><b>基础层四家都在 77%–88%，到了长程层拉开到 18%–56%。</b>而最难的单个任务是水热合成（HT-S），<b>成功率只有 5.0%–47.5%</b>——<b>这是整篇里唯一一个「所有策略都接近不会」的任务。</b></p>
+
+  <h3>五、最反常的一组：完成度高、成功率低</h3>
+  <p>LingBot-VA 是唯一一类世界动作模型，它在长程任务上的表现值得单独看：<b>在「量筒-漏斗-液体-锥形瓶」（T07）上完成度还有 66.9%，成功率却很低；在开环反应（T10）上完成度 48.8%，成功率只有 7.5%。</b></p>
+  <p><b>两件事可以同时成立：流程推得很远，但没有一次真正完成。</b>原因在子任务曲线上看得很清楚——<b>它掉在「握稳带漏斗的烧瓶」这一步（50.0%，比上一子任务掉 27.5 个点），之后再也没恢复。</b><b>这就是「抓不稳还硬往下做」的典型形状：后面每一步都在一个滑动中的物体上执行。</b></p>
+
+  <h3>六、换一台机器，代价不一样</h3>
+  <table>
+    <tr><th>模型</th><th>Flexiv Rizon 4（总 / 长程）</th><th>Franka FR3（总 / 长程）</th><th>总平均落差</th></tr>
+    <tr><td>π0.5</td><td>73.0 / 61.3</td><td>62.0 / 51.3</td><td>−11.0</td></tr>
+    <tr><td>InternVLA-A1.5</td><td>71.0 / 63.8</td><td>64.5 / 43.8</td><td>−6.5</td></tr>
+    <tr><td>GR00T-N1.7</td><td><b>75.5</b> / <b>62.5</b></td><td><b>42.5</b> / 30.0</td><td><b>−33.0</b></td></tr>
+    <tr><td>LingBot-VA</td><td>51.5 / 20.0</td><td>36.5 / 16.3</td><td>−15.0</td></tr>
+  </table>
+  <p><b>GR00T-N1.7 在一台机器上是全场最强（75.5%），换一台就成了第二弱的（42.5%）。</b><b>这就是「单平台排行榜」最大的陷阱</b>——<b>你测出来的强弱顺序，可能只是「谁更适合这台机器」。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">公式</span>三式：一个终态、一个进度、一条会掉下去的曲线</h2>
+  <p class="src">以下三式取自原文的指标定义，符号做了本篇内统一。</p>
+
+  <div class="fml">
+    <div class="name">式 1　成功率 SR：只认终态</div>
+    \[
+    \mathrm{SR}=\frac{N_{\mathrm{succ}}}{N_{\mathrm{total}}}
+    \]
+    <div class="exp">
+    \(N_{\mathrm{succ}}\) 是满足该任务冻结判据的回合数，\(N_{\mathrm{total}}\) 是总回合数（每任务每平台 20 次，两平台 40 次）。<br>
+    <b>说人话：</b>做成了几次，除以做了几次。<br>
+    <b>它的盲点在于「全或无」：</b>做了九步倒在最后一步，与第一步就没抓住，<b>在这个式子里都是 0</b>。而这两件事对改进的指令完全相反——<b>所以必须有式 2 把这个差额接住。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　完成度 CR：把「走了多远」单独记下来</div>
+    \[
+    \mathrm{CR}=\frac{N_{\mathrm{step}}^{\mathrm{done}}}{N_{\mathrm{step}}^{\mathrm{req}}}
+    \]
+    <div class="exp">
+    \(N_{\mathrm{step}}^{\mathrm{done}}\) 是实际完成的步骤数，\(N_{\mathrm{step}}^{\mathrm{req}}\) 是该任务规定的步骤数；步骤必须<b>按编号顺序</b>完成且满足前置条件才计数。<br>
+    <b>说人话：</b>规定十步，走完七步，就是 0.7——不管最后成没成。<br>
+    <b>为什么「按序」这两个字是关键：</b>不按序计数的话，<b>蒙对终态就能刷高完成度</b>。加上按序与前置条件，<b>CR 才真的度量了「流程执行」而不是「终态匹配」</b>。原文里 LingBot-VA 的 CR 0.488 配 SR 0.075，就是这个指标最有用的时刻：<b>它告诉你「它在走，但走不通」。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　累进成功率 PR：掉点掉在第几步</div>
+    \[
+    \mathrm{PR}_{K}=\frac{1}{K}\sum_{i=1}^{K}\mathrm{SR}_{i}
+    \]
+    <div class="exp">
+    \(K\) 是子任务编号，\(\mathrm{SR}_i\) 是「做到第 \(i\) 个子任务并且仍然有效」的比例；按 \(K\) 递增画出曲线，<b>曲线单调不增，斜率最陡的那一段就是致命环节</b>。<br>
+    <b>说人话：</b>把每个关键步骤上的「还剩多少人活着」画成一条线，看它在哪里断崖。<br>
+    <b>这个式子的用法是「做差」而不是「看值」：</b>PR 本身高不高没意义，<b>有意义的是相邻两项的差</b>。原文正是靠这个差定位出：π0.5 与 InternVLA-A1.5 的最大跌幅在「漏斗放回架孔」（一次掉 22.5 点），GR00T-N1.7 在「烧瓶放搅拌器」（75.0 → 55.0），LingBot-VA 在「握稳带漏斗的烧瓶」（掉 27.5 点）。<b>三个模型掉在同一条流程的不同位置——这就是「聚合指标无法定位失败」的反面证据。</b>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>一把能指到步骤的尺子，和四个它自己也没解决的问题</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「会做一步」和「能做完一套」被拆成了两个可分别测量的量。</b>这个拆分比任何单个分数都重要：<b>SR 与 CR 的差额直接告诉你瓶颈在收尾还是在开头</b>，而在这之前大家只有一个总分可用。<b>做评测的人都该抄这个结构。</b><br>
+    <b>2. 子任务累进曲线，是「定位」而非「排名」的工具。</b>排行榜回答谁强，这条曲线回答<b>强在哪、断在哪</b>。它把「成功率 56%」这种无法行动的信息，变成「第 10 步掉了 22.5 个点」这种可以直接改的信息。<b>这是评测从打分工具变成诊断工具的分界线。</b><br>
+    <b>3. 双平台这个设计，把「跨本体」从假设变成了实测量。</b>GR00T-N1.7 从 75.5% 掉到 42.5%，<b>一台机器上最强、另一台上第二弱</b>。这条结论只有在两台机器上跑才可能出现；<b>单平台基准给出的强弱顺序，有相当一部分是「适配度」而不是「能力」。</b><br>
+    <b>4. 延迟被放在了和成功率并列的位置。</b>109 ms 对 1555 ms，差 14 倍多，而成功率只差 0.24。<b>在真机上，这个差距直接决定「能不能在物体滑落前做出反应」</b>——把它和 SR 并排报，是正确的做法。
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>只有一个机构、十个任务，而且四个策略都在这十个任务上训练过。</b>原文自己在局限里写明了：<b>没有泛化性证据</b>——无法证明对未见流程、陌生设备或其他平台的能力。<b>所以这些分数测的是「拟合这十个任务的程度」，不是「实验室能力」。</b>把它当排行榜看要打很大折扣；<b>当诊断工具看才是它的正确用法。</b></li>
+    <li><b>「科学有效性」完全没测。</b>它只看得到「放对了、装进去了、设备开了」，<b>看不到液体转移精度、污染、反应产率</b>。<b>一个成功率 70% 的策略，可能做出的实验没有一次是可用的。</b>这不是它的疏忽，是当前评测手段的上限——<b>但它决定了这个基准不能用来宣称「机器人能做实验」。</b></li>
+    <li><b>绝对分数和「水热合成 5.0%」这个数，需要谨慎解读。</b>HT-S 只有 5.0%–47.5%，跨度极大，<b>说明这个任务的难度对实现细节极度敏感</b>（瓶子怎么放、搅拌子怎么送）。<b>在这种任务上，几个回合的差异就足以改变结论</b>，而每任务只有 20 次。样本量在长程任务上偏小。</li>
+    <li><b>限时本身就是一条隐藏的判据。</b>基础 300 秒、长程 600 秒。<b>一个「慢但稳」的策略会被时间上限判负，而这与它会不会做无关。</b>原文报了延迟，但没有报「因超时失败的回合占比」——<b>而这个比例会直接影响榜单顺序</b>，尤其是在 1555 ms 延迟的那个模型上。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有提出新模型，而是<b>把「会不会做实验」拆成了能分别测量的三件事：做成了没有、走了多远、断在第几步</b>。三件事值得记住：一，<b>单步成功率是连乘的，十步 95% 只剩 60%，所以长程任务的低分来自结构而不是能力</b>；二，<b>策略不会验收，上一步错了它照样往下做，这是长程失败的主因</b>；三，<b>单平台排行榜测出的顺序里混着「适配度」，换台机器可能整体翻转</b>。
+  </div>
+
+  <p class="src">来源：arXiv 2612.01851《SAGE-LabBench: A Hierarchical Benchmark for Bimanual Manipulation in Scientific Laboratory Workflows》· 2026-12-01 · 上海人工智能实验室 · 平台 Flexiv Rizon 4 + Franka Research 3</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

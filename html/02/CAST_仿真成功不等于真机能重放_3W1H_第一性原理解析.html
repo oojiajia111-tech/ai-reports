@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>仿真里成功的演示，到了真机上不一定能重放 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>仿真里成功的演示，到了真机上不一定能重放<span class="sub">CAST · 只留 <b>50%</b> 轨迹反而最好 · 真机适配只要 <b>10</b> 条回放标签 · 叠方块真机成功率 <b>23.3% → 70.0%</b> · 全量数据在 <b>3/4</b> 的真机任务上不如随机选 · 有效性预测 AUROC 仿真内 <b>0.756</b>、跨真机 <b>0.667</b></span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-01 · arXiv 2612.01738</div>
+    <div><b>关键词</b> 仿真数据筛选 · 回放有效性 · 少样本元学习 · 最优传输</div>
+    <div><b>一句话</b> 「仿真里成了」不是标签，「真机能重放」才是</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>仿真数据的毛病从来不是量少，是「在仿真里成功」这个标签本身不可信。同一段动作，仿真里成了，换到真机可能因为摩擦、质量、控制延迟而失败——而这个失败在筛选前是完全看不见的。这篇把筛选标准从「仿真成功率」换成「回放有效性」：用极少量真机回放标签，估出每条轨迹搬到真机上还能不能跑通，再在可靠与多样之间做最优传输。结果是留着全部数据反而不如丢一半：真机叠方块 23.3% 变成 70.0%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2612.01738《Validity Matters: Few-Shot Adaptive Curation of Simulation Trajectories for Sim-to-Real Robot Imitation Learning》（2026-12-01，罗格斯大学 / 北京大学 / 京东物流 / 香港科技大学 / 华南理工 / 德州大学达拉斯分校）撰写。<b>关键数字均取自原文</b>：有效性预测 AUROC 仿真内 <b>0.756</b>、跨真机 <b>0.667</b>（元学习+适应基线 0.637 / 0.520）；每辅助域 <b>96</b> 条回放标签元训练，目标域适应仿真内 <b>32</b> 条、<b>跨真机仅 10 条</b>；选择预算 <b>K = 50% N</b>；真机成功率 CAST <b>70.0% / 66.7% / 53.3% / 56.7%</b>，全量数据 <b>23.3% / 36.7% / 16.7% / 33.3%</b>；消融仿真内平均 OT 37.5%、仅有效性 35.0%、CAST <b>45.5%</b>，跨真机 <b>43.3% / 38.3% / 61.7%</b>。<b>第四节三式取自原文式（1）–（6）与筛选目标，符号做了本篇内统一。</b>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>一个重新定义过的标签：这段轨迹搬到真机上，还成不成</h2>
+
+  <p>先把这篇要改的那个东西说清楚。<b>仿真到真实的迁移，主流做法是「先在仿真里训，再拿少量真机数据微调」。</b>这个流程里有一个默认假设，几乎没人去验：<b>仿真里那些「成功」的轨迹，搬到真机上也是成功的。</b></p>
+
+  <p>这篇的名字就是答案：<b>Validity Matters。</b>它把「有效性」明确成一个概率——</p>
+
+  <p><b>回放有效性 = 在目标域里，把这条轨迹记录的动作原样重放一遍，任务成功的概率。</b></p>
+
+  <p>这个定义有两个刻意的选择。<b>第一，它不看轨迹长什么样，只看重放结果</b>——所以它天然包含「仿真物理参数错了多少」「控制延迟差多少」这些模型看不见的东西。<b>第二，它是概率不是布尔值</b>——同一段动作重放多次，成功率可能是 0.3，也可能是 0.9，<b>而筛选恰恰需要这个连续量来做排序。</b></p>
+
+  <h3>框架叫 CAST，两段</h3>
+  <table>
+    <tr><th>阶段</th><th>要解决的问题</th><th>做法</th></tr>
+    <tr><td><b>一、估有效性</b></td><td>真机回放标签极贵，只有几条</td><td>元学习出一个共享轨迹编码器 + 一个能快速适配的预测头</td></tr>
+    <tr><td><b>二、选子集</b></td><td>只挑有效的会丢多样性</td><td>把「子集的行为分布」对齐到「有效性加权参考分布」，用最优传输</td></tr>
+  </table>
+
+  <p><b>两段的分工是这篇的核心结构。</b>第一段回答「哪些能信」，第二段回答「信的那批够不够全」。<b>少了第二段，你会得到一批都有效但都一样的轨迹</b>——策略只能学会一种做法，换个体位就崩。</p>
+
+  <p>规模上它不追大：<b>四个桌面任务</b>（叠方块、开抽屉、笔入杯、杯子三角叠），<b>Franka Research 3 加平行夹爪</b>，顶视与腕视两路 RealSense，仿真在 MuJoCo。域设置是「源仿真 A → 目标仿真 B」，B 通过改质量、平移刚度、滑动摩擦来校准物理与控制误差；<b>四个辅助训练域加一个留出开发域</b>。</p>
+  <p><b>标签用量是全文最值得记的数：元训练每个辅助域 96 条回放标签，目标域适应仿真内 32 条、跨真机只要 10 条。</b></p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>公理链：为什么「仿真成功」这个标签会系统性偏乐观</h2>
+
+  <div class="step">
+    <div class="t">第 1 步：仿真里的「成功」是自己判的，判据和物理引擎是同一套东西</div>
+    <div class="d">轨迹在仿真里跑，成功与否由仿真器状态判定。<b>这就意味着「成功」这个标签里已经包含了「仿真器的物理模型是对的」这个前提。</b>而这个前提从来不成立——<b>摩擦系数、物体质量分布、控制器延迟、夹爪的实际闭合间隙，全都有偏差</b>。标签和误差同源，所以它无法自己发现误差。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 2 步：误差不是均匀分布的，它偏好「刚好卡在临界」的轨迹</div>
+    <div class="d"><b>这是最关键的一步。</b>一条轨迹如果在仿真里是「稳稳抓住」，参数偏差一点也还能抓住；如果它是「刚好夹住、差一点就滑」，<b>仿真里同样算成功，真机上大概率失败</b>。<b>而这两类轨迹在「仿真成功率」这个标签下完全等价。</b>于是数据越多，混进来的临界轨迹越多——<b>数据量上去了，平均有效性下来了。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 3 步：这正好解释了「全量数据不如随机选」这个反常结果</div>
+    <div class="d">原文实测：真机四个任务里，<b>用全部数据在 3 个任务上反而不如随机抽 50%</b>（叠方块 23.3% 对随机 26.7%，开抽屉 36.7% 对 46.7%，杯子叠 33.3% 对 40.0%）。<b>随机选至少是「无偏的差」，全量是「被临界样本污染的差」。</b>在仿真内还有 2 个任务同样不如随机。<b>这组数是整篇最有力的证据：问题的方向不是「多加点数据」，是「先清掉无效的那部分」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 4 步：判有效性最直接的办法是重放，但重放很贵</div>
+    <div class="d">要真知道一条轨迹在真机上成不成，就得放到真机上跑一遍。<b>每条轨迹几十秒到几分钟，还要人工复位。</b>所以现实里只能拿到极少量标签——<b>原文跨真机只用了 10 条。</b><b>十条标签要估上万条轨迹的有效性，这就是为什么必须用元学习：学的不是「这条轨迹好不好」，而是「怎么从几条样本里快速学会判断」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 5 步：只选有效的不行，策略会退化成「一招鲜」</div>
+    <div class="d">按有效性从高到低取前 50%，<b>拿到的一定是那些「动作幅度小、执行裕度大、慢而稳」的轨迹</b>。这类轨迹有效率高，但行为高度同质。<b>用它们训出的策略，遇到需要大范围移动或快速动作的情况就没有覆盖。</b>原文的消融直接证实：<b>只看有效性，仿真内平均 35.0%，跨真机 38.3%；只做覆盖度对齐（不做有效性）是 37.5% 和 43.3%。两者都低于合起来。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第 6 步：所以问题变成「在有效性约束下，尽量保住分布形状」</div>
+    <div class="d">这就自然落成一个<b>带约束的分布对齐问题</b>：<b>选出 K 条，让它们的行为分布尽量接近「按有效性加权后的参考分布」，同时这 K 条的平均有效性不低于某个阈值。</b>用行为原型（聚类中心）表示分布，用最优传输度量两个分布的差距——<b>因为传输距离天然能表达「把质量从哪搬到哪」的代价，比逐点匹配更贴合「选子集」这个动作。</b></div>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>编码 → 元训练 → 十条标签适配 → 约束最优传输</h2>
+
+  <h3>一、轨迹怎么被编码</h3>
+  <p>输入是<b>顶视与腕视两路 RGB、加 6 自由度末端相对位姿</b>。视觉特征用 DINOv2-S/14 提，位姿直接进，<b>拼起来过 MLP、再过一个双向 GRU</b>，最后线性投影成轨迹嵌入。</p>
+  <p><b>用双向 GRU 而不是取平均，是因为「先后顺序」本身是有效性的一部分</b>——同样的动作序列，顺序错了就是另一条轨迹。<b>而位姿单独作为一路输入，是让模型不必从像素里反推尺度</b>，这在少量标签下很关键。</p>
+
+  <h3>二、元训练：学「怎么学」而不是「学判断」</h3>
+  <p>每个 episode 采一个辅助域，切成 support 集与 query 集。<b>内循环只用 support 集更新那个轻量的逻辑回归头（编码器冻结，并加一个把它往初始值拉的正则）；外循环用 query 集评估、然后同时更新编码器和头的初始值。</b></p>
+  <p><b>这个结构对应一个很具体的现实：</b>换一台真机、换一种物体，<b>要重训的不能是编码器（没数据），只能是那个头（有十条标签就够）。</b>所以元训练要让「头从很少的样本里能快速到位」，而不是让「编码器记住所有域」。</p>
+
+  <h3>三、目标域适配：十条标签能做什么</h3>
+  <p>到了目标域，<b>编码器完全冻结</b>，只拿那 10 条真机回放标签迭代几次更新头。<b>效果是：AUROC 从「元学习但不适配」的水平提到 0.667，而「多任务学习 + 适配」的基线只有 0.520。</b>仿真内是 0.756 对 0.637。</p>
+  <p><b>0.667 这个数要冷静看。</b>它对「挑掉最差的一批」够用，但对「精细排序」不够用——<b>这也是为什么它必须配合第二段的分布约束，而不能只按分数取前 K。</b></p>
+
+  <h3>四、选子集：把「可靠」和「多样」写进同一个优化</h3>
+  <p>步骤是：<b>先把轨迹的行为特征聚成 64 个原型 → 算出子集的行为分布（占了多少原型、各占多少）→ 再算一个「按有效性 midrank 加权」的参考分布 → 用最优传输把两者对齐，约束是选 K 条、平均有效性不低于阈值。</b></p>
+  <p>求解上有个务实的处理：<b>先把「选不选」这个 0-1 变量松弛成连续值，问题变成线性规划直接解；再把连续解 rounding 回离散、并用有界的轨迹交换做局部修正，直到满足全局有效性约束。</b><b>这是运筹里的标准套路，用在这里的好处是「不必为一个组合优化问题写专门的求解器」。</b></p>
+
+  <h3>五、结果：一半数据打赢全量</h3>
+  <p><b>仿真内（每策略 100 次）：</b>CAST 62.0% / 32.0% / 45.0% / 43.0%，全量 48.0% / 24.0% / 38.0% / 22.0%。</p>
+  <p><b>真机（每策略 30 次试验）：</b></p>
+  <table>
+    <tr><th>方法</th><th>叠方块</th><th>开抽屉</th><th>笔入杯</th><th>杯子叠</th></tr>
+    <tr><td>全量数据</td><td>23.3</td><td>36.7</td><td>16.7</td><td>33.3</td></tr>
+    <tr><td>随机选 50%</td><td>26.7</td><td>46.7</td><td>13.3</td><td>40.0</td></tr>
+    <tr><td>CUPID（学数据价值）</td><td>50.0</td><td>56.7</td><td>16.7</td><td>46.7</td></tr>
+    <tr><td>IWR（按重要性加权）</td><td>43.3</td><td>33.3</td><td>30.0</td><td>43.3</td></tr>
+    <tr><td><b>CAST</b></td><td><b>70.0</b></td><td><b>66.7</b></td><td><b>53.3</b></td><td><b>56.7</b></td></tr>
+  </table>
+  <p><b>相对最强基线的提升是 40.0 / 17.6 / 33.3 / 21.4 个点。</b>注意对比对象：CUPID 已经在做「学数据价值」了，<b>但它的价值标签来自仿真内部，所以它筛的是「对仿真更有用的数据」，不是「在真机上还能跑通的数据」</b>——<b>这是两种标签的根本区别，也是这篇能领先的原因。</b></p>
+
+  <h3>六、留多少也是有最优的</h3>
+  <table>
+    <tr><th>保留比例</th><th>叠方块</th><th>开抽屉</th><th>笔入杯</th><th>杯子叠</th></tr>
+    <tr><td>25%</td><td>62.0</td><td>21.0</td><td>26.0</td><td>29.0</td></tr>
+    <tr><td><b>50%</b></td><td><b>62.0</b></td><td><b>32.0</b></td><td><b>45.0</b></td><td><b>43.0</b></td></tr>
+    <tr><td>75%</td><td>46.0</td><td>29.0</td><td>44.0</td><td>44.0</td></tr>
+  </table>
+  <p><b>50% 是拐点，两头都掉。</b>留太少（25%）是行为覆盖被砍掉，留太多（75%）是把不可靠的样本又请回来。<b>这个 U 形本身就说明两股力量在对抗，而不是「越筛越好」。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">公式</span>三式：一个有效性头、一次快慢双层更新、一个带约束的分布对齐</h2>
+  <p class="src">以下三式取自原文式（1）–（6）与筛选目标，符号做了本篇内统一，便于对照阅读。</p>
+
+  <div class="fml">
+    <div class="name">式 1　回放有效性：一个会随目标域变形的判断</div>
+    \[
+    \hat{V}_i(\theta,\phi)=\sigma\!\bigl(w^{\top}g_{\theta}(X_i)+b\bigr),
+    \qquad
+    \mathcal{L}_{\mathrm{BCE}}=-\frac{1}{|\mathcal{D}|}\sum_{(X_i,y_i)\in\mathcal{D}}\bigl[y_i\log\hat{V}_i+(1-y_i)\log(1-\hat{V}_i)\bigr]
+    \]
+    <div class="exp">
+    \(X_i\) 是轨迹 \(i\) 的观测序列，\(g_{\theta}\) 是共享编码器，\(\phi=(w,b)\) 是可快速适配的预测头，\(\sigma\) 是 sigmoid，\(y_i\) 是这条轨迹重放后是否成功。<br>
+    <b>说人话：</b>用一个线性头把轨迹嵌入映射成「重放成功率」。<br>
+    <b>为什么头必须是线性的：</b>因为<b>只有线性头才能在十条样本上几轮迭代就到位的</b>。换个深一点的适配模块，十条标签根本不够训练——<b>「能力弱」在这里不是缺陷，是刻意换来的「可移动性」。</b>参数里分开存 \(\theta\) 与 \(\phi\)，就是为了让换域时只动后者。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　元训练：内循环动头，外循环动编码器</div>
+    \[
+    \phi_{m}^{(j+1)}=\phi_{m}^{(j)}-\alpha\nabla_{\phi}\Bigl[\mathcal{L}_{\mathrm{BCE}}(\mathcal{S}_{m};\theta,\phi)+\frac{\lambda}{2}\lVert\phi-\phi_{0}\rVert_{2}^{2}\Bigr],
+    \qquad
+    \mathcal{L}_{\mathrm{meta}}=\frac{1}{M}\sum_{m=1}^{M}\mathcal{L}_{\mathrm{BCE}}\bigl(\mathcal{Q}_{m};\theta,\phi_{m}^{(J)}\bigr)
+    \]
+    <div class="exp">
+    \(\mathcal{S}_m\) 是第 \(m\) 个辅助域的 support 集，\(\mathcal{Q}_m\) 是它的 query 集，\(\phi_0\) 是头的初始值，\(J\) 是内循环步数，\(M\) 是域数，\(\lambda\) 把 \(\phi\) 拉回初始值。<br>
+    <b>说人话：</b>在「每个域只给几条样本」的条件下反复练「快速适应」这件事；练的是编码器该怎么组织特征，让一个线性头随便调两下就够用。<br>
+    <b>正则项 \(\lambda\) 是这里的技术要点：</b>不拉回初始值，内循环几步就把头带偏到那个域的局部最优，<b>外循环拿到的 query 分数就不再代表「可迁移的适应能力」，而是「过拟合到 support 的能力」</b>。这一项是元学习能不能真的「学会学」的分水岭。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　选子集：在有效性下限之上对齐行为分布</div>
+    \[
+    \min_{\boldsymbol{\delta},\boldsymbol{\Pi}}\sum_{\ell,j}C_{\ell j}\Pi_{\ell j}
+    \quad\text{s.t.}\quad
+    \sum_{j}\Pi_{\ell j}=\rho_{V,\ell},\ \
+    \sum_{\ell}\Pi_{\ell j}=p_{j}(\boldsymbol{\delta}),\ \
+    \sum_{i}\delta_{i}=K,\ \
+    \sum_{i}\delta_{i}\hat{V}_{i}\ge K\nu
+    \]
+    <div class="exp">
+    \(\delta_i\in\{0,1\}\) 表示是否选入第 \(i\) 条，\(\Pi\) 是传输计划，\(C_{\ell j}\) 是原型 \(\ell\) 到 \(j\) 的平方距离，\(\rho_{V}\) 是<b>按有效性加权后的参考分布</b>，\(p(\delta)\) 是选中子集的行为分布，\(K\) 是保留条数，\(\nu\) 是允许的最低平均有效性。<br>
+    <b>说人话：</b>在「至少留 K 条、且平均有效性不低于 \(\nu\)」的前提下，让选出来的这批人的行为分布<b>尽量长成「按有效性加权」的那个形状</b>，搬运代价最小。<br>
+    <b>为什么用加权参考分布而不是简单按分数排序：</b>如果直接取有效性前 K，<b>参考分布会塌成一个尖峰</b>（全是最稳的那类动作），选出来必然同质。<b>用 midrank 加权（把分数映射到 0.5–1.5 的区间）保留了「相对好坏」，又不让高分项独占全部质量</b>——<b>这就是「既可靠又多样」在数学上的具体写法。</b>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>一次对「数据越多越好」的硬反驳，和四个它没解决的问题</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 它把「数据质量」从一个形容词变成了一个可估的量。</b>回放有效性有明确的操作定义（重放后成功的概率），<b>能被估计、能被排序、能写进约束</b>。相比之下，「高质量数据」这种说法无法指导任何工程决策。<b>这是这篇最大的方法论贡献，比那几个成功率数字重要。</b><br>
+    <b>2. 「全量不如随机」这个反例，值得所有做仿真数据的人记一下。</b>它说明<b>数据规模的增长可能带着负面样本一起增长</b>。如果你的流程里没有一道按「可迁移性」筛的闸门，<b>加数据这件事的收益上限，可能被污染样本提前吃掉。</b><br>
+    <b>3. 十条真机标签就够适配，这条对成本结构影响很大。</b>不是「免真机」，而是<b>把真机数据的角色从「训练」改成「校准」</b>——采十条用来判断哪些仿真数据可信，比采一千条用来微调便宜得多，<b>而且这十条不需要是成功演示，只需要是「重放结果」。</b><br>
+    <b>4. 50% 这个最优比例，说明筛选存在过筛风险。</b>很多人下意识觉得「筛得越干净越好」，<b>它给出的是 U 形：25% 掉在覆盖，75% 掉在污染，50% 最好。</b>这条经验对任何做数据筛选的人都直接可用。
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>四个任务全是可以「重放」的短程任务，长程任务根本没测。</b>回放有效性这个定义要求<b>「把记录的动作原样再执行一遍」</b>，这在一二十秒的桌面任务上成立；<b>但长程任务里前一步的微小偏差会累积，重放同一条动作序列得到的失败，可能是偏差造成的，而不是这条轨迹本身无效。</b>换成多阶段任务，这个标签的语义会变，方法能不能直接搬，原文没有回答。</li>
+    <li><b>「跨真机」其实还是「跨仿真」偏多。</b>它的主实验是源仿真 A → 目标仿真 B，<b>B 的物理参数是被刻意校准过的</b>。真正的真机实验只有 4 个任务、每策略 30 次，样本量不大。<b>而 AUROC 0.667 这个数说明：三分之一的判断是错的。</b>在只有十条标签的条件下，这个精度能支撑「筛掉最差的一批」，支撑不了「精确排序」。</li>
+    <li><b>绝对成功率仍然很低，而且作者自己提醒不要外推。</b>真机最好也只有 70.0%（叠方块），笔入杯 53.3%。<b>原文明确写了：真实成功率相对偏高可能部分来自评估条件差异</b>——仿真目标域刻意引入了更广的初始位姿与摩擦变化，而源仿真与物理场景视觉高度对齐。<b>换句话说，这组漂亮的提升有一部分是设置给的。</b></li>
+    <li><b>它只是后处理，不生成也不修复轨迹。</b>前提是候选轨迹<b>已经在仿真里成功了</b>。这意味着：<b>仿真里从没成功过的动作类型，它一条也变不出来。</b>如果某个技能在仿真里成功率就是 0，筛选帮不上忙，得先解决仿真本身的物理保真度。<b>把它当「数据清洗」用是对的，当「数据增强」用会失望。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有造更好的仿真器，而是<b>给仿真数据加了一道「能不能搬到真机」的闸门，并且证明这道闸门比多加数据更值钱</b>。三件事值得记住：一，<b>「仿真里成功」不等于「真机能重放」，标签和误差同源时它发现不了误差</b>；二，<b>全量数据可能不如随机选，因为临界样本会随规模一起进来</b>；三，<b>筛选存在过筛，50% 附近往往比「越干净越好」更优</b>。
+  </div>
+
+  <p class="src">来源：arXiv 2612.01738《Validity Matters: Few-Shot Adaptive Curation of Simulation Trajectories for Sim-to-Real Robot Imitation Learning》· 2026-12-01 · 罗格斯大学 / 北京大学 / 京东物流 / 香港科技大学 / 华南理工 / 德州大学达拉斯分校</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文拆解 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>
