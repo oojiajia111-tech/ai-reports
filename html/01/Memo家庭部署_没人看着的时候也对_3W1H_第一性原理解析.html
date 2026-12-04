@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>没人看着的时候也对 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>家庭机器人真正的难点，是「没人看着的时候也对」<span class="sub">Sunday Memo 首批家庭部署 · 20 个真实家庭 · 1,860 件衣物、121 次折叠 · <b>99.8%</b> 的时间无需远程接管（剩余 0.2% 平均每次不足 3 分钟） · 部署后<b>零训练</b> · 硬件故障<b>零次</b> · 上线前 <b>4,400 小时</b>真机评估、2,000+ 件衣物 · 一个策略改进周期最快 <b>5 小时</b> · 单台出厂前 <b>50 小时</b>硬件测试</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-04</div>
+    <div><b>体裁</b> 厂商部署报告 · 全栈工程</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>家用机器人最难的不是把衣服叠对，而是在二十个陌生家庭里、没人盯着的时候还能叠对。这篇部署报告给的全是工程指标：一千八百多件衣物、一百二十一次折叠、99.8% 的时间不需要人接管、上线后零训练、硬件零故障。撑住这些数字的不是更强的模型，而是两件常被当成配角的事——把评估做成能测出微小改进的量具（四千四百小时、三层体系、先做 A/A 校准噪声），以及把硬件做成一致到「同一个策略在整批机器上表现一样」。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《Sunday 将智能带入家庭：Memo 首批自主部署背后的全栈技术体系》（2026-12-04 03:34）撰写，原文是 <b>Sunday 官方博客</b>（sunday.ai/blog/beta）的中文译文，属<b>厂商发布稿</b>。<b>数字均取自原文</b>：<b>20 个家庭</b>、<b>1,860 件衣物</b>、<b>121 次折叠任务</b>、自主率 <b>99.8%</b>、剩余 0.2% 每次介入平均不足 <b>3 分钟</b>、部署后<b>零后训练</b>、<b>零硬件故障</b>；Beta 前 <b>4,400+ 小时</b>真机评估、<b>2,000+ 件</b>衣物、策略改进周期最快 <b>5 小时</b>；每台出厂前 <b>50 小时</b>硬件测试、数百万次循环；语音启动占比 <b>77% → 91%</b>；<b>20 多种</b>衣物类型分到 <b>4 个</b>可自定义衣物堆；OTA 平均<b>每周两次</b>。<b>原文是产品里程碑公告，通篇没有给出任何损失函数或优化目标</b>——第四节三式为<b>按原文流程整理的形式化表达，非原文照抄</b>。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>一份部署报告，而不是一篇论文</h2>
+
+  <p>先把文体说清楚：这不是方法论文，<b>它没有提出新模型，也没有对比基线</b>。它回答的是一个工程问题——</p>
+  <div class="box good">
+    <b>一台机器人，能不能在没人为它调过的真实家庭里，连续几周自己把衣服叠完？</b>
+  </div>
+  <p>它给的答案由三个「零/极低」构成，缺一个这套说法就不成立：</p>
+
+  <table>
+    <tr><th>指标</th><th>原文数值</th><th>它到底在证明什么</th></tr>
+    <tr><td>自主率</td><td><b>99.8%</b> 的执行时间无需远程操作员</td><td>不是「能不能做」，是<b>「离开人还能不能连续做」</b></td></tr>
+    <tr><td>部署后训练</td><td><b>零</b>（Zero Post-Training）</td><td>模型能跨家庭泛化，<b>不需要一屋一调</b></td></tr>
+    <tr><td>硬件故障</td><td><b>零</b>次（整批机群）</td><td>可靠性不是运气，<b>是一致性做出来的</b></td></tr>
+  </table>
+
+  <p>还有一个容易被读漏的细节：<b>「抵达后 20 分钟内就开始按这家人的偏好叠衣服」</b>。这句话的技术含量比看上去高——它意味着个性化不是靠重新训练，而是靠<b>把偏好当输入喂进去</b>（配套 App 里设置 20 多种衣物类型、4 个衣物堆）。<b>同一套权重，换一个输入就换一种叠法。</b></p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>为什么「家庭」是压力最大的考场</h2>
+
+  <div class="step">
+    <div class="t">第一步：家庭 = 最不可控的环境</div>
+    <div class="d">实验室可以控制光照、桌面、初始摆放；家庭不行。<b>原文自己把这一点说透了：家庭场景之所以被选中，不是因为简单，而是因为「适应陌生空间、处理各种物体、响应不同人的偏好」这三件事，恰好就是通用智能的定义。</b>换句话说，家庭不是一个应用场景，是一次通用性考试。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：不可控环境下，「平均成功率」是个骗人的指标</div>
+    <div class="d">实验室里 95% 的成功率，落到二十个家庭里可能是「三家很好、两家彻底不行」。<b>而用户感知的不是平均分，是他自己家那一次。</b>所以真正的指标必须是<b>自主运行时间占比</b>——它惩罚的不是「偶尔失败」，而是「失败后必须有人来救」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：模型训练已经比验证快了</div>
+    <div class="d">这是原文最锋利的一句判断：<b>「随着模型训练速度不断加快，评估正逐渐成为制约技术进步的瓶颈。」</b>训练一次几小时，而要判断这次改动到底有没有用，得在真实衣物、真实床铺、真实光照下跑足够多的回合。<b>评估带宽不够，团队就会在噪声里做决策——把运气当改进，把回退当波动。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：所以可靠性必须由「硬件一致性」兜底</div>
+    <div class="d">这一点最反直觉。<b>如果二十台机器人的执行器、校准状态、控制系统各不相同，同一个策略在它们身上表现就不一样——你根本分不清「策略变好了」还是「这台机器状态好」。</b>原文先做的是「确保不同机器人之间的性能一致性」，再谈评估。<b>硬件不一致，评估体系就是建在流沙上。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>四步连起来：</b>家庭不可控 → 平均成功率失真，必须看自主时长 → 而自主时长的小幅改进淹没在噪声里 → 噪声的一大来源是硬件与操作员差异。<b>结论：想提高可靠性，第一件事不是换模型，是把「测量」和「机器一致性」这两块地基打平。</b>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>三件事：造什么、怎么量、怎么造得一样</h2>
+
+  <h3>一、造什么：从一件家务开始，把信任当成产品指标</h3>
+  <p>原文的产品逻辑很清楚：<b>先可靠地做好一件有价值的事，再随智能提升接管更多。</b>所以 Memo 从洗衣开始，而不是从「全能管家」开始。三个交互设计值得记：</p>
+  <ul>
+    <li><b>开箱即用</b>：打开机器人小屋，它自己驶出来自我介绍，20 分钟内开始干活——<b>第一印象就是可靠性证明</b>；</li>
+    <li><b>语音是主入口</b>：Beta 初期 77% 的任务用语音启动，第一周结束升到 91% 并稳定——<b>说明「抬手点 App」对家务场景是多余动作</b>；</li>
+    <li><b>把意图说出来</b>：早期用户抱怨「能下指令，但不知道它在干嘛」，于是加了实时解释当前任务与进度的面板。<b>这不是锦上添花——机器人一旦自主运行，人最缺的是「它现在正常吗」这个信息。</b></li>
+  </ul>
+
+  <h3>二、怎么量：三层评估 + 先把噪声测出来</h3>
+  <table>
+    <tr><th>层级</th><th>用什么</th><th>回答什么问题</th></tr>
+    <tr><td>第一层</td><td>训练指标 + 仿真</td><td>最快反馈，先筛掉明显不行的</td></tr>
+    <tr><td>第二层</td><td>针对性验证</td><td>某一项能力/某一次改动，到底有没有提升</td></tr>
+    <tr><td>第三层</td><td>耐久性测试（办公室 + 员工家）</td><td>完整任务链：导航、交互、充电、<b>故障恢复</b></td></tr>
+  </table>
+
+  <p>比三层结构更有价值的是<b>降噪手法</b>，这是很多团队会跳过的一步：</p>
+  <div class="box good">
+    <b>先做 A/A 测试。</b>同一策略对同一策略，跑两遍，看结果差多少——<b>这个差值就是你的噪声底。</b>拿到噪声水平后，再在 A/B 里用控制变量法把「机器人差异、环境差异、操作员差异」带来的可预测方差扣掉，才谈得上「这次改动有统计显著性」。<br>
+    <b>说人话：</b>先量一量尺子本身的抖动，再去量零件。<b>不先做 A/A，你测出来的「提升」有一半是抖动。</b>
+  </div>
+
+  <p>评估的组织方式也值得抄：<b>单次实验内固定变量</b>（衣物类型、初始位置、床铺外观、复位流程），<b>跨实验主动改变这些条件</b>以测鲁棒性；由专门的「记忆开发人员」按统一流程采演示、做评分，保证不同人打分一致。<b>这套安排让一个策略改进周期最快压到 5 小时。</b></p>
+
+  <h3>三、怎么造得一样：软硬件协同设计</h3>
+  <ul>
+    <li><b>按模型改硬件</b>：用技能捕捉手套采集的多样运动数据，反过来优化 Memo 的 kinematics 与动力学——<b>让人类动作更容易迁移到这台机器上</b>；</li>
+    <li><b>按模型配传感器与算力</b>：自己做从传感采集到推理到控制的每一层，才能把不同计算任务分给微控制器、CPU 或 GPU；再用编译优化、算子融合、量化，<b>在同样算力预算里跑更大的模型</b>；</li>
+    <li><b>出厂前逐台校准 + 50 小时压力测试</b>：老化、振动、冲击、重复运动，目标是「同一策略在整批机器上表现一致」。<b>这一步是前面所有评估能成立的前提。</b></li>
+  </ul>
+
+  <p>还有一个很有信息量的细节：<b>Beta 期间在 Memo 上装了临时 LiDAR，专门采真实深度标注</b>，为的是将来训练一套「只靠摄像头」的感知系统。<b>这是把已部署的机群当成数据采集基础设施在用</b>——部署不只是交付终点，也是下一轮训练的数据源。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：把「可靠」拆成可算的量</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：原文是产品部署公告，<b>没有给出任何损失函数、优化目标或统计模型</b>，只有指标与流程描述。<b>下面三式是按原文流程整理的形式化表达，非原文照抄</b>——目的是把「99.8% 自主率」「5 小时一轮」「零后训练」变成可复算、可比较的量，不是复原作者的推导。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　自主率：为什么用「时间占比」而不是「成功率」</div>
+    \[
+    A \;=\; 1-\frac{\sum_{k} T^{\mathrm{tele}}_k}{\sum_{k} T^{\mathrm{total}}_k}
+    \]
+    <div class="exp">
+    \(T^{\mathrm{tele}}_k\) 是第 \(k\) 次任务里远程操作员接管的总时长，\(T^{\mathrm{total}}_k\) 是这次任务的总时长，\(A\) 就是自主率。原文口径：<b>1,860 件衣物、121 次折叠、\(A\) = 99.8%，剩余 0.2% 的接管平均每次不足 3 分钟。</b><br>
+    <b>说人话：</b>不看「成功几次」，看「有多少分钟是我必须站在旁边」。<br>
+    <b>为什么这个定义比成功率狠：</b>一次任务里叠错三件但自己发现并纠正，成功率算失败、自主率却接近满分。<b>对家用产品来说，用户真正付费的是「不用管它」，不是「一次就对」。</b>这也是为什么这个指标必须配「故障恢复」这一层测试，否则可以用「无限重试」把数字刷上去。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　评估的可检测下限：为什么必须先做 A/A</div>
+    \[
+    \Delta_{\min}\;\approx\; z_{1-\alpha/2}\cdot\sigma\sqrt{\frac{2}{n}},\qquad
+    \sigma^{2}=\sigma^{2}_{\mathrm{robot}}+\sigma^{2}_{\mathrm{env}}+\sigma^{2}_{\mathrm{op}}
+    \]
+    <div class="exp">
+    \(\Delta_{\min}\) 是「能被判定为真实改进」的最小差值，\(n\) 是每个策略跑的回合数，\(\sigma\) 是单次结果的标准差，它由机器人差异、环境差异、操作员差异三部分方差叠加而成。<br>
+    <b>说人话：</b>你想测出 3 个点的提升，就得让噪声乘上根号二除以样本数之后小于 3 个点——<b>要么多跑，要么把方差压下去。</b><br>
+    <b>这正是原文那套做法的数学理由：</b>逐台校准压 \(\sigma_{\mathrm{robot}}\)、固定复位流程压 \(\sigma_{\mathrm{env}}\)、统一评分流程压 \(\sigma_{\mathrm{op}}\)；<b>而 A/A 测试就是在动手改之前，先把 \(\sigma\) 量出来。</b>不量 \(\sigma\) 就报「提升」，等于不知道自己的尺子有多抖。原文的「5 小时一轮」之所以可能，不是因为跑得少，而是因为方差被压住了。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　零后训练部署：选一个「不挑房子」的策略（反问题形式）</div>
+    \[
+    \theta^{\star}=\arg\max_{\theta}\ \min_{h\sim \mathcal{H}}\ \mathbb{E}\big[\mathrm{Succ}(\theta,h)\ \big|\ \text{adapt}(h)=0\big]
+    \]
+    <div class="exp">
+    \(\theta\) 是模型权重，\(h\) 是从家庭分布 \(\mathcal{H}\) 里抽出的一个家庭（布局、衣物类型、叠放偏好），\(\mathrm{adapt}(h)=0\) 是「不允许为这个家庭做任何适配」的约束。<br>
+    <b>说人话：</b>不要挑「平均分最高」的策略，要挑<b>「最差的那个家庭也能过」</b>的策略，而且不许现场调。<br>
+    <b>为什么写成 min 而不是 mean：</b>因为二十个家庭里坏掉两个，对品牌就是事故，对平均分只是掉一个点。<b>这个式子的现实含义是：个性化必须做成「输入」，不能做成「再训练」</b>——原文把偏好喂进模型而不改权重，正是这条约束的工程实现。
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>三件可复用的工程做法，和四个它没说的事</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「评估是瓶颈」这个判断，比任何指标都值钱。</b>当训练变便宜，团队的真实产能就由「一天能验证几个想法」决定。<b>把评估当产品来做（三层体系、统一评分人、A/A 量噪声），等于给自己加了带宽。</b><br>
+    <b>2. 先做 A/A，再谈 A/B。</b>这条能直接搬到任何机器人项目：<b>不知道噪声底就报改进，是自欺。</b>成本极低，收益是把「感觉变好了」换成「显著变好了」。<br>
+    <b>3. 硬件一致性是评估的前提，不是并列项。</b>逐台校准、50 小时压测听着像制造业琐事，<b>但它决定了你的实验数据能不能互相比较。</b>这一点绝大多数论文不会写，因为论文只用一台机器。<br>
+    <b>4. 把「自主时长」而不是「成功率」当主指标。</b>对要进家庭的产品，这条几乎必然成立——<b>用户买的是不被打扰，不是满分。</b>
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>全部数据由厂商自己发布，没有第三方复现，也没有对照组。</b>99.8% 自主率、零硬件故障、零后训练，都是 Sunday 自己统计、自己定义口径的结果。<b>没有说明这 20 个家庭是怎么选的</b>（原文只说「从候选名单中选出」），而自选样本几乎必然偏乐观。</li>
+    <li><b>任务面极窄：只有洗衣叠衣。</b>1,860 件衣物听着多，但都是同一类任务、同一类物体、同一套动作。<b>而叠衣服恰好是「失败代价极低、可以慢慢试」的任务</b>——换到厨房、浴室、有小孩和宠物的家庭，这套数字能不能保住是未知的。</li>
+    <li><b>「99.8% 自主」里没有说清失败是怎么算的。</b>叠歪了算不算失败？用户手动挪一下算不算接管？<b>0.2% 的接管平均不足 3 分钟，但如果失败集中在某几类衣物上，用户体验的方差会比这个数字大得多。</b></li>
+    <li><b>「全栈自研」是优势也是锁死。</b>自己做硬件、自己做模型、自己造，换来协同优化的上限；代价是<b>这套结论无法被外部验证，也难以迁移到别人的机器人上</b>。<b>它证明的是「这条路走得通」，不是「这条路最优」。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有让机器人变聪明，而是<b>证明了「把机器人送进真实家庭」这件事的瓶颈已经从模型挪到了测量与一致性</b>。三件事值得记住：一，<b>家庭考的是通用性，而通用性只能用最差的那个房子来量</b>；二，<b>不先做 A/A 量噪声，所有改进结论都可能是抖动</b>；三，<b>个性化做成输入、不做成再训练——这是「零后训练」真正的意思。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《Sunday 将智能带入家庭：Memo 首批自主部署背后的全栈技术体系》· 2026-12-04 · 原始出处 sunday.ai/blog/beta（厂商发布稿，无同行评审、无第三方复现）</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

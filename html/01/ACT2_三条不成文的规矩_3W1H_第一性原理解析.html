@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三条不成文的规矩 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>三条不成文的规矩，把机器人研究卡在原地<span class="sub">Sunday ACT-2 演讲实录 · 代码复杂度从 <b>O(M×N)</b> 压到 <b>O(M+N)</b> · UMI 两周采 <b>1,400 条</b>示范、3D 打印夹爪 · 泛化差距：实验室 <b>90%</b>、真实世界 <b>10%</b> · <b>785</b> 次自主尝试、<b>31</b> 个陌生家庭、<b>同一检查点</b>、零家庭适配，成功率 <b>99.1%</b> · 单次示范就能学出预训练里没有的叠法</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-04</div>
+    <div><b>体裁</b> 演讲实录 · 方法论复盘</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这篇演讲讲的不是某个模型结构，而是机器人研究里三条没人写下来的规矩：每写一篇论文就重写一遍代码，每换一个课题就重搭一遍硬件，以及在窄数据上微调会把预训练学到的东西打掉。第三条最致命——在实验室里针对失败场景补数据微调，实验室成功率从六成修到九成，真实世界却掉到一成。作者给的答案很朴素：把预训练规模做大，让这个差距消失。差距一旦消失，改模型就变成改软件：内部修好，部署出去照样灵。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《ACT-2：告别从零开始 The End of Starting Over》（2026-12-04 03:34）撰写，原文是 Sunday 在 Actuate 会议的<b>演讲实录</b>（第一人称口述，非论文）。<b>数字与论断均取自原文</b>：代码规模希望从 <b>O(M×N)</b> 降到 <b>O(M+N)</b>；2022 年夏最后一次从零建库；<b>3D 打印夹爪 + 两周</b>采 <b>1,400 条</b>演示；微调后实验室 <b>90%</b> / 真实世界 <b>10%</b>；<b>785 次</b>自主尝试、<b>31 个</b>未见家庭、<b>同一检查点</b>、零家庭适配、<b>99.1%</b> 成功率；预训练数据中不存在的 Burrito / Fling 叠法可由<b>单次示范</b>触发。<b>演讲通篇没有给出损失函数或训练目标</b>——第四节三式为<b>按原文论述整理的形式化表达，非原文照抄</b>，其中「泛化差距」一词沿用原文说法。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>它讲的是「研究方式」，不是「模型结构」</h2>
+
+  <p>这篇演讲的起点非常个人化：<b>读博时他发现，每发表一篇论文，就要换一个新任务、建一个新仓库、把代码重写一遍。</b>所有写过的东西被扔掉，然后重来。他的原话是自己「一直在原地打转」。</p>
+  <p>由此他把机器人领域的停滞归成三条不成文的规矩，一条比一条深：</p>
+
+  <table>
+    <tr><th>规矩</th><th>表现</th><th>他在哪一层破的</th></tr>
+    <tr><td>一、每篇论文重写代码</td><td>M 种方法 × N 个基准 = 要写 M×N 份代码</td><td><b>软件</b>：统一的端到端视觉运动策略表示，之后只需 Fork</td></tr>
+    <tr><td>二、每个课题重搭硬件</td><td>换论文就换机器人、重装相机、拉警戒线</td><td><b>硬件</b>：UMI，3D 打印夹爪 + 标准化传感配置</td></tr>
+    <tr><td>三、窄数据微调毁掉泛化</td><td>实验室修到 90%，真实世界掉到 10%</td><td><b>模型</b>：ACT-2，靠扩大预训练规模把差距压掉</td></tr>
+  </table>
+
+  <p>三条规矩的共同形状是同一个词：<b>从零开始（Starting Over）</b>。所以演讲标题叫 The End of Starting Over——<b>不是「我们做完了」，而是「这个领域终于开始积累，而不是每次推倒重来」。</b></p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>第三条规矩为什么最致命</h2>
+
+  <p>前两条是效率问题，第三条是方向问题。它的机制值得一步步拆：</p>
+
+  <div class="step">
+    <div class="t">第一步：最自然的修法，恰好是最坏的修法</div>
+    <div class="d">模型成功率 60%，你分析失败案例，发现集中在少数几种情况。于是回实验室，<b>专门为这几种情况采恢复数据，再微调</b>。<b>这个动作在直觉上无可指责——你是在对症下药。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：结果反着来</div>
+    <div class="d">实验室里那几种场景修好了，成功率 <b>60% → 90%</b>；但真实世界掉到 <b>10%</b>。<b>他把这个落差叫泛化差距（Generalization Gap）。</b>不是没学到，是<b>学过头了</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：根因是「用窄分布覆盖了宽分布」</div>
+    <div class="d">预训练模型学到的是任务动力学与环境规律——衣服怎么受力、袖子怎么翻、桌面摩擦大概什么量级。<b>而在一小批特定场景上继续训练，等于让模型把注意力全押在这批数据的分布上；它并没有忘掉旧知识，而是把「在这批场景里最优」当成了全局最优。</b>于是换一个房子，输入落回旧分布，输出却还停在窄分布上——直接崩。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：于是行业被劈成两半</div>
+    <div class="d"><b>一类模型很强但只在一个环境里强；另一类到处能跑但成功率都不高。</b>演讲里把这种现象叫两极分化，而这正是「我的机器人什么时候能买到」这个问题迟迟没有答案的原因——<b>消费者要的是两者兼备：开箱即用，且不挑房子。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>把四步连起来：</b>对症下药式微调 → 把窄分布当全局最优 → 实验室涨、真实世界崩 → 行业只能在「强」和「通用」之间二选一。<b>所以问题不在「该不该修失败」，而在「用什么规模的底座去修」。</b>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>三次「不再从零」的具体动作</h2>
+
+  <h3>一、软件层：找到那个能统一所有任务的表示</h3>
+  <p>他的推理很工程师：<b>要说服自己某个方法真的有效，就得在 M 种方法 × N 个任务上做实验；如果每个组合都写一份代码，工作量是乘法的。</b>所以真正该解决的问题不是「再实现一个方法」，而是<b>「什么接口能把它们统一起来」</b>。</p>
+  <div class="box good">
+    答案是<b>端到端视觉运动策略</b>这个表示本身：一个 Transformer 吃掉所有观测 token，一个基于扩散的动作头吐动作。<b>这个结构一旦定下来，新任务只需要换数据，不需要换代码。</b>于是他 2022 年夏天之后再也没有从零建过库——今天整个领域也确实收敛到了这个形状，LeRobot、OpenPI 这类开源项目就是它的公共底座。
+  </div>
+
+  <h3>二、硬件层：把「数据采集」从机器人身上解耦</h3>
+  <p>硬件那条规矩的荒谬之处他讲得很生动：<b>每次换课题都要重搬一台机器人、重装一批相机、在区域挂「禁止进入」的牌子——因为谁碰一下摄像头，之前采的数据全废。</b></p>
+  <p>UMI 的两个目标直指此处：<b>给操作任务定一套标准传感配置；把采集从昂贵笨重的机器人上摘下来。</b>做法是 3D 打印夹爪——<b>两周走遍湾区，采到 1,400 条演示，赶在投稿截止前</b>。这批数据成了当时规模最大、也最多样的操作数据集之一，训出的策略能推到校园任何角落工作。</p>
+  <div class="box good">
+    <b>这里的洞察比装置本身重要：机器人数据最本质的形式，就是成对的观测与动作。</b>一旦认清这点，「采数据」就不必等于「有一台机器人」——这是 UMI 能用十几克塑料替代几十万美元设备的原因，也是后来一大批机器人公司能起步的原因。
+  </div>
+
+  <h3>三、模型层：用规模把「泛化差距」压掉</h3>
+  <p>他的答案只有两个字：<b>Scaling</b>。但紧接着补了一句关键限定——「每个词都很重要」：</p>
+  <ul>
+    <li><b>大量</b>预训练数据；</li>
+    <li><b>高质量</b>；</li>
+    <li><b>高多样性</b>；</li>
+    <li><b>更大的模型</b>。</li>
+  </ul>
+  <p><b>四个条件缺一不可，而「投入资源」只是必要条件不是充分条件。</b>当这四件事同时做到，实验室成功率与真实世界成功率的差距会收窄，直至消失。</p>
+
+  <p>差距消失之后发生的事，才是整场演讲真正的重点：</p>
+  <div class="box good">
+    <b>机器人迭代开始变得像软件开发</b>——在真实环境发现一个失败场景，回内部环境修掉，部署出去，<b>现实世界的行为跟着变好，而不是像过去那样一出门就退化。</b><br>
+    <b>说人话：</b>以前每次修 bug 都要重新赌一次「这次出门还灵不灵」；现在修 bug 就是修 bug。
+  </div>
+
+  <p>两个证据支撑这个说法：</p>
+  <ul>
+    <li><b>规模验证</b>：<b>785 次</b>自主尝试、<b>31 个</b>从未见过的家庭、<b>同一个检查点</b>、<b>零家庭适配</b>，成功率 <b>99.1%</b>。附带现象比主指标更有意思——边缘情况能自己恢复、被干扰还能继续、能适应各种桌面材质与尺寸差异。<b>这些不是训出来的技能，是「没被窄数据打坏」的表现。</b></li>
+    <li><b>单次示范的极端例子</b>：他们设计了三种预训练数据里完全不存在的手法（三角形叠、卷成卷饼、以及直接甩起来整理），<b>只给一次示范，模型就能照着做。</b></li>
+  </ul>
+  <div class="box bad">
+    <b>最后这条为什么是「泛化差距消失」最硬的证据：</b>如果模型学的是「轨迹」，它只能复现见过的动作；<b>能靠一次示范就生出一个全新手法，说明它学的是任务动力学</b>——衣服怎么受力、甩出去会怎么展开。<b>换句话说，预训练给的是物理直觉，不是动作模板。</b>
+  </div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：把「从零开始」写成可算的东西</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：原文是演讲口述，<b>没有给出任何损失函数、训练目标或统计模型</b>，只有复杂度记号、成功率和「泛化差距」这个说法。<b>下面三式是按原文论述整理的形式化表达，非原文照抄</b>——第一式沿用原文自己的复杂度记法，后两式是把他的论断写成可检验的形式。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　代码规模：为什么必须是加法不是乘法</div>
+    \[
+    \underbrace{\mathcal{O}(M\times N)}_{\text{每篇论文重写}}
+    \;\longrightarrow\;
+    \underbrace{\mathcal{O}(M+N)}_{\text{统一表示 + 复用}}
+    \]
+    <div class="exp">
+    \(M\) 是方法数，\(N\) 是基准任务数。<b>这是原文自己给的记法</b>：想做 \(M\) 种方法在 \(N\) 个任务上的对比，逐对实现就是 \(M\times N\) 份代码；一旦把「策略」抽象成统一接口，每个方法实现一次、每个任务接一次，总量就退化成 \(M+N\)。<br>
+    <b>说人话：</b>乘法意味着「每加一个任务，所有方法都要重做一遍」；加法意味着「加一个任务只加一份适配」。<br>
+    <b>为什么这条值得单列：</b>它把「科研效率」这个模糊概念变成了一个可以数的量。<b>当研究成本是乘法时，这个领域注定只能做小规模对比；只有变成加法，才可能出现「大规模、可复现的实证」。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　泛化差距：那个 90% 对 10% 的量</div>
+    \[
+    G(\theta)\;=\;\mathrm{Succ}_{\mathrm{lab}}(\theta)-\mathrm{Succ}_{\mathrm{real}}(\theta)
+    \]
+    <div class="exp">
+    \(\mathrm{Succ}_{\mathrm{lab}}\) 是内部/实验室环境的成功率，\(\mathrm{Succ}_{\mathrm{real}}\) 是真实环境的成功率，\(G\) 就是泛化差距。<b>原文的典型轨迹：微调前约为 0（两边都是 60%）；针对失败场景补数据微调后，lab 到 90%、real 掉到 10%，\(G\) 从 0 拉到 80 个点。</b><br>
+    <b>说人话：</b>实验室涨的分，是从真实世界那里借来的。<br>
+    <b>这个量的用处：</b>它把「过拟合」从一个只能意会的词，变成一个<b>每次实验都能测的数</b>。<b>只要 \(G\) 在扩大，就说明这次改进不可部署——哪怕 lab 指标很漂亮。</b>原文的结论是：扩大预训练规模能把 \(G\) 压到 0 附近，这时改进才算真正落到现实里。注意这是二值化的经验说法，原文没有给曲线。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　该在多大的底座上修失败（反问题形式）</div>
+    \[
+    \theta^{\star}=\arg\max_{\theta}\ \min_{e\sim\mathcal{E}}\ \mathbb{E}\big[\mathrm{Succ}(\theta,e)\big]
+    \quad\text{s.t.}\quad \theta=\mathrm{FT}\big(\theta_{\mathrm{pre}},\,D_{\mathrm{fix}}\big),\ \ \theta_{\mathrm{pre}}\in\Theta_{\mathrm{scale}}
+    \]
+    <div class="exp">
+    \(\theta_{\mathrm{pre}}\) 是预训练底座（来自不同规模的一族模型 \(\Theta_{\mathrm{scale}}\)），\(D_{\mathrm{fix}}\) 是针对失败场景采的修复数据，\(\mathrm{FT}\) 是微调，\(\mathcal{E}\) 是所有可能环境，外层取<b>最坏环境</b>。<br>
+    <b>说人话：</b>「对症下药」这个动作本身没错，错的是底座太小。<b>同一个修法，接在小底座上会换来一个更会考试的学生，接在大底座上才换来一个真会干活的人。</b><br>
+    <b>这条式子解释了为什么「同样的微调」会有一半人成功一半人崩：</b>差别不在微调技巧，在 \(\theta_{\mathrm{pre}}\) 落在 \(\Theta_{\mathrm{scale}}\) 的哪个位置。<b>也解释了原文为什么说「投入资源是必要条件不是充分条件」——底座够大之外，数据还得高质量、高多样，否则最坏环境那一项照样塌。</b>
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>一条能复用的方法论，和四个它绕过去的地方</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「找接口」比「做方法」更值钱。</b>他看到「方法数乘任务数」的乘法成本，第一反应不是「再实现一个方法」，而是「什么表示能统一它们」。<b>这个反射值得学：先问「这件事的正确抽象是什么」，再问「怎么实现」。</b><br>
+    <b>2. 「实验室涨、真机掉」不是玄学，是一个可以每次都测的数。</b>把泛化差距当常规指标报出来，比只报成功率诚实得多——<b>它一眼能看出这次改进是借的还是赚的。</b><br>
+    <b>3. 想让改进可部署，先看底座够不够大。</b>这条对工程团队很有用：<b>同一套微调流程在小模型上会翻车，在大模型上会成功</b>，别把底座问题误诊成数据问题。<br>
+    <b>4. 「单次示范学出新手法」是判断模型学到了什么的好探针。</b>如果给一次示范就能生成预训练里没有的动作，说明它学的是动力学而非轨迹。<b>这个测试比报成功率更能说明模型质地。</b>
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>这是产品发布会上的演讲，不是论文，没有同行评审、没有基线、没有消融。</b>99.1%、99.8% 都是自家口径、自家统计。<b>「scaling 能压掉泛化差距」这个核心论断，原文只给了结论和一句「每个词都很重要」，没有给任何规模曲线或对照实验。</b></li>
+    <li><b>「31 个陌生家庭、同检查点、零适配」听起来极强，但任务仍然只有叠衣服。</b>同一类物体、同一套动作、同一个失败模式空间。<b>在这种任务上把泛化做到 99%，和「进入厨房、浴室、有宠物和幼儿的家」是两件事。</b></li>
+    <li><b>「单次示范出新行为」是选出来的三个例子。</b>Burrito 和 Fling 都是折叠类任务内的变体——<b>它证明的是「在新手法上可被引导」，不是「能学会新任务」。</b>演讲用词很克制（steerable），但传播时极易被读成后者。</li>
+    <li><b>整条叙事依赖「全栈自研」这个前提。</b>他的证据都来自自己造硬件、自己采数据、自己训模型、自己部署的闭环。<b>对没有这个闭环的团队，「扩大预训练规模」这句建议几乎没有可操作性</b>——而这恰恰是绝大多数团队的真实处境。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有提出新架构，而是<b>指出了这个领域反复推倒重来的三个层次，并说明第三个层次才是真正的成本</b>。三件事值得记住：一，<b>先找统一表示，把研究成本从乘法降到加法</b>；二，<b>「实验室涨、真机掉」是一个该每次都报的数，不是意外</b>；三，<b>对症下药没错，错在底座太小——底座够大时，改模型才真的等于改软件。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《ACT-2：告别从零开始 The End of Starting Over》· 2026-12-04 · 原始出处 Sunday 在 Actuate 会议的演讲实录（厂商演讲，无同行评审、无第三方复现、无基线对比）</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据按缺口算，不按小时算 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>训练数据按缺口算，不按小时算<span class="sub">Voxel51 博客 · 综述十余篇实证 · 每个环境超过约 50 条示范后收益趋零 · 验证损失与真机成功率相关系数 <b>−0.04</b>，训练损失 <b>−0.84</b>、验证动作误差 <b>−0.89</b> · 5 个场景采 4 小时 <b>63%</b> vs 评估场景采 4 小时 <b>33%</b> · 240 条人工纠正把成功率从 <b>28%</b> 拉到 <b>88%</b>，胜过 21 小时数据 · 筛掉 99% 数据反而翻倍</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-03</div>
+    <div><b>体裁</b> 厂商博客译文 · 机器人数据体系</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>机器人团队习惯用「攒了多少小时」来规划数据，这篇综述用十几篇实证说明这个指标从一开始就选错了。验证损失能一路下降，真机成功率却纹丝不动；把数据堆在同一个场景里，每个环境超过五十条示范就不再涨。真正决定成败的是数据里有没有策略当下缺的那一块：换场景、换物体、在它失败的地方由人接手。二百四十条纠正轨迹就能把成功率从 28% 抬到 88%，比二十一个小时的新数据更管用。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《机器人需要多少训练数据？如何真正提升策略成功率？》（2026-12-03 11:11）撰写，原文是 <b>Voxel51 官方博客</b>《How Much Robot Training Data Do You Actually Need?》（voxel51.com/blog/robot-policy-training-data）的中文译文，属<b>厂商内容</b>——Voxel51 卖的是数据筛选与可视化工具（FiftyOne），文中推荐自家免费套餐。<b>关键数字均取自原文</b>：EgoScale 用 <b>20,854 小时</b>第一视角人类视频，验证损失随数据量对数线性下降；ABC 的 <b>16 个检查点</b>上验证损失与真机成功率 <b>r = −0.04（p = 0.89）</b>、训练损失 <b>r = −0.84</b>、验证动作误差 <b>r = −0.89</b>；Lin 等人 <b>40,000 条示范 / 32 个环境</b>、每个环境约 <b>50 条</b>后收益趋零、新环境未见物体约 <b>90%</b> 成功率；受控仿真里 <b>10,000 条</b>同分布轨迹优于 <b>50,000 条</b>；Dream Machines 跨 5 场景 4 小时 <b>63%</b> vs 只在评估场景 4 小时 <b>33%</b>、VR 遥操作 <b>61%</b> vs GELLO 主从臂 <b>30%</b>、追加 1 小时慢速示范 <b>76%→90%</b>、<b>240 条</b>人工纠正轨迹 <b>28%→88%</b>（对照 21 小时基准）；CUPID 用不到 <b>三分之一</b>数据达到 SOTA 扩散策略水平；DataMIL 从 Open X-Embodiment 选 <b>0.5%–1%</b>，真机 <b>61%</b> vs 随机选 <b>31%</b>；Ambi Robotics 四年记录相当于 <b>22 年</b>机器人数据。<b>原文是综述与产品博客，通篇没有给出任何损失函数</b>——第四节三式为<b>按原文结论与流程整理的形式化表达，非原文照抄</b>。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>它真正在争论的，是「数据的单位」</h2>
+
+  <p>先把问题摆正。机器人圈有一个流传很广的估算方式：</p>
+  <p><b>「十小时示范能把成功率做到 50%，那二十小时能不能做到 100%？」</b></p>
+  <p>这篇博客的答案是一句很硬的话：<b>没有人知道，而且这个问题本身问错了。</b>因为语言模型那边有缩放定律，你可以在花掉算力之前就画出曲线；机器人这边没有——已经出现的几条曲线，测的都不是成功率。</p>
+  <p>于是团队退回到唯一容易统计的量：<b>训练小时数</b>。这篇的全部内容，就是把「小时」换成三个更贴近本质的单位：</p>
+
+  <table>
+    <tr><th>旧单位</th><th>新单位</th><th>原文给出的证据</th></tr>
+    <tr><td>训练小时数</td><td><b>覆盖了多少种场景、物体、任务</b></td><td>32 个环境 × 每环境约 50 条，新环境约 90%；同一场景堆到 50 条以上，几乎不再涨</td></tr>
+    <tr><td>验证损失</td><td><b>训练损失 / 验证动作误差</b></td><td>16 个检查点上，验证损失 r = −0.04，训练损失 r = −0.84，动作误差 r = −0.89</td></tr>
+    <tr><td>数据总量</td><td><b>数据里有多少「策略正缺的那部分」</b></td><td>筛到 0.5%–1%，真机成功率 61% vs 随机 31%；240 条纠正胜过 21 小时</td></tr>
+  </table>
+
+  <p>这三个替换有一个共同点：<b>它们都不奖励「多」，只奖励「不一样」。</b>所以原文那句总结值得原样记住——</p>
+  <div class="box good">
+    <b>「真正的突破来自收集那些当前机器人策略所缺失的数据。」</b>不是更多相似数据，而是策略现在做不对的那部分数据。
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>为什么「小时数」这个指标注定失灵</h2>
+
+  <p>把包装剥掉，这件事可以拆成一条四节的公理链。</p>
+
+  <div class="step">
+    <div class="t">第一步：机器人数据不是副产品，是产品</div>
+    <div class="d">文本数据是人在互联网上生活时顺手留下的：一条帖子、一段论坛争论，本来就存在，收集几乎免费。机器人数据必须被<b>有组织地生产</b>：一台机器人、一名受训操作员、每次尝试后还要复位。原文给的量级差是五个数量级——读完训练大模型的全部文本，一个人要十万年；而目前最大的机器人数据集累计约<b>一年</b>。<b>所以「多堆一点」在成本上根本不是一个选项。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：现有数据还高度同质</div>
+    <div class="d">Open X-Embodiment 是最大的公开数据集之一，其中绝大多数任务都是「把 A 拿起来放进 B」的变体——而这类问题传统视觉加逆运动学加运动规划已经解决得不错。<b>在已经会的事情上重复，边际收益接近零，甚至为负</b>：受控仿真里，同分布的 10,000 条轨迹反而打赢了 50,000 条。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：一条轨迹内部也是极端不均衡的</div>
+    <div class="d">一段示范里，绝大多数帧拍的是机械臂在空气中飞向物体。<b>真正决定成败的是抓取、交接、插入那几帧，占全片比例极小。</b>所以「一小时数据」里有效信息可能只有几分钟，而且这点信息被淹没在大量重复的空转帧里。<b>这解释了为什么追加的第十三小时、第十四小时几乎没用——它们只是把同样的空转又录了一遍。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：验证损失测的是「像不像」，不是「成不成」</div>
+    <div class="d">这是全篇最锋利的一刀。模仿学习的验证损失衡量的是「模型预测的动作与示教动作差多少」，而成功率取决于<b>关键时刻能不能顶住</b>——误差会累积，一步小偏差在三秒后变成抓空。<b>所以完全可能出现「验证损失持续上升，策略却在变好」，也可能「验证损失变了，成功率一动不动」。</b>ABC 的 16 个检查点就是实测：相关系数 −0.04，p = 0.89，等于没有关系。</div>
+  </div>
+
+  <div class="box bad">
+    <b>把四步连起来：</b>机器人数据昂贵且同质 → 增加相似数据几乎不带来新信息 → 而唯一能自动算出来的指标（验证损失）测的又不是我们真正想要的东西。<b>三者叠加，结果就是「加小时数」这条路在工程上既贵又无效。</b>这不是方法论偏好，是算术。
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>六种已被验证有效的做法，和三种给数据打分的办法</h2>
+
+  <h3>六种做法（每条都带原文的具体数字）</h3>
+
+  <table>
+    <tr><th>做法</th><th>具体案例</th><th>效果</th></tr>
+    <tr><td><b>1. 场景/物体/任务多样性</b></td><td>同样 4 小时，分散到 5 个场景 vs 只在评估场景</td><td><b>63% vs 33%</b></td></tr>
+    <tr><td><b>2. 采集方式与采集人</b></td><td>给每条示范标上采集人，测试时要求模仿最佳操作员；VR 遥操作 vs GELLO 主从臂</td><td>叠 T 恤 <b>8/10 vs 4/10</b>；<b>61% vs 30%</b></td></tr>
+    <tr><td><b>3. 精细且一致的示范</b></td><td>在 21 小时数据上追加 1 小时「关键步骤刻意放慢」的示范</td><td><b>76% → 90%</b></td></tr>
+    <tr><td><b>4. 数据筛选</b></td><td>CUPID 按影响力打分只留不到三分之一；DataMIL 只取公开数据的 0.5%–1%</td><td>仿真达到 SOTA；真机 <b>61% vs 31%</b></td></tr>
+    <tr><td><b>5. 人工干预数据</b></td><td>失败时人接手纠正，而不是重录新示范（DAgger / HG-DAgger 一脉）</td><td><b>240 条 → 28% 到 88%</b>，胜过 21 小时基准</td></tr>
+    <tr><td><b>6. 工程冷启动</b></td><td>先用传统工程搭一个能上线的系统，把它跑出来的轨迹当训练数据</td><td>Ambi 四年积累相当于 <b>22 年</b>机器人数据</td></tr>
+  </table>
+
+  <p>第 5 条最值得展开，因为它和大多数团队的本能相反。<b>策略一旦失败，人的第一反应是「再多录点示范」。但纯模仿学习会累积误差：策略会走进示教里从没出现过的状态，然后在那里彻底失能。</b>DAgger 的思路是「在策略真正会走到的状态上采数据」，HG-DAgger 再退一步——只在它卡住或失败时由人接一下。<b>原文的两个对照非常刺眼：</b>ABC 里额外加 10 小时示范只把折盒子做到 24%，最后靠多轮简短干预才真正做出来；Dream Machines 里 240 条纠正轨迹，直接超过 21 小时基准。</p>
+
+  <div class="box good">
+    <b>还有一个容易被忽略的细节：在哪里干预。</b>Mulligan 发现机器人失败集中在少数几种初始配置里。所以均匀采样会让操作员把大量时间浪费在机器人本来就熟练的状态上。<b>每轮优先采「已经观察到失败的状态」和「还没试过的状态」，同样预算效果更好。</b>这句话把「干预」从态度问题变成了排班问题。
+  </div>
+
+  <h3>三种给数据打分的方式</h3>
+
+  <p>既然不能数小时，就得给每条轨迹打分。原文给的三种办法，回答的是三个不同的问题：</p>
+
+  <div class="step">
+    <div class="t">Embeddings —— 我有什么，缺什么</div>
+    <div class="d">用预训练编码器把每条轨迹映射到同一特征空间：<b>紧密的簇 = 冗余，空白的区域 = 没采过的场景/光照/物体姿态</b>。关键提醒是别只嵌图像，<b>状态和动作也要嵌</b>——SCIZOR 就是靠这一步去掉冗余的状态-动作对，用更少数据训出更好策略；DemInf 用同样的思路把高质量与低质量示范分开。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">Trajectory Metrics —— 动得够不够不一样</div>
+    <div class="d">嵌入反映「看到了什么」，轨迹指标反映「实际做了什么」。有研究直接对轨迹算无模型的多样性分数，按它筛数据稳定优于随机选。<b>但这里有个上限：几何熵的研究发现，运动多样性超过某个临界点后，「正确动作」本身会变得模糊</b>——往微调集里硬塞多样化轨迹，反而把预训练的 VLA 弄差了。<b>多样性不是越多越好，是够用就好。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">Influence Estimates —— 哪条真的有用</div>
+    <div class="d">外观相似的数据，作用可能完全相反：<b>相似的状态可能对应完全不同的动作</b>。DataMIL 发现最有帮助和最有害的样本长得几乎一样。所以要看「这条轨迹对策略的实际影响」，而不是它长什么样。CUPID 用评估回合估，DataMIL 用代理损失估、连机器人都不用跑。</div>
+  </div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：把「要多少数据」改写成「选哪些数据」</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：原文是综述型博客，通篇没有给出任何损失函数或优化目标，只给相关系数与百分点。<b>下面三式是按原文结论与流程整理的形式化表达，非原文照抄</b>——它们的作用是把散落的实验现象收成一个可操作的决策问题，不是复原作者的推导。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　数据预算下的子集选择（反问题形式）</div>
+    \[
+    S^{\star}=\arg\max_{S\subseteq \mathcal{D},\ |S|\le B}\ \mathbb{E}_{e\sim p(e)}\Big[\,\mathrm{Succ}\big(\pi_{S},\,e\big)\Big]
+    \]
+    <div class="exp">
+    \(\mathcal{D}\) 是全部可采/已采的示范，\(S\) 是真正拿去训练的子集，\(B\) 是你能付得起的预算（小时、盘数、标注钱），\(e\) 是从真实任务分布 \(p(e)\) 里抽出的一个场景，\(\pi_S\) 是只用 \(S\) 训出来的策略。<br>
+    <b>说人话：</b>不要问「我要多少数据」，要问「在同样的钱里，我该挑哪一批」，目标是让它在<b>没见过的场景上</b>也能成。<br>
+    <b>这个改写为什么关键：</b>「多少」只有一个答案且无从计算，「挑哪些」每轮都能算一次、并且能立刻验证。原文所有有效方法——换场景、标采集人、挑影响力高的、只留纠正片段——都只是这个式子的不同近似解。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　多样性的幂律与饱和（按原文结论整理，非原文给出的函数式）</div>
+    \[
+    \mathrm{Succ}\ \approx\ c\cdot D^{\alpha}\cdot g(n),\qquad
+    g(n)\approx \min\!\Big(1,\ \frac{n}{n_{0}}\Big),\quad n_{0}\approx 50
+    \]
+    <div class="exp">
+    \(D\) 是环境（场景 × 物体）的<b>种类数</b>，\(n\) 是<b>每个环境内</b>的示范条数，\(\alpha>0\) 是多样性带来的幂律指数，\(g(n)\) 是单环境内的饱和因子。<br>
+    <b>说人话：</b>成功率跟着「见过多少种世界」按幂律涨，但同一个世界里录到五十来条就到顶，再录是白录。<b>这就是「多样性比总量重要」的定量版本。</b><br>
+    <b>两个必须承认的粗糙处：</b>一是原文只报告了幂律关系与「约 50 条」这个拐点，没有给出 \(c,\alpha\) 的数值，也没有给 \(g(n)\) 的函数形状——上面的饱和式是<b>我把「超过 50 条收益很小」这句话写成可计算形式</b>；二是「一个环境」怎么算本身没有共识：换一块桌布算不算新场景？原文自己把这条列为该方法最大的软肋。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　代理指标的可信度：为什么要换掉验证损失</div>
+    \[
+    \rho_{\mathrm{val}}=\mathrm{corr}\big(\mathcal{L}_{\mathrm{val}},\,\mathrm{Succ}_{\mathrm{real}}\big)\approx -0.04,\qquad
+    \rho_{\mathrm{trn}}\approx -0.84,\qquad
+    \rho_{\mathrm{err}}\approx -0.89
+    \]
+    <div class="exp">
+    \(\mathcal{L}_{\mathrm{val}}\) 是验证损失，\(\mathrm{Succ}_{\mathrm{real}}\) 是真机严格成功率，\(\rho\) 是两者的相关系数；\(\rho_{\mathrm{trn}}\) 用训练损失，\(\rho_{\mathrm{err}}\) 用验证集上的动作误差。数字取自 ABC 研究的 16 个检查点。<br>
+    <b>说人话：</b>验证损失跟真实成功率基本不相关（−0.04，p = 0.89，等于瞎猜）；换成训练损失或动作误差，相关性立刻到 −0.84 和 −0.89。<b>同样一批模型，换个尺子就从「看不出差别」变成「一眼看出好坏」。</b><br>
+    <b>为什么这比任何技巧都重要：</b>选错了尺子，你会在错误的方向上做几十次实验，还以为自己在优化。<b>先用小样本把这三种指标和真机成功率的相关性各测一遍，是这套方法论里成本最低的一步。</b>注意样本只有 16 个检查点、来自单一研究，不要把这三个数当常数。
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>一份很好用的检查表，和三个它没打算回答的问题</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 它把「数据不够」翻译成了「数据有缺口」。</b>这两个说法导向完全不同的动作：前者让你去买更多机器人时长，后者让你去补特定场景、特定失败状态。<b>原文最有力的一击是那条受控实验——同分布 10,000 条打赢 50,000 条。多，真的可以是负的。</b><br>
+    <b>2. 「验证损失不预测成功率」这条，值得贴在每个训练脚本旁边。</b>它不只适用于机器人：任何「损失降了但效果没变」的模型，都该先怀疑代理指标。<b>而原文给的替代方案（训练损失、验证动作误差）几乎零成本，属于当天就能改的事。</b><br>
+    <b>3. 干预数据优于新增示范，这条改变了数据采集的排班方式。</b>不是「多录」，而是「在它卡住的地方接一下」。<b>240 条纠正胜过 21 小时，这个比例意味着数据预算的重心应该从「采集」挪到「陪跑」。</b><br>
+    <b>4. 三种度量各有分工，不重叠。</b>嵌入答「覆盖」，轨迹指标答「动得够不够散」，影响力答「哪条真有用」。<b>三者拼起来才是一张完整体检表，只用其中一个必然有盲区。</b>
+  </div>
+
+  <h3>必须打的三个问号</h3>
+
+  <ul class="crit">
+    <li><b>这是厂商博客，不是论文，也没有同行评审。</b>Voxel51 卖的是数据筛选与可视化工具，全文结论一路指向「用工具给数据打分」，文末直接推销自家免费套餐。<b>它引用的每篇原始研究都是真的，但「所以你需要一个数据平台」这一步是商业推论，不是实验结论。</b></li>
+    <li><b>关键案例多来自单一任务、单一团队的自报告。</b>「240 条纠正 28%→88%」「5 场景 63% vs 33%」都出自 Dream Machines 针对制造业单一任务微调 π0.5 的博客报告，<b>没有第三方复现，也没有跨任务方差</b>。<b>这类数字适合当方向指引，不适合当预算公式里的系数。</b></li>
+    <li><b>「多样性」这个核心变量自己就测不准。</b>原文承认不同数据集对「场景」的定义不同，换桌布算不算新场景没有答案；而几何熵的研究又指出多样性过头会把正确动作弄模糊。<b>也就是说：最该优化的那个量，既没有公认度量，也不是单调有益。</b>这一条不解决，「按缺口补数据」就仍是手艺而非工程。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有告诉你需要多少小时——<b>它论证了这个问题在当前阶段无解，并把注意力挪到了能解的那一半：在固定预算下挑哪批数据。</b>三件事值得记住：一，<b>同分布的一万条可以输给五万条，多样性才是分子</b>；二，<b>验证损失不预测成功率，换训练损失或动作误差，代价几乎为零</b>；三，<b>策略失败时别急着录新示范，让它跑、在它卡住处接一下，二百四十条纠正就能顶二十一个小时。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《机器人需要多少训练数据？如何真正提升策略成功率？》· 2026-12-03 · 原始出处 Voxel51 官方博客 voxel51.com/blog/robot-policy-training-data（厂商内容，文中引用的 Lin 等 / ABC / EgoScale / CUPID / DataMIL / Dream Machines / Ambi 等研究均为公开文献）</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>
