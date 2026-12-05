@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>仿真负责动得对，视频模型负责看着像 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>仿真负责「动得对」，视频模型负责「看着像」<span class="sub">WorldLifter · 单张图 → 物理准确 + 外观一致的训练视频 · 同视角 PSNR <b>28.7 dB</b>（最强基线 23.6）· 新视角 <b>16.5 dB</b>（基线 11.4，超 <b>5 dB</b> 以上）· 盒盖角度准确率 <b>22.0% → 95.2%</b> · 零样本真机 <b>4.0% → 55.2%</b>（250 回合），约 <b>13.8 倍</b></span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-11-30 · arXiv 2612.00969</div>
+    <div><b>关键词</b> 单图 real-to-sim · 物理接地视频生成 · 场景记忆 · 跨视角注意力</div>
+    <div><b>一句话</b> 别让一个网络同时管物理和像素，让它俩分工</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>仿真数据的问题是「真机不认」：MuJoCo 里练到 91.2% 的策略，搬到真机只剩 4.0%。这篇的判断是——不是物理不准，是<b>看着不像</b>，策略把仿真器的渲染风格也一起学进去了。它的解法是把一件事拆给两个模型：<b>运动交给仿真器（物理保证），外观交给视频生成模型（视觉保真）</b>，中间用四个机制把两者钉在一起。结果零样本真机从 4.0% 抬到 55.2%，而仿真内成功率只从 91.2% 到 94.8%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2612.00969《WorldLifter: Photorealistic, Controllable, and Physics-Grounded Scene Generation from a Single Image》（v1 2026-11-30，作者 Lifu Wei、Songhe Wang 等）撰写，正文与数据取自 arXiv HTML 版。<b>关键数字均取自原文</b>：<b>791 个评估片段 / 381 个场景</b>，分真实机器人、仿真机器人、物理交互三条 track，场景级与训练集无重叠；同视角 PSNR <b>28.7 dB</b>、SSIM 0.928、LPIPS 0.041、Hit 0.88（最强基线 Wan2.2-Fun-Control 23.6 dB）；新视角 PSNR <b>16.5 dB</b>、LPIPS 0.375（最强基线 RoboRender 11.4）；物理交互：盒盖角度 <b>95.2%</b>（此前最好 22.0%）、方向 <b>100%</b>、台球轨迹 54.2%、碰撞时刻 62.7%；零样本真机汇总：MuJoCo 训练 <b>91.2%</b>（228/250）→ 真机 <b>4.0%</b>（10/250），WorldLifter 训练 <b>94.8%</b> → 真机 <b>55.2%</b>（138/250）。第四节式为原文式（3）（4）（7）（8）（12）的转写。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>单张图 + 动作序列，产出一段「物理对、画面对」的视频</h2>
+
+  <p>先明确它的输入输出：<b>输入是一张场景照片，加一条机器人动作序列；输出是一段视频</b>——画面看着像真的、物体运动符合物理、而且可以从原相机视角看，也可以从没见过的新视角看。这种视频可以直接当训练数据喂给策略。</p>
+
+  <p>它把整件事拆成两段，这个拆分是全文的骨架：</p>
+
+  <table>
+    <tr><th>阶段</th><th>谁负责</th><th>产出</th></tr>
+    <tr><td><b>一、物理感知的 lifting</b></td><td>相机标定 + 多模态大模型驱动的物体重建</td><td>一个<b>能跑的仿真场景</b>：物体有网格、有位姿、有质量，刚性体进 MuJoCo、可变形体进 IPC</td></tr>
+    <tr><td><b>二、物理接地的视频生成</b></td><td>视频生成模型（Wan2.2-5B，flow matching）</td><td>把仿真轨迹渲染成<b>外观一致</b>的视频，并支持新视角</td></tr>
+  </table>
+
+  <p>关键的一句设计原则写在方法里：<b>「物理准确的运动并不必然带来视觉一致的生成」。</b>所以两者不能指望同一个模型顺手都干好。于是仿真器决定「物体第几帧转到几度」，视频模型只负责「这一帧该长什么样」。</p>
+
+  <p>为了让分工成立，第二阶段用了四个机制，每一个都在补一个具体的漏：</p>
+
+  <ul>
+    <li><b>动态 3D 锚（Dynamic 3D anchor）</b>：把首帧看得见的像素按仿真运动 warp 过去，作为「已知答案」；这些位置从<b>非纯噪声</b>的噪声级开始去噪，不让模型从零猜。</li>
+    <li><b>实体场景记忆（Entity-centric scene memory）</b>：在物体的局部坐标里缓存首帧的 latent patch，跟着物体平移旋转更新。解决的是<b>「被挡住再出现，还是同一个东西吗」</b>。</li>
+    <li><b>跨视角注意力（Cross-view attention）</b>：用 3D 射线投射建立新视角与原视角的几何对应，让腕部相机这种没拍过的视角也能生成。</li>
+    <li><b>几何引导去噪</b>：把「几何去噪」和「外观去噪」解耦，仿真物体的几何直接冻结——它已经对了，不需要模型再猜。</li>
+  </ul>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>仿真数据不可用的真正原因，被这组数字问住了</h2>
+
+  <p>先看论文里最刺眼的一组对照。同一套策略训练流程，只在数据来源上不同：</p>
+
+  <table>
+    <tr><th>训练数据来源</th><th>仿真内成功率</th><th>真机成功率</th></tr>
+    <tr><td>纯 MuJoCo</td><td>91.2%（228/250）</td><td><b>4.0%</b>（10/250）</td></tr>
+    <tr><td>WorldLifter 生成的视频</td><td>94.8%</td><td><b>55.2%</b>（138/250）</td></tr>
+  </table>
+
+  <p>注意这里最反直觉的地方：<b>仿真内成功率几乎没涨（91.2 → 94.8），真机却涨了 13.8 倍。</b>如果是「物理不够准」导致迁移失败，那提升物理精度应该同时抬升两边；但实际上仿真里早就 91% 了，说明<b>物理这件事在仿真里本来就是对的</b>。掉的那 87 个点，掉在「画面」上。</p>
+
+  <p>顺着这个线索，可以把旧路线的两个死结讲清楚：</p>
+
+  <div class="step">
+    <div class="t">死结一：让世界模型从数据里学动力学</div>
+    <div class="d">动作条件的世界模型预测「下一步画面」，物理准确性全靠数据里隐含。它能把画面做得很像，但物体该不该倒、该不该滑，学不准。<b>结果：好看但物理错。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">死结二：让仿真渲染，或用几何/深度条件生成</div>
+    <div class="d">物理是对的，但渲染风格带着仿真器的味道；加了深度、光流引导也只能改善一点。更麻烦的是<b>物体旋转、被遮挡、再出现</b>的时候，生成模型会把外观改掉——同一个杯子转过去再转回来，可能变成另一个杯子。<b>结果：物理对但视觉不一致。</b></div>
+  </div>
+
+  <p>两个死结的公共根因是：<b>物理状态和像素外观被放在同一个优化目标里。</b>模型的容量是有限的，两边一起优化，梯度就打架——你要它严格遵守运动方程，它就得牺牲纹理细节；你要它纹理逼真，它就会在几何上「自由发挥」。</p>
+
+  <p>所以 WorldLifter 的解耦不是工程上的省事，而是<b>把两个本来就在互相拉扯的约束分到两个模型里</b>：仿真器只优化物理（它是解析的，不学），视频模型只优化「给定几何、给定运动，这一帧该长什么样」。这也解释了为什么它的消融里，删掉<b>场景记忆</b>退化最严重（PSNR −8.5%、LPIPS +28.9%）——一旦没有「同一个物体必须是同一个物体」的约束，模型就退回自由发挥了。</p>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>相机先标定，物体再搭台，最后四个机制把画面钉在物理上</h2>
+
+  <h3>1. 相机标定：不靠棋盘格，靠「机器人自己知道自己在哪」</h3>
+  <p>单张图最大的问题是没有尺度、没有相机外参。常规做法是找标定板，但现场常常没有。这里用的是<b>机器人先验</b>：机器人的运动链、连杆网格、初始关节角都是已知的，于是可以把「相机在哪」变成一个直接对齐问题——<b>让渲染出来的机器人 mask 与原图 mask 的 IoU 最大，同时关键点重投影误差最小</b>，用 Powell 方法解。再用 MoGe-2 的相对深度在机器人像素上拟合一个全局尺度，就得到了机器人基座坐标系下的度量点云；RANSAC 提支撑平面，物体就有了「放在哪儿」的参照。</p>
+
+  <h3>2. 物体 lifting：让大模型当操作员，用 IoU 闭环自纠正</h3>
+  <p>物体的重建不是一次前向，而是一个<b>带反馈的循环</b>：多模态大模型（原文写的是 Claude Opus 5.5）调用 SAM 2 分割、SAM 3D 生成网格，然后调 place / rotate / scale 把物体摆到支撑面上；渲染一遍，<b>比对渲染 mask 与原图 mask 的 IoU</b>，不满意就继续调。<b>刚性体和铰接体送 MuJoCo，可变形体送 IPC。</b></p>
+  <p>这个「渲染-比对-再调」的闭环值得单拎出来说：它的判据是像素级的，不需要物体的真值位姿。也就是说，<b>它可以用一张图当监督信号，自己去把场景凑对。</b></p>
+
+  <h3>3. 视频生成：四个机制各补一个漏</h3>
+  <p>基础模型是 Wan2.2-5B（flow matching）。条件按通道拼起来：噪声 latent、二值 mask、动态锚、以及 warp 后的首帧参考。在此之上：</p>
+
+  <ul>
+    <li><b>动态 3D 锚</b>解决「大范围相机运动时外观飘」——把首帧可见像素按运动搬过去，等于给模型一个逐帧的参考答案。</li>
+    <li><b>实体场景记忆</b>解决「遮挡后重见换脸」——在物体局部坐标里缓存首帧 latent，跟着物体动。</li>
+    <li><b>跨视角注意力</b>解决「新视角没人拍过」——射线投射找出几何邻域，让新视角去「查」原视角的像素。</li>
+    <li><b>几何引导去噪</b>解决「精修外观时把几何也改了」——把几何的噪声级压在 tau_g 以内且有上界，物理几何不许动。</li>
+  </ul>
+
+  <p>训练目标是两项 flow matching 损失相加：一项管外观速度场，一项管几何速度场，后者带权重 lambda_g。这就是「解耦」在损失层面的落地——<b>两个场各学各的，互不干扰。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>五式：标定、尺度、锚、噪声、联合损失</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 用机器人自身做相机标定（原文式 3）</div>
+    \[
+    \mathbf{c}_{0}=\arg\min_{\mathbf{c}} \sum_{\ell}\Big(1-\mathrm{IoU}\big(M_{\ell}(\mathbf{q}_{0},\mathbf{c}),\hat{M}_{\ell}\big)\Big)
+    +\lambda\sum_{k}\big\lVert \pi_{\mathbf{c}}(\mathbf{X}_{k})-\hat{\mathbf{u}}_{k}\big\rVert^{2}
+    \]
+    <div class="exp">大白话：c 是相机位姿与焦距，q0 是机器人已知的初始关节角。第一项是「按这个相机渲染出来的机器人轮廓 M，和原图轮廓 M_hat 差多少」——用 1 减 IoU 当距离；第二项是关键点重投影误差，让几个已知的 3D 点投到图上要落在观察到的像素位置。<b>两项一起最小化，就等于在问「相机摆哪儿，才能把已知形状的机器人正好对到照片上」。</b> 这是全文最实用的一招：不需要标定板，只需要一个运动学已知的机器人。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 全局尺度拟合（原文式 4）</div>
+    \[
+    s^{\ast}=\arg\min_{s}\sum_{\mathbf{u}\in\Omega_{\mathcal{R}}}\big(s\,\hat{D}(\mathbf{u})-D_{\mathcal{R}}(\mathbf{u})\big)^{2}
+    \]
+    <div class="exp">大白话：D_hat 是单目深度模型给出的<b>相对</b>深度（没有真实尺度），D_R 是机器人身上能算出来的<b>真实</b>深度。在机器人占据的像素区域 Omega_R 上，找一个缩放系数 s，让两者最贴合。<b>有了 s，整张图的相对深度就变成了米。</b> 这一步是「单图 real-to-sim」能成立的前提——没有绝对尺度，物体摆进去大小就是错的，物理仿真立刻失真。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 动态 3D 锚的 warp（原文式 7）</div>
+    \[
+    A^{v}_{t}\big(\mathbf{u}^{v}_{t}(\mathbf{p})\big)=\nu_{0}(\mathbf{p})\,I\big(\mathbf{u}_{0}(\mathbf{p})\big)
+    \]
+    <div class="exp">大白话：p 是首帧里的一个 3D 点，u_0(p) 是它在首帧的像素位置，u_t^v(p) 是经仿真运动后在第 t 帧、新视角 v 下的像素位置。<b>把首帧那个像素的颜色搬过去，再乘一个可见性系数 nu_0</b>（被挡住就为 0）。这相当于给生成模型一份「逐帧答案纸」：哪些像素该是什么颜色，已经算好了，模型只负责补没算出来的部分。可见性系数很关键——它区分「搬过去」和「被挡住了，别搬」。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4 · 已知 token 的噪声级初始化（原文式 8）</div>
+    \[
+    \mathbf{y}_{i}=(1-\tau_{i})\,\mathbf{a}_{i}+\tau_{i}\,\bm{\epsilon}_{i}
+    \]
+    <div class="exp">大白话：普通扩散/flow 从纯噪声 eps 出发；这里让<b>已知像素的位置从 a（锚定的真实像素）出发，只掺一点点噪声 tau</b>，而且 tau 随「这个 token 有多确定」变化。所以去噪过程不是「从零猜一张图」，而是「把已经对的部分保住、只修不确定的部分」。<b>这一条直接决定物理一致性——物理已经算对了，就不该让模型再重新想象一遍。</b></div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 5 · 外观 + 几何的联合 flow matching 损失（原文式 12）</div>
+    \[
+    \mathcal{L}=\mathbb{E}\big\lVert \mathbf{v}_{\theta}-\mathbf{v}\big\rVert^{2}
+    +\lambda_{g}\,\mathbb{E}\big\lVert \mathbf{v}^{g}_{\theta}-\mathbf{v}^{g}\big\rVert^{2}
+    \]
+    <div class="exp">大白话：v 是真实的速度场（把噪声推向数据的方向），v_theta 是模型预测的；上标 g 表示几何那一项。两项都是「预测的速度场离真值多远」。<b>分开写、加权和的用意就是解耦：几何项把物理形状学稳，外观项只管纹理与光照，lambda_g 调两者的话语权。</b> 这就是「物理归仿真器、外观归视频模型」在训练目标上的具体形状。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">价值与局限</span>它把 sim-to-real 的失败重新归了因</h2>
+
+  <p><b>值在哪。</b>最大的贡献其实不是那几个 PSNR，而是<b>重新归因</b>：sim-to-real 掉 87 个点，大家默认是「物理不够真」，这篇把它拆开证明<b>物理在仿真里早就够真了（仿真内 91.2%），掉的是视觉保真度</b>。这个归因一改，优化方向就全变了——从「把仿真器做得更准」变成「把仿真画面做得更像」。这是典型的「换个问题问，答案自己出来」。</p>
+
+  <p><b>第二个价值是可复用的工程件。</b>「用机器人自身做相机标定」这一招（式 1）几乎可以直接搬到任何有运动学模型的场景：不需要标定板、不需要多视角，一张图就能定位相机并恢复度量尺度。这条对现场部署的价值，可能比论文主结果更实用。</p>
+
+  <p><b>第三个价值是物理交互指标的跳变。</b>盒盖角度准确率从 22.0% 到 <b>95.2%</b>，而且是<b>唯一在每个片段里方向都判对的方法（100%）</b>；台球轨迹 34.5→54.2、碰撞时刻 46.6→62.7。这些数字说明它不是「渲染得更像」，而是真的把仿真轨迹忠实地搬到了像素上。</p>
+
+  <p><b>局限（原文自述两条，加两条我读出来的）：</b></p>
+
+  <ul class="crit">
+    <li><b>视野外的物体重建不了。</b>选择性重建只处理任务相关的物体，输入图里看不到的东西不会凭空出现。所以「机器人绕到桌后去拿东西」这类任务，场景是不完整的。</li>
+    <li><b>物理准确性受限于仿真器。</b>MuJoCo / IPC / Newton 各有各的近似。解耦把物理外包出去了，也把物理的天花板一起外包了——仿真器算错的接触，视频模型只会忠实地拍下来。</li>
+    <li><b>依赖大模型 agent 的稳定性（我读出来的）。</b>物体 lifting 靠多模态大模型循环调 place/rotate/scale，收敛判据是 IoU。原文附录说最大误差出现在<b>物体被夹爪大面积遮挡</b>与<b>远距离长焦视角</b>——正是 IoU 最不可靠的两种情形。这意味着失败模式是「静默地把物体摆错」，不一定报错。</li>
+    <li><b>评估仍是自建基准。</b>791 片段 / 381 场景、三条 track 的设计很扎实（场景级与训练无重叠），但 sim-to-real 的真机部分只有 5 个任务 × 50 回合（250 回合），且任务都是移动圆柱、抓放、叠放这类结构化操作。开放场景的结论还要再看。</li>
+  </ul>
+
+  <p><b>一句话总结。</b>这篇的价值可以用一句很朴素的话概括：<b>仿真器不会骗人，它的画面会。</b> 把画面这一层换掉，仿真数据就从「训练集里的假货」变成了「能上真机的教材」。而它付出的代价也很清楚——你永远只能重建照片里看得到的那部分世界。</p>
+
+  <p class="src">原文：arXiv 2612.00969《WorldLifter: Photorealistic, Controllable, and Physics-Grounded Scene Generation from a Single Image》，v1 2026-11-30。</p>
+</section>
+
+<footer>本篇为 3W1H 第一性原理解析 · 公式转写自 arXiv 2612.00969 原文式（3）（4）（7）（8）（12）</footer>
+
+</div>
+
+</body>
+</html>

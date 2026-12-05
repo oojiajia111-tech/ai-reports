@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人手视频到灵巧手，缺的不是数据是接触几何 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>人手视频到灵巧手，缺的不是数据是接触几何<span class="sub">Dexify · 37.28 小时 / 26,748 片段 / 3,406 个物体 · 训练片段成功率 <b>69.4%</b>（FDR 31.1%）· 零样本 <b>51.0%</b>（FDR 18.0%，SuperMimic 13.8%）· 只用 <b>15.3 GPU-h</b>（FDR 33.9、SPIDER 111）· 删掉接触几何零样本掉 <b>14.0</b> 点 · 换一只 22 关节的手仍能到 <b>70.3%</b></span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-11-30 · arXiv 2611.41056</div>
+    <div><b>关键词</b> 灵巧手 · 人手重定向 · 可微世界模型 · 接触几何</div>
+    <div><b>一句话</b> 让物体「相对于这只手」出现，一个网络就够两只手用</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>灵巧手的数据瓶颈，不是缺人手视频，是把人手动作搬到机器人手上就散架：物体滑落、翻倒。这篇的做法只有一句话——<b>每个网络都通过「物体相对这只手的几何」去看物体</b>：世界模型吃的是手到物体表面的有符号距离与法线，策略吃的是手相对的点云与指到表面的距离。于是同一个网络镜像一下就能服务左右手，单手片段训出来的权重，双手也能直接用，成本从「逐片段优化」降到「训一次、到处搬」。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2611.41056《Dexify: Dexterous Hand-Object Retargeting Made Easy with a Differentiable World Model》（2026-11-30，项目页 sanbens.github.io/dexify）撰写，正文与数据取自 arXiv HTML 版。<b>关键数字均取自原文</b>：训练集 <b>37.28 h / 26,748 片段 / 3,406 物体</b>（其中 7 个公开集 20.95 h / 554 物体，自建 EgoHOR 16.33 h / 2,852 物体）；训练片段成功率 <b>69.4%</b>（FDR 31.1%、SuperMimic 28.2%、参考回放 19.7%）；零样本 <b>51.0%</b>（FDR 18.0%、SuperMimic 13.8%、参考回放 11.5%、SPIDER 49.4% 但耗 <b>111 GPU-h</b>）；训练成本 <b>15.3 GPU-h</b>；消融：删接触几何 −<b>14.0</b> 点、删物体/场景输入 −<b>17.8</b> 点、删探索设计 −<b>12.1</b> 点。第四节式为原文式（1）（2）（3）（5）的转写。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>不是新数据集，是给「重定向」换一套观测方式</h2>
+
+  <p>先把任务说清楚。<b>重定向（retargeting）</b>要干的事：从一段人类操作视频里，提取出「手怎么动、物体怎么动」，再把它翻译成一台灵巧机器人手能执行、且物理上真能成立的动作序列。它是灵巧操作最便宜的数据来源——人手视频满地都是，真机遥操作一小时要一个人加一套设备。</p>
+
+  <p>过去在这件事上有两条路，都不便宜：</p>
+
+  <table>
+    <tr><th>路线</th><th>代表</th><th>代价</th></tr>
+    <tr><td>逐片段物理优化</td><td>SPIDER</td><td>每个片段单独解一遍，成本<b>随数据量线性涨</b></td></tr>
+    <tr><td>逐片段训练策略</td><td>ManipTrans</td><td>同上，片段越多训练越多</td></tr>
+    <tr><td>训一次、通用追踪</td><td>FDR</td><td>cpu 便宜了，但靠<b>无模型强化学习</b>，扩展极贵；此前只在最多几千片段上训过</td></tr>
+  </table>
+
+  <p>Dexify 站第三条路上，但换了一个关键设计：<b>不让网络直接看「物体在世界里的绝对位置」，而是看「物体相对这只手的样子」。</b>具体分工是：</p>
+
+  <ul>
+    <li><b>世界模型</b>看接触几何：手（手掌、指尖）到物体表面的有符号距离，加上表面法线在腕部坐标系里的方向；以及手到静态场景（桌面）的距离。</li>
+    <li><b>策略</b>看手相对的东西：历史关节状态、未来 10 帧参考动作、当前参考动作、<b>手相对的点云编码</b>、接触几何、局部探测。</li>
+  </ul>
+
+  <p>这个设计的直接好处有两个。第一，<b>输入天然是「手相对」的，所以左右手可以共用一个模块</b>——右手用恒等映射，左手用一个垂直平面的镜像映射，关节符号翻转一下。第二，<b>物体不再是一个固定顺序的点云向量</b>，而是一组「相对于手的距离场」，于是换了物体、换了手、换了片段，输入的形式都还是同一种。</p>
+
+  <p>原文很直白地点了旧做法的病根：直接把人形机器人的 SuperMimic 世界模型搬过来，零样本成功率只有 <b>13.8%</b>（本文 51.0%）。原因就两条——<b>那个世界模型看不见物体的几何</b>，而<b>它的策略把点云当成固定顺序的向量，等于在背物体，不是在理解接触</b>。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>三个死结，根子在同一个地方</h2>
+
+  <div class="step">
+    <div class="t">死结一：纯关节映射，物理上不成立</div>
+    <div class="d">人手的 21 个自由度直接按角度映射到机器人手，看起来「动作一样」，但连杆长度、关节限位、指尖摩擦全不一样。结果就是物体<b>滑落、翻倒</b>。所以必须引入物理——问题只是引入在哪一层。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">死结二：把物理塞进「每个片段」里，成本线性爆炸</div>
+    <div class="d">SPIDER 的做法是对每个片段解一次优化，物理是对的，但成本随数据量涨。原文的数很能说明问题：SPIDER 零样本 <b>49.4%</b>，跟本文的 51.0% 几乎持平——<b>可它花了 111 GPU-h，约等于把全部训练重做七遍</b>，而且这笔钱花在零样本片段上，不可复用。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">死结三：靠无模型 RL 学通用追踪器，步子迈不动</div>
+    <div class="d">FDR 的思路是对的（训一次、到处用），但它用无模型强化学习。原文给了最狠的一组对照：<b>FDR 从 1 亿步加到 6 亿步，零样本只从 15.7% 挪到 18.0%。</b>六倍算力换来 2.3 个点，说明这条路的天花板不在算力，在信号。</div>
+  </div>
+
+  <p>三个死结的共同根因，原文用一句话点破：<b>物体会滑、会翻，是因为「手和物体的关系」没有被显式表达出来。</b>只要网络看到的是世界坐标里的物体位姿，它就得自己从数据里反推「手指离物体多远、法线朝哪」——而这恰恰是接触力学里最要紧的两个量。</p>
+
+  <p>把这两个量显式喂进去，还顺带解决了一个隐蔽的问题：<b>策略会不会「背物体」。</b>消融实验给出了直接证据——把策略端的物体输入换成 FDR 那种扁平点云，零样本掉 <b>16.3</b> 点，但训练片段只掉 7.7 点。这个不对称说明：<b>扁平点云在训练集里够用（它记住了物体长什么样），一到没见过的物体就崩。</b>换成「手到表面的距离」，网络拿到的就不再是身份，而是关系。</p>
+
+  <p>还有一条容易被忽略的因果：<b>物体信息主要对「策略追踪成功」重要，对「世界模型预测」没那么重要。</b>消融里把世界模型端的物体编码换成 per-object ID 嵌入，零样本反而 +0.9 点（虽然没见过的物体位置误差涨了 45%）。这说明两件事：世界模型靠的是接触几何这层更本质的信号；而策略必须知道物体相对手在哪，否则抓不住。</p>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>三件套：一条数据管道、一个世界模型、一只会镜像的手</h2>
+
+  <h3>1. EgoHOR：把自我中心视频变成「有物理参考」的片段</h3>
+  <p>公开数据集只有 554 个物体，撑不起泛化。所以作者自己建了一条管道，从自我中心（ego）视频里重建手-物体交互：SAM3 做分割、Fast-FoundationStereo 出深度、TAPNext++ 做点跟踪、Fast-SAM3D 出网格。最后贡献了 <b>16.33 小时 / 11,435 片段 / 2,852 个物体</b>，把物体数从 554 拉到 3,406。</p>
+  <p>这条管道的价值不在于「更多」，而在于<b>「更杂」</b>。原文的对照很实在：全量公开数据下，EgoHOR 把 EgoHOR 自己那批的零样本从 <b>39.7% 提到 47.2%</b>，而公开集几乎不动（51.6→52.5）。<b>公开数据越少，它越值钱</b>：只给 25% 公开数据时，加 EgoHOR 从 43.1% 提到 48.5%——比「用两倍公开数据但不加 EgoHOR」的 47.2% 还高。<b>换句话说，物体多样性比数据量更救命。</b></p>
+
+  <h3>2. 可微世界模型 + 反向传播，而不是无模型 RL</h3>
+  <p>世界模型学的是「状态增量」：给定当前状态、动作、接触几何、场景几何、物体编码，预测下一帧状态。状态包含双手关节位置与速度、物体位姿与速度。因为模型可微，<b>策略的梯度可以直接穿过想象出来的 H 步未来反传回去</b>（BPTT），不需要用无模型 RL 去估。</p>
+  <p>这一步是成本差异的来源：训练只要 <b>15.3 GPU-h</b>，是 FDR 的不到一半，SPIDER 的七分之一以下。</p>
+
+  <h3>3. 手相对策略 + 三项为「接触密集」加的料</h3>
+  <p>策略输出的是<b>在参考动作上的残差</b>——不是从零生成动作，而是「在人类参考动作的基础上修一点」。这个设计保证动作不会跑飞。除此之外，作者针对接触密集任务加了三样：</p>
+
+  <ul>
+    <li><b>奖励核换形状：</b>把 FDR 的指数核换成高斯核，让奖励在接近成功时更平滑，减少「差一点就满分 / 差一点就零分」的抖动。</li>
+    <li><b>加姿态项：</b>旋转、速度、腕部动作变化、加加速度（jerk）各自加权，抑制手指指令的抖。</li>
+    <li><b>改探索：</b>不用固定方差的高斯噪声，换成更适合接触任务的探索设计。<b>这一项特别关键——删掉它零样本掉 12.1 点。</b></li>
+  </ul>
+
+  <p>效果直接体现在指令平滑度上：手指指令约 <b>25 mrad/步</b>，FDR 是 <b>63–73 mrad/步</b>，抖了差不多三倍。这对下游模仿学习是决定性的——抖动大的轨迹教出来的策略学不到稳定动作。</p>
+
+  <p>最后，因为输入是手相对的，<b>镜像模块让一只手的数据能服务另一只手</b>。原文的迁移实验很硬：换一只 22 关节的 Sharpa Wave（原手 XHAND 是 12 关节），把扭矩降到 1 倍，XHAND 零样本跌 <b>20.0</b> 点，Sharpa 只跌 <b>1.4</b> 点，仍有 <b>70.3%</b>——比 SPIDER 高 18.3 点、比 FDR 高 53.3 点，而算力只有 SPIDER 的九分之一左右。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>四个式子，讲清「残差动作 + 可微想象 + 相对几何」</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 动作是参考动作上的残差（原文式 1）</div>
+    \[
+    a^{h}_{t}=\tanh\!\big(\operatorname{atanh}(\hat{a}^{h}_{t})+\Delta^{h}_{t}\big)
+    \]
+    <div class="exp">大白话：a 是第 h 只手在 t 时刻真正执行的动作，a_hat 是人类参考动作，Delta 是网络学出来的修正量。<b>用 atanh 把参考动作先「摊平」到一个无界的空间，加上修正，再用 tanh 压回合法区间。</b> 这么绕一圈的意义是：修正量在边界附近不会被硬夹断，网络可以持续微调；同时输出永远落在合法范围里，不会产生物理上不可能的动作。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 世界模型的训练损失（原文式 2）</div>
+    \[
+    \mathcal{L}_{\text{WM}}(\omega)=\mathbb{E}_{\mathcal{B}}\sum_{j=1}^{k}\big\lVert \hat{s}_{j}-s_{j}\big\rVert^{2},\qquad \hat{s}_{0}=s_{0}
+    \]
+    <div class="exp">大白话：从真实状态 s0 出发，让世界模型自己滚 k 步，把每一步预测的状态和真实状态比，取平方误差。<b>注意起点用的是真实状态，不是它自己上一次的预测</b>——这是「teacher forcing」，训练时不让误差累积，否则模型会学着去修正自己的老错误而不是学物理。这条损失是整个方法能「训一次、到处用」的基础：世界模型学的是接触动力学本身，与具体片段无关。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 策略目标：在想象里跑 H 步，把回报反传回去（原文式 3）</div>
+    \[
+    \hat{J}(\theta)=\mathbb{E}\Big[\sum_{t=0}^{H-1}\gamma^{t}\hat{c}_{t}\,r(\hat{s}_{t+1},a_{t})+\gamma^{H}\hat{c}_{H}V_{\nu}(\hat{s}_{H})\Big]
+    \]
+    <div class="exp">大白话：策略不跟真实环境交互，而是在世界模型里「想象」H 步，把这 H 步的折扣奖励加起来；<b>想象到头之后，用 critic（价值函数 V）给一个估值收尾</b>，避免「只看眼前 H 步」的短视。c_hat 是「这一回合还没失败」的可微概率估计——因为失败意味着回合终止，而终止是个不可导的硬事件，所以得用可微的方式软化它，梯度才能回去。<b>这就是「可微世界模型 + BPTT」相对无模型 RL 的全部便宜之处：一次前向、一次反传，等于做了 H 步的试错。</b></div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4 · 接触几何与场景几何（原文式 5）</div>
+    \[
+    \phi(\hat{s}) =\Big[\operatorname{clip}\big(d_{\mathcal{O}}(x_{l})\big),\; R_{\text{w}}^{\top}\nabla d_{\mathcal{O}}(x_{l})\Big]_{l},
+    \qquad
+    \psi(\hat{s}) =\Big[\operatorname{clip}\big(d_{\mathcal{S}}(y_{k})\big)\Big]_{k}
+    \]
+    <div class="exp">大白话：x_l 是手掌和指尖上的采样点，d_O 是「这个点到物体表面的有符号距离」——负值代表已经插进物体里，正值代表还悬着；梯度给出<b>表面法线方向</b>，再转到腕部坐标系，这样「往哪个方向使劲」就跟手的朝向解耦了。clip 把距离裁到表面附近的一个条带里——远处物体的精确距离对接触没用，只会浪费容量。psi 同理，只是把物体换成桌面这类静态场景。<b>这两组数就是「手和物体的关系」的全部内容</b>，也正是不含物体身份信息的原因：它只知道形状关系，不知道这是杯子还是盒子，所以才能泛化到没见过的物体。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">价值与局限</span>省下的不是算力，是「每来一段新视频都要重算一遍」这件事</h2>
+
+  <p><b>值在哪。</b>它把灵巧手数据采集的成本结构改了一次。原来的账是：数据量涨，优化成本跟着涨（SPIDER 路线），或者算力涨、效果不怎么涨（FDR 路线）。现在变成<b>训一次、随数据量近似免费地扩</b>——加数据只加片段，不加 GPU 小时。原文的数据规模效应也支持这一点：零样本随数据翻倍稳定上升 <b>42.4% → 46.3% → 49.4% → 51.0%</b>，说明这条路的瓶颈还在数据多样性，而不是训练成本。</p>
+
+  <p><b>第二个价值是「一个模块服务两只手」</b>。这一点在工程上比数字更重要：灵巧手硬件还没有标准，各家关节数、连杆长度都不一样。如果每换一只手就要重训一遍，数据永远攒不起来。手相对的输入 + 镜像共享，让「换手」从重训降级成微调。1 倍扭矩下 Sharpa 还能有 70.3%，就是这条设计的直接兑现。</p>
+
+  <p><b>第三个价值是一条容易被忽略的诊断：</b>接触几何删掉，世界模型的 24 步物体位置误差几乎翻倍；策略端的物体输入换成扁平点云，零样本掉 16.3 点而训练片段只掉 7.7 点。这组不对称数字其实是一张「你的策略在背物体还是在理解接触」的体检表。</p>
+
+  <p><b>局限也写得很坦白，逐条看：</b></p>
+
+  <ul class="crit">
+    <li><b>场景被简化到只剩一个刚体物体加一块支撑面。</b>现实里的灵巧操作常常是「物体在物体上」——抽屉里的东西、堆叠的零件。这个设定下，接触几何里的场景项 psi 基本没用上。</li>
+    <li><b>用浮动 6 自由度腕部代替整条手臂。</b>这意味着它验证的是「手 + 腕」这一层，不是完整的人形或机械臂。真机部署时手臂的动力学误差会进来。</li>
+    <li><b>EgoHOR 的重建没有真值。</b>物体质量是估的、网格有空洞、手会穿模。这些伪影会作为「物理上不成立」的参考动作进入训练，模型的 51% 零样本天花板里，有一部分是这个原因。</li>
+    <li><b>真机只做了开环回放。</b>闭环的下游策略训练<b>全部在仿真里评估</b>。所以「生成的数据能训出好策略」这句话，目前只有仿真证据（虽然关联很强：扰动数是 FDR 的 2 倍以上，BC 策略显著更好，p ≤ 0.015）。</li>
+    <li><b>零样本仍有近一半失败。</b>原文自己分析了失败模式：<b>56% 的失败回合物体平均位置误差超过 10 cm，只有 7% 是单纯手指偏了</b>——也就是说失败基本都是「把物体弄丢了」，不是「动作不够精细」。这提示下一步该修的是接触保持，而不是控制精度。</li>
+  </ul>
+
+  <p><b>一句话总结。</b>这篇的真正贡献不是某个模块，而是把「重定向」这个问题的观测对象换掉了：从「物体在世界哪儿」换成「物体相对这只手什么关系」。<b>换掉这一层表示，成本、跨手迁移、物体泛化三个问题同时松动。</b>这类改动通常比刷点更值钱。</p>
+
+  <p class="src">原文：arXiv 2611.41056《Dexify: Dexterous Hand-Object Retargeting Made Easy with a Differentiable World Model》，2026-11-30。项目页 sanbens.github.io/dexify。</p>
+</section>
+
+<footer>本篇为 3W1H 第一性原理解析 · 公式转写自 arXiv 2611.41056 原文式（1）（2）（3）（5）</footer>
+
+</div>
+
+</body>
+</html>

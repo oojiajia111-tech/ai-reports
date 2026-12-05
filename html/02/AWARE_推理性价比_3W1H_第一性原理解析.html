@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会思考的机器人，得先学会什么时候别想 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>会思考的机器人，得先学会「什么时候别想」<span class="sub">AWARE · 离线自蒸馏 · 哪条推理有用，看删掉后动作错多少 · LIBERO-90 <b>88.2%</b>（全推理 87.6%）· RoboCasa <b>32.0%</b>（全推理 28.5%、不推理 11.5%）· 真机省掉 <b>40.85%</b> 推理原语、解码延迟 <b>−239 ms</b> · 把推理换成「别的阶段的」→ 成功率从 <b>88% 掉到 46.2%</b></span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-03 · arXiv 2612.05733</div>
+    <div><b>关键词</b> VLA · 具身 CoT · 自适应推理 · 一致性蒸馏</div>
+    <div><b>一句话</b> 推理值不值，用「删掉它动作会错多少」来定价</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>给 VLA 加推理（先写一段分析再出动作）确实更准，但每步都要生成上百个 token，真机上一步推理要 1.3 秒，闭环控制根本等不起。这篇的关键一步是给「推理有没有用」找到了一个可测的代理：<b>把某条推理删掉，动作预测的误差涨多少，就是它的价值</b>。于是「什么时候该想」变成了一个可离线算出来的选择问题，再用蒸馏把选择能力压进学生模型，推理时零额外开销。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2612.05733《Think Less, Act Better: Adaptive Reasoning for Vision-Language-Action Models》（2026-12-03，作者 Simon Sukup、Albert Wilcox 等，项目页 adaptive-vla-reasoning.github.io）撰写，正文与数据取自 arXiv HTML 版。方法名 <b>AWARE</b>（Action-aWare Adaptive Reasoning for Embodied control）。<b>关键数字均取自原文</b>：LIBERO-90 <b>88.2%</b> vs 全推理 87.6%；RoboCasa <b>32.0%</b> vs 28.5% vs 不推理 11.5%；原语省略率 11.7% / 29.8% / <b>40.85%</b>；推理解码延迟 537→450 ms、252→179 ms、1,343.5→1,104.1 ms；分布外指令上自适应抓取 <b>10/12</b> vs 固定掩码 4/12。第四节三式为原文式（1）（2）（3）的转写。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>把「该不该推理」变成一个可离线求解的选择题</h2>
+
+  <p>先说清它要拆的那对矛盾。<b>标准 VLA 直接看图出动作</b>，反应快但没有显式推理，泛化和成功率都受限。<b>具身 CoT（如 ECoT）在每步之前先生成一段结构化推理</b>——物体框在哪、夹爪该走什么路径、下一步动作是什么——成功率明显更高。代价是：<b>每个控制步都要生成一长串 token，推理延迟飙升</b>，而机器人控制是闭环的，你慢一步，世界就变了。</p>
+
+  <p>已有的省算力做法（省略推理、复用上一步推理、latent 自适应计算）都在调<b>「算多少 / 多久算一次」</b>。这篇的不同在于它调的是<b>「这一步该算哪几件具体的事」</b>，而且把这件事当成一个<b>与控制状态相关的决策</b>：同一段推理，在对齐阶段可能关键，在搬运阶段可能纯属浪费。</p>
+
+  <p>关键洞察只有一句：<b>一条推理有没有用，可以由「它对动作预测的影响」来估计。</b>做法很直接——把这条推理拿掉，让冻结的全推理策略重新出一次动作，看动作偏离演示动作多少。误差涨得多，这条推理就重要；几乎不变，就可以省。</p>
+
+  <p>这个代理量的好处是<b>完全离线、不需要真机、不需要人标注</b>。它把「哪条推理有用」这个模糊判断，变成了一个可枚举、可计算的比较问题。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>推理的价值是「分阶段」的，不是「平均」的</h2>
+
+  <div class="step">
+    <div class="t">第一步：统一压缩，一定会伤到某些阶段</div>
+    <div class="d">如果推理真的可以整体压缩，那就应该存在一个固定掩码——比如固定省掉 3 条原语——能一直好用。原文就是拿这个当对照：用同样的动作锚定准则选出一个<b>固定省 3/7</b> 的掩码，在分布内还行，一到分布外指令就塌（抓取成功 <b>4/12</b> vs 自适应的 <b>10/12</b>，任务进展 25.0% vs 45.8%）。<b>说明「省哪几条」本身是随状态变的。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：那就看跳过率随阶段怎么变</div>
+    <div class="d">原文按操作阶段分组统计原语跳过率。结论很整齐：LIBERO 七原语平均，<b>对齐阶段比接近阶段多跳 33.7 个点、比抓取阶段多跳 47.5 个点</b>；MOVE 原语在<b>释放阶段比搬运阶段多跳 67.9 个点</b>；而 RoboCasa 的 object boxes 恰好反过来——<b>搬运阶段比抓取阶段少跳 28.8 个点</b>。<b>也就是说「哪里该想」不是常数，是阶段相关的。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：证明这不是统计噪音，而是因果</div>
+    <div class="d">最狠的一组实验是<b>反事实替换</b>：保留轨迹长度（用 pad/截断对齐，隔离长度效应），只把推理内容换成「另一个控制阶段的」。结果成功率从 <b>88.0% 掉到 46.2%</b>（RoboCasa 上最高掉 22.2 个点）。<b>推理内容本身正确、但用在错的时机，一样会毁掉控制。</b>这条把「推理是有用的」和「推理是万能的」彻底分开了。</div>
+  </div>
+
+  <p>所以问题不能问「要不要推理」，只能问「<b>这一步，这几件事，要不要想</b>」。这也解释了为什么「不推理」的基线在 RoboCasa 上只有 <b>11.5%</b>——显式推理对长时程、多阶段的室内操作几乎是必需的；但「每一步都全想」也不是最优，因为它在不需要想的阶段付出了延迟。</p>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>两阶段：先用动作误差选出「这一步该想什么」，再把它蒸馏进学生</h2>
+
+  <h3>阶段一：动作锚定推理选择</h3>
+  <p>对每条演示样本，先构造<b>候选掩码集合</b>：原语数 K 小的时候（比如 3 或 7 条）就枚举全部子集；K 大就随机采样，但<b>始终包含「全不推理」和「全推理」两个端点</b>——保证比较的上下界都在。</p>
+  <p>然后拿一个<b>冻结的全推理策略</b>，在每个候选掩码下预测一次动作块，与演示动作比 L1 误差，<b>取误差最小的那个；误差打平就取更短的轨迹</b>。这个「动作优先、长度次之」的字典序很重要：它保证了不会为了省而牺牲动作质量。</p>
+  <p>注意这里的选区是<b>逐控制状态独立做的</b>，所以同一条原语可能这一步保留、下一步省略——这正是「自适应」的来源。</p>
+
+  <h3>阶段二：一致性蒸馏</h3>
+  <p>有了「每条样本该想什么」，还要把它变成一个能实时跑的模型。做法是：教师和学生都从同一个全推理策略初始化；<b>教师看完整推理，学生看被选中的那段短推理</b>，然后让学生同时对齐四样东西：</p>
+
+  <ul>
+    <li><b>推理监督</b>：学生要能生成被选中的那段推理本身；</li>
+    <li><b>动作监督</b>：演示动作这一路监督不能丢，防止「推理学像了、动作跑偏」；</li>
+    <li><b>动作 token 的 KL</b>：在动作 token 的位置上，把学生的分布拉向教师；</li>
+    <li><b>动作 token 的隐藏态</b>：最后一层动作 token 的表征也要对齐。</li>
+  </ul>
+
+  <p>这四项的分工很明确：<b>前两项管「做什么」，后两项管「想得一样」。</b>目标是<b>改变「如何推理」，但保持「如何行动」</b>。</p>
+
+  <p>工程上一个必须的细节：被省略的原语<b>不能真的删掉 token，要保留标签边界，把内容换成一个原子 token（skip）</b>——MiniVLA 用 Qwen 的 fim_pad，OpenVLA-ECoT 往 Llama-2 词表里新加一个。这样模型学到的不是「少写几句话」，而是「这里明确标记为不用想」，输出格式仍然对齐，解析不会错位。</p>
+
+  <p>推理时教师被丢掉，学生在<b>单次策略调用</b>里自回归生成推理和动作，<b>没有外部路由、没有在线搜索、没有额外前向</b>。这就是它能真的降延迟的原因——省下的不是计算步骤，而是 token 数。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>三式：误差定价、字典序选择、四项蒸馏</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 用动作误差给推理定价（原文式 1）</div>
+    \[
+    e_{t}(m)=\Big\lVert \operatorname{Decode}\big(\pi_{0}(a\mid x_{t},\,y_{t}^{m})\big)-a_{t}^{*}\Big\rVert_{1}
+    \]
+    <div class="exp">大白话：x_t 是当前观测加语言指令，y_t^m 是按掩码 m 保留下来的一小段推理，a_t* 是演示里人真正做的动作。<b>让全推理策略 pi_0 在这个「残缺推理」下出一个动作，解码出来，跟演示动作比 L1 距离。</b> 距离越小，说明这段推理删掉不心疼；距离一大，说明这条推理在替模型承担关键工作。<b>这个式子的全部价值在于：它把「推理质量」这个没法直接量的东西，换成了一个能直接算的物理量——动作差多少。</b></div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 选择规则：先看动作，再看长短（原文式 2）</div>
+    \[
+    m_{t}^{*}=\arg\min_{m\in\mathcal{M}_{t}}\big(\,e_{t}(m),\ n_{\mathrm{tok}}(y_{t}^{m})\,\big)
+    \]
+    <div class="exp">大白话：在候选掩码集合 M_t 里挑一个，比较的是一个二元组——<b>先比动作误差，误差一样才比推理 token 数，取更短的那个</b>（这就是「字典序」的意思）。<b>这两级的顺序不能换。</b> 如果先比长度，模型会倾向选最短的那条，哪怕它让动作错得更多；反过来先比误差、再比长度，省下来的就一定是「白省」的部分。<b>这条规则是整个方法能不掉点的关键。</b></div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 一致性蒸馏损失（原文式 3）</div>
+    \[
+    \mathcal{L}_{\mathrm{CD}}=
+    \mathcal{L}_{\mathrm{reason}}(y_{t}^{*})+\lambda_{\mathrm{act}}\mathcal{L}_{\mathrm{act}}(a_{t}^{*})
+    +\lambda_{\mathrm{KL}}\mathcal{L}_{\mathrm{KL}}\big(T(\cdot\mid x_{t},y_{t}^{\mathrm{full}})\,\|\,S_{\theta}(\cdot\mid x_{t},y_{t}^{*})\big)
+    +\lambda_{\mathrm{hid}}\mathcal{L}_{\mathrm{hid}}\big(T(x_{t},y_{t}^{\mathrm{full}}),S_{\theta}(x_{t},y_{t}^{*})\big)
+    \]
+    <div class="exp">大白话拆开看四项。<b>第一项</b>：学生要能写出被选中的那段短推理（学「怎么想」）。<b>第二项</b>：演示动作的监督不能丢（学「怎么做」）。<b>第三项</b>：在动作 token 的位置上，让学生输出的分布贴近教师的完整推理版本（学「想得一样」）。<b>第四项</b>：把最后一层动作 token 的隐藏表征也对齐（学「内部表征也一样」）。<b>三项权重都取 1。</b> 后两项是精髓——只对齐最终动作不够，因为同一个动作可能来自完全不同的内部理解；把分布与表征都对齐，才能保证「少想」之后行为不漂。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">价值与局限</span>「省推理」这件事第一次有了定价依据</h2>
+
+  <p><b>值在哪。</b>它给「该不该推理」提供了一个<b>可计算、可复现、不需要额外标注</b>的判据。以前这件事靠直觉和超参：要么全推理（准但慢），要么固定省几条（快但脆）。现在可以离线把每一步的「推理账」算出来，而且这个账是<b>动作锚定</b>的——直接对着控制质量算，不是对着「推理写得好不好」算。这是方法论层面的进步。</p>
+
+  <p><b>第二个价值是它不掉点。</b>这才是关键。很多「加速」方法的代价是成功率往下掉，这篇在 LIBERO-90 上是 <b>88.2% vs 全推理 87.6%</b>（略高），RoboCasa 上是 <b>32.0% vs 28.5%</b>（明显更高），分布外还普遍更稳（LIBERO-PRO 物体 72.5% vs 68.6%，RoboCasa 目标位置偏移 26.3% vs 22.5%）。<b>「少想」不但没伤性能，反而在分布外更好</b>——原文的解释跟前面那组因果实验对得上：全推理在陌生场景里会执着于它习惯的那套推理，而自适应选择在陌生情境里会<b>保留更多</b>推理（省略率从训练时的 40.85% 降到 27%）。</p>
+
+  <p><b>第三个价值是延迟数字很实。</b>真机 WidowX 上省掉 <b>40.85%</b> 原语、推理 token 从 187 降到 135.3、解码延迟从 1,343.5 ms 降到 1,104.1 ms（<b>−239 ms</b>）。对 10 Hz 级别的控制，239 毫秒是「能不能闭环」的差别，不是微调。</p>
+
+  <p><b>局限（原文自述三条，都很实质）：</b></p>
+
+  <ul class="crit">
+    <li><b>目标短视。</b>用「当前这一步动作的误差」给推理定价，会漏掉那些<b>只在更长时程上才起作用</b>的推理——比如一条推理可能是为了三步之后不撞到东西。这类推理会被误判成「没用」而被省掉。</li>
+    <li><b>依赖已有的原语定义。</b>它能判断「这些已标注的原语里哪些有用」，但<b>不能决定新机器人、新任务该定义哪些原语</b>。所以它更像一个「选择题求解器」，不是「出题人」。这一步仍然要人来做，而且原语定义得好不好直接决定上限。</li>
+    <li><b>没有显式优化延迟。</b>目标里不含时间项，延迟下降只是「省了 token」的副产品。原文指的路是往强化学习走——按长时程任务回报去优化推理决策，显式地在性能与推理成本之间做取舍。</li>
+  </ul>
+
+  <p><b>还有一条实践上的注意（我读出来的）：</b>它的收益高度依赖「原语确实有冗余」。在 LIBERO-90 上只省了 11.7%，延迟降 16.2%；到了真机复杂任务才省 40.85%。<b>如果你的任务本来就短、原语本来就少，这套方法的空间会很小。</b> 它治的是「长时程 + 多阶段」这类推理冗长的病。</p>
+
+  <p><b>一句话总结。</b>这篇最漂亮的地方不是省了多少 token，而是<b>把「思考」变成了一个可以用动作误差定价的商品</b>：值钱的多想，不值钱的别想，而且价格是逐阶段变的。这套逻辑其实可以推广到任何「显式中间步骤 + 实时约束」的系统。</p>
+
+  <p class="src">原文：arXiv 2612.05733《Think Less, Act Better: Adaptive Reasoning for Vision-Language-Action Models》，2026-12-03。项目页 adaptive-vla-reasoning.github.io。</p>
+</section>
+
+<footer>本篇为 3W1H 第一性原理解析 · 公式转写自 arXiv 2612.05733 原文式（1）（2）（3）</footer>
+
+</div>
+
+</body>
+</html>

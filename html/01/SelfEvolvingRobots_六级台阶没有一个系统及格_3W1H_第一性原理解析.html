@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自己会进化的机器人，一台都拿不出证据 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>自己会进化的机器人，一台都拿不出证据<span class="sub">LoEI 六级框架 · L0 照脚本 → L5 改学习程序 · 审计 85 个系统 + 17 个组件，深审 <b>24</b> 个，满足 L3 全部标准的 <b>0</b> 个 · AutoRT 采了 <b>7 个月</b>、HIL-SERL 只练了<b>数小时</b> · 判定要<b>同一检查点、两个副本、多班次交替</b></span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-04</div>
+    <div><b>体裁</b> 长篇研究报告 · 分级框架</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>「会自我进化」在今天几乎是默认宣传语，但这句话从来没有可检验的定义。这篇三万字报告干的事，是给「进化」定六级台阶：L0 照脚本、L1 学会一项、L2 学会一堆但冻结、L3 把上班时学到的留下来、L4 自己决定下一步学什么、L5 改自己的学习方式。然后它拿这套台阶去审 85 个系统里挑出的 24 个——没有一个能凑齐 L3 的证据。原因很朴素：证明「留下来了」要花几周机器人时间做匹配对照，而论文只做几个小时。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《三万字学习Self-Evolving Robots：自主学习、持续进化与具身通用智能》（2026-12-04 14:04，正文约 505 KB）撰写。原文是一份围绕 <b>LoEI（Levels of Embodied Intelligence，具身智能层级）</b> 框架的长篇研究报告，不是厂商发布稿。<b>关键数字均取自原文</b>：六级 L0—L5；候选清单 <b>85 个系统 + 17 个组件</b>（含世界模型、数据集、基准）；深审 <b>24 个系统</b>；审计证据截至 <b>2026-10-13</b>；AutoRT 机器人集群连续采集 <b>7 个月</b>；HIL-SERL 训练持续<b>数小时</b>；<b>0 个系统</b>满足 L3 全部标准。<b>原文通篇没有给出损失函数或判定式</b>——第四节三式为<b>按原文流程整理的形式化表达，非原文照抄</b>，仅用于把文字规则写成可计算的样子。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>它给「会进化」装了一把尺子，而不是又做了一个模型</h2>
+
+  <p>先把最容易搞混的一点说清：这份报告<b>没有提出任何新算法</b>。它提出的是一套<b>评价口径</b>——怎么描述一个已经部署的机器人「现在会什么、以后还能学会什么」，以及怎么用公开证据去核对这句话。</p>
+
+  <p>它的核心设计是把两件常被混着讲的事<b>拆成两个独立维度</b>：</p>
+
+  <table>
+    <tr><th>维度</th><th>问的问题</th><th>怎么报告</th></tr>
+    <tr><td><b>能力广度</b>（Capability Breadth）</td><td>它到工作现场时已经能干多少种活</td><td>任务种类、物体种类、环境种类</td></tr>
+    <tr><td><b>学习自主性</b>（Learning During Operation）</td><td>它干活的过程中还能学到什么、并且留得住</td><td>L0—L5 六级</td></tr>
+  </table>
+
+  <p>这个拆分是整个框架最锋利的地方。因为现实里最容易被话术糊住的就是这两者的混淆：<b>一个通才模型能开抽屉、叠衣服、摆餐具，看起来「很智能」；但它在部署之后技能集合是冻结的。</b>反过来，一台只会搬运一种零件、但每次掉落之后真能改好抓法的窄机器人，能力广度很低，学习层级却更高。</p>
+
+  <p>六个层级的分界，就落在这条线上：</p>
+
+  <table>
+    <tr><th>层级</th><th>名字</th><th>它必须证明什么</th></tr>
+    <tr><td><b>L0</b></td><td>程序化行为（Scripted）</td><td>行为是人写死的；能对反馈作出反应，但反应也是预先设定的</td></tr>
+    <tr><td><b>L1</b></td><td>专业技能（Specialist）</td><td>通过示范或奖励学会<b>某一类</b>工作，并能在同类陌生物体上泛化</td></tr>
+    <tr><td><b>L2</b></td><td>通才技能集合（Generalist）</td><td>同一套技能能做<b>不同类型</b>的工作；但技能集合本身在部署后冻结</td></tr>
+    <tr><td><b>L3</b></td><td>自主实践（Self-Practice）</td><td>把运行中积累的经验<b>保留</b>下来，并在后续工作中生效</td></tr>
+    <tr><td><b>L4</b></td><td>终身智能（Lifelong）</td><td>自主决定<b>下一步该学什么</b>，且不弄坏已经能干的活</td></tr>
+    <tr><td><b>L5</b></td><td>具身通用智能（Embodied AGI）</td><td>改进<b>自己的学习方式</b>，让下一代学习系统学得更好</td></tr>
+  </table>
+
+  <p>注意 L3 的一个反直觉之处：<b>它不要求任务变多。</b>原文举的例子很朴素——机械臂抬工具时反复滑落，L3 系统用这些经验改好抓法，之后一直用更好的抓法，而且只用掉有限、有记录的人工协助。这个改进可以存在权重里，也可以存在记忆或技能库里；<b>Voyager 就是权重不动、只往技能库里存可执行程序</b>。所以 LoEI 评的不是某个网络，而是<b>整个已部署系统</b>——包括负责存新行为的那些零件。</p>
+
+  <p>还有一条边界要划清：<b>改事实不算学习。</b>更新「工具现在放在第三个抽屉」只是刷新环境里的一条事实；学会「怎么去找被放错地方的工具」才改变了机器人干活的方式。前者是查表，后者才是能力。</p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>一个成功率数字，同时掩住了三件要命的事</h2>
+
+  <p>为什么要费这么大劲造框架？因为行业目前最通用的证据——<b>某个时间点测出来的任务成功率</b>——在结构上答不了「会不会进化」这个问题。原文把它掩住的东西拆成三条：</p>
+
+  <div class="step">
+    <div class="t">第一件：失败发生在哪一步，被平均掉了</div>
+    <div class="d">原文举的是放托盘实验：两种策略成功率接近，但一种主要在<b>抓取阶段</b>失败，另一种在<b>抓成功之后</b>失败。这两种失败需要的修复完全不同——一个要改夹爪与接触，一个要改任务完成判定。一个总分把这条信息抹平了。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二件：单次测试不能证明「下次能自己解决」</div>
+    <div class="d">今天撞上一个抽屉打不开，明天还撞上同一个抽屉，它能不能自己变好？<b>这必须在后续多个工作班次上重复测，才有答案。</b>而绝大多数机器人实验只跑一个 session。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三件：结果背后花了多少人力，没人记</div>
+    <div class="d">物理机器人学习里，人工重置现场是刚需。所以 Fleet-DAgger 干脆改成用<b>单位人工投入换来的任务回报</b>做指标。不记这一项，你就分不清「机器人真变强了」和「人帮得更多了」。</div>
+  </div>
+
+  <p>这三件事指向同一个结论，也是整篇报告的推演起点：<b>要区分「真学会了」和「被人帮更多」，唯一办法是把人和机器人的任务分工写清楚。</b>其他领域早就这么干了——自动驾驶有 SAE J3016 规定「谁在开车、失效后谁接管」，AGI 分级框架把能力与自主性分开评。具身系统缺的是同一类东西，只不过它要分的是另外四个问题：<b>谁发现问题、谁收集经验、谁启动更新、谁决定保留哪些变化。</b></p>
+
+  <p>于是就有了那套判定。它的逻辑链很短，但每一环都不能省：</p>
+
+  <div class="step">
+    <div class="t">第一环：比的是两个副本，不是「更新前 vs 更新后」</div>
+    <div class="d">同一台机器前后对比会被无数非学习因素污染——换了一批工具、重标了相机、这周活比较轻松。所以必须<b>从同一个检查点起两个副本</b>，同条件干同样的活，遵循同样的人工协助规则。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二环：只让其中一个副本学</div>
+    <div class="d">只有被更新过的副本能保留成果。对照副本反映的是「没有这项更新时它本来会是什么样」。<b>这就是匹配对照组的意义。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三环：在留出任务上、跨多个班次、交替测</div>
+    <div class="d">交替是为了让现场发生的变化同等地影响两个副本。跨班次是为了看增益<b>能不能留住</b>——这正是 L3 和「一次性调参」的分水岭。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四环：把人工协助记成证据的一部分</div>
+    <div class="d">证据卡片要写明运行条件，以及<b>谁决定修复、谁重置场景、谁批准更新</b>。否则「自主」二字无从核对。</div>
+  </div>
+
+  <p>把这条链拿去跑公开证据，结果就是全文最刺眼的那个数字：候选清单 85 个系统 + 17 个组件，深审 <b>24 个</b>系统，<b>没有一个</b>拿得出完整支持 L3 的公开证据。原文对原因的判断很克制，也很准：<b>要么物理实验的运行周期太短（几小时，而增益要在几周里看），要么在多次改动叠加之后缺匹配对照，说不清是哪一项起了作用。</b></p>
+
+  <p>它顺手点了一个常见的误读：AutoRT 的「七个月」是<b>机器人集群采数据的时长</b>，而「抓取和擦拭测试变好」是<b>后来某个策略的表现</b>。两句话拼在一起听起来像「连续进化七个月」，实际不是一回事。</p>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>把学习闭环拆成四段，每段配一种证据</h2>
+
+  <p>报告的第四章做的是「技术栈 ↔ 评估协议」的映射：把执行与感知的基础设施，和「生成更新 / 验证更新 / 保留更新」三个阶段分开，每一段都指向一种可核对的测试。</p>
+
+  <table>
+    <tr><th>环节</th><th>干什么</th><th>对应证据</th></tr>
+    <tr><td><b>执行与感知</b></td><td>策略、运动接口、硬件、多模态感知——负责干活、暴露故障信号</td><td>能不能<b>观测到</b>失败（失败信号可得性）</td></tr>
+    <tr><td><b>生成更新</b></td><td>经验从哪来（真机实践 / 仿真 / 世界模型）、怎么变成候选更新</td><td>实践数据是否覆盖了<b>失败时的接触条件</b></td></tr>
+    <tr><td><b>验证更新</b></td><td>怎么测这项更新真有改善、以及测试本身安不安全</td><td>匹配对照 + 安全边界 + 监督控制器接管记录</td></tr>
+    <tr><td><b>保留更新</b></td><td>记忆机制与持续学习，把更新带进后续任务</td><td>留出任务上的<b>跨班次</b>增益 + 旧技能重测</td></tr>
+  </table>
+
+  <p>其中「保留」这一段最容易被低估，原文给了两个非常具体的判据：</p>
+
+  <div class="box good">
+    <b>记忆要会替换，不能只会累加。</b>工具位置变了，就该换掉旧位置信息，同时<b>保留</b>「怎么用这把工具」的知识。这两条是相反的更新方向，混在一起做就会互相污染。DynaMem 更新场景表示、PrediMem 用近期观测与关键帧撑长时程任务，都是在处理这个取舍。
+  </div>
+
+  <div class="box bad">
+    <b>新技能会悄悄弄坏旧技能。</b>原文的 OpenJar 实验最能说明问题：外观相似的罐子，一个要顺时针拧、一个要逆时针拧、一个直接往上提。它们的接近过程几乎一样，只在处理罐盖时动作分岔。于是训练时必须往回放缓冲区里塞「看着像新任务、其实要反向动作」的旧样本，否则旧行为会被覆盖。这就是为什么报告要求<b>优先重测那些与新任务共享物体或运动方式的早期任务</b>。
+  </div>
+
+  <p>在此基础上，第五章给了三步路线图，顺序不能颠倒：</p>
+
+  <ol>
+    <li><b>先把「反复出现的故障」变成一种能复用的修复</b>（L3）。前提是把故障原因定位对：如果只是物体被人挪了位置，重新观测、更新位姿就能恢复；如果重新观测后同样的抓法还是滑，才该去查夹爪和接触经验；如果动作做完了但工具没进仓，要查的是<b>任务完成判定</b>。三种故障，三种修法，混着改就是瞎改。</li>
+    <li><b>再让它自己决定下一步学什么，同时不毁旧技能</b>（L4）。原文提到真实的开罐实验：学新的开法会让先前已掌握的动作成功率下降。所以 L4 的评估不是「发现了多少学习需求」，而是<b>每加一个新任务就重测一遍旧任务</b>。</li>
+    <li><b>最后改学习方式本身</b>（L5）。判断标准很硬：改的是某个策略，那只是这个策略变强；改的是<b>评价标准或学习程序</b>，才能帮到下一代学习系统。测试必须用<b>全新的学习系统</b>，从相同初始状态、可比资源、面对陌生故障跑一遍。</li>
+  </ol>
+
+  <p>另外两个「怎么做」的细节值得抄走。<b>一是安全要先于试验：</b>候选更新必须先在允许的条件下测——早期四旋翼实验的做法是只有当性能下置信界超过最低飞行阈值才允许采用新参数；控制屏障函数则是在动作选择阶段就把约束加上去。<b>二是安全机制必须独立于被更新的策略，</b>否则「失败变少」可能只是监督控制器接管得更频繁了，而不是策略变好了。所以报告要求把<b>安全机制实际介入的次数与时间</b>也记进证据。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>原文没有公式，按它的流程写成三个反问题</h2>
+
+  <div class="box bad">
+    <b>先声明</b>：这份报告是框架与路线图，<b>全文没有损失函数、没有优化目标，也没有数值判定式</b>。下面三式是<b>按原文流程整理的形式化表达，非原文照抄</b>——目的是把「留住了」「选哪项更新」「改学习方式」这三句文字规则，写成可以真的算出来的样子。硬编一个公式当原文，就是造假。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1 · L3 判定：增益必须来自保留的更新，而不是更多人手</div>
+    \[
+    \hat{\Delta}(u)=\mathbb{E}_{\tau\sim\mathcal{T}_{\text{held}}}\big[\,s(\tau\mid \pi\oplus u)\,\big]-\mathbb{E}_{\tau\sim\mathcal{T}_{\text{held}}}\big[\,s(\tau\mid \pi)\,\big],
+    \qquad
+    \hat{\Delta}(u)>\delta \ \ \text{且}\ \ H(u)\le H_{\max}
+    \]
+    <div class="exp">大白话：把同一批<b>留出任务</b>（tau）分别在两个副本上跑——一个是原策略 π 加上某项更新 u，一个是原样不动的对照。两者成功率之差就是这项更新带来的增益。<b>「L3 成立」= 这个差要大到超过阈值 delta，同时这项更新消耗的人工协助 H(u) 不超过上限 H_max。</b> 注意三点：任务必须是留出的（没参与过训练或实践）、要在多个工作班次上重复测、对照必须是<b>同一个检查点</b>起的副本。少一条，增益就可能来自「换了批更容易的活」或「人多帮了几把」。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 选哪项更新：验证成本与残余风险一起算</div>
+    \[
+    u^{\star}=\arg\min_{u\in\mathcal{U}_{\text{safe}}}\Big(\;C_{\text{val}}(u)+\lambda\,R_{\text{res}}(u)\;\Big)
+    \]
+    <div class="exp">大白话：候选更新不止一个（改抓法、改判定、改记忆条目），但每验证一项都要真机时间。所以选的是<b>在安全集合 U_safe 内，让「验证成本 + 加权残余失败风险」最小</b>的那一项。C_val 是验证它要花的机器人小时与人工，R_res 是它没解决问题时残留的失败程度，lambda 是你对风险的定价。<b>这一式解释了全文最关键的矛盾：为什么证据这么少。</b>长期证据的成本太高，于是大家都只做了最便宜的那一段。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · L5 判定：改的是学习程序，就得在陌生故障上见效</div>
+    \[
+    \mathcal{P}^{\star}=\arg\min_{\mathcal{P}\in\mathfrak{P}}\ \mathbb{E}_{f\sim\mathcal{F}_{\text{novel}}}\Big[\ \mathcal{L}\big(\pi_{\mathcal{P}(f)}\ \big|\ f\big)\ \Big]
+    \]
+    <div class="exp">大白话：学习程序 P 是一个「拿到故障 f 之后怎么改」的函数；把它作用在陌生故障集合 F_novel 上，得到一个改过的策略，再看这个策略在该故障上的损失。<b>L5 的判据不是「某个策略变强了」，而是「换一套全新的学习系统、从相同初始状态出发，用修改后的程序能学得更好」。</b> 之所以要全新的系统，是因为旧程序在旧任务上已经调过，比不出程序本身的优劣。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">价值与局限</span>它最大的贡献是「让人没法含糊其辞」</h2>
+
+  <p><b>值在哪。</b>这份报告没有一个可跑的模型，但它解决了一个更前置的问题：<b>把「会自我进化」从形容词变成一份可审计的合同。</b>在此之前，「终身学习」「持续进化」「自主改进」这些词在宣传里可以随便用，因为它们没有验收标准。现在有了三项硬条件——留出任务上有效、匹配对照下可归因、人工协助有记录——任何一句「我们会进化」都可以被追问到底。<b>能力广度与学习自主性分开报告，也终结了很多「我比你更通用」的口水战</b>，因为两者本来就不在同一个坐标轴上。</p>
+
+  <p>对做工程的人也有一份现成的检查表：证据卡片里该记什么（改了什么、增益持续多久、人帮了多少），以及那句最实用的操作建议——<b>别只重测全部旧技能，先重测与新任务共享物体或运动方式的那些。</b>技能库越大，全量重测越不可行，这条能省掉大量无效验证。</p>
+
+  <p><b>局限也很硬。</b></p>
+
+  <ul class="crit">
+    <li><b>证据成本本身就是门槛。</b>数周机器人时间 × 两个配对副本，实验室负担不起。这既是「为什么只有 0 个系统及格」的原因，也是这套标准短期内难以普及的原因——它可能先把小团队筛掉。</li>
+    <li><b>检查器自身可能被改（循环问题）。</b>学习出来的结果检查器会误判；而 L5 系统甚至可能修改「评价自己表现」的机制。怎么在技能不断增多时保持一个<b>独立的物理结果检查</b>，原文自己列为开放问题。</li>
+    <li><b>重测子集怎么选，没有答案。</b>哪些旧任务最可能和新技能冲突？OpenJar 那种「看着像、动作反」的情况能靠人工想到，规模一大就选不出来。</li>
+    <li><b>真实工作中做安全实践，仍是空白。</b>L3/L4 都要求在<b>正在交付工作的现场</b>做探索，于是三个问题悬着：怎么把探索限制在安全范围、怎么在「干活」和「练活」之间分配时间、更新之后紧急中断还灵不灵。</li>
+    <li><b>机制难形式化 = 难被严格比较。</b>这是这份报告的结构性代价：它的核心是一套证据规则，不是一个可优化的目标。好处是模型无关、谁都能套；坏处是没有一个标量可以像 benchmark 分数那样横着比——<b>于是「谁更接近 L3」仍然要靠人来判。</b></li>
+  </ul>
+
+  <p><b>怎么用这篇。</b>下次看到「自进化机器人」「终身学习框架」的宣传，问三句就够了：<b>同一个检查点起过两个副本吗？对照是谁？人帮了多少、记在哪？</b> 三句里缺一句，那个「进化」就还停在 PPT 上。</p>
+
+  <p class="src">原文：公众号 human five《三万字学习Self-Evolving Robots：自主学习、持续进化与具身通用智能》，2026-12-04。框架名 LoEI（Levels of Embodied Intelligence）；审计证据截至 2026-10-13。</p>
+</section>
+
+<footer>本篇为 3W1H 第一性原理解析 · 公式为按原文流程整理的形式化表达，非原文照抄</footer>
+
+</div>
+
+</body>
+</html>
