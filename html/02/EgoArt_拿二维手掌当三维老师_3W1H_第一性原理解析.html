@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>没有 3D 标注的人手视频，也能教会模型关节怎么转 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>没有 3D 标注的人手视频，也能教会模型关节怎么转<span class="sub">EgoArt · ETH Zürich + Oxford · 总参数 <b>939M</b>、可训练仅 <b>72M</b>（约为最强基线的 <b>1/180</b>）· SceneFun3D <b>54,086</b> 帧训练 / <b>5,088</b> 帧测试 · 轴误差 <b>16.5°</b>（A3VLM 21.5°、随机基线 57.3°）· 原点误差 <b>0.248 m</b>（A3VLM 0.434）· 加入人手视频后 HOI4D 掩码 mIoU <b>0.01 → 0.51</b> · 单卡 <b>5 小时</b> 训完</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-02 · arXiv 2612.04728</div>
+    <div><b>关键词</b> 铰接物体 · 可供性 · 自中心视频 · 解析轨迹监督</div>
+    <div><b>一句话</b> 用「把预测的关节画成手部轨迹」当监督，绕开 3D 标注</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>人手视频里怎么抓、怎么推全被拍下来了，但没有任何一个数字告诉你「这扇柜门绕哪根轴转、转多少度」。这篇的办法很巧：先让网络猜出关节参数，再用这些参数解析地解出一条 3D 手部轨迹，投影回图片上跟真实手掌轨迹对一对，对不上就罚。整套监督里一个 3D 标注都没有，3D 参数照样学了出来，而且换到从没见过的数据集上也能迁移。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2612.04728《EgoArt: Learning 3D Articulation Affordances from Egocentric Human Interaction Videos》（v1 2026-12-02，ETH Zürich 与 University of Oxford）撰写，正文与表格取自 arXiv HTML 版。<b>关键数字均取自原文</b>：总参数 <b>939M</b>、可训练 <b>72M</b>；数据 <b>SceneFun3D 54,086/5,088</b>、<b>HOI4D 2,383/438</b>、<b>EPIC-KITCHENS 306/53</b>、<b>ARCTIC 2,230/329</b>，处理后 <b>59,174 帧 / 224 个场景</b>，其中旋转关节占 <b>22.5%</b>；SceneFun3D 测试集上 MA <b>42.7</b>、MAO <b>35.9</b>、轴误差 <b>16.5°</b>、原点误差 <b>0.248 m</b>、<b>++MA 49.9</b>；随机方向基线 <b>57.3°</b>；消融：直接参数损失 36.7 → 闭式损失 <b>42.7</b>，池化 MLP 36.9 → 稠密投票 <b>42.7</b>；单卡 RTX PRO 6000 约 <b>5 小时</b>。第四节三式为原文式（2）（3）（6）的转写。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>不是新数据集，是给「关节」找一种不需要 3D 标注的监督信号</h2>
+
+  <p>先把任务说清。给定一张图、一句指令（「打开柜子左边那扇门」）、相机内参，模型要吐出六个东西：<b>可动部件的掩码</b>、<b>该摸哪个点</b>、<b>是转还是推</b>、<b>绕哪根轴</b>、<b>铰链在哪</b>、<b>要推多远</b>。前两个落在图像平面上，后四个是真正的三维量。</p>
+
+  <p>难就难在这四个三维量上。想学它们，传统路径只有一条：<b>找带 3D 关节标注的数据</b>。而这种数据极其昂贵——要么用扫描仪把整个场景扫一遍并人工标注部件与轴，要么在仿真里重建 CAD 模型。SceneFun3D 就是这么来的：<b>59,174 帧、224 个场景</b>，每一帧的掩码来自扫描点云渲染，轴和铰链是人工标的。</p>
+
+  <p>但世界上最多的数据不是这种。<b>最多的是人手视频</b>——HOI4D、EPIC-KITCHENS、ARCTIC，加起来上百万帧，人手在真实房间里开柜门、拉抽屉、掀笔记本。这些视频有掩码（有些还得靠 SAM 2 补）、有手部轨迹，<b>唯独没有「轴在哪、铰链在哪」</b>。</p>
+
+  <p>EgoArt 要解决的就是这个错配：<b>三维监督很贵但很准，二维视频很便宜但没有三维量。</b>它的答案是——不要求视频自带三维量，而是<b>要求预测出来的三维量能解释视频里的二维手部运动</b>。</p>
+
+  <table>
+    <tr><th>数据源</th><th>训练 / 测试帧</th><th>掩码来源</th><th>有没有 3D 轴</th></tr>
+    <tr><td>SceneFun3D</td><td>54,086 / 5,088</td><td>扫描点云渲染</td><td><b>有</b>（训练可用）</td></tr>
+    <tr><td>HOI4D</td><td>2,383 / 438</td><td>自带标注</td><td>无（靠规则推导运动类型）</td></tr>
+    <tr><td>EPIC-KITCHENS</td><td>306 / 53</td><td>VISOR + SAM 2</td><td>无（靠视觉语言模型推断）</td></tr>
+    <tr><td>ARCTIC</td><td>2,230 / 329</td><td>渲染 CAD</td><td>无（<b>只用于评测</b>）</td></tr>
+  </table>
+
+  <p>注意 ARCTIC 那行：它明明有 3D 关节，却被<b>故意排除在训练之外，只留作测试</b>。这是全文最关键的一次实验设计——只有把有标注的数据全部藏起来，才能证明「从纯二维视频学到的三维参数，是真的」。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>二维监督与三维参数之间，缺的是一条能求导的桥</h2>
+
+  <p>为什么以前没人这么干？因为「手在动」和「门在转」之间隔着一步推导，而这步推导要么写不出来，要么写出来不可导。</p>
+
+  <div class="step">
+    <div class="t">死结一：轴和铰链是三维量，视频里只有一个二维投影</div>
+    <div class="d">人手视频能提供的最强信号是手掌在图像里的运动轨迹。而「轴的方向」是一个三维向量，「铰链位置」是一个三维点。从一个二维轨迹反推三维参数，本身是<b>欠定</b>的——无数条轴都能解释同一段手部运动。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">死结二：直接回归参数，等于让网络去背一个不可见的量</div>
+    <div class="d">最朴素的做法是拿有标注的那部分数据，直接对轴向量和铰链点做回归。原文的消融把这条路走了一遍：<b>直接参数损失只有 MA 36.7，换成它设计的闭式损失涨到 42.7</b>。差距来自哪？因为直接回归时，一个轴的正负号反了、铰链沿轴滑了一段，损失都很小，但物理意义完全变了。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">死结三：短轨迹的样本，本质上是不可辨识的</div>
+    <div class="d">如果一段视频里手只推了一小段，那么「绕这根轴转 5 度」和「绕另一根相近的轴转 4 度」投影下来几乎一样。这不是模型不行，是信息不足。原文把这类情况明确列进了未来工作：短轨迹需要额外的几何线索与不确定性估计来约束。</div>
+  </div>
+
+  <p>所以真正的解法不是「更好的回归头」，而是<b>换一个监督空间</b>：不去比参数，去比参数<b>产生的现象</b>。</p>
+
+  <p>这个思路在机器人领域其实很常见——你没法直接测摩擦力，但你可以测「用这个摩擦力预测的轨迹，和实际轨迹差多少」。EgoArt 把同一招用在了关节上：<b>给定一组关节参数，就能解析地画出手该走的那条三维弧线；把这条弧线投影到图像上，就是一条二维轨迹；拿它和视频里真实的手掌轨迹比，误差就是损失。</b>于是三维参数被间接约束住了，而且这个约束完全来自视频本身。</p>
+
+  <div class="box good">
+    <b>为什么这条桥能成立。</b>因为关节运动有极强的解析结构。绕轴旋转的轨迹是一个圆（在手到轴的距离确定的平面上），平移的轨迹是一条直线。也就是说，<b>从「轴 + 铰链 + 扫掠长度 + 起点」到「三维轨迹」是一一对应的闭式映射</b>，不需要仿真、不需要迭代优化。有了闭式映射，才能把监督写成一个可导的损失，端到端训下去。
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>冻结一个好骨干，只训 72M 的「小脑袋」</h2>
+
+  <p>模型结构出乎意料地轻。骨干直接用<b>冻结的 DINOv3 ViT-L/16</b>，配一个共享 2048 维嵌入空间的文本编码器（也冻结）；上面接一个 ViTDet 风格的金字塔适配器，把 stride 16 的特征摊成 stride 8 / 16 / 32 三级；文本门控之后加 CoordConv 融合，得到一个 512×32×32 的融合特征；再过一个 <b>3 层、8 头</b>的 Transformer 解码器。三个预测头分别管：动态核投影（掩码、交互点热力图、辅助铰链热力图，128×128）、稠密投票、部件池化回归（深度与扫掠长度）。</p>
+
+  <p><b>939M 总参数里只有 72M 可训练</b>，单张 RTX PRO 6000 上 5 小时、20 个 epoch 就训完。这个规模说明一件事：<b>它赌的是监督方式，不是模型容量。</b></p>
+
+  <p>训练上有三个值得抄的细节：</p>
+
+  <ol>
+    <li><b>三维量不直接回归，先投到图像上再比。</b>交互点和铰链的三维位置，由预测的深度加上相机内参反投影得到；然后按关节参数解析地生成轨迹，再投影回像素，和检测到的手掌轨迹逐点比。为了让不同距离的样本可比，位移先用交互点的深度归一化——<b>远处的一米和近处的一米，在图像上不是一个尺度</b>。</li>
+    <li><b>把「点」变成「投票」。</b>轴的铰链位置不是让网络直接吐一个数，而是让一批查询各自投一票，再按权重加权平均。原文对比过：池化 MLP 的 MA 是 36.9，换成稠密投票后升到 42.7，原点误差压到 0.248 米。</li>
+    <li><b>闭式损失不是随便凑的。</b>它利用了一个轨迹积分恒等式：把两条轨迹在整圈角度上的平方差积分起来，结果正好等于「半径差」和「切向差」的加权平方和（权重是 3 比 1）。这一步把「比轨迹」变成了「比参数」，而且是<b>物理上正确的加权</b>，不是手调的系数。所以它既保留了轨迹监督的几何意义，又比直接回归稳定得多。</li>
+  </ol>
+
+  <p>效果分三块看：</p>
+
+  <table>
+    <tr><th>对比</th><th>关键数</th><th>说明</th></tr>
+    <tr><td>对最强基线 A3VLM</td><td>MA 42.7 对 43.8；轴误差 <b>16.5° 对 21.5°</b>；原点误差 <b>0.248 对 0.434 m</b></td><td>平均角误差低 1 点，但<b>几何量全面更准</b>；可训练参数仅其约 1/180</td></tr>
+    <tr><td>对随机方向</td><td>轴误差 16.5°，随机基线 <b>57.3°</b></td><td>不是靠猜中，是真的学到了轴</td></tr>
+    <tr><td>有无人手视频</td><td>HOI4D 掩码 mIoU <b>0.01 → 0.51</b>，MA 20.3 → <b>28.6</b>；ARCTIC 11.6 → <b>29.5</b></td><td>纯 SceneFun3D 训的模型在没人手数据的领域里<b>几乎完全失效</b>，加人手视频后救回来</td></tr>
+    <tr><td>消融：损失函数</td><td>直接参数 36.7 → 闭式 <b>42.7</b></td><td>MA 涨 6.0，MAO 涨 7.4，轴误差降 4°</td></tr>
+    <tr><td>消融：预测头</td><td>池化 MLP 36.9 → 稠密投票 <b>42.7</b></td><td>原点误差压到 0.248 m</td></tr>
+  </table>
+
+  <p>第三行那个 0.01 特别值得看：<b>只用扫描数据训的模型，在 HOI4D 上掩码 mIoU 是 0.01，等于完全不会分割。</b>这说明「有标注的数据」不仅少，而且<b>领域偏得厉害</b>——扫描场景和家庭厨房是两个世界。人手视频在这里的作用不只是加量，是把模型拽回到真实分布的图像上。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>把「关节参数」翻译成「手该走的弧线」</h2>
+
+  <p>原文的三条核心式子，其实都在讲同一件事：<b>先把关节画成轨迹，再去比。</b></p>
+
+  <div class="fml">
+    <div class="name">式 1 · 解析轨迹解码器（原文式 3）：给定关节参数，手该走哪儿是算出来的</div>
+    \[
+    \gamma(s)=
+    \begin{cases}
+    \mathbf{p}+(\cos s\theta-1)\,\mathbf{r}+\sin s\theta\,(\mathbf{n}\times\mathbf{r}), & \text{旋转}\\[4pt]
+    \mathbf{p}+s\,L\,\mathbf{d}, & \text{平移}
+    \end{cases}
+    \qquad
+    \mathbf{r}=(\mathbf{I}-\mathbf{n}\mathbf{n}^{\top})(\mathbf{p}-\mathbf{q}),\ \ \theta=\min\!\big(L/\|\mathbf{r}\|,\pi\big)
+    \]
+    <div class="exp">大白话：p 是手该摸的那个点，n 是轴的方向，q 是铰链位置，L 是要推多远，s 从 0 走到 1。<b>旋转关节</b>那一行就是把点 p 绕着「过 q、方向 n」的轴转 s 倍总角度——r 是 p 到轴的最短向量（把 p 减 q 之后，减掉沿轴方向的分量），所以轨迹落在一个圆上，圆半径就是 r 的长度。<b>平移关节</b>那一行更简单，沿方向 d 走 s 倍 L，就是一条直线。θ 那个 min 是个保险：防止推得太远时角度超过半圈。
+
+    这条式子最大的价值是<b>可导且无参数</b>——它是纯几何，没有可学的东西，所以轨迹上的每一分误差都能反传到 p、n、q、L 上去。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 二维手轨迹损失（原文式 5）：拿视频里的手掌当老师</div>
+    \[
+    \mathcal{L}_{2D}=
+    \frac{\sum_{k}\big\|\,\pi_{\mathbf{K}}\big(\mathbf{K}^{-1}[\mathbf{x}_0^{\top},1]^{\top}+\Delta\bar{\gamma}(s_k)\big)-\mathbf{x}_k\,\big\|^{2}}
+    {\sum_{k}\|\mathbf{x}_k-\mathbf{x}_0\|^{2}+\epsilon},
+    \qquad
+    \Delta\bar{\gamma}(s)=\frac{\gamma(s)-\mathbf{p}}{z_p}
+    \]
+    <div class="exp">大白话：x0 是开始时手掌在图像里的位置，xk 是第 k 帧的手掌位置。先把 x0 用内参反投影成一条射线、加上归一化后的位移，再投影回图像——<b>看它落在哪，和真实手掌差多远</b>。分母是手掌实际走过的总位移，用来把误差归一化：<b>手动了 10 个像素却差 5 个像素，和手动了 500 个像素才差 5 个像素，严重程度完全不同。</b>
+
+    注意位移里的那个除以 z_p：把三维位移按交互点深度缩放。这一步是在消掉「远近」的影响——否则模型会优先去拟合近处的样本，因为它们在图像上动得多。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 闭式三维关节损失（原文式 6）：跳过轨迹，直接比参数的物理等效差</div>
+    \[
+    \mathcal{L}_{3D}=
+    \frac{3\|\Delta\mathbf{r}\|^{2}+\|\Delta\mathbf{t}\|^{2}}{4\|\mathbf{r}^{*}\|^{2}}
+    +\lambda\big(1-\mathbf{n}^{\top}\mathbf{n}^{*}\big),
+    \qquad
+    \Delta\mathbf{r}=\mathbf{r}-\mathbf{r}^{*},\ \ \Delta\mathbf{t}=\mathbf{t}-\mathbf{t}^{*},\ \ \mathbf{t}=\mathbf{n}\times\mathbf{r}
+    \]
+    <div class="exp">大白话：这式子是上一式的「化简版」。设想把两条轨迹在整圈角度上都比一遍（不只是视频拍到的那一小段），那个积分结果恰好等于<b>径向差 r 的平方的 3 倍，加上切向差 t 的平方</b>（t 就是 n 叉乘 r，垂直于半径方向）。所以不用真的去积分一圈，直接算这两个量的差就行，前面那个 3 比 1 的权重是积分算出来的、不是调出来的。
+
+    第二项是轴的余弦距离：两个单位向量的内积越接近 1，方向越一致。lambda 是权重。<b>这样写的好处是：轴的正负号、铰链沿轴滑动这两种「参数不同但物理等效」的退化，被自动处理掉了</b>——因为 r 和 t 只关心相对几何，不关心参数怎么表示。这也是它比直接回归好 6 个点的根本原因。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">价值与局限</span>它证明的是「二维监督够用」，不是「二维监督够全」</h2>
+
+  <p><b>值在哪。</b>最实在的一条：<b>把一个「必须有 3D 标注」的任务，变成了「有手部视频就行」。</b>这不是精度提升，是把数据来源从几千帧扩到了上百万帧。原文那组对照最有说服力——纯扫描数据训的模型，换到 HOI4D 上掩码 mIoU 只有 0.01，加上人手视频直接跳到 0.51。这说明瓶颈从来不是模型不够大（可训练参数只有 72M），而是<b>见过的世界太窄</b>。</p>
+
+  <p>第二条价值是「参数效率」这件事被摆到台面上了。939M 里只训 72M，就能在轴误差上比一个体量大 180 倍的基线低 5 度。<b>这提醒我们：在几何任务上，换监督信号比换更大的骨干更划算。</b></p>
+
+  <p>第三条是可以直接搬走的技巧：<b>凡是「预测一个几何量、但没有它的标注」的任务，都可以问一句——这个量能不能解析地生成某个可观测量？</b>能，就有了免费监督。抓取点可以生成接触位置，相机位姿可以生成对极约束，力可以生成形变。</p>
+
+  <p><b>局限也很清楚。</b></p>
+
+  <ul class="crit">
+    <li><b>短轨迹本质上不可辨识。</b>原文自己承认：手只推一小段的部件（剪刀、咖啡机拉杆）明显更差；迁移最好的是笔记本屏幕那种大角度开合（平均轴误差 19°）。这不是训练不够，是信息不够——<b>同样的二维投影对应一族三维参数，谁来都难分。</b></li>
+    <li><b>尺度靠外部数据兜底。</b>二维手视频给不出绝对尺度，所以模型必须依赖 SceneFun3D 这类有度量的数据提供尺度锚。也就是说，「完全不要 3D 标注」是不成立的，准确说法是<b>「少量 3D 标注 + 大量二维视频」</b>。</li>
+    <li><b>跟踪噪声直接变成监督噪声。</b>抓握变化、滑动、遮挡都会污染手掌轨迹；相机本身在动时，还得用单应性去近似补偿位姿——而这个近似本身就带误差。原始视频抖一下，损失就歪一点。</li>
+    <li><b>评测集太小，有些结论不能当真。</b>EPIC-KITCHENS 的测试集只有 53 条人工标注，作者自己写「仅供参考、不据此下结论」。同一张表里它在有人手数据后 MA 反而从 56.6 掉到 47.2，这种数字不该被引用成「变差了」。</li>
+    <li><b>只做单步关节，不做连续操作。</b>「先转门把手、再绕铰链开门」这种有顺序、有依赖的多步交互，当前框架不支持。</li>
+    <li><b>没有真机闭环。</b>所有指标都是离线几何误差和掩码 IoU，没有「拿这套可供性去驱动机器人、成功率多少」的实验。几何准不等于抓得住——从 16.5° 的轴误差到实际把门拉开，中间还差一整条控制链路。</li>
+  </ul>
+
+  <p><b>怎么用这篇。</b>如果你在做数据侧：<b>别急着标 3D，先问这个三维量能不能生成一个画面里看得见的东西。</b>能生成，就有免费监督。如果你在做模型侧：<b>先看损失函数对不对，再看骨干大不大。</b>这篇的对照很刺眼——同样的骨干，只换损失，MA 从 36.7 到 42.7。</p>
+
+  <p class="src">原文：arXiv 2612.04728《EgoArt: Learning 3D Articulation Affordances from Egocentric Human Interaction Videos》，ETH Zürich / University of Oxford，v1 2026-12-02。数据来自 SceneFun3D、HOI4D、EPIC-KITCHENS、ARCTIC；ARCTIC 仅用于评测。</p>
+</section>
+
+<footer>本篇为 3W1H 第一性原理解析 · 论文方向：数采（自中心人手视频 / 三维关节可供性）</footer>
+
+</div>
+
+</body>
+</html>

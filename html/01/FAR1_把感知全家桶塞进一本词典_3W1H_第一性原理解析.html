@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一个模型吃掉分割、深度、位姿和动作 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>一个模型吃掉分割、深度、位姿和动作<span class="sub">Amazon FAR-1 · 62B 全离散 any-to-any（60B MoE + 1B 视觉编码器 + 1B 解码器）· 预训练 <b>10T</b> token、中期 <b>100B</b> · 掩码码本 <b>2</b> 的 <b>64</b> 次方位深、深度 15 位、分割 14 位 · SA-Co/Gold 与 3D 重建达到 SOTA · 同等成绩下比 Claude Fable 5.2 便宜 <b>77 倍</b> · LV-VIS 每帧 <b>240 秒</b> 对 <b>0.8 秒</b></span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-05</div>
+    <div><b>体裁</b> 厂商技术报告 · 基座模型</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>机器人要干活，得先看懂世界：哪儿有东西、有多深、手该往哪伸。今天这套能力被切成七八个专用模型，各自部署、各自付算力。FAR-1 的做法很粗暴——把图像、深度、掩码、甚至动作全翻译成同一本词典里的离散 token，让一个 62B 的自回归模型统一预测。于是理解、生成、决策共用一套参数，还能按算力预算在「只跑编码器」和「边想边调工具」之间切换。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《Amazon FAR-1：机器人的原生全模态模型》（2026-12-05 10:47，正文约 527 KB）撰写，原文是对 Amazon FAR-1 技术报告的中文整理稿。<b>关键数字均取自原文</b>：总参数 <b>62B</b>（<b>60B</b> MoE 主干 + <b>1.1B</b> 视觉编码器 + 约 <b>1B</b> 视觉解码器组）；预训练约 <b>10T</b> 离散 token、中期训练约 <b>100B</b>；RGB 码本位深扩到 <b>2 的 64 次方</b>，深度码本 <b>15</b> 位、分割码本 <b>14</b> 位；Thinking 模式下 MMBench 1.1 <b>94.5%</b>、MMT-Bench <b>95.1%</b>、ERQA <b>69.9%</b>、EgoPlan2 <b>65.5%</b>、RefSpatial <b>83.5%</b>、Where2Place <b>84.0%</b>；分割同水平下成本低约 <b>77 倍</b>，带工具编排则高 3.5 个百分点、成本低 <b>13 倍</b>；LV-VIS 每帧 <b>240 秒</b>（SAM 3.1）对 <b>0.8 秒</b>。<b>原文没有给出任何编号公式</b>——第四节三式为<b>按原文流程整理的形式化表达，非原文照抄</b>，只用于把它的设计取舍写成可算的样子。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>把所有模态塞进同一本词典，然后只做一件事：猜下一个 token</h2>
+
+  <p>先把最容易误解的地方说清：FAR-1 <b>不是一个新的机器人策略</b>，它是一个<b>基座模型</b>。它不负责「拿杯子」这种具体动作，它负责让机器人先看懂场景——物体边界在哪、桌面多深、相机在哪、这个指令指的是哪个部件。原文的定位一句话就能概括：<b>给机器人和 Physical Intelligence 用的通用感知与理解底座。</b></p>
+
+  <p>它的骨架非常朴素，就是放大版的「预测下一个词」，只是「词」的范围被撑到了五种模态：</p>
+
+  <table>
+    <tr><th>部件</th><th>规模</th><th>干什么</th></tr>
+    <tr><td>视觉编码器</td><td>1.1B（ViT-g）</td><td>吃单图 / 多视角 / 视频 / 多视角视频，输出每帧的特征图</td></tr>
+    <tr><td>Any-to-Any MoE Transformer</td><td>60B</td><td>自回归地预测文本、RGB、深度、掩码、机器人动作的离散 token</td></tr>
+    <tr><td>离散码本</td><td>RGB 64 位 / 深度 15 位 / 掩码 14 位</td><td>把连续特征压成 token；不同模态占不同 token 区间</td></tr>
+    <tr><td>视觉解码器组</td><td>约 1B（图像 / 分割 / 几何 / 文本四个头）</td><td>把 token 还原成图、掩码、深度法线位姿、短文本</td></tr>
+  </table>
+
+  <p>设计上最关键的一刀，是<b>「完全离散」这个选择</b>。当下主流做法是 Transfusion 那种「理解走连续特征、生成走扩散」的混合体，FAR-1 反其道而行：<b>连图像也变成 token，模型从头到尾只做一件事——在同一个序列里猜下一个 token。</b>原文给的理由很工程师：这样不需要 FlexAttention 这类专用 kernel，可以直接复用纯文本大模型的训练基础设施（并行策略、Sequence Packing、分块算交叉熵），<b>加一种新模态也不用改架构。</b></p>
+
+  <p>打这个选择要付代价，代价就在码本位深上。标准语言模型头能吃的词表通常压在 18 位以内（262144 个词），一个 token 只能携带十几位信息；而一张图的信息量远不止这些。<b>位深不够，量化就会把「这个零件的边缘在哪」这类细节丢掉。</b>FAR-1 的解法是把 RGB 码本的位深直接拉到 64 位，并用 Masked Bit Modeling 头来预测这批高比特 token——原文的消融显示，位深越高，性能越接近「直接喂连续特征」，同时保住了生成能力。</p>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>专用模型的天花板，不在精度，在「装不下」</h2>
+
+  <p>要理解 FAR-1 为什么值得做，得先看清现状有多碎。原文列了一串「各自很强、各自只管一段」的模型：</p>
+
+  <table>
+    <tr><th>专用模型</th><th>强在哪</th><th>缺什么</th></tr>
+    <tr><td>SAM 3</td><td>任意图像 + 文本提示的分割</td><td>没有几何理解，也不知道「深度」是什么</td></tr>
+    <tr><td>FoundationStereo</td><td>校正立体对的深度估计</td><td>只能吃校正立体对，单目、多视角、动态场景全不覆盖</td></tr>
+    <tr><td>单目深度模型（MoGe、Metric3D 系）</td><td>单张图估深度</td><td>只吃单张图</td></tr>
+    <tr><td>多视重建基础模型（VGGT 系、DA3）</td><td>通用输入配置</td><td>部分只出相对深度；在机器人最在意的校正立体上远不如专用模型</td></tr>
+    <tr><td>前沿 VLM（GPT-6 Astra 等）</td><td>开放式理解与推理</td><td>稠密感知（空间、几何）依然弱，且贵</td></tr>
+  </table>
+
+  <p>于是现场就变成：一台机器人上要装四五个模型，每个模型有自己的输入约定、自己的延迟、自己的算力账单。<b>这不是精度问题，是工程上的「装不下」。</b></p>
+
+  <p>FAR-1 的判断有两个，都很硬：</p>
+
+  <div class="step">
+    <div class="t">判断一：不同输入配置之间的协同性，足够撑起一个统一模型</div>
+    <div class="d">单目、立体、多视、动态场景，看着是四种任务，本质都是「从若干视角的像素里恢复度量尺度的几何」。既然底层物理是同一套，就没必要为每种配置各训一个网络。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">判断二：几何先验可以从数据里学，不必写进架构</div>
+    <div class="d">以往多视立体模型会把平面扫描代价体（Plane-Sweep Cost Volume）这类先验硬编进结构，代价是<b>只能处理已经精确标定、视角间静态的场景</b>。FAR-1 干脆不写这些先验，让大规模数据自己学出对极几何——原文的说法是「用数据学到的几何先验替代归纳偏置」。这也是它能同时吃有位姿和无位姿输入的原因。</div>
+  </div>
+
+  <p>但统一模型有个公认的死结，原文自己点得很直白：<b>多加一种能力，就要和有限的模型容量抢位置，结果往往是样样都退一点。</b>通用模型在单项任务上打不过专用模型，几乎是常态。所以真正的考题不是「能不能统一」，而是<b>「统一之后，单项还能不能站住」</b>——这才是它必须拿 benchmark 说话的地方。</p>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>五段训练，一段一段把「会看」和「会生成」拧到一起</h2>
+
+  <p>训练流程是这篇文章里最值得抄的部分，因为它解决的正是上面那个死结：<b>怎么让生成能力不把理解能力吃掉。</b></p>
+
+  <table>
+    <tr><th>阶段</th><th>训什么</th><th>关键动作</th></tr>
+    <tr><td><b>Stage 1</b></td><td>编码器 + 各解码器</td><td>不插码本、不做离散优化，先让特征和各个任务头学会干活（分割、跟踪、单目深度、多视深度、位姿、图文对比、OCR、VQA、重建）</td></tr>
+    <tr><td><b>Stage 2</b></td><td>离散码本</td><td>冻结编码器，在编码器和解码器之间插进码本，<b>要求解码器仍能从量化后的 token 完成 Stage 1 的全部任务</b></td></tr>
+    <tr><td><b>Stage 3</b></td><td>60B MoE 主干</td><td>码本冻结后，用约 <b>10T</b> 离散 token 做预训练，涵盖文本、图文对、交错文档、以及动作序列</td></tr>
+    <tr><td><b>Stage 4</b></td><td>中期训练（约 <b>100B</b> token）</td><td>教它按指令回答，并学会两种模式切换：想（Thinking）/ 不想（Nothink）。还教它在思考时把自家的分割解码器当工具调</td></tr>
+    <tr><td><b>Stage 5</b></td><td>强化学习后训练</td><td>用可验证奖励的环境（理解、接地、分割），奖励用规则算（如掩码重叠度），算法用 GRPO，两种模式一起训</td></tr>
+  </table>
+
+  <p>Stage 2 那一步是整个设计的枢纽，值得单独说。它的逻辑是：<b>如果一个 token 还能被解码回正确的分割掩码和深度图，那这个 token 里必然装着物体信息和几何信息。</b>这就是用下游任务反过来逼码本保留语义——不是靠重建损失一家说了算。原文还补了一手：RGB 重建这一阶段加了判别器和 GAN 损失，否则生成的图会糊。</p>
+
+  <p>生成和理解怎么不打架？原文给了个很干脆的答案，也给了证据。做法是：生成损失<b>只加在高比特率的 RGB token 上</b>，其余模态用普通交叉熵；同时用采样方案避免朴素联合训练那种「一起训就互相拖」的问题。对比数据在第四节表格里——朴素联合训练让文本损失涨 2.5%、分割损失涨 3.0%；FAR-1 这套方案文本和分割基本不动（变化都小于 0.3%，落在不同验证批次的波动范围内），<b>深度损失反而降了 2.5%</b>。</p>
+
+  <p>推理侧给了三档，这是它对「机器人在现场」这件事最实际的让步：</p>
+
+  <ul>
+    <li><b>Fast 模式</b>：只跑视觉编码器和解码器，<b>不经过 60B 主干</b>。算力开销和 SAM 3、DepthAnything3 这类专用模型相当，但精度已经能排到第二。</li>
+    <li><b>Nothink 模式</b>：走完整主干，直接出答案，不做显式推理。</li>
+    <li><b>Thinking 模式</b>：先推理再答，而且<b>可以把自己的视觉解码器当工具调用</b>——先出个粗略掩码，看一眼，再修。</li>
+  </ul>
+
+  <p>三档之间不是「好/中/差」，而是<b>用同一个权重换不同的算力预算</b>。这也是原文反复强调的那句「智能与成本的权衡」，在工程上就落成这三行配置。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>原文没有编号公式，按它的设计写成三个式子</h2>
+
+  <div class="box bad">
+    <b>先声明</b>：这份技术报告通篇是架构叙述与实验表格，<b>没有给出带编号的损失函数或优化目标</b>。下面三式是<b>按原文流程整理的形式化表达，非原文照抄</b>，只是把「全离散怎么训」「位深为什么重要」「成本怎么换精度」这三句设计语言，写成能真的算出来的形状。硬编一个公式冒充原文，就是造假。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1 · 全离散 any-to-any：一份词表，一个目标</div>
+    \[
+    \max_{\theta}\ \sum_{m\in\{\text{txt},\text{rgb},\text{dep},\text{seg},\text{act}\}}\ \sum_{i\in\mathcal{V}_m}\log p_\theta\big(x_i \mid x_{&lt;i}\big),
+    \qquad
+    \mathcal{V}=\bigcup_m \mathcal{V}_m,\ \ \mathcal{V}_m\cap\mathcal{V}_{m'}=\varnothing
+    \]
+    <div class="exp">大白话：把所有模态的 token 拼成一条序列，模型只做一件事——按顺序猜下一个，<b>而这个「下一个」可能是一段文字、一块图像 patch、一个深度 token，也可能是一段动作</b>。关键在于词表被切成互不重叠的几段（分割码本 14 位、深度 15 位、RGB 64 位），每种模态占自己那一段。这一点很实用：<b>因为区间是分开的，就可以做「结构化生成」</b>——先只允许它在掩码区间里出 token，再切到深度区间，这对强化学习和线上服务都很重要。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 位深即容量：为什么非要把 RGB token 撑到 64 位</div>
+    \[
+    \Delta\mathcal{L}(b)\ =\ \mathcal{L}\big(f_\theta(\mathrm{cont})\big)-\mathcal{L}\big(f_\theta(\mathrm{tok}_b)\big)\ \longrightarrow\ 0\quad \text{as } b\uparrow,
+    \qquad
+    b\in\{16,32,64,256\}
+    \]
+    <div class="exp">大白话：左边是「用连续特征」和「用 b 位 token」两种输入之间的性能差距。原文实测：位深从 16 位一路加到 256 位，文本、分割、深度三条任务的验证损失持续下降，<b>差距越来越小，逐渐逼近直接喂连续特征的水平</b>。其中<b>深度差得最多</b>，因为估深对精细空间细节最敏感——这也解释了为什么它的深度码本要单独给到 15 位、而分割只给 14 位。这条式子其实是在说一件事：<b>离散化不是免费的，位深就是你要付的钱。</b></div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 智能换成本：三档推理其实是同一个约束问题</div>
+    \[
+    \min_{c\in\{c_{\text{fast}},\,c_{\text{nothink}},\,c_{\text{think}}\}}\ C(c)\quad \text{s.t.}\quad \mathrm{Acc}(c)\ \ge\ \mathrm{Acc}_{\text{target}}
+    \]
+    <div class="exp">大白话：给定你要的精度门槛，<b>选最便宜的那一档</b>。Fast 档只跑编码器加解码器，成本约等于一个专用模型；Thinking 档可以反复调工具、写代码，成本高一个量级。原文把这个权衡做成了横轴是每样本美元成本、纵轴是精度的曲线，结论很直接：在分割任务上，<b>FAR-1 用 Thinking 档打到和最强前沿模型相差不到 1 个百分点，成本低约 77 倍</b>；换成带工具编排的版本，<b>精度还高 3.5 个百分点，成本低 13 倍</b>。这就是统一模型真正的商业理由——不是更准，是同样的钱能干更多。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">价值与局限</span>它证明的是「统一不掉分」，不是「统一更强」</h2>
+
+  <p><b>值在哪。</b>最硬的一条证据不是某个单项 SOTA，而是<b>「统一之后单项没塌」</b>这件事本身。原文的对照很清楚：在 SA-Co/Gold 开放词表分割上，FAR-1 的 Thinking 档不仅超过 SAM 3，还超过 GPT-6 Astra、Claude Fable 5.2、Gemini 4 Carbon 这几个前沿模型；在深度上，多视深度、动态深度、三维重建都建立了新的 SOTA，而且在<b>没有写任何立体专用归纳偏置</b>的前提下，校正立体这一项能和专用模型打平——而其他几何基础模型在这一项明显落后（最好的那个平均视差误差接近它的四倍）。</p>
+
+  <p>第二个价值是<b>工程上的可裁剪</b>。Fast 档跑在单张工作站级显卡上（专家权重可用 FP8 或 NVFP4 存，反量化在寄存器里做，激活保持 16 位），这意味着「一个模型同时服务边缘和云端」从宣传语变成了配置项。加上「加新模态不用改架构」这一条，长期看省掉的是每加一个传感器就重做一次模型的成本。</p>
+
+  <p>第三个价值藏在效率数字里：LV-VIS 有 1196 个物体类别，<b>SAM 3.1 平均每帧要 240 秒，FAR-1 只要 0.8 秒</b>。原因不是它更快，是它的设计让<b>多提示、多目标的推理成本几乎不随数量增长</b>——一次前向就把所有提示的候选一次性选完，而 SAM 3 要为每个提示单独跑一遍。这类「随规模不变」的特性，在真部署里比多两个点的精度值钱得多。</p>
+
+  <p><b>局限也很实在。</b></p>
+
+  <ul class="crit">
+    <li><b>它还是「看懂」，不是「会做」。</b>原文自己写明：导航、操作、移动这些应用能力「将在未来研究中进一步展示」。也就是说，这份报告里没有一个闭环操作实验。拿它当 VLA 的感知底座可以，拿它当 VLA 不行。</li>
+    <li><b>对手的强项被削弱了，但没被抹平。</b>原文承认 SAM 3 在 SA-Co/Gold 上的成绩「高估了它的零样本能力」——因为 SAM 3 用过完整训练集、覆盖了该基准 93% 的提示。这个批评成立，但它也意味着<b>换一个 SAM 3 没见过的基准，结论可能要重测</b>。COCO 上的结果就露了底：FAR-1 只到 52.6 box AP，仍低于直接在 COCO 上训的专用检测器。</li>
+    <li><b>相机位姿这一项还有明显短板。</b>原文自己写：在 ATE 和 AUC@30 上能打平最强模型，但 <b>AUC@3（严格阈值）仍有差距</b>。对需要毫米级对齐的装配任务，这个差距是要命的。</li>
+    <li><b>基准本身有噪声，作者自己动手改了。</b>原文说审查六个理解类基准时发现答案键错误、问题歧义、指向区域不准，于是人工修正（ERQA 改了 28 个答案键、重写 18 题、删 8 题；EgoPlan2 从 1321 题抽 150 题审，最后只留 119 题）。<b>这份诚实值得肯定，但也意味着跨论文比分数时要小心</b>——大家测的可能不是同一份题。</li>
+    <li><b>闭源，无法复现。</b>没有开源权重、没有训练数据清单，62B 的规模也不是学术团队能重跑的。所有 SOTA 结论都只能采信厂商自评，<b>没有第三方复现</b>。这一条在读任何厂商技术报告时都要先扣上。</li>
+    <li><b>「世界模型」只是演示。</b>视觉生成那部分（给一句指令和首帧，自回归生成多视角未来帧）原文明确说是「为世界建模应用展示能力」，未来版本再探索。别把 demo 当产品。</li>
+  </ul>
+
+  <p><b>怎么用这篇。</b>如果你在做机器人系统的选型，这篇最该抄的不是 62B 这个数字，而是<b>那个「一本词典 + 三档算力」的结构</b>：能不能把感知链路上的四五个模型，收敛成一个可按预算裁剪的模型？如果你在做研究，最该注意的是 Stage 2 那个技巧——<b>用下游任务倒逼量化码本保留语义</b>，这招跟具体架构无关，换个模型也能用。</p>
+
+  <p class="src">原文：公众号 human five《Amazon FAR-1：机器人的原生全模态模型》，2026-12-05。模型名 FAR-1，62B 参数，全离散 any-to-any；预训练约 10T token、中期约 100B；报告未公开权重。第四节三式为按原文流程整理的形式化表达，非原文照抄。</p>
+</section>
+
+<footer>本篇为 3W1H 第一性原理解析 · 公式为按原文流程整理的形式化表达，非原文照抄 · 厂商技术报告，无同行评审、无第三方复现</footer>
+
+</div>
+
+</body>
+</html>

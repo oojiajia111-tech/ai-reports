@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>先画草图再生成视频，合成数据终于能说清生成了什么 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>先画草图再生成视频，合成数据终于能说清生成了什么<span class="sub">3D Manipulation Sketches · 复旦 / 北大 / 清华 / 上交 / 上海创智 / BeingBeyond · 运动可控率 <b>9.11% → 70.31%</b>（平均 32.29% → 74.65%）· 轨迹重放 <b>40.3%</b>（最强基线 18.1%）· 闭环 <b>22.04%</b>（Phantom 13.82%）· 同数据量真机 <b>23%</b> 不如遥操作 <b>37%</b>，扩到 <b>3 倍</b> 后 <b>41%</b> 反超 · 画一张草图只要 <b>19.3k</b> token</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-01 · arXiv 2612.01057</div>
+    <div><b>关键词</b> 合成数据 · 3D 草图 · 视频生成 · 动作迁移</div>
+    <div><b>一句话</b> 把「可控」交给草图，视频模型只管填肉</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>合成数据的通病是「说不清它到底生成了什么」：给一句「把杯子放进抽屉」，视频模型可能给你一段看着挺像、其实手抓错地方的片段，拿去训策略就是喂噪声。这篇把可控性挪到最前面——先画一张 3D 草图：物体大致形状、接触面在哪、手该走哪条线，再让视频模型在草图里填上真实外观和手指动作。草图一改，生成和动作恢复同时改，运动可控率从 9% 跳到 70%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2612.01057《3D Manipulation Sketches Make Robot Data Generation Controllable》（v1 2026-12-01，复旦大学 / 北京大学 / 清华大学 / 上海交通大学 / 上海创智学院 / BeingBeyond）撰写，正文与表格取自 arXiv HTML 版（CC BY 4.0）。<b>关键数字均取自原文</b>：可控性（384 条请求配对）平均 <b>32.29% → 74.65%</b>，运动项 <b>9.11% → 70.31%</b>，布局项 <b>11.46% → 73.18%</b>；物体投影对齐 IoU <b>0.766</b>、中心偏差为图像对角线的 <b>1.74%</b>；轨迹重放（72 例）平均 <b>18.1% → 40.3%</b>；闭环（304 次 rollout）<b>13.82% → 22.04%</b>；真机（π0.5，每任务 20 次）遥操作 <b>37%</b>、同量草图 <b>23%</b>、三倍量 <b>41%</b>；手-物重建接触距离 <b>55.05 → 16.74 mm</b>；机器人动作重放 <b>15.63% → 39.58%</b>；草图 token 成本 <b>19.3k</b> 对 Real2Sim+规划 <b>302.7k</b>。第四节三式为原文式（1）（2）（3）的转写。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>不是更好的视频模型，是给视频模型配一张「施工图」</h2>
+
+  <p>先分清责任。这条线上有两种做法：</p>
+
+  <table>
+    <tr><th>做法</th><th>靠什么控制</th><th>问题</th></tr>
+    <tr><td>文字提示生成视频</td><td>自然语言</td><td>「抓杯子」可以抓杯沿、也可以抓杯身，模型随便挑一个</td></tr>
+    <tr><td>给一段真机轨迹做增强</td><td>改点云 / 改渲染</td><td>只能改视觉，改不了「手怎么走」——动作本身是死的</td></tr>
+    <tr><td><b>本文：3D 草图</b></td><td>可编辑的三维场景 + 手部路径</td><td>需要先有一个粗略几何，但不要求精确资产</td></tr>
+  </table>
+
+  <p>它的核心是一个很朴素的想法：<b>视频生成模型擅长的是「长什么样」，不擅长「怎么动」。</b>那就别让它管怎么动。把「怎么动」抽出来，做成一堆几何面片和一个移动的小球，摆在 Blender 里；视频模型的任务变成「在这个几何骨架外面，长出真实的桌布、金属反光、手指关节」。</p>
+
+  <p>一张草图里有什么？四样东西：<b>粗略物体代理</b>（几个平面片拼出柜子/杯子的体积）、<b>度量尺度</b>（来自标定过的 RGB-D 观测，所以尺寸是真的）、<b>接触区域</b>（物体表面上标出「该摸这里」）、<b>手部球体轨迹</b>（一个半径 40 毫米的球沿路径移动，代表手掌中心）。</p>
+
+  <div class="box good">
+    <b>关键设计：草图被两边共用。</b>同一份几何，一边喂给视频模型当条件（渲染成图，配上指令和初始帧），一边留给下游做动作恢复（当作物体真值）。<b>于是「改草图」这个动作，同时改变了视频长什么样和机器人怎么动。</b>这就是全篇「可控」二字的来源——不是模型更听话了，是控制信号从模糊的语言换成了精确的几何。
+  </div>
+
+  <p>谁来画草图？一个视觉语言智能体。它指定用哪只手、操作哪个部件、事件的先后顺序、几个关键航点、允许运动的范围；然后一个几何规划器算出物体和球体的轨迹，并检查支撑关系与障碍间隙，冲突就回到上一阶段改。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>生成模型能画出好画面，但画不出「物理上成立的动作序列」</h2>
+
+  <p>得先说清合成数据到底卡在哪。表面看是「不够真」，实际上是三层更麻烦的东西：</p>
+
+  <div class="step">
+    <div class="t">第一层：动作的因果链断了</div>
+    <div class="d">视频模型学的是像素的联合分布，它不知道「手指必须先在杯柄内侧闭合，杯子才会跟着走」。原文的说法是：生成结果可能<b>因果不一致</b>——手去抓杯沿而不是杯柄，画面很真，动作是废的。这种数据喂给策略，学到的就是「靠近物体然后祈祷」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二层：手指细节根本没法从视频里抠出来</div>
+    <div class="d">要训机器人，需要的是每个关节的角度序列。视频里手指经常被物体挡住、被运动模糊糊掉。所以必须有一个「手-物交互重建」的中间环节，把二维像素变成带接触信息的 MANO 参数。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三层：合成完还得「贴」回场景里</div>
+    <div class="d">把手换成机器人手，不能直接叠一张图上去——遮挡关系错了，策略就会学到「机械臂可以穿过桌面」。这需要按深度合成，还要处理机器人、运动物体、静态场景三者的互相遮挡。</div>
+  </div>
+
+  <p>这三层里，第一层是根。<b>如果动作本身不可控，后面两层做得再精细也是在精修一个错的东西。</b>原文的解法是：既然视频模型管不了动作，那就把动作从视频模型手里拿走，交给几何。视频模型只负责「让这个几何看起来像真的」。</p>
+
+  <p>这也解释了它为什么要强调「不需要详细物体重建、不需要铰接式手部动画」——<b>因为草图只要够用就行，精度由下游的优化补，不由草图补。</b>草图画的是「手大概从左边绕到上面」，具体每一帧手腕转多少度，是后面用图像项和接触项优化出来的。</p>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>三步流水线：画草图 → 抠手 → 换手</h2>
+
+  <p>整条流水线是串行的，每一步的产出都是下一步的输入，任何一步失败都会退回改草图。</p>
+
+  <h3>第一步：草图 + 视频生成</h3>
+  <p>用标定过的 RGB-D 观测确定物体位置、尺寸、支撑面，拼出粗略代理（不预扫描资产库）；标好哪些是被操作物、哪些是支撑物、哪些是障碍物，再在表面画出功能接触区。视觉语言智能体给出手、部件、事件顺序、航点、允许区域，几何规划器算出物体轨迹与球体轨迹并做间隙检查。<b>然后把草图渲染成图，连同初始帧、任务指令（可选物体外观参考）一起喂给一个冻结的预训练视频模型</b>，提示里明确要求「人手腕部沿球体路径运动、视角固定」。</p>
+
+  <h3>第二步：手-物重建（两个技术点，都值得抄）</h3>
+  <div class="step">
+    <div class="t">时间对齐：用约束动态时间规整（DTW）把两段轨迹绑在一起</div>
+    <div class="d">草图里的球体轨迹和手部估计出来的手掌轨迹，时间和速度都不一样——草图是等速走的，真人是先快后慢。所以先各自投影到图像平面，用「归一化位置 + 运动方向」构造匹配代价，再用带约束的 DTW 求一条单调的帧对应。约束有三层：步长只允许 1 比 1、1 比 2、2 比 1、1 比 3、3 比 1；两段轨迹的归一化时间差不超过 0.30；再加一个时间先验惩罚。首尾点固定。<b>这一步是整条流水线里最不显眼、但去掉了就全崩的环节</b>——消融显示，去掉 DTW 后接触距离从 16.74 毫米涨到 19.74 毫米。</div>
+  </div>
+  <div class="step">
+    <div class="t">接触估计：用现成的接触预测器判断「哪几根手指真的在接触」</div>
+    <div class="d">在一个 778 顶点的 MANO 网格上，用预训练的视频接触预测器算出每个顶点的接触概率，阈值化后得到二值接触状态，用来确定「哪一帧抓住、哪一帧松开」，以及后面换手时哪几根手指参与抓取。<b>注意这里是复用别人的模型，不是自己训的</b>——这也是全文「拼装」风格的缩影。</div>
+  </div>
+
+  <h3>第三步：换手成机器人演示</h3>
+  <p>用细化后的人手运动初始化机器人运动，再用机器人<b>原生手指表面</b>对草图几何重新优化抓取——目标函数是四项加权：接触、法向对齐、与人类运动一致、几何间隙，同时硬约束关节限位和 mimic 耦合。然后用碰撞感知规划把初始构型接到抓取姿态，之后跟随人腕的相对位移。最后用分割 + 修复把手从画面里抹掉，再按深度把机器人渲染合成进去，导出 24 Hz 的同步 episode（RGB 观测、机器人状态、下一步动作目标、指令）。</p>
+
+  <p>结果按四个维度看，都很干脆：</p>
+
+  <table>
+    <tr><th>评测</th><th>本文</th><th>对比</th><th>看什么</th></tr>
+    <tr><td>可控性（384 请求）</td><td>平均 <b>74.65%</b></td><td>文字条件 <b>32.29%</b></td><td>运动项 <b>9.11% → 70.31%</b>，布局项 <b>11.46% → 73.18%</b></td></tr>
+    <tr><td>轨迹重放（72 例）</td><td><b>40.3%</b></td><td>最强基线 18.1%</td><td>操纵类 50.0%、抓放类 45.8%</td></tr>
+    <tr><td>闭环策略（304 rollout）</td><td><b>22.04%</b></td><td>Phantom 13.82%、DexImit 6.25%</td><td>未见布局 23.96%、未见物体 16.96%</td></tr>
+    <tr><td>真机（5 任务 × 20 次）</td><td>同量 <b>23%</b>／三倍量 <b>41%</b></td><td>遥操作 216 条 <b>37%</b></td><td>三倍量下 5 个任务全部提升，3 个超过遥操作</td></tr>
+  </table>
+
+  <p>最后一行是全篇最诚实、也最有信息量的数据。<b>同样的数据量、同样的任务覆盖，草图数据（23%）打不过遥操作（37%）。</b>要扩到三倍（648 条）、覆盖更多布局，才反超到 41%。也就是说，<b>合成数据的优势不在「每条更值钱」，在「能更便宜地造更多」。</b>这是它的商业逻辑，也是它的边界。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>三式串起「对齐 → 抠手 → 换手」</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 时间对齐的匹配代价 + 约束 DTW（原文附录 B.2）</div>
+    \[
+    c_{ij}=\min\!\big\{\rho(\|\mathbf{z}_i^{h}-\mathbf{z}_j^{w}\|_2),\ 3\big\}
+    +\frac{0.18}{2}\,m_i^{h}m_j^{w}\big(1-\mathbf{d}_i^{h\top}\mathbf{d}_j^{w}\big)
+    \]
+    <div class="exp">大白话：要判断「视频第 i 帧」和「草图第 j 帧」是不是同一时刻，看两件事——<b>位置像不像</b>（z 是归一化后的平面位置，用带阈值 3 的 Huber 惩罚，防止个别离群点主导），<b>运动方向像不像</b>（d 是单位运动方向向量，内积越接近 1 说明同向）。m 是软运动置信度：手基本没动时方向不可靠，就把它压小。<b>0.18 这个系数是「方向项相对位置项的权重」</b>，除以 2 是因为内积差的范围是 0 到 2。
+
+    得到逐对代价后，用动态规划求单调路径：每一步只允许 1 比 1、1 比 2、2 比 1、1 比 3、3 比 1 这几种步长（允许速度差三倍以内），再额外罚两段归一化时间的偏差（系数 0.035），并硬性限制偏差不超过 0.30。首尾固定。<b>这一整套的目的只有一个：不许把「手腕伸出去」对到「手指收回来」上面去。</b></div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 手-物细化目标（原文式 2）：只动手，不动世界</div>
+    \[
+    \min_{\Theta}\ L_{\text{image}}(\Theta)+L_{\text{contact}}(\Theta)+L_{\text{reg}}(\Theta),
+    \qquad \Theta=\{\text{腕部姿态},\ \text{手指关节},\ \text{片段级尺度}\}
+    \]
+    <div class="exp">大白话：物体位姿、物体网格、相机标定、帧时间<b>全部固定不动</b>，只优化手本身的三组参数。三项损失各管一件事：<b>图像项</b>要求投影出来的手和视频里的手重合；<b>接触项</b>要求「该接触的顶点真的贴上、接触概率高的地方别悬空」；<b>正则项</b>防止手被拧成不符合人体工学的姿势。
+
+    这个「只动一个、锁死其余」的写法很关键。如果连物体位姿一起优化，模型会偷懒——把杯子挪到手指上，图像项也能降下来，但整个场景就废了。<b>锁死世界、只调手，等于强迫模型承认「世界是对的，错的是我」。</b></div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 机器人运动的参考轨迹（原文式 3）：换手时保住「人的意图」</div>
+    \[
+    F_i^{\text{ref}}=H_i\,H_g^{-1}\,F(\mathbf{q}_g)
+    \]
+    <div class="exp">大白话：这条式子说的是「机器人手掌第 i 帧该在哪」。H_i 是平滑后的人腕在第 i 帧的位姿；H_g 是<b>抓取成功那一帧</b>的人腕位姿；F 是由机器人抓取构型 q_g 算出的手掌位姿；三者都在源相机坐标系里。
+
+    右边那个 H_g 的逆，作用是把「抓取时刻」当成原点——<b>人与机器人手掌的绝对位置本来就不一样（人手小、机械手大），但「从抓取那一刻起，相对移动了多少」是可以对齐的。</b>所以用它来转换，丢掉的是绝对位置的差异，保住的是运动轨迹的形状。这是跨本体迁移最省事的写法：不做全身重定向，只搬手腕的相对位移。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">价值与局限</span>它把「可控」从模型能力问题，改成了数据结构问题</h2>
+
+  <p><b>值在哪。</b>最值得学的是这个方法论转向：<b>与其训练一个更听话的生成模型，不如把控制信号换成它没法违背的形式。</b>文字提示天生模糊（「抓杯子」有无数种解），几何草图天生精确（球从这里走到那里，只有一条路）。所以运动可控率才可能从 9% 跳到 70%——这不是模型变强了，是题目变清楚了。</p>
+
+  <p>第二个价值是<b>成本结构</b>。画一张草图只要 19.3k token，而走「重建场景 + 任务规划」那条路要 302.7k token，差 16 倍，而且后者的成功率还更低（10 个任务只成 5 个）。<b>把贵的那部分（精细几何）换成便宜的（粗略代理 + 下游优化），是这条流水线真正的经济学。</b></p>
+
+  <p>第三个是可复用的工程细节：<b>DTW 对齐 + 接触引导换手 + 深度合成</b>，这三件任何做「人手视频转机器人数据」的团队都会遇到，而且都能直接搬。</p>
+
+  <p><b>局限也很硬。</b></p>
+
+  <ul class="crit">
+    <li><b>同数据量下打不过遥操作。</b>这是原文自己放在表 5 里的：23% 对 37%。要三倍数据才反超。这意味着<b>在数据量需求不大的场景里（比如只学五个固定任务），人工遥操作仍然更划算</b>，合成数据的账要算到「需要大量布局变化」时才成立。</li>
+    <li><b>只在桌面上验证。</b>全部任务都是桌面操作，没有移动、没有大范围导航、没有需要双手协调的长时程任务。作者自己把范围写进了局限。</li>
+    <li><b>对接触估计很敏感。</b>整条链上「哪几根手指在接触」全靠一个外部预测器，它错一点，抓取就歪一点。而接触恰恰是最难估的量——手指被物体挡住的帧，基本靠猜。</li>
+    <li><b>长任务要切片，闭环纠正做不了。</b>单次请求上限 328 帧（24 Hz 下约 13 秒），长任务得在阶段边界切开，后段以前段最后一帧当参考。<b>于是「做错了中途改回来」这类行为，这套数据里根本不存在</b>——而这恰恰是真机上最常见的情形。</li>
+    <li><b>人手的几何差异没被真正解决。</b>仅匹配关节运动并不能保住接触，所以必须额外加一步「接触引导的抓取优化」。换句话说，<b>「跨本体」这一步不是免费的，是一个独立的优化问题。</b></li>
+    <li><b>因果一致性只是被约束，不是被保证。</b>草图规定了手走哪条路，但视频模型仍可能生成「手穿过杯壁」这种画面。原文承认需要更丰富的场景观测和执行反馈来兜底。</li>
+  </ul>
+
+  <p><b>怎么用这篇。</b>如果你在造数据：先问一句<b>「我的控制信号，是能被违背的吗？」</b>能被违背（文字、参考图），就一定会被违背；换成几何、轨迹、接触点这类硬约束，可控性立刻上一个台阶。如果你在评估这类工作：<b>别看「比基线高多少」，先看「和遥操作比差多少」</b>——那才是它能不能上生产线的分界线。</p>
+
+  <p class="src">原文：arXiv 2612.01057《3D Manipulation Sketches Make Robot Data Generation Controllable》，复旦大学 / 北京大学 / 清华大学 / 上海交通大学 / 上海创智学院 / BeingBeyond，v1 2026-12-01，CC BY 4.0。视频生成使用冻结的 MiniMax H3，接触估计使用 TactoHand，分割与修复使用 SAM3 / ProPainter。</p>
+</section>
+
+<footer>本篇为 3W1H 第一性原理解析 · 论文方向：训练数据（合成数据构造 / 可控视频生成）</footer>
+
+</div>
+
+</body>
+</html>

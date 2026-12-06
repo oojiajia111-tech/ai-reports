@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机器人要失败时，最早变的是「关系」不是「信号」 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>机器人要失败时，最早变的是「关系」不是「信号」<span class="sub">WAIT 特征 · Yale · 三个 VLA（π0.5 / π0-FAST / OpenVLA-OFT）· LIBERO-10 与 LIBERO-Plus、各 <b>40</b> 次重划分 · 只用 <b>6</b> 个特征 · 10% 误报下平均在 <b>13%</b> 进度处报警（SAFE 16~21%、FAIL-Detect 23~38%、FIPER <b>48%</b>）· 成功片段误报步数占比仅 <b>3.4~9.6%</b> · 特征数超过 <b>8</b> 个即饱和（10 个 0.769，15 个反降到 0.766）</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-03 · arXiv 2612.06308</div>
+    <div><b>关键词</b> VLA · 失败预测 · 梯度归因 · 内部信号</div>
+    <div><b>一句话</b> 不盯单个信号的大小，盯信号之间还对不对得上</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>机器人什么时候会失败？多数做法盯着单一信号：动作置信度掉了、隐状态异常了。这篇的观察换了个位置——失败最早露头的地方不是某个信号本身，而是几个信号之间的<b>关系</b>变了：注意力看的地方和梯度解释的地方对不上了，相邻两次重规划给出的动作块互相打架了。它把这些「关系」做成特征，只用整段成功/失败标签训一个 32 维的 GRU，就能在 13% 的进度处拉警报。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2612.06308《Introspective Features for Failure Prediction in Vision-Language-Action Models》（v1 2026-12-03，Yale University，CC BY-NC-SA 4.0）撰写，正文与表格取自 arXiv HTML 版。<b>关键数字均取自原文</b>：三个被测策略 π0.5 / π0-FAST / OpenVLA-OFT，基准 LIBERO-10 与 LIBERO-Plus，episode-random 与 task-disjoint 两种划分各 <b>40</b> 次重复；特征候选池分别为 <b>238 / 243 / 185</b> 个，最终每个策略只用 <b>6</b> 个；消融共训 <b>7,200</b> 个 GRU；平均 AUROC 随特征数：1 个 <b>0.715</b>、3 个 <b>0.746</b>、5 个 <b>0.762</b>、10 个 <b>0.769</b>、15 个 <b>0.766</b>；10% 误报下归一化首次检测时间 <b>0.131 / 0.130 / 0.136</b>（SAFE 0.214 / 0.164 / 0.169，FAIL-Detect 0.383 / 0.276 / 0.232，FIPER 0.476，INSIGHT 0.291）；成功片段越阈步数占比 <b>3.8% / 3.4% / 9.6%</b>；每片段最多取前 <b>60</b> 个推理步。第四节三式为原文式（3）（4）（6）（7）的转写。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>给 VLA 装一个「自我体检」的仪表，只读内部，不改模型</h2>
+
+  <p>先说清它<b>不做什么</b>：不改策略、不重训、不加参数、不做集成。策略原样跑，它只在旁边<b>读仪表</b>，然后每步吐一个 0 到 1 的失败概率。</p>
+
+  <p>读的仪表有五类，全部来自策略自己的推理过程：<b>观测</b>（基座相机与腕部相机图像、任务提示、机器人状态）、<b>前缀嵌入</b>（送进主干之前的 token 表示）、<b>第二层与倒数第二层的注意力权重和 value 向量</b>、<b>最后一层隐状态</b>、<b>预测出的动作块</b>。再加上从这些量里算出的<b>梯度归因</b>——对前缀嵌入求梯度，看「模型这一步到底在依赖哪几个 token」。</p>
+
+  <p>有了原料，关键在怎么加工。它的做法是把所有特征分成<b>两类四组</b>：</p>
+
+  <table>
+    <tr><th>类别</th><th>组名</th><th>问的问题</th><th>典型特征</th></tr>
+    <tr><td rowspan="2">原始信号</td><td colspan="2" style="color:var(--muted)">直接取用，不做关系运算</td><td>隐状态、动作块、注意力权重本身</td></tr>
+    <tr><td colspan="2" style="color:var(--muted)">（作为对照基线）</td><td>—</td></tr>
+    <tr><td rowspan="4">关系特征<br>（WAIT）</td><td><b>W</b>orld Sensitivity</td><td>内部表示的变化，跟观测/状态的变化<b>配不配</b></td><td>obs_change、prefix_emb_cos、sensitivity_cos、top_changed_region_cos</td></tr>
+    <tr><td><b>A</b>ttention–Attribution Agreement</td><td>注意力看的地方，和梯度解释的地方<b>一致吗</b></td><td>agreement 系列（余弦 / top-k IoU / Spearman / EMD 四种度量）</td></tr>
+    <tr><td><b>I</b>nternal Coordination</td><td>算力在模态、层、头之间<b>分得对不对</b></td><td>attribution_share、relative_budget、image_text_balance、cross_layer、head_agreement</td></tr>
+    <tr><td><b>T</b>emporal Consistency</td><td>相邻两次重规划的预测<b>自洽吗</b></td><td>replan_raw、replan_relative、temporal 系列</td></tr>
+  </table>
+
+  <p>拼起来正好是 <b>WAIT</b>——这个缩写取巧，但它确实概括了全文立场：<b>要看的是「等一等、对一对」，不是「这一个数大不大」。</b></p>
+
+  <p>最后一道工序极简：一个<b>单层单向 GRU、32 个隐单元</b>，输入标准化后喂进去，输出过一个 sigmoid。<b>训练标签只有整段 episode 的成功/失败</b>——不给步骤级标注，也不告诉它「第几步开始错的」。每个有效步骤都被最终结局监督。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>单信号预测失败，败在两件结构性的事上</h2>
+
+  <p>先看现有做法怎么做的。FAIL-Detect 用流匹配的重建误差（logpZO 分数），FIPER 采样重复动作看一致性，INSIGHT 看动作分布的不确定性，SAFE 看隐状态的异常。<b>它们的共同点是：都在问「这个数是不是变大了」。</b>原文认为这条路有两个绕不过去的问题：</p>
+
+  <div class="step">
+    <div class="t">问题一：单个信号既可能假高，也可能假低</div>
+    <div class="d">不确定性高不等于要失败——机器人可能只是遇到了一个新奇但好办的物体；不确定性低也不等于安全，模型可能<b>很自信地错</b>。原文专门做了这组对照：用不确定性触发定义出 <b>154 个「低不确定性失败」</b>和 <b>121 个「高不确定性成功」</b>。这两类样本，对任何单信号方法都是必然的错判。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">问题二：它学的是「这个任务长什么样」，不是「这一步错没错」</div>
+    <div class="d">这是更要命的。原文的 task-disjoint 实验把训练里出现过的任务全部排除，结果 <b>FAIL-Detect 在三个 VLA 上跌到接近随机甚至更低</b>，SAFE 也明显下滑。说明这些方法很大程度上是在<b>记住任务</b>，而不是在判断状态。换成没见过的任务，仪表就失灵了。</div>
+  </div>
+
+  <p>那为什么「关系」会更稳？原文的假设可以这样理解：<b>一个 VLA 在正常执行时，内部各部件是协调的</b>——注意力落在物体上，梯度也解释在物体上；这一帧的动作和上一帧的重叠预测基本一致；算力按需分配给图像和语言。而<b>开始出错的瞬间，这种协调先崩，比任何单个量先崩。</b>因为错误往往不是「不知道怎么办」，而是「各部件对当前局势的理解不一致了」——视觉分支觉得还行，语言分支觉得不对，动作头只好折中，折中出来的动作就歪了。</p>
+
+  <div class="box good">
+    <b>这个思路的一个附带好处：它天然抗任务变化。</b>「注意力和梯度对不对得上」是一个<b>结构性质</b>，跟具体是开抽屉还是叠毛巾关系不大；而「不确定性多大」是<b>任务相关的量</b>，换个任务分布就变。这解释了为什么它在 task-disjoint 下还能撑住。
+  </div>
+
+  <p>但思路对不对，最终得看两件事：<b>能不能早报警</b>（在还有救的时候），<b>会不会误报</b>（把好片段叫停）。这两件在工程上是一对矛盾，原文的评测正好按这两个轴展开。</p>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>先攒几百个候选特征，再贪心地砍到 6 个</h2>
+
+  <p>流程分四步，每一步都有值得抄的细节：</p>
+
+  <h3>第一步：定「归因目标」，把「模型在意什么」变成可算的量</h3>
+  <p>梯度归因要先选一个标量当目标。三个策略的目标不一样，因为它们的输出形式不一样：<b>π0-FAST</b> 用第一个被选中动作 token 的 logit；<b>π0.5</b> 用流匹配第一步预测动作速度之和；<b>OpenVLA-OFT</b> 用归一化预测动作之和。然后对这个目标求前缀嵌入的梯度，得到三个量：<b>梯度范数</b>（这个 token 影响多大）、<b>梯度符号和</b>（影响的方向）、<b>类 Grad-CAM 归因</b>（梯度乘输入，看「这个 token 的哪部分在被用」）。</p>
+
+  <h3>第二步：把所有关系都写成「可比的差」</h3>
+  <p>关系特征的本质是「拿两个东西比一比」。原文准备了四种度量：<b>余弦相似度</b>（方向一致吗）、<b>top-k IoU</b>（看重的地方重叠吗）、<b>Spearman 相关</b>（排序一致吗）、<b>Wasserstein 距离</b>（分布差多远）。同一个关系可以换不同度量算，于是候选特征数量迅速膨胀——三个策略分别是 238、243、185 个。</p>
+
+  <h3>第三步：贪心选特征，砍到 6 个</h3>
+  <p>先按「覆盖不同时段的可预测性」挑 30 个起始特征，再做前向选择直到 6 个。<b>为什么要砍这么狠？</b>原文的消融回答了：性能很快就饱和。平均 AUROC 从 1 个特征的 0.715，到 3 个 0.746、5 个 0.762、10 个 0.769，<b>再到 15 个反而掉到 0.766</b>；12 条「模型×类别」链里有 11 条在 ≤8 个特征时就到了峰值 0.01 以内。<b>加特征不是没用，是加错了会互相干扰。</b></p>
+
+  <h3>第四步：用一个极小的 GRU 把时序串起来</h3>
+  <p>这一步没有花活。32 个隐单元的单层 GRU，用类别加权 BCE 训——因为成功片段远多于失败片段，不加权模型会学成「全说成功」。截断也很粗暴：<b>每个片段只保留前 60 个推理步</b>。</p>
+
+  <p>结果按「早不早」和「准不准」两块看：</p>
+
+  <table>
+    <tr><th>指标（10% 误报下）</th><th>π0.5</th><th>π0-FAST</th><th>OpenVLA-OFT</th><th>最好的基线</th></tr>
+    <tr><td>归一化首次检测时间（越小越早）</td><td><b>0.131</b></td><td><b>0.130</b></td><td><b>0.136</b></td><td>SAFE 0.164~0.214</td></tr>
+    <tr><td>对比：FAIL-Detect</td><td>0.383</td><td>0.276</td><td>0.232</td><td>跌到接近随机</td></tr>
+    <tr><td>对比：FIPER / INSIGHT</td><td>0.476</td><td>0.291</td><td>—</td><td>只在单一策略上可用</td></tr>
+    <tr><td>成功片段误报步数占比</td><td>3.8%</td><td>3.4%</td><td>9.6%</td><td>—</td></tr>
+  </table>
+
+  <p>翻成大白话：<b>在允许 10% 误报的前提下，三个策略都只要跑到全流程的 13% 左右就能报警</b>，而最好的基线要跑到 16% 到 21%，FAIL-Detect 要 23% 到 38%，FIPER 拖到 48% 才报。<b>13% 意味着什么？</b>如果一次任务要 30 秒，它在第 4 秒就说话了——这时候还来得及停、重试、或者叫人。</p>
+
+  <p>另外三个消融值得记：</p>
+  <ul>
+    <li><b>光给更多原始信号没用。</b>把注意力、value、隐状态、梯度、动作全摆上，同样选 6 个，对 π0.5 只小幅提升，对另两个基本持平。<b>提升来自「关系怎么构造」，不是「原料给了多少」。</b></li>
+    <li><b>去掉内部信号，早期就瞎了。</b>只留观测变化和动作一致性，性能在 rollout 早期掉得最厉害——说明「关系」这个思路对<b>早期</b>预测最关键，越往后越好判断。</li>
+    <li><b>和不确定性部分互补。</b>在「低不确定性失败」上它的早期性能会降（因为这类失败本来就没有不确定性信号可抓），但在「高不确定性成功」上它仍强于 INSIGHT——两者叠起来比单用任一个都好。</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>三式：怎么取归因、怎么串时序、怎么算加权损失</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 三类梯度归因（原文式 2、3、4）：把「模型在意什么」变成三个数</div>
+    \[
+    G_t(j,c)=\frac{\partial Y_t}{\partial E_t(j,c)},
+    \qquad
+    \mathrm{GN}_t(j)=\sqrt{\sum_c G_t(j,c)^2},\quad
+    \mathrm{GS}_t(j)=\sum_c G_t(j,c),\quad
+    \mathrm{GC}_t(j)=\sum_c G_t(j,c)\,E_t(j,c)
+    \]
+    <div class="exp">大白话：E 是第 t 步的前缀嵌入（第 j 个 token、第 c 个通道），Y 是选定的归因目标（某个动作 logit 或动作速度之和）。对它求偏导，就得到「这个 token 的这个通道，让最终动作变化了多少」。
+
+    三个派生量各管一件事：<b>梯度范数 GN</b> 是「影响多大」，不管正负，先看强度；<b>梯度符号和 GS</b> 是「往哪个方向推」，能区分「在支持这个动作」和「在反对这个动作」；<b>类 Grad-CAM 的 GC</b> 是梯度乘上激活值，看「这个 token 里被用到的到底是哪一部分」——因为一个 token 的表示可能一半有用一半是噪声，光看梯度分不出来。
+
+    为什么要三个都留？因为后面的关系特征要在它们之间互相比——<b>「注意力看重的地方」和「梯度说重要的地方」是不是同一块，这个比较才是全文的核心。</b>只用其中一个，就没得比了。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · GRU 预测器（原文式 6）：32 个隐单元把一步的诊断串成一段的判断</div>
+    \[
+    h_{i,t}=\mathrm{GRU}_\theta\big(\mathrm{Dropout}(\tilde{x}_{i,t}),\,h_{i,t-1}\big),
+    \qquad
+    p_{i,t}=\sigma\big(w^{\top}h_{i,t}+b\big),
+    \qquad
+    \hat{y}_t=\mathbb{I}\big[p_t\ge\gamma_t\big]
+    \]
+    <div class="exp">大白话：x 波浪号是标准化后的特征向量，h 是隐状态（32 维），p 是这一步的失败概率。注意它<b>不是</b>「看这一步的特征直接判」，而是让隐状态累积前面所有步的信息——因为「关系变了」这件事本身就是<b>一个过程</b>：注意力开始偏离、动作块开始打架、偏离越走越远，三帧连起来看才有意义，单帧看只是一点噪声。
+
+    Dropout 在输入层，防的是特征之间高度相关导致的过拟合（238 个候选特征里很多是同族变体）。最后那个阈值 gamma 是可调的：<b>调高就是「宁可漏报不要误报」，调低就是「宁可误报不要漏报」</b>——这就是前面那张表里 5% / 10% / 20% 三档的由来。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 类别加权 BCE（原文式 7）+ 归一化检测时间</div>
+    \[
+    \mathcal{L}=-\frac{1}{\sum_{i\in\mathcal{B}}T_i}\sum_{i\in\mathcal{B}}\sum_{t=1}^{T_i}
+    \Big[\omega\,y_i\log p_{i,t}+(1-y_i)\log(1-p_{i,t})\Big],
+    \qquad \omega=\frac{N_{\text{成功}}}{N_{\text{失败}}}
+    \]
+    <div class="exp">大白话：整个片段只有一个标签 y（成功 0 / 失败 1），但<b>每一个时间步都要算一次损失</b>——等于告诉模型「这一段是失败的话，从头到尾的每一步都该被怀疑」。这就是「只有片段级标签也能学到步骤级预测」的全部秘密，也是它比需要步骤级标注的方法便宜的地方。
+
+    omega 是成功样本数除以失败样本数。机器人跑起来成功远多于失败，不加这个权重，模型会发现「全猜成功」就有很高的准确率，于是永远不报警。<b>加权之后，漏掉一个失败片段的代价被放大了 omega 倍。</b>
+
+    右式那个检测时间 DT，是「第一次报警的步号除以总步数」——<b>它衡量的是「多早」，不是「多准」</b>。这两个指标必须一起看：只报得早不准没用，只报得准但等到最后一步才报也没用（那时候已经砸了）。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">价值与局限</span>它把「监控」变成了一件不需要标注的事</h2>
+
+  <p><b>值在哪。</b>最大的实用价值是<b>标注成本几乎为零</b>。训一个步骤级失败检测器，传统上要人工看视频标「第几秒开始错」，这在长任务上极其昂贵。这篇只用「整段成功还是失败」——而这个标签在跑 rollout 时自动就有。<b>于是监控能力可以随部署规模一起长，不需要额外雇人。</b></p>
+
+  <p>第二个价值是<b>「关系」这个视角本身</b>。它解释了为什么很多单信号监控在现场不管用：不是阈值没调好，是<b>问错了量</b>。这也给出一个可迁移的检查方法——如果你的模型有多个内部通路（视觉/语言、注意力/梯度、这一帧/上一帧），那它们的<b>一致性</b>往往比它们的<b>大小</b>更能说明问题。</p>
+
+  <p>第三个价值是那组 task-disjoint 的对照。它把「这些方法其实是在记任务」这件事<b>量化</b>了：FAIL-Detect 换任务后跌到随机。这个实验设计值得所有做「部署时监控」的人抄——<b>只在训练任务上测，等于没测。</b></p>
+
+  <p><b>局限也很硬。</b></p>
+
+  <ul class="crit">
+    <li><b>全是仿真，没有真机。</b>只在 LIBERO-10 和 LIBERO-Plus 上验证。真实世界的传感器噪声、延迟抖动、光照变化，全都未测。<b>而失败预测恰恰是最吃真实分布的任务</b>——仿真里的失败模式比真机干净太多。</li>
+    <li><b>特征集是「模型特定」的。</b>原文自己写：能用的信号组合取决于 VLA 架构，每个策略都得单独选特征、单独训 GRU。换一个新 VLA（比如加了触觉、或者换成离散扩散），整套流程要重跑一遍。<b>这不是通用仪表，是定制仪表。</b></li>
+    <li><b>依赖梯度，在线成本没量化。</b>每步都要对前缀嵌入求梯度、算三类归因、还要抓两层注意力权重和 value。<b>原文没有报告这个开销。</b>对一个要求 10 赫兹控制的系统，这可能比策略本身还贵——而这一点不解决，它就只能离线用。</li>
+    <li><b>60 步截断，长任务没覆盖。</b>每个片段只取前 60 个推理步。真实的家务任务动辄几百步，后半段的行为完全没被建模。</li>
+    <li><b>特征数一到 8 个就饱和，说明「关系」的可挖空间有限。</b>10 个 0.769、15 个 0.766——再加就掉。原文的解释是同类特征互为变体、互补性低。这既是好消息（6 个就够）也是坏消息（<b>靠这条路能提升的上限大概就到这儿了</b>）。</li>
+    <li><b>低不确定性失败仍弱。</b>那 154 个「模型很自信地错」的案例，它早期抓不住。这类失败在真实部署里最危险（因为没有任何预警信号），而这篇只是缓解，没有解决。</li>
+  </ul>
+
+  <p><b>怎么用这篇。</b>如果你在部署 VLA：这套东西可以当作<b>离线诊断工具</b>先用起来——把跑坏的 episode 捞出来，看是哪几类关系先崩，比人眼回溯快得多。但要上在线监控，得先回答两个问题：<b>梯度那步要多少毫秒？报警之后系统怎么反应？</b>如果你在做研究：这篇最值得抄的是<b>实验设计</b>——task-disjoint 划分 + 40 次重复 + 固定误报率比检测时间，这套评测协议比方法本身更有复用价值。</p>
+
+  <p class="src">原文：arXiv 2612.06308《Introspective Features for Failure Prediction in Vision-Language-Action Models》，Yale University，v1 2026-12-03，CC BY-NC-SA 4.0。被测策略 π0.5 / π0-FAST / OpenVLA-OFT；基准 LIBERO-10 / LIBERO-Plus；基线 FAIL-Detect、FIPER、INSIGHT、SAFE。</p>
+</section>
+
+<footer>本篇为 3W1H 第一性原理解析 · 论文方向：模型性能（VLA 内部信号 / 失败预测）</footer>
+
+</div>
+
+</body>
+</html>
