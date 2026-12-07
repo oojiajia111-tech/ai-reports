@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一条真机示范，扩成一片训练数据 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<div class="head">
+  <h1>一条真机示范，扩成一片训练数据<span class="sub">RoboExpand · 4 任务 3 平台 · 每任务仅 <b>80</b> 条真机示范 · 合成数据训出 <b>72.5%</b>（原始仿真渲染 <b>40.0%</b>、真实数据 <b>75.0%</b>）· 视觉泛化 <b>68.0%</b> vs 真实数据 <b>39.0%</b> · 规划成功率 <b>93.8%</b>（720/768）· 视频 FID <b>6.415</b>（次优 17.815）· 15 万条多视角片段训练</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-03 · arXiv 2611.36418</div>
+    <div><b>关键词</b> Real2Sim2Real · 数据引擎 · 智能体重建 · 多视角视频生成</div>
+    <div><b>一句话</b> 几何靠回放诊断，外观靠生成补，动作必须严丝合缝对齐</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>仿真数据的老问题是「不够真」，于是大家拼命把渲染做得更漂亮，结果策略到了真机还是不行。这篇论文把「不真」拆成了两件完全不同的事：几何与接触动力学不对，和外观与光照不对。前者只能靠回放真机动作、看哪里最早对不上来修，生成模型帮不了；后者反过来，几何已经对了，纯靠生成模型换皮。而两条路能接上的唯一条件是，生成的每一帧都必须严格挂在那条动作与状态的骨架上。它用八十条示范就换来了接近真机数据的成功率。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2611.36418《RoboExpand: A Real2Sim2Real Data Engine with Agentic Reconstruction and Multi-View Video Generation》（v1 2026-12-03，cs.RO / cs.CV）撰写，正文与表格取自 arXiv HTML 版。<b>关键数字均取自原文</b>：四个任务三个真机平台（Astribot、AgileX、Tienyi 2.0），每任务 <b>80</b> 条示范、30K 全微调步、批 256、动作块长度 50（π0.5）；默认场景平均成功率 <b>72.5%</b>（真实 <b>75.0%</b>、原始仿真渲染 <b>40.0%</b>），120 次物理试验中 <b>29/40 vs 16/40 vs 30/40</b>；视觉泛化实验（Astribot 两任务 × 五条件 × 10 次）平均 <b>68.0% vs 39.0%</b>；轨迹规划在 <b>9 任务 5 平台</b>上总体 <b>93.8%（720/768）</b>，最低 <b>76.9%</b>；视频生成 FID <b>6.415</b>、FVD <b>65.961</b>、PSNR <b>21.340</b>、SSIM <b>0.7688</b>、LPIPS <b>0.1862</b>；12 位专家 3,000 次排序中平均名次 <b>1.515</b>、Top-1 <b>62.67%</b>；视频训练集由 <b>234,781</b> 条源 episode 经筛选 <b>168,061</b>、去重 <b>155,442</b>，分层挑出 <b>150,000</b> 条 6–20 秒片段；跨视角模块可训练参数 <b>1.003 亿</b>；主干为 Wan2.2-Fun-5B-Control。第四节三式为原文式（3）（4）（5）转写。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>它是一条流水线：把「一次示范」变成「很多次不同的示范」</h2>
+
+  <p>先把输入输出说清楚。输入是<b>一条</b>真机示范——一句语言指令、几路视频、一串记录下来的动作，外带机器人的运动学文件。输出是一大批训练数据：<b>不同物体摆放位置的轨迹 × 不同外观条件的同步多视角视频</b>，而且视频与动作、状态严格配对。</p>
+
+  <p>三个阶段各自解决一件不同的事，这个分工是全文的骨架：</p>
+
+  <table>
+    <tr><th>阶段</th><th>它只能解决什么</th><th>它解决不了什么</th></tr>
+    <tr><td><b>① 重建智能体</b></td><td>几何尺寸、碰撞体、物理参数——靠<b>回放真机动作</b>看哪里对不上</td><td>外观、光照、材质</td></tr>
+    <tr><td><b>② 轨迹泛化智能体</b></td><td>把动作适配到新的物体摆放位置</td><td>任何视觉层面的差异</td></tr>
+    <tr><td><b>③ 多视角视频生成</b></td><td>外观、光照、背景、物体颜色——几何已固定</td><td>接触动力学；也不能改变动作与状态的对应</td></tr>
+  </table>
+
+  <p>这个分工不是随手切的。原文给了一个很有说服力的对照：<b>重建出来的仿真场景直接拿去渲染训练，平均成功率只有 40.0%；把同样的仿真轨迹配上生成的视频，变成 72.5%</b>。而真机示范本身是 75.0%。<b>也就是说，几何与轨迹那一半贡献了从 0 到 40，外观那一半贡献了从 40 到 72.5。</b></p>
+
+  <div class="box good">
+    <b>三个数字连起来读，才看出这篇的真正主张：</b>原始仿真渲染 <b>40.0%</b> → 生成视频 <b>72.5%</b> → 真机 <b>75.0%</b>。<b>它没有声称合成数据能超过真机，而是声称在八十条示范的预算下，合成数据能补上 32.5 个百分点里的大部分，只差最后 2.5 个点。</b>这个定位比「我们超过了真实数据」诚实得多，也更有用——因为它告诉你差距只剩 2.5 个点，可以拿来算成本。
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>为什么「把渲染做漂亮」这条路注定不够，而「回放诊断」才是钥匙</h2>
+
+  <p>把包装剥掉，可以拆成四步。这四步解释了为什么以前的 Real2Sim 方案总在「看起来很像、一上手就不行」之间循环。</p>
+
+  <div class="step">
+    <div class="t">第一步：仿真与现实的差，不是一个标量，而是三组独立的误差</div>
+    <div class="d">几何（物体多大、在哪、什么形状）、接触动力学（夹爪开口多少、摩擦、软硬）、外观（光照、背景、颜色、材质）。<b>三组误差的修正手段完全不通用</b>：几何可以靠多视角轮廓和已知尺寸去拟合，动力学只能靠试，外观只能靠生成。<b>把它们混成一个「sim-to-real gap」去优化，等于用一个旋钮调三种东西。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：外观误差在策略训练里被放大成「分布外」</div>
+    <div class="d">同一条轨迹，光照不同、背景不同、杯子颜色不同，对视觉编码器就是不同的输入。<b>真实数据之所以贵，贵在它天然覆盖了这些变化</b>——而单场景的仿真渲染，恰恰把变化压成了零。<b>这就解释了为什么只看默认场景时仿真数据能到 40%，换个光照就掉下去</b>：模型学到的是「这个场景里的动作」，不是「这个任务的动作」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：动力学误差不能靠猜，只能靠回放来定位</div>
+    <div class="d">这是重建智能体最关键的一手。<b>它不让人去调参数，而是把真机录下来的动作原样喂给仿真，看最早在哪一帧开始对不上。</b>比如抓取失败时，就去比对「指令给的夹爪开口」与「实测的指关节动作」，检查是单位错了、执行器响应不对、还是运动链接错；或者检查碰撞网格之间有没有不该有的间隙。<b>找到最早分歧点 → 修 → 重渲染 → 再回放验证，直到回放能忠实复现所有任务必需事件才接受。</b>这是一个闭环，不是一次拟合。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：生成视频唯一的合法性来自「必须挂在骨架上」</div>
+    <div class="d">这是整篇论文最容易被误解的地方。视频生成模型再强也不能凭空造动作——<b>它只被允许改变外观，不允许改变「第 t 帧对应哪个状态、哪个动作」这个对齐关系。</b>原文的做法是每一帧都带着动作与状态、用共享主干在多路相机之间交换特征、并用上一段生成的历史帧做续接。<b>一旦对齐松掉，生成出来的就是一部好看但没用的电影。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>把四步连起来：</b>误差分三组 → 外观误差会被策略当成分布外输入 → 动力学误差只能靠回放定位 → 生成只准改外观、不准改对齐。<b>结论：数据扩容的正确姿势不是「把仿真做得更真」，而是「把已经对的那一半冻住，只去扩那另一半」。</b>这也是为什么它的规划成功率能到 93.8% 而视频 FID 还能压到 6.415——两件事分开做，各自都能做深。
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>三段流水线，每段都有一个「不通过就不往下走」的闸门</h2>
+
+  <h3>一、重建：从轮廓到碰撞体，每一步都有验收条件</h3>
+
+  <table>
+    <tr><th>子步骤</th><th>做法</th><th>闸门</th></tr>
+    <tr><td><b>标定与任务接地</b></td><td>用本体状态渲染机器人外形，优化相机外参让渲染轮廓与真实机器人对齐；解析任务关键帧，找出被操作物体、支撑面、各参考交互事件</td><td>轮廓对不齐就不往下走</td></tr>
+    <tr><td><b>几何重建</b></td><td>多视角互补轮廓约束三维形状，<b>以机器人已知尺寸当米制基准</b>；视差够时三角化关键点；支撑面约束布局；纹理投到可见面</td><td>边界、尺度、外观三项校验</td></tr>
+    <tr><td><b>物理重建</b></td><td>给每个物体挂上对齐视觉坐标系的碰撞体，初始化物理参数，<b>回放记录动作 A</b>，诊断交互差异</td><td>抓取失败就查夹爪开口、单位、执行器响应、运动链</td></tr>
+    <tr><td><b>审查与修订</b></td><td>定位仿真回放与真实演示的<b>最早分歧点</b>，修完重渲染、重放，循环</td><td>回放忠实复现全部任务必需事件才接受</td></tr>
+  </table>
+
+  <h3>二、轨迹泛化：能复用的段就别重规划</h3>
+
+  <p>做法借鉴了已有的运动分段思路——把参考轨迹切成抓取、交接、释放等若干有序段，每段记录边界位姿、夹爪状态、物体相对关系作为段目标。然后在新布局下：<b>把相对末端目标变换到新的世界坐标系，能不动的段直接搬过去，剩下的用运动规划器顺序重规划，最后在共享边界处缝起来。</b></p>
+
+  <div class="box good">
+    <b>两个必须知道的实测约束：</b>一，<b>规划不是万能的</b>——9 个任务 5 个平台总体成功率 <b>93.8%（720/768）</b>，最低的一档只有 <b>76.9%</b>（Astribot 放柠檬进托盘）。二，<b>只保留通过任务事件校验的 rollout</b>，渲染出来的多视角 RGB-D 还要逐帧与状态、动作配对。<b>「生成了」和「生成对了」在这里是两道不同的门。</b>
+  </div>
+
+  <h3>三、视频生成：共享主干 + 跨视角残差 + 用历史帧续接</h3>
+
+  <p>这一段是工程量最大的部分，但有三个设计值得单独记下来：</p>
+
+  <div class="step">
+    <div class="t">三路相机共用一个主干，只在四层做跨视角交换</div>
+    <div class="d">共享 Wan2.2-Fun-5B-Control 的变分自编码器、文本编码器与扩散主干，各视角保留自己的视频 token；在 block 6/12/18/24 做跨视角特征交换，<b>且同一次交换读取的是同一份更新前状态</b>——这样多视角的更新顺序不影响结果，避免了「先更新的视角污染后更新的视角」。可训练部分只有 <b>1.003 亿</b>参数。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">跨视角残差从「恒等映射」开始</div>
+    <div class="d">目标视角出查询，其余视角池化出键和值，瓶颈从 3072 压到 1024、16 个头，再把结果加回原特征。<b>那个恢复维度的矩阵零初始化，所以模块一开始就是恒等映射</b>——训练不会一上来就把预训练主干破坏掉。消融证明它有效：LPIPS 从 <b>0.2846 降到 0.2489</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">长视频靠「上一段最后 25 帧」接下去</div>
+    <div class="d">121 帧窗口、352×640、24 帧每秒；约四分之一训练样本以 25 帧真实历史为前缀。推理时用上一窗口末 25 帧续接、丢掉重叠、再追加 96 帧。<b>消融显示历史条件化把重叠误差降了 47.5%</b>——但它同时留下了一个无法回避的风险：<b>误差会沿着续接累积</b>，原文也把「时间一致性是五项里最弱的一项（1.583）」明确写了出来。</div>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>三式：对齐怎么保住、加噪怎么算、损失怎么归一</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：下面三式分别是原文式（3）（4）（5）的转写。原文前两式（重建智能体与轨迹泛化智能体的映射）只是流程记号，不是可优化的目标，所以这里只保留真正在训练里起作用的三式。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　跨视角残差更新：零初始化让它从「什么都不做」开始</div>
+    \[
+    H_{\ell}^{v,+}=H_{\ell}^{v}+U_{\ell}\,\mathcal{M}_{\ell}\!\left(D_{\ell}H_{\ell}^{v},\ \{D_{\ell}H_{\ell}^{u}\}_{u\neq v}\right)
+    \]
+    <div class="exp">
+    \(H_{\ell}^{v}\) 是第 \(\ell\) 层第 \(v\) 路相机的特征；\(D_{\ell}\) 先归一化再压到低维瓶颈；\(\mathcal{M}_{\ell}\) 把「本视角特征」与「其他视角特征」合起来算跨视角注意力与前馈；\(U_{\ell}\) 把维度恢复回去。<br>
+    <b>说人话：</b>每一路相机先自己看，再抬头看一眼别人看到了什么，然后把「别人告诉我的额外信息」<b>加</b>回自己的特征上，而不是替换掉。<b>关键在于 \(U_{\ell}\) 零初始化</b>——训练开始时这个模块输出恒等于零，整条网络就是原来的预训练模型。<br>
+    <b>为什么这个细节值得写进公式节：</b>多视角生成最容易翻车的地方是「一加跨视角模块，单视角质量就崩」。<b>零初始化把「引入新能力」和「破坏旧能力」在时间上分开了</b>：先学会用，再逐渐放大。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　流匹配的加噪与目标速度</div>
+    \[
+    z_{\sigma}^{v}=(1-\sigma)\,z_{0}^{v}+\sigma\,\epsilon^{v},
+    \qquad
+    u^{v}=\epsilon^{v}-z_{0}^{v}
+    \]
+    <div class="exp">
+    \(z_{0}^{v}\) 是第 \(v\) 路视频的真实潜变量，\(\epsilon^{v}\) 是高斯噪声，\(\sigma\) 是噪声水平（0 是干净、1 是纯噪声），\(z_{\sigma}^{v}\) 是插值结果，\(u^{v}\) 是模型要预测的速度场。<br>
+    <b>说人话：</b>不去预测「加了多少噪声」，而是预测「从干净到纯噪声这个方向上的速度」——模型学会的是<b>把噪声推回干净</b>的那个向量场。<b>这样采样时只要从纯噪声出发，沿着预测的方向一步步走回去就行了。</b><br>
+    <b>为什么要多视角一起写：</b>注意右上角的 \(v\) 覆盖了所有相机。<b>三路视频不是分别生成再拼，而是在同一个速度场里同时被推，跨视角一致性才可能成立。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　流匹配损失：按可见像素归一，避免遮挡区主导梯度</div>
+    \[
+    \mathcal{L}_{\mathrm{FM}}=\mathbb{E}\!\left[\frac{1}{|\mathcal{V}|}\sum_{v\in\mathcal{V}}
+    \frac{\left\|M^{v}\odot\left(\hat{u}_{\theta}^{v}-u^{v}\right)\right\|_{2}^{2}}{\left\|M^{v}\right\|_{1}}\right]
+    \]
+    <div class="exp">
+    \(\mathcal{V}\) 是相机集合，\(\hat{u}_{\theta}^{v}\) 是模型预测的速度，\(M^{v}\) 是该视角的可见性掩码，\(\odot\) 是逐元素相乘。<br>
+    <b>说人话：</b>只对「这一路相机真的看得见」的像素算误差，<b>而且除以可见像素的数量做归一</b>。如果不除，视野大的相机就会主导梯度，被遮挡多的相机会被彻底忽略。<br>
+    <b>这条式子隐含的一个取舍：</b>腕部相机视野小、遮挡多，归一之后它在损失里的权重被抬了起来，但原文同时承认<b>腕部视角的质量仍然低于主视角</b>（LPIPS 0.2284 对 0.1278）。<b>也就是说，归一化只能缓解不平衡，不能让一个天生信息少的视角变好。</b>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>它给出了一条可分摊的账，也留下了三个没算清的成本</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 它把 sim-to-real 的差距拆成了可以分别报价的三块。</b>几何/动力学靠回放诊断、外观靠生成、轨迹靠规划。<b>这个拆分让「要不要买更多真机数据」变成了「我缺的是哪一块」</b>——如果只缺外观，那答案显然是不用买。<br>
+    <b>2. 八十条示范换 72.5%，这个比例是所有做数据预算的人最该记住的数。</b>对照真机 75.0%，<b>等于说在八十条的预算下，剩下的 2.5 个百分点不值得再花钱采数据，而值得花钱改流水线。</b><br>
+    <b>3. 视觉泛化那一组是它真正的强项。</b>覆盖五种视觉条件后平均 <b>68.0%</b>，而只采默认场景的真实数据是 <b>39.0%</b>——<b>+29 个百分点，而且这 29 个点靠的是「多生成几种光照」，不是「多采几条轨迹」。</b>这条结论对预算分配的直接含义是：外观多样性比轨迹条数便宜得多。<br>
+    <b>4. 三路相机共用一个主干、只训 1.003 亿参数，是个务实的工程解。</b>没有从头训一个多视角视频模型，而是把预训练主干冻住、拿残差去适配。<b>换任何基座都能复用这套做法。</b>
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>「扩出来的数据」只在四个任务上验过，而且每任务只有八十条源示范。</b>三个平台、四个任务（放柠檬、递交杯子、装抽屉、放玉米），<b>全部是桌面级单臂或双臂操作</b>。原文的规划成功率数字来自更多任务（9 个），但<b>真机成功率只有这四条</b>。样本量小到不足以支撑「通用数据引擎」这个说法。</li>
+    <li><b>重建并不总能收敛，原文自己给了一个失败案例。</b>「香蕉抓取在修订之后仍然失败」；而柠檬的厚度修正虽然改善了留出拟合误差，却<b>让整幅头部相机视图的对齐变差，于是回退到旧几何</b>。<b>这说明这条流水线有一个隐藏的人工判断环节：改还是不改，得有人来拍。</b>论文没有量化这个环节的工时。</li>
+    <li><b>外观收益高度依赖任务，有一组完全没涨。</b>杯子递交任务在「背景变化」与「杯子颜色变化」两个条件下<b>都是 40%，一点没动</b>，它多出来的九次成功全部来自光照条件。原文自己也写了「覆盖这些外观的收益取决于任务和视觉变化的类型」。<b>换句话说：这个方法的招牌结论（+29 点）不能平移到任意任务上。</b></li>
+    <li><b>成本只报了一半。</b>论文报了「每任务 80 条示范」和「15 万条视频训练集」，<b>但没有报生成一条可用轨迹需要多少 GPU 小时、重建一个场景需要多少人工</b>。而重建环节的验收标准是「回放忠实复现全部任务必需事件」——<b>这个标准本身就是人力密集型的</b>。不做这笔账，「八十条示范就够了」很容易被误读成「几乎不要钱」。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有让合成数据超过真实数据，<b>它让「八十条真机示范 + 一条流水线」逼近了真实数据，并且把差的那 2.5 个点说清楚了。</b>三件事值得记住：一，<b>几何与动力学只能靠回放诊断，生成模型帮不了；二，外观才归生成模型管，而且视觉多样性比轨迹条数便宜得多；三，生成的一切只有挂在严格对齐的动作骨架上才算数据，否则只是好看的视频。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2611.36418《RoboExpand: A Real2Sim2Real Data Engine with Agentic Reconstruction and Multi-View Video Generation》· v1 2026-12-03 · 真机平台 Astribot / AgileX / Tienyi 2.0，项目页 roboexpand.github.io</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

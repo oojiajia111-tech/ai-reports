@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>同一个梯度，在粗动作里帮忙、在细动作里捣乱 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<div class="head">
+  <h1>同一个梯度，在粗动作里帮忙、在细动作里捣乱<span class="sub">SuGA · π0.5 / ABC-DiT / 5B XR-1 三基座 · 多任务混训在 π0.5 上比单任务低 <b>19.2</b> 点、真机最多掉 <b>45</b> 点 · 修复后补回专家缺口的 <b>51%~95%</b> · 真机 π0.5 <b>20.0%→55.0%</b>、XR-1 <b>55.0%→66.7%</b> · 训练开销仅 <b>1%~6%</b> 墙钟、<b>零</b>推理延迟、<b>零</b>新增参数</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-03 · arXiv 2612.06289</div>
+    <div><b>关键词</b> 多任务后训练 · 梯度对齐 · 流匹配噪声层级 · 任务路由 LoRA</div>
+    <div><b>一句话</b> 冲突不在任务之间，在噪声层级之间和模块之间</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>把五个任务的数据倒在一起训一个策略，结果往往比单任务专家还差。常见的解释是「任务打架」，但这篇论文把梯度拆开来看之后发现：真正打架的位置根本不在任务层面。同一个任务对，在高噪声段是互相帮忙的，到低噪声段就变成互相拆台；同一对任务，在语言模块里冲突三成，在视觉和动作模块里几乎不冲突。而把全模型梯度拼成一个点积，这些局部冲突会被大模块直接平均成一个接近零的数——你看不见它，也就没法处理它。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2612.06289《SuGA: Surgical Gradient Alignment for Multi-Task Robot Learning》（v1 2026-12-03）撰写，正文与表格取自 arXiv HTML 版。<b>关键数字均取自原文</b>：三个基座 π0.5、ABC-DiT、5B XR-1；ABC-Sim 五任务均值单任务 <b>56.2 / 62.8 / 55.0 / 67.2</b>、多任务 <b>37.0 / 49.0 / 47.0 / 68.4</b>、加 SuGA 后 <b>46.8 / 58.0 / 54.6 / 70.8</b>（缺口恢复 <b>51% / 65% / 95%</b>）；多任务在 π0.5 上比单任务低 <b>19.2</b> 点、真机最多掉 <b>45</b> 点；20 任务父模型在 200k 步上是 <b>51.8%</b>，而 5 任务多任务反降到 <b>47.0%</b>；RoboTwin 2.0 上 XR-1 <b>62.8‖47.0 → 64.0‖53.0 → 73.2‖65.8</b>；ABC-Real 上 π0.5 <b>65.0 → 20.0 → 55.0</b>（+35 点，恢复 <b>78%</b>）、XR-1 <b>56.7 → 55.0 → 66.7</b>；效率：训练墙钟 <b>0.9%~5.8%</b>、活跃参数 <b>0%~4.18%</b>、单检查点比 5 个专家小 <b>4.11×~5.00×</b>；默认 <b>K=2000</b> 步刷新、<b>B=8</b> 个噪声分位、不回退余量 δ=0。第四节四式为原文公式转写。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>它不改模型结构，只改「每一步拿什么数据、每个梯度乘几折」</h2>
+
+  <p>先说清它想解决的那个具体失败。机器人基础模型做接触密集的操作，几乎都要后训练；理想状态是<b>一个多任务策略顶掉一堆单任务专家</b>。但实际上，把五个任务的数据直接倒在一起训，结果常常是这样：</p>
+
+  <table>
+    <tr><th>基座</th><th>单任务专家</th><th>直接混训</th><th>加 SuGA</th></tr>
+    <tr><td>π0.5</td><td>56.2</td><td><b>37.0</b>（掉 19.2 点）</td><td>46.8（补回 51% 缺口）</td></tr>
+    <tr><td>π0.5 + 实时分块</td><td>62.8</td><td>49.0</td><td><b>58.0</b>（补回 65%）</td></tr>
+    <tr><td>ABC-DiT + 实时分块</td><td>55.0</td><td>47.0</td><td><b>54.6</b>（补回 95%）</td></tr>
+    <tr><td>5B XR-1 + 实时分块</td><td>67.2</td><td>68.4</td><td><b>70.8</b>（反超单任务）</td></tr>
+  </table>
+
+  <p>注意第一行和第四行的对比：<b>同一个方法，在 π0.5 上让多任务掉了 19.2 点，在 XR-1 上却让它略有提升。</b>这说明「多任务混训有害」不是一条定律，而是一个取决于模型与任务的、可以被干预的现象。</p>
+
+  <p>SuGA 的干预方式极其克制——<b>它不动损失函数、不动推理时的采样过程、不增加任何推理参数</b>。它只做两件事：</p>
+
+  <div class="step">
+    <div class="t">前向：改「每一步抽哪个任务、抽哪个噪声水平」</div>
+    <div class="d">不再把任务分布和噪声分布各自独立地抽，而是优化<b>任务与噪声段的联合分布</b>——让「擅长粗动作的任务」多落在高噪声段，「需要精度精修的任务」留在低噪声段。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">反向：改「每个模块的梯度乘几折」</div>
+    <div class="d">检测到某个模块内发生冲突时，<b>把该模块主干上的梯度按一个软门衰减，而任务专属的 LoRA 分支不打折</b>。模块之间不冲突时，门全开，等于什么都没做。</div>
+  </div>
+
+  <div class="box good">
+    <b>三个「零」概括了它的工程姿态：</b>零推理延迟、零新增推理参数、训练开销只有 1%~6% 墙钟。而且<b>活跃参数占比只有 0%~4.18%，一个检查点比五个单任务专家小 4.11 到 5.00 倍</b>。<b>它不是又一个更强的策略，而是一个「让你已有的多任务训练别再自残」的补丁。</b>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>为什么全局梯度会「看不见」冲突</h2>
+
+  <p>这一段是全文的核心，也是它跟一大堆「梯度手术」类工作最不一样的地方。它没有直接假设「任务之间打架」，而是先<b>测量</b>冲突发生在哪。</p>
+
+  <div class="step">
+    <div class="t">第一刀：按噪声层级切开</div>
+    <div class="d">流匹配的动作生成是从纯噪声逐步去噪到干净动作的过程，不同噪声水平对应完全不同的工作内容：<b>高噪声段决定「大致往哪个方向动」，低噪声段决定「最后几毫米怎么落」。</b>原文测量得到的第一个性质是：<b>跨任务迁移在这个轴上会符号翻转。</b>举个例子，「转杯子」和「挂杯子」这两个任务，在低噪声段是负迁移，到高噪声段（第 6 到第 8 个噪声段）却变成强正协同，分别是 +1.11 和 +1.78。<b>而精度类技能恰恰需要低噪声段的精修。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二刀：按模块切开</div>
+    <div class="d">第二个性质更反直觉：<b>同一对任务，在某个模块里是协作的，在另一个模块里是打架的。</b>原文的实测：某对任务在「流专家」里的冲突率只有 <b>1.0%</b>，在视觉和预测头里不超过 <b>0.5%</b>，但在<b>语言模块里冲突率高达 30.5%</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">致命的一步：全局拼接把冲突平均掉了</div>
+    <div class="d">把整个模型的参数拼成一个长向量去算梯度点积，那个 30.5% 的语言模块冲突会被<b>压到 0.0%</b>——因为视觉和动作的梯度在范数上占主导。<b>这就是为什么很多团队明明在「多任务混训」，却完全看不到冲突：不是没有，是被大模块的梯度盖住了。</b>用原文的话说，是「大模块把局部冲突遮蔽在了全模型梯度里」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">推论：既然冲突是局部的，治疗也必须局部</div>
+    <div class="d">这条推论把一堆现有做法一次性否掉了。<b>重新加权任务比例</b>解决不了「不同噪声段偏好相反」——加权只有一个维度；<b>学习一个共享的噪声边缘分布</b>也不行，理由同上；<b>无门控的适配器</b>会让共享主干持续暴露在冲突梯度下；<b>硬隔离（一个任务一套参数）</b>则把正迁移也一起切断了。</div>
+  </div>
+
+  <div class="box bad">
+    <b>把四步连起来：</b>冲突按噪声层级换号 → 冲突按模块换号 → 全局点积把局部冲突平均成零 → 于是「看得见的冲突」和「真实存在的冲突」是两件事。<b>结论：多任务训练的瓶颈不是数据配比，而是「梯度对齐」这个量被观测得太粗。</b>这句话本身比方法更值钱——它给了所有做多任务训练的人一个新的诊断口径。
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>一个毫秒级的凸优化 + 一个软门 + 一组路由 LoRA</h2>
+
+  <h3>一、先把对齐算出来：一个四维张量</h3>
+
+  <p>它派生出的是「任务 × 任务 × 噪声段 × 模块」的对齐张量，规模大约四维（原文说是「约 4-D」），但<b>实际只需要在每个刷新周期算一次</b>：默认 K 等于 2000 步，B 等于 8 个噪声分位。这个张量同时驱动前向和反向两个动作。</p>
+
+  <h3>二、前向：把任务分布与噪声分布合成一个联合分布来解</h3>
+
+  <table>
+    <tr><th>要点</th><th>做法</th><th>为什么</th></tr>
+    <tr><td><b>目标</b></td><td>最大化「期望一阶验证增益」，同时用 KL 正则拉住、不许偏离基线分布太远</td><td>纯贪心会把课程压到一个任务上，KL 就是防这个</td></tr>
+    <tr><td><b>约束</b></td><td>每个任务加一条<b>不回退约束</b>：增益不得低于基线策略</td><td>这是它敢说「不损害单任务」的依据</td></tr>
+    <tr><td><b>解的结构</b></td><td>拉格朗日对偶把「任务×噪声段」维的问题化归成「任务数」个非负乘子的凸最小化，<b>毫秒级求解</b></td><td>不这么做就得解一个高维约束优化，每步都算不起</td></tr>
+    <tr><td><b>闭式解</b></td><td>解出来是基线分布的<b>吉布斯倾斜</b>，再分解成任务边缘与「任务条件下的噪声分布」两部分</td><td>分解之后才能真正「给这个任务指定噪声段」</td></tr>
+  </table>
+
+  <div class="box good">
+    <b>效果就是那句最直观的话：</b>「挂杯子」「转杯子」这两个提供正向迁移的任务被<b>推向高噪声段</b>，而需要精度的技能保留低噪声段的精修。<b>消融证明了这一步是承重的</b>：什么都不开 36.8、只调噪声 37.0、只调任务 45.6、<b>联合 46.8</b>。在实时分块下差距更大：联合 58.0 对只调任务的 50.8。
+  </div>
+
+  <h3>三、反向：软门 + 任务路由 LoRA，只在冲突处动手</h3>
+
+  <p>前向的课程权重是非负的，它<b>没法</b>抵消模块内方向相反的梯度——所以反向必须另有一套。原文的设计是三步：</p>
+
+  <div class="step">
+    <div class="t">① 算「最差对齐度」</div>
+    <div class="d">对每个任务、每个模块，取它与其他所有任务对齐度里<b>最差的那个</b>（按噪声分布加权），再按所有任务的标准差做归一化。<b>用最差值而不是平均值，是因为一个任务只要被一个同伴严重拖累，就不该全开。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">② 映射成软门</div>
+    <div class="d">归一化后的对齐度非负就全开（门=1）；为负就按指数衰减，但设一个下限。<b>关键是「软」：不是一刀切断开，而是逐步减弱。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">③ 主干打折、LoRA 不打折</div>
+    <div class="d">共享主干的梯度乘门，任务专属的低秩分支梯度保持原样。<b>于是冲突发生在哪，就把「共享更新」收一收，把「个性化更新」放开——而不是把整个任务隔离掉。</b></div>
+  </div>
+
+  <p>消融把这一步的价值量化得很清楚（五任务均值）：<b>主干和分支都不开 40.8；只在视觉语言模块开 40.4（还更差）；视觉语言加专家模块 41.2；全模块但不分任务 41.2；用全局对齐 44.4；模块级对齐 46.8。</b>注意「全局对齐」也有 44.4——<b>说明按模块拆这一步单独就值 2.4 个点，而这正是前面那条「大模块遮蔽冲突」的直接兑现。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>四式：对齐怎么量、课程怎么解、门怎么开</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：四式均为原文公式的转写（含模块切片版的对齐张量、约束凸课程规划、吉布斯倾斜闭式解、软门），符号沿用原文。原文的完整推导还包含对偶梯度与课程分解，这里只保留推动方法成立的那几步。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　任务–噪声段梯度对齐：分子是点积，分母是规模归一</div>
+    \[
+    A_{j,i,b}=\frac{\left(g^{\mathrm{val}}_{j}\right)^{\top}g^{\mathrm{tr}}_{i,b}}
+    {\left\|g^{\mathrm{val}}_{j}\right\|_{2}+\varepsilon},
+    \qquad
+    A^{(m)}_{j,i,b}=\frac{\left(g^{\mathrm{val},m}_{j}\right)^{\top}g^{\mathrm{tr},m}_{i,b}}
+    {\left\|g^{\mathrm{val},m}_{j}\right\|_{2}+\varepsilon}
+    \]
+    <div class="exp">
+    \(g^{\mathrm{tr}}_{i,b}\) 是任务 \(i\) 在第 \(b\) 个噪声段上的训练梯度，\(g^{\mathrm{val}}_{j}\) 是任务 \(j\) 在验证集上的梯度；上标 \(m\) 表示只取第 \(m\) 个模块那一段参数。<br>
+    <b>说人话：</b>「为了任务 j 变好，去做任务 i 的训练，是帮忙还是帮倒忙？」<b>分子是两个梯度的点积（同向为正、反向为负），分母把规模差异除掉</b>，这样不同任务、不同模块的对齐度才能互相比较。<br>
+    <b>为什么必须按模块再算一遍：</b>全模型版本里，范数大的模块（视觉、动作）会主导点积，语言模块那 30.5% 的冲突被平均成 0.0%。<b>同一件事，换个分辨率就从「不存在」变成「三成」。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　约束凸课程规划：要收益，但不许任何任务退步</div>
+    \[
+    q^{\star}=\underset{q\in\Delta^{TB}}{\operatorname{arg\,max}}\ \sum_{j=1}^{T}w_j G_j(q)-\tau D_{\mathrm{KL}}(q\|q_0)
+    \quad\text{s.t.}\quad G_j(q)\ge G_j(q_0)-\delta_j
+    \]
+    <div class="exp">
+    \(q\) 是「任务 × 噪声段」上的联合分布，\(q_0\) 是基线（任务分布乘噪声分布），\(G_j\) 是任务 \(j\) 的期望一阶验证增益，\(w_j\) 是任务权重，\(\tau\) 控制允许偏离基线多远，\(\delta_j\) 是不回退的余量（默认取 0）。<br>
+    <b>说人话：</b>在「每个任务都不能变差」的硬约束下，找一套采样比例，让总体收益最大，同时别离原来的配比太远。<b>那两条约束各挡一个失败模式</b>：不回退约束挡「为了平均分牺牲某个任务」，KL 项挡「课程塌到一两个任务上」。<br>
+    <b>为什么能毫秒解：</b>直接解是高维约束优化；用拉格朗日对偶之后，未知量从「任务×噪声段」个概率降成「任务数」个非负乘子。<b>这是「在线」两个字能成立的前提</b>——每 2000 步重解一次，代价可以忽略。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　吉布斯倾斜闭式解：解出来就是一个指数加权</div>
+    \[
+    q_\mu(i,b)=\frac{q_0(i,b)\exp\!\left(\phi_\mu(i,b)\right)}{Z_\mu},
+    \qquad
+    \phi_\mu(i,b)=\frac{1}{\tau}\sum_{j=1}^{T}\left(w_j+\mu_j\right)\bar{A}_{j,i,b}
+    \]
+    <div class="exp">
+    \(\bar{A}_{j,i,b}\) 是多个采样估计上的平均对齐度，\(\mu_j\ge 0\) 是对偶变量（也就是不回退约束的影子价格），\(Z_\mu\) 是配分函数。<br>
+    <b>说人话：</b>最终的采样分布，等于<b>原来的分布乘以一个指数权重</b>——对齐度高的「任务+噪声段」组合被指数级放大。\(\mu_j\) 越大，说明任务 \(j\) 越接近退步边界，它对应的组合被抬得越高。<br>
+    <b>这个形式的好处：</b>它天然不会产生零概率（乘的是指数而不是硬阈值），所以不会出现「某个任务被彻底饿死」。<b>而 \(\phi\) 里带的是对齐度而不是损失值</b>，也就是说它调度的是「谁帮谁」，不是「谁更难」。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4　软门：冲突越严重，共享主干更新被压得越狠</div>
+    \[
+    \alpha^{(m)}_{i}=
+    \begin{cases}
+    1, & \tilde{r}^{(m)}_{i}\ge 0,\\[2pt]
+    \max\!\left(\alpha_{\min},\ \exp\!\left(\tilde{r}^{(m)}_{i}/\tau_{\mathrm{gate}}\right)\right), & \tilde{r}^{(m)}_{i}<0
+    \end{cases}
+    \]
+    <div class="exp">
+    \(\tilde{r}^{(m)}_{i}\) 是任务 \(i\) 在第 \(m\) 个模块上、按所有任务标准差归一化后的<b>最差对齐度</b>（取与其他任务对齐度的最小值，按噪声分布加权）；\(\alpha^{(m)}_{i}\) 是这一模块的梯度折扣，\(\alpha_{\min}\) 是下限，\(\tau_{\mathrm{gate}}\) 控制衰减速度。<br>
+    <b>说人话：</b>只要这个模块里没有任务跟你对着干（归一化对齐度非负），门就全开，等于什么都没做；一旦有人跟你反向，共享主干的梯度就按指数往下压，<b>但压不到零</b>——下限保证了它还能学，只是不再被冲突的同伴拽着走。<br>
+    <b>为什么门只作用于主干：</b>任务专属的低秩分支不打折，<b>于是「共享的部分少改、个性化的部分照改」</b>。这就是它敢说「零新增推理参数」还能修冲突的原因——冲突严重时被激活的只是原来就有的那些低秩分支。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>它换了一个观测分辨率，也把成本压到了几乎为零</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「按模块算对齐」这一步单独就值 2.4 个点，而且成本几乎为零。</b>40.4 与 41.2 那几个变体说明「在错误的粒度上动手」是有害的；而全局对齐 44.4、模块级 46.8，<b>差别只是把同一个量多算了几次</b>。这是全文性价比最高的一个动作，任何做多任务后训练的团队都可以当天加上。<br>
+    <b>2. 它把「任务之间打架」重述成「在哪个噪声段、哪个模块上打架」。</b>这是诊断口径的升级：以前你只能看到「混训掉点」，现在你能指出掉在哪。而一旦能指出位置，就存在局部治疗的可能，不必在「全隔离」和「全共享」之间二选一。<br>
+    <b>3. 真机那一组差距是所有做多任务的人最该看的。</b>π0.5 从单任务 65.0% 直接混训掉到 <b>20.0%</b>——掉 45 个点，几乎归零；加 SuGA 回到 <b>55.0%</b>，补回 78% 的缺口。<b>而 XR-1 上它甚至超过了单任务专家。</b>「多任务混训会崩」不是理论担忧，是 65 到 20 的现实。<br>
+    <b>4. 工程代价小到可以随手试。</b>训练墙钟只多 1%~6%、<b>推理完全不变</b>、一个检查点比五个专家小四到五倍。<b>对于「已经有一堆单任务专家、想合并成一个」的团队，这条路径的成本几乎等于零。</b>
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>任务数只有五个，而它的开销随任务数线性增长。</b>原文自己承认：探测刷新成本随「任务×噪声段」单元数线性增长，<b>技能数到几十个时穷举探测就贵了</b>，作者给出的解法（低维随机投影、bandit 式子集探测）还只是「值得尝试的方向」。<b>也就是说，这篇验证的是「小规模任务库」，不是「通用机器人基础模型」。</b></li>
+    <li><b>它在 π0.5 和 XR-1 上的表现差得太远，说明结论不是普适的。</b>同一个方法：π0.5 从 37.0 补到 46.8（还差 9.4 点没补回），XR-1 从 68.4 提到 70.8（反超单任务）。<b>论文没有解释为什么两个基座的敏感度差这么多</b>，而这恰恰是别人复现时最想知道的事。</li>
+    <li><b>「不损害单任务」是约束，不是实测。</b>式 2 里的不回退约束余量默认取 0，意思是「理论上不许退」。<b>但实际表格里 π0.5 的 46.8 仍然比单任务 56.2 低 9.4 点。</b>所以准确的说法是「补回了 51% 的缺口」，而不是「达到了单任务水平」——这两个说法在采购决策里差别很大。</li>
+    <li><b>多个关键数字依赖「实时分块」这一额外技术。</b>表格里带十字标记的配置普遍高出 10 个点以上（π0.5 从 46.8 到 58.0）。<b>这意味着如果你想复现最好成绩，得先复现那套分块推理机制</b>；论文的方法本身与它是正交的，但读者很容易把两者的收益混在一起读。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有发明更强的策略，<b>它把「多任务为什么崩」这个问题的观测分辨率提高了一个数量级，然后只在对的地方动刀。</b>三件事值得记住：一，<b>冲突不在任务之间，在噪声段之间和模块之间，全局点积会把它平均成零</b>；二，<b>按模块算对齐是零成本、值 2.4 个点的动作</b>；三，<b>真机上多任务混训能从 65% 掉到 20%，而修复只补回一半到九成——「一个策略顶五个专家」目前仍是目标，不是现状。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2612.06289《SuGA: Surgical Gradient Alignment for Multi-Task Robot Learning》· v1 2026-12-03 · 基座 π0.5 / ABC-DiT / 5B XR-1，仿真平台 ABC-Sim、RoboTwin 2.0，真机为双臂平台</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机器人卡住的时候，先学会「该不该接手」 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<div class="head">
+  <h1>机器人卡住的时候，先学会「该不该接手」<span class="sub">RoboIntervene · 三个仿真平台 · <b>29,000</b> 条 rollout 里挑出 <b>14,116</b> 条干预片段 · <b>12,230</b> 条成功纠正轨迹 · 错误分 <b>8</b> 类归 <b>3</b> 组 · 监视器 F1 <b>89.93</b>（基座模型 21.84~31.90）· 闭环相对提升 <b>18.94% / 13.42% / 21.50%</b> · 原本会成功的回合被破坏的比例仅 <b>0.9%~2.3%</b></span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-03 · arXiv 2612.05133</div>
+    <div><b>关键词</b> 干预数据 · 何时接手 · 工具调用纠正 · VLA 监督</div>
+    <div><b>一句话</b> 把「什么时候必须插手」本身做成可训练的正负样本</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>会失败的机器人不可怕，可怕的是它失败了却不知道自己失败了。想把这种局面救回来，团队缺的通常不是「怎么修」的知识，而是「什么时候该接手」的判断：接手早了打断正常执行，晚了错误已经累积成不可逆的状态。这篇论文把这件事做成了数据——两万九千条策略自己跑出来的轨迹，逐帧标出必须介入的那一刻，再配上一条真能执行的修复轨迹。而它最硬的一手是同时收了「不需要介入」的片段：判断力的一半来自正样本，另一半来自那些本来能成的回合。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv 2612.05133《RoboIntervene: A Dataset for Learning When to Step In and How to Recover Robot Policy Execution》（v1 2026-12-03）撰写，正文与表格取自 arXiv HTML 版。<b>关键数字均取自原文</b>：三个仿真平台 LIBERO-PRO / RoboTwin 2.0 / RoboDojo，被采策略为 π0.5（三平台全采）、Fast-WAM、X-VLA、DM0.5 的<b>官方检查点</b>；rollout 总数 <b>29,000</b>，正样本干预片段 <b>14,116</b>，高质量成功纠正 <b>12,230</b>（LIBERO-PRO 4,230 / RoboTwin 2.0 4,000 / RoboDojo 4,000）；闭环成功率 <b>58.75→69.88</b>（+18.94%）、<b>48.45→54.95</b>（+13.42%）、<b>10.21→12.41</b>（+21.50%）；原成功回合保持成功 <b>97.66% / 98.56% / 99.07%</b>，原失败转成功 <b>30.30% / 13.97% / 2.55%</b>；监视器留出集 F1 <b>92.43 / 91.45 / 81.90</b>、合并 <b>89.93</b>；未见策略 MolmoAct2 迁移 <b>58.00→63.20</b>（+8.97%），LIBERO-Plus <b>83.64→86.14</b>；监督微调基座为 Qwen3.8-27B，辅助损失权重 <b>0.25</b>。第四节两式为原文式（1）（2）转写，第三式为<b>按原文实验表格整理的形式化表达，非原文照抄</b>。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>它交付的不是一个模型，而是「判断 + 修复」这一对数据</h2>
+
+  <p>先把问题摆正。当前的视觉-语言-动作模型和世界-动作模型有一个共同的毛病：<b>它们会偏离任务目标，但不会意识到自己已经偏了。</b>从外面看，机械臂还在流畅地动；从结果看，它已经在反复推同一个抓不住的杯子。</p>
+
+  <p>这时候人类操作员的动作其实是两件完全不同的事，而以往的数据集几乎只收后一件：</p>
+
+  <table>
+    <tr><th>要学的东西</th><th>本质是什么</th><th>以前的资料怎么处理</th></tr>
+    <tr><td><b>何时介入</b></td><td>一个二分类判断，且必须区分「暂时难看」与「真的坏了」</td><td>基本不给，靠阈值或人来兜</td></tr>
+    <tr><td><b>如何恢复</b></td><td>从当前坏状态出发，做几步动作把它拉回可继续的轨道</td><td>只给「重新示范一遍」的完整轨迹</td></tr>
+  </table>
+
+  <p>RoboIntervene 的做法是把这两件事拆开、各自配数据。<b>它的结构是一份 29,000 条 rollout 的目录</b>：每条完整执行都保留（成功和失败都留），失败的轨迹全程标出干预点；然后按「需要干预 / 可继续执行」切成片段；最后，只有那些真正跑通并通过验收条件的修复轨迹才进入纠正集，一条条挂回它原来的干预点。</p>
+
+  <div class="box good">
+    <b>三个数字概括了这份数据的成色：</b>29,000 条 rollout → 14,116 条正样本干预片段 → <b>12,230 条高质量成功纠正</b>。也就是说，<b>从「策略跑出来的原始轨迹」到「可用来训练的修复样本」，留存率只有四成左右</b>。这个比例本身就是这篇论文最重要的一条隐含结论：干预数据的稀缺不在采集，在验收。
+  </div>
+
+  <p>还有一处设计容易被忽略，但它决定了整份数据能不能用来训判断：<b>那些没有跑出合格纠正的干预片段并没有被丢掉</b>，它们留下来专门训「检测」。这意味着数据集的用途被刻意分成了两半——一半教模型「看出坏了」，一半教模型「修好它」。</p>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>为什么「何时介入」比「如何修复」更难，也更值钱</h2>
+
+  <p>把包装剥掉，这件事可以拆成四步。</p>
+
+  <div class="step">
+    <div class="t">第一步：错误不是瞬时事件，是一段演化</div>
+    <div class="d">原文列出的 <b>8 个错误类别归 3 组</b>：任务要求组（目标选择或排序错了、顺序与约束被违反）、物体控制组（抓取与控制失败、控制建立后失稳或物料脱落）、执行与进度组（对齐与放置错误、碰撞遮挡或已达成目标被破坏、无进展的无效重复、技能特定执行失败）。<b>这些东西在视频里长得完全不一样</b>——同样是「失败」，有的是手滑，有的是顺序错了，有的是看上去在动其实在原地打转。而「识别出错了」与「知道此刻必须插手」之间还差一层：错误可能自己会恢复。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：所以判断必须带上下文，不能只看当前帧</div>
+    <div class="d">原文把片段切得很讲究：第一条片段通常从视频开头一直到第一个干预点；后续片段从「前面那个问题已确认恢复」开始，到下一个干预点结束。<b>只有当先前错误确认被解决、并且保留判断所需的历史时，片段才被保留。</b>这等于在说：判断「该不该接手」本质上是一个关于历史的函数，而不是关于某一帧的函数。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：介入是有代价的，而且代价不对称</div>
+    <div class="d">这是全篇最有说服力的一层。原文单独测了「恢复」与「干扰」：在原本会成功的回合上，加了这套干预流程之后，保持成功的比例是 <b>97.66% / 98.56% / 99.07%</b>——<b>也就是说这套系统几乎不毁掉本来要成的任务</b>。而在原本失败的回合上，转成功的比例只有 <b>30.30% / 13.97% / 2.55%</b>。<b>一头是接近满分的不打扰，一头是三成到个位数的救回率。</b>两个数字放在一起，才构成对「何时接手」这件事的完整评价。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：修复必须是可执行的，而不是一段看起来对的视频</div>
+    <div class="d">原文的纠正集只收「满足本地恢复条件」的工具调用轨迹，而且每条都链接回它来源的那个干预点。<b>这堵死了一条很常见的偷懒路径：拿一条完整成功轨迹截一段当「修复」</b>——那样学到的只是「重来一遍」，而不是「从这里接着往下走」。</div>
+  </div>
+
+  <div class="box bad">
+    <b>把四步连起来：</b>错误是一段演化 → 判断依赖历史 → 介入的收益与代价极不对称 → 修复必须从坏状态出发且可执行。<b>结论就是：干预数据的单位不是「一条好轨迹」，而是「一个决策时刻 + 一条从那一刻出发的可行路径」。</b>少任何一半，训出来的要么是个爱插手的莽夫，要么是个不会动的摆设。
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>三个人工环节、一个双头模型、一套固定阈值</h2>
+
+  <h3>一、标「何时」：规则先由模型提，再由人机一起审</h3>
+
+  <p>这一步的流程值得完整抄一遍，因为它解决了「语义相似的错误在不同平台上长得不一样」这个真问题：</p>
+
+  <div class="step">
+    <div class="t">① 规则生成</div>
+    <div class="d">用一个前沿语言模型，根据错误定义 + 任务描述 + 仿真状态信息，提出<b>任务特定的干预规则</b>。注意是「任务特定」——不是一条通用规则套所有任务。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">② 规则应用</div>
+    <div class="d">标注模型把规则套到执行视频与状态上，给每个事件打错误类别，并判断「当前证据 + 历史证据是否足以触发干预」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">③ 人机联合复审</div>
+    <div class="d">专门找三类问题：<b>漏检、误检、时序分歧</b>。复审的产出不是改标几个样本，而是<b>回头更新共享原则与任务规则，再重新跑一遍</b>，最后人工终审。<b>这一步把标注从「人来标」变成了「人来校准规则」。</b></div>
+  </div>
+
+  <h3>二、标「如何」：先还原现场，再发一张任务卡给会写代码的模型</h3>
+
+  <p>纠正的生成链路是这篇论文最有意思的工程细节。<b>它不让人去演示，让一个会调用工具的模型去写代码执行。</b></p>
+
+  <table>
+    <tr><th>环节</th><th>具体做法</th><th>为什么必须这样</th></tr>
+    <tr><td><b>还原状态</b></td><td>用记录的仿真状态快照与已执行动作，把干预那一刻的状态复原，<b>执行纠正前先校验还原是否正确</b></td><td>状态错了，后面写对也是错的</td></tr>
+    <tr><td><b>发任务卡</b></td><td>为每次纠正定义一张本地纠正任务卡：干预原因、目标物体、<b>本地恢复目标</b>、<b>交接条件</b>、详细验收条件，外加原任务、视觉上下文、必须保留的条件（已完成的子目标、支撑关系、特定机械臂要求）</td><td>没有交接条件，修完就不知道什么时候把控制权还回去</td></tr>
+    <tr><td><b>生成并执行</b></td><td>由 GPT-6.1 Sol（高推理强度）通过 HexaShell 脚手架生成纠正代码并执行，保存代码、工具调用、观测与轨迹</td><td>产出的是可执行脚本，不是一段表演</td></tr>
+    <tr><td><b>验收过滤</b></td><td>先按仿真侧信息 + 人工按验收条件判定成功，再检查执行细节、剔除低质量轨迹</td><td>「看起来成了」与「真成了」是两件事</td></tr>
+  </table>
+
+  <h3>三、训一个双头模型：监视器 + 纠正器</h3>
+
+  <p>RoboIntervene-Base 是同一个 Qwen3.8-27B 微调出来的两个角色，<b>冻结视觉编码器，只更新语言模型与视觉连接器</b>：</p>
+
+  <ul>
+    <li><b>监视器</b>判断「是否需要干预」，同时输出错误类别、原因、纠正目标、交接条件。它吃的是任务指令、参考视图、可用执行历史。</li>
+    <li><b>纠正器</b>生成可执行的工具调用序列。它吃的是任务、本地目标、交接条件、剩余预算、观测与工具历史。</li>
+    <li><b>闭环</b>：监视器请求干预并给出目标与交接条件 → 纠正器执行 → <b>把控制权交还原策略</b> → 恢复监视。触发用「平台特定、事先固定的阈值」，阈值只依赖平台、跨策略固定，并且用与评测集分离的数据挑选。</li>
+  </ul>
+
+  <div class="box good">
+    <b>判断能力提升得非常陡：</b>同一个 Qwen 基座在留出测试集上的 F1 是 <b>21.84 / 31.90 / 16.33</b>（三个平台），微调后的监视器达到 <b>92.43 / 91.45 / 81.90</b>，合并 <b>89.93</b>。<b>而闭环收益是：LIBERO-PRO 58.75%→69.88%（相对 +18.94%）、RoboTwin 2.0 48.45%→54.95%（+13.42%）、RoboDojo 10.21%→12.41%（+21.50%）。</b>三个平台目标策略全部冻结、不做任何微调。
+  </div>
+
+  <p>还有一个结果比上面这些更能说明「这是通用能力而不是拟合」：把整套流程直接套到一个<b>训练时没见过</b>的策略 MolmoAct2 上，LIBERO-PRO 的 160 个扰动配置里成功率 <b>58.00%→63.20%</b>（相对 +8.97%），LIBERO-Plus 上 <b>83.64%→86.14%</b>。<b>监视器和纠正器一行都没改。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>两式定义「怎么学」，一式说明「值多少」</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：前两式是原文给出的两个训练目标（式 1、式 2）的转写，第三式是<b>按原文「恢复 vs 干扰」实验表格整理的形式化表达，非原文照抄</b>——原文没有把这个分解写成公式，但它给的两个百分比必须放在一起才构成对干预价值的完整刻画。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　干预判断损失：一个决策 token + 一组辅助解释</div>
+    \[
+    \mathcal{L}_{D}=\frac{1}{N_{D}}\sum_{s\in\{+,-\}}\sum_{i\in\mathcal{D}_{s}}\left(\ell_{i}^{\mathrm{dec}}+\lambda\,\ell_{i}^{\mathrm{aux}}\right),
+    \qquad N_{D}=|\mathcal{D}_{+}|+|\mathcal{D}_{-}|
+    \]
+    <div class="exp">
+    \(\mathcal{D}_{+}\) 是以干预点结尾的正样本片段，\(\mathcal{D}_{-}\) 是成功执行与专家示范组成的负样本片段；\(\ell^{\mathrm{dec}}\) 是「介入 / 继续」这个决策 token 的负对数似然，\(\ell^{\mathrm{aux}}\) 是其余标注（错误类别、原因、纠正目标、交接条件）的平均负对数似然；\(\lambda=0.25\) 是辅助项的权重。<br>
+    <b>说人话：</b>模型必须先答「要不要接手」，再答「为什么、要修到哪、什么时候还回去」。<b>而这两部分按 token 独立归一化</b>——所以解释写得长不会把决策的权重稀释掉，这是让「判断」和「解释」能一起学而不互相拖累的关键。<br>
+    <b>那个负号集合才是灵魂：</b>只用正样本训，模型会学会「随时都想接手」。原文单独测的「原成功回合保持成功 97.66%~99.07%」，就是这半个数据集买来的。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　纠正生成损失：按 token 掩码加权，屏蔽烂回答但保留环境反馈</div>
+    \[
+    \mathcal{L}_{C}=-\frac{1}{\sum_{i}m_{i}}\sum_{i}\frac{m_{i}}{L_{i}}\sum_{j=1}^{L_{i}}\log p_{\theta_{C}}\!\left(y^{C}_{i,j}\mid x_{i}^{C},y^{C}_{i,<j}\right)
+    \]
+    <div class="exp">
+    \(x_{i}^{C}\) 是任务、本地目标、交接条件、剩余预算、观测与工具历史；\(y^{C}_{i}\) 是记录下来的助手回复（工具调用 + 推理）；\(m_{i}\in\{0,1\}\) 用来屏蔽低质量回复（例如无效的重复动作），<b>但那条动作及其反馈仍保留在后续上下文里</b>；\(L_{i}\) 是目标长度。<br>
+    <b>说人话：</b>这条损失干的是「只学好动作，但别把走过的弯路从记忆里删掉」。<b>掩码只作用于损失，不作用于上下文</b>——这个区分很重要，因为让模型忘记自己刚才试过什么，它就会在同一个坑里反复踩。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　干预的价值分解：收益与代价必须同时看（按原文表格整理，非原文照抄）</div>
+    \[
+    \mathrm{Succ}_{\mathrm{after}}\approx \big(1-p_{\mathrm{fail}}\big)\cdot r_{\mathrm{keep}}+p_{\mathrm{fail}}\cdot r_{\mathrm{rec}},
+    \qquad
+    r_{\mathrm{keep}}\in[0.977,\,0.991],\quad r_{\mathrm{rec}}\in[0.026,\,0.303]
+    \]
+    <div class="exp">
+    \(p_{\mathrm{fail}}\) 是目标策略原本会失败的回合占比，\(r_{\mathrm{keep}}\) 是「原本会成功且没被这套流程破坏」的比例，\(r_{\mathrm{rec}}\) 是「原本会失败且被成功救回」的比例。三个区间取自原文三个平台的实测。<br>
+    <b>说人话：</b>这套东西的价值几乎完全由「不打扰」这一项撑着。<b>救回率只有 2.6%~30.3%，而保成率是 97.7%~99.1%</b>——如果监视器稍微爱插手一点，把保成率从 0.99 拉到 0.95，收益立刻被抵消掉。<br>
+    <b>这条式子最实用的地方：</b>它告诉你该优化哪个数。<b>不是「救回率越高越好」，而是「在保成率不掉的约束下尽量提高救回率」</b>——这和原文把负样本片段专门留给检测训练，是同一个判断。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>它把「干预」从玄学变成了可标注对象，但只在仿真里成立</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「何时介入」被当作一等公民，而不再是阈值副产品。</b>以往的做法是设一个置信度阈值，低于就叫人。这篇把判断变成了有正负样本、有解释、有留出集 F1 的任务<b>——F1 从 21.84 提到 92.43，说明这件事原本根本没被认真对待过</b>。<br>
+    <b>2. 负样本是被明确设计进来的。</b>「可继续执行」的片段与「需要干预」的片段在同一套准则下切出来，<b>这才让 97.7%~99.1% 的保成率有可能</b>。任何想做接管系统的团队，都该先问自己的数据集里有没有这一半。<br>
+    <b>3. 修复被定义为「从坏状态出发的局部任务」，而不是「重来一遍」。</b>本地恢复目标 + 交接条件 + 验收条件这三件套，<b>把「修到能交还控制权」变成了可判定的条件</b>，这是它跟以往「失败恢复数据集」最本质的区别。<br>
+    <b>4. 目标策略全程冻结，还能迁移到没见过的策略。</b>MolmoAct2 那组 58.00%→63.20% 是零微调迁移，<b>意味着这套东西可以当成一个外挂模块卖，而不是绑死在某个模型上。</b>
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>全部实验在仿真里，一个真机结果都没有。</b>三个平台 LIBERO-PRO、RoboTwin 2.0、RoboDojo 都是仿真器，纠正也是靠仿真状态快照还原、靠工具调用改环境。<b>真机上「还原到干预那一刻的状态」这件事本身就极难</b>——这篇论文绕过的恰恰是现实里最贵的一步。</li>
+    <li><b>RoboDojo 上的收益几乎可以忽略。</b>10.21%→12.41% 的相对提升 21.50% 听起来漂亮，绝对值只涨了 2.2 个百分点；<b>原失败转成功只有 2.55%</b>。而全文最常被引用的 18.94% 来自 LIBERO-PRO——<b>三个平台的差异这么大，说明这套方法的有效性高度依赖具体环境。</b></li>
+    <li><b>触发阈值是平台固定、人工挑的。</b>阈值「只依赖平台、跨策略固定」，并且用与测试集分离的数据选取。<b>这意味着它不是自适应判断，而是一个被调好的开关</b>——换平台就要重调，论文也没给调阈值的通用方法。真正难的那部分（在线自适应）被留在了外面。</li>
+    <li><b>没有独立的局限章节，很多边界要自己从表格里读。</b>论文正文没有 Limitations 一节；<b>纠正质量以「本地恢复条件」为界、任务最终成功由原策略恢复后另行度量</b>、纠正区间内监视器不产生在线分数——这些都在正文的边角处，而不是在显式的限制声明里。<b>复现者若按「端到端成功率提升 18.94%」去理解，会高估这套东西的适用范围。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它交付的是一份把「该不该接手」变成可训练判断的数据集，而不是一个更强的策略。<b>三件事值得记住：一，干预数据的留存率只有四成，稀缺不在采集在验收；二，判断力的一半来自「不需要介入」的负样本，没这一半就没有 97.7% 的保成率；三，救回率最高也只有三成，所以这套东西真正的本事是「不乱动」，而不是「能救活」。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2612.05133《RoboIntervene: A Dataset for Learning When to Step In and How to Recover Robot Policy Execution》· v1 2026-12-03 · 数据集与评测均基于 LIBERO-PRO / RoboTwin 2.0 / RoboDojo 三个仿真平台</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>
