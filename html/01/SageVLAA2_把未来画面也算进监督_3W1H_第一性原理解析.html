@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>把未来画面也算进监督，零样本就成了副产品 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>把「未来画面」也算进监督，零样本就成了副产品<span class="sub">上海人工智能实验室物理智能中心 · 开源具身操作基座 · Qwen3.5-4B 主干 + <b>825M</b> 流匹配动作专家 · <b>18,000</b> 小时 / <b>210 万</b>轨迹 / <b>17 亿</b>帧 · 真机零样本四项均分 <b>80.7%</b>（π0.5 拟合后 40.9%、OpenWAM 16.1%）· 关掉推理链：目标抓取 <b>47.6%→85.7%</b>、三明治 <b>10.0%→70.0%</b> · 抓空后 <b>12 次纠错 11 次</b>（两次内 93.3%）· 未见多指灵巧手拧瓶盖 <b>100%</b>（π0.5 为 <b>0%</b>）</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-07</div>
+    <div><b>体裁</b> 论文解读 · 开源基座发布稿</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>短程动作模仿有一个从不明说的假设：只要把「最近几帧观测」到「下一小段动作」的映射拟合准，任务就会自己完成。这个假设在长任务上崩得很快——机器人既不知道自己做到哪一步了，也不知道刚才那一下算不算失败。SageVLA-A2 的做法是把「未来画面」也塞进同一串监督里：既然模型被迫预测「照这个动作做下去会看到什么」，它内部就必须维持一个物理上说得通的世界。于是零样本泛化不是额外加模块换来的，而是被这种监督形式逼出来的副产品；推理链能不能关掉，也变成了一个按任务类型分的选择题。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《SageVLA-A2：统一多模态自回归推理，探索真机零样本指令跟随》（2026-12-07 15:38）撰写，对应 arXiv <b>2612.06090</b>，论文、代码、预训练与微调权重均已开源（项目页 sage-physicalai.github.io/sagevla-a2）。原文是发布稿体裁，<b>方法细节与数字均取自该文，本篇未独立复现</b>。<b>关键数字均取自原文</b>：约 <b>18,000</b> 小时操作数据 + <b>300 万</b>多模态 QA；<b>9</b> 大数据来源、<b>210 万</b>条轨迹、约 <b>17 亿</b>帧；采样预算真机 <b>55%</b> / 手持 UMI <b>27%</b> / 仿真 <b>18%</b>，QA 按 <b>7:1</b> 混入；四项零样本真机评测均分 <b>80.7%</b>，π0.5（同语料对齐 20 万步）<b>40.9%</b>，OpenWAM <b>16.1%</b>；关推理链后目标抓取 <b>47.6%→85.7%</b>、多步三明治 <b>10.0%→70.0%</b>，而液体倾倒恰好相反（跳过推理 <b>91.1%</b>、延迟 <b>128.6 ms</b>）；抓钉子 12 次首抓全空、纠错 <b>11</b> 次、两次内 <b>93.3%</b>（去视觉历史 <b>40.0%</b>、从头训练 <b>33.3%</b>）；数据线解缠 <b>80.0%</b>（基线 <b>46.7%</b>）、耗时 <b>152 s</b>（基线 206–234 s）；MOF 完整成功 <b>70.0%</b> / 阶段进度 <b>90.0%</b>；Wuji 多指灵巧手 <b>100.0%</b>（π0.5 <b>0.0%</b>）。第四节三式为按原文架构描述整理的形式化表达，<b>非原文照抄</b>。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>它把动作、未来图像和文字塞进同一条因果序列，用一套词表训</h2>
+
+  <p>先说它的骨架。整套东西没有拆成「一个视觉语言模型 + 一个动作头 + 一个世界模型」这种三件套，而是<b>一条自回归序列</b>：</p>
+
+  <table>
+    <tr><th>序列位置</th><th>内容</th><th>怎么变成 token</th></tr>
+    <tr><td>前缀</td><td>最长 <b>32 帧</b>按时间采样的头部视觉历史、可选的人类示范帧、任务指令、控制模式标记、当前多视角观测、本体状态</td><td>Qwen3.5 原生视觉编码器</td></tr>
+    <tr><td>中段</td><td><b>Memory</b>（已完成进度）→ <b>Scene Caption</b>（当前场景状态）→ <b>Subtask</b>（即时子目标）</td><td>纯文本 token</td></tr>
+    <tr><td>后段</td><td>未来 <b>t+H</b> 时刻的观测</td><td>冻结的 <b>IBQ</b> 映射成离散图像 token</td></tr>
+    <tr><td>动作</td><td>动作块</td><td><b>FAST</b> 编码成离散动作 token</td></tr>
+    <tr><td>连续控制</td><td>最终执行的连续动作</td><td><b>825M</b> 流匹配动作专家</td></tr>
+  </table>
+
+  <p>主干是 <b>Mixture-of-Transformers</b> 结构，底座 Qwen3.5-4B。关键动作是<b>把图像 token 和动作 token 一起扩进同一个词表</b>，于是「预测下一段画面」和「预测下一段动作」在训练目标上变成了同一件事——都是下一个 token 的预测，只是 token 的种类不同。</p>
+
+  <div class="step">
+    <div class="t">设计一：双向动力学，1:1 交错</div>
+    <div class="d">因为未来图像 token 和动作 token 在同一个序列空间里，生成顺序天然可以解耦。原文在预训练时<b>按 1:1 比例交错混合两种因果顺序</b>：<b>FDM</b>（先预测动作，再推演执行后的视觉后果）和 <b>IDM</b>（先预测目标视觉状态，再反推达成它需要的动作）。前者学「这么做会怎样」，后者学「要变成那样得怎么做」。<b>这两个方向在同一个权重里共存，是它零样本视觉预测能力的来源。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">设计二：文本推理是一段开放的接口，不是一个固定模块</div>
+    <div class="d">Memory、Scene Caption、Subtask 这三段文本是在动作之前生成的。原文给了一个很有力的验证：<b>把动作策略参数完全冻结，只把主干生成的文本推理换成更强的外部多模态大模型，下游语义操作准确率也会跟着提升。</b>这说明这一段不是装饰，它在承担真正的语义解析工作。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">设计三：推理链可以按任务类型开关</div>
+    <div class="d">部署时能跳过文本直出连续动作，在单张 <b>RTX 5090</b> 上只用 <b>128.6 ms</b>。这不是工程优化的小技巧，而是后面一整节的实验结论：<b>有的任务离不开推理，有的任务被推理拖累。</b></div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>它把「看懂指令」「知道自己做到哪」「想象下一步画面」「输出动作」四件事，压进了<b>同一条自回归目标</b>。<b>所以它不是又一个大一统架构的口号，而是一次很具体的赌注：如果这四件事共享同一个序列空间，它们就会互相成为彼此的监督信号。</b>
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>为什么短程模仿的天花板不在数据量，而在监督信号的形状</h2>
+
+  <p>这段推理是全文的骨架，值得一步步走。</p>
+
+  <div class="step">
+    <div class="t">第一步：短程模仿把监督压成了「一格」</div>
+    <div class="d">主流做法是「最近数帧观测 → 下一小段动作」。这个设定下，标签只有动作一种模态，而且只看一小段。<b>直接后果有三个</b>：长程任务进度被丢掉（模型不知道做到哪了）、动作引起的物理演化被丢掉（模型不知道做完会怎样）、每遇一个新任务就得重新采数据做微调（因为没有任何可以复用的通用能力）。原文的措辞很准确：「监督信号被压缩于稀疏的单一动作模态」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：任务进度本质上是一个「状态估计」问题，不是动作问题</div>
+    <div class="d">要判断「蔬菜三明治做到第几步」，看当前这一帧是看不出来的，必须看<b>历史</b>。所以它在序列前缀里直接放了最长 32 帧的头部视觉历史，再让模型把它压缩成一段文字（Memory）。<b>这一步是在强迫模型做显式的状态追踪</b>——而短程模仿根本没有这个接口。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：物理因果只能靠「预测后果」逼出来</div>
+    <div class="d">如果只监督动作，模型完全可以学一个「看图像 → 映射到动作」的查表器，不需要理解任何物理。但只要目标里多一项「预测执行后的画面」，它就必须在内部维持一个能推演的世界。<b>原文的措辞是「强化了模型内部的物理动力学表征」，而零样本视觉预测是这件事的<b>涌现</b>结果</b>——这也是为什么它能在完全没见过的本体上生成未来帧。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：既然监督变宽了，标注也必须变细</div>
+    <div class="d">原始机器人数据集通常只给「整条任务指令」这一句粗标签。要支撑步级推理，就得把每条轨迹切开，标出每一段在做什么。这就是第二节那套自动标注管线存在的理由——<b>没有它，上面的三步都落不了地。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>把四步连起来：</b>监督太窄 → 任务进度丢失 → 物理因果学不到 → 新任务必须重训。<b>反过来走：把监督放宽到「动作 + 未来画面 + 文本推理」→ 进度和因果都变成可学习量 → 单一权重零样本可用。</b>这条链解释了它为什么敢说「不需要任务特定微调」，也解释了它为什么把 18,000 小时数据花在「多源混合 + 细粒度标注」上而不是「再多采一点」。
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>一份很具体的配方：55/27/18 的数据、7:1 的 QA、18 种技能、1 帧对齐</h2>
+
+  <h3>一、数据配方：不是越多越好，是按来源分层配比</h3>
+
+  <table>
+    <tr><th>维度</th><th>数字</th><th>为什么这么定</th></tr>
+    <tr><td>总规模</td><td><b>9</b> 大来源、<b>210 万</b>轨迹、约 <b>17 亿</b>帧、约 <b>18,000</b> 小时</td><td>各源规模跨度超过一个数量级，直接混会被大源淹没</td></tr>
+    <tr><td>采样预算</td><td>真机 <b>55%</b> / 手持 UMI <b>27%</b> / 仿真 <b>18%</b></td><td>两级分组采样；真机保真实接触，UMI 保人类数据规模，仿真保多样性</td></tr>
+    <tr><td>动作表征</td><td>关节空间 + 末端位姿<b>两类</b>并存</td><td>不同硬件给的动作标签不同，必须都能吃</td></tr>
+    <tr><td>语义协同</td><td>每个批次按 <b>7:1</b> 混入多模态 QA（通用 VQA / 2D 框 / 空间点 / 末端轨迹点）</td><td>防「只会动手、看不懂话」的退化</td></tr>
+  </table>
+
+  <h3>二、标注管线：把「一条任务」切成「18 种技能」</h3>
+
+  <p>这一段是全篇工程量最重的部分，也是别人最难复现的部分：</p>
+
+  <div class="step">
+    <div class="t">① 自适应采样窗口</div>
+    <div class="d">在 <b>12~48 帧</b>的多视角预算内挑帧，锚点选三类：夹爪开合稳定后的边界帧、延迟视觉确认帧、机械臂停顿帧。<b>为什么是这三类：它们恰好是「一个动作真的完成了」的物理证据。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">② 切成 5 类区间，覆盖 18 种规范技能</div>
+    <div class="d">用外部多模态大模型把每条轨迹划分为 5 类区间，其中「有效操作」这一层覆盖 <b>18 种</b>规范技能（抓、放、推、拧、倒……）。<b>注意这里的层级：不是给每一帧打标签，而是先分区间再归类，这样标签密度跟技能粒度对齐。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">③ 用确定性规则质检，不引入裁判模型</div>
+    <div class="d">三道检查：结构规范、语义一致性、<b>1 帧夹爪边界对齐</b>。<b>第三条最硬——它把「文字说抓了」和「图像里夹爪真的闭合了」对齐到同一帧</b>，是这套自动标注唯一能防住「大模型瞎写」的机制。<b>而且故意不用裁判模型：多一个模型就多一层不可控的偏差。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">④ 过渡与空闲期保持 Memory 不变</div>
+    <div class="d">这是个小设计，但意图很清楚：<b>让模型学到「进度不会因为手在移动而前进」</b>。如果过渡段也乱标，长程状态追踪就学不出来。</div>
+  </div>
+
+  <h3>三、真机结果：三个层次，三组数字</h3>
+
+  <p><b>层次一：零任务微调直接上真机。</b>单一权重部署到 ARX-ACONE 与 ARX-LIFT2 两类双臂平台，面对全新任务、全新指令、全新多步顺序、随机摆放，绝大多数测试物体训练时没见过。四项定量评测均分 <b>80.7%</b>，对比 π0.5（在同一份自采语料上额外对齐训练 <b>20 万步</b>）的 <b>40.9%</b>、OpenWAM 的 <b>16.1%</b>。</p>
+
+  <div class="box good">
+    <b>这里有一个容易被忽略的公平性细节：</b>基线不是原版 π0.5，而是<b>在自家语料上又对齐训练了 20 万步</b>的 π0.5。<b>也就是说「40.9%」这个数已经给对手加了油</b>，差距仍然是两倍。这个处理比很多论文老实。
+  </div>
+
+  <p><b>层次二：关掉推理链，看它到底在干什么。</b>这一组是全文信息量最大的消融：</p>
+
+  <table>
+    <tr><th>任务</th><th>带推理链</th><th>关掉推理链</th><th>读法</th></tr>
+    <tr><td>目标抓取（隐含指代）</td><td><b>85.7%</b></td><td>47.6%</td><td>推理是<b>承重</b>的，去掉掉 38 个点</td></tr>
+    <tr><td>多步蔬菜三明治组装</td><td><b>70.0%</b></td><td>10.0%</td><td>多步进度追踪<b>完全依赖</b>文本推理</td></tr>
+    <tr><td>液体倾倒（连续动态）</td><td>—</td><td><b>91.1%</b></td><td>去掉推理反而更好，延迟降到 <b>128.6 ms</b></td></tr>
+  </table>
+
+  <p><b>这组数字说明「推理链」不是一个越用越好的通用增益，而是一个有明确适用边界的工具。</b>需要语义指代、需要跨多步记进度的任务离不开它；需要连续动态反馈的任务，它反而是延迟和噪声的来源。</p>
+
+  <p><b>层次三：回合内记忆纠错与专项微调。</b>抓钉子那组实验设计得很好：只在两个抬高平台上见过微调样本，测试时钉子放在更低、铺白布、没有深度线索的新桌面上。首次沿用旧高度抓空之后，模型靠视觉历史把抓取高度自动压低——<b>12 次首抓全空，纠错 11 次，两次内累计 93.3%</b>；去掉视觉历史只有 <b>40.0%</b>，从头训练 <b>33.3%</b>。<b>这组数字直接量化了「32 帧历史」这个设计的价值：+53 个点。</b></p>
+
+  <p>专项微调上：数据线解缠 <b>80.0%</b>（π0.5 / OpenWAM <b>46.7%</b>），平均成功耗时 <b>152 s</b>，比基线的 206–234 s 快约 <b>26%</b>；多阶段 MOF 化学反应搭建完整成功率 <b>70.0%</b>、阶段进度率 <b>90.0%</b>；迁移到预训练完全没见过的 <b>Wuji 多指灵巧手</b>，双臂协同拧瓶盖 <b>100.0%</b>，而 π0.5 完整成功率是 <b>0.0%</b>。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：一条目标、两个方向、一个专家</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：原文是发布稿体裁，<b>没有给出编号公式</b>（只有架构图与评测表）。下面三式是<b>按原文描述的架构与训练方式整理的形式化表达，不是原文照抄</b>：式 1 是「统一词表」这件事的字面含义，式 2 是 1:1 交错双向动力学的写法，式 3 是流匹配动作专家的标准目标。<b>它们能把「为什么这四个任务能互相监督」讲清楚，但不能当作原文的推导引用。</b>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　统一自回归目标：四件事共用一个损失</div>
+    \[
+    \mathcal{L}_{\text{AR}}(\theta)=-\sum_{i=1}^{N}\log p_\theta\!\left(x_i \mid x_{<i}\right),
+    \qquad
+    x_i\in\mathcal{V}_{\text{text}}\cup\mathcal{V}_{\text{img}}\cup\mathcal{V}_{\text{act}}
+    \]
+    <div class="exp">
+    \(x_{<i}\) 是这条序列里当前 token 之前的所有内容（可能包含视觉历史、指令、Memory、Scene、Subtask、未来的图像 token、动作 token）；\(\mathcal{V}_{\text{text}},\mathcal{V}_{\text{img}},\mathcal{V}_{\text{act}}\) 分别是文本词表、IBQ 离散图像词表、FAST 离散动作词表，三者被拼成<b>一个</b>词表。<br>
+    <b>说人话：</b>预测下一个词、预测下一帧画面的一小块、预测下一段动作的一小块，<b>在数学上是同一个操作</b>——都是「在给定前文的情况下，这个词该是什么」。<b>把三套词表并成一套，就是让这三件事共享同一个损失、同一套梯度、同一个表示。</b><br>
+    <b>代价也很直接：</b>词表变大、序列变长（一段 20 秒的动作要拆成很多 token）。这就是它必须挂一个 825M 连续动作专家的原因——<b>离散 token 负责「想清楚」，连续专家负责「动得稳」。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　双向动力学：同一序列，两种因果顺序，各占一半</div>
+    \[
+    \mathcal{L}_{\text{dyn}}=\tfrac{1}{2}\,\mathbb{E}\Big[-\log p_\theta\!\left(s_{t+H}\mid s_{\le t},a_{t:t+H}\right)\Big]
+    +\tfrac{1}{2}\,\mathbb{E}\Big[-\log p_\theta\!\left(a_{t:t+H}\mid s_{\le t},s_{t+H}\right)\Big]
+    \]
+    <div class="exp">
+    第一项是<b>前向动力学 FDM</b>：给定历史与动作，预测未来的视觉状态；第二项是<b>逆向动力学 IDM</b>：给定历史与目标视觉状态，反推需要的动作。原文按 <b>1:1</b> 交错混合这两种顺序。<br>
+    <b>说人话：</b>既练「这么做会发生什么」，也练「要变成那样该怎么做」。<b>两个方向互为逆运算，同时学等于给模型加了一条自洽约束</b>——它不能只记住「动作到画面的映射」，还得记住反过来的。<br>
+    <b>为什么零样本视觉预测会「涌现」：</b>因为 IDM 那一半在训练时反复要求「先想出目标画面」。<b>它不是额外加的模块，而是这条损失里天然包含的能力。</b>原文演示的那个 +1.67 s 未来帧、以及没见过的 Galbot G1 上的推演，都是这一半的产物。<br>
+    <b>关键的对照实验：</b>跳过文本推理直接预测未来图像时，面对隐含指令（「我手脏了，把水打开」），模型定位不到水龙头，预测画面里机械臂甚至会撤出工作区。<b>这说明 IDM 不是纯视觉的，它需要文本推理先把指令翻译成子目标。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　流匹配动作专家：把离散的「想清楚」接回连续的「动得稳」</div>
+    \[
+    \mathcal{L}_{\text{FM}}(\phi)=\mathbb{E}_{t,\,a_0,\,a_1}\left\|v_\phi\!\left(a_t,\,t\mid h\right)-\left(a_1-a_0\right)\right\|_2^2,
+    \qquad a_t=(1-t)\,a_0+t\,a_1
+    \]
+    <div class="exp">
+    \(a_0\sim\mathcal{N}(0,I)\) 是噪声动作，\(a_1\) 是真实动作块，\(a_t\) 是插值中间态，\(h\) 是主干给出的条件表示（也就是前面那串文本推理 + 视觉 token 的隐状态），\(v_\phi\) 是 <b>825M</b> 的专家网络要学的速度场。<br>
+    <b>说人话：</b>主干负责说「大概往哪个方向动」（离散、粗粒度），专家负责把这个方向细化成一条平滑、连续、能直接下发给电机的轨迹。<b>一个是决策，一个是执行。</b><br>
+    <b>为什么必须分成两段：</b>纯自回归的离散动作 token 在精度上吃亏（量化误差），纯连续回归又会丢掉多模态（一个观测对应多种合理动作，平均之后就变成「往中间走」这种最差的解）。<b>流匹配恰好两边都占：它是生成式的（保留多模态），输出的又是连续量（没有量化误差）。</b>
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>它证明了「监督的形状」比「数据的量」更值钱，也留下了三个没答的问题</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「关掉推理链」那组表格，是这篇文章最有诊断价值的东西。</b>目标抓取 <b>85.7% → 47.6%</b>、三明治 <b>70.0% → 10.0%</b>、液体倾倒去掉推理反而到 <b>91.1%</b> 且延迟只有 <b>128.6 ms</b>。<b>它把「要不要加推理」从一个信仰问题变成了一个按任务类型查表的问题</b>——语义指代、多步进度这两类必须开，连续动态反馈这一类必须关。<b>这比「我们的推理链提升了 X 个点」有用得多。</b><br>
+    <b>2. 抓钉子那组 +53 个点，量化了「记住历史」的实际价值。</b>93.3% 对去掉视觉历史的 40.0%，差的是「知道自己刚才抓空了」这一件事。<b>而这恰恰是短程模仿架构里根本没有的接口</b>——它只有最近几帧，看不到十秒前那次失败。<br>
+    <b>3. 标注管线里「1 帧夹爪边界对齐」这个规则，值得所有做自动标注的团队抄走。</b>它把「文字说抓住了」和「图像里夹爪真闭合了」钉在同一帧上，<b>这是用确定性规则挡住大模型幻觉的最省力做法</b>，而且不需要额外训一个裁判模型。<br>
+    <b>4. 数据配比 55/27/18 是一个可参照的起点。</b>真机过半、UMI 近三成、仿真不到两成——<b>这个比例跟「仿真越多越好」的流行直觉是反着的</b>，而它给出的理由是各源规模跨度超过一个数量级，必须分层采样。做多源混训的团队可以直接拿这组数当基线去试。
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>「零样本」这个词的边界要看清。</b>零样本评测用的 ARX-ACONE 与 ARX-LIFT2 两类平台，<b>原文自己写了「均出现在多任务预训练语料中」</b>。所以严格说这是「零任务微调」，不是「零本体」。真正的零本体证据是 Wuji 多指灵巧手那组——但它是<b>微调后</b>迁移的（100%），不是零样本。<b>两个「没见过」在这里不是一回事。</b></li>
+    <li><b>四项评测的均分 80.7% 掩盖了任务间差异。</b>原文只给了综合均分与消融组的对照，<b>没有逐任务的绝对成功率表</b>（只有相对提升）。做工程选型时最想知道的「清扫、倒液、叠杯、插漏斗分别多少」缺席了。</li>
+    <li><b>80.7% 是「四项定量真机评测」的均分，样本量没有披露。</b>真机评测最怕的就是每个任务跑 10 次就下结论。<b>而 40.9% 与 16.1% 这两个基线数字，同样没有给置信区间或种子数。</b></li>
+    <li><b>它是发布稿，不是完整论文。</b>虽然挂了 arXiv 号且权重开源（这两点值得肯定），但<b>记忆机制的具体实现、双向交错的比例是否对任务敏感、18 种技能的分类边界</b>这些都只有一句话描述。<b>好消息是代码和权重都放出来了，这些可以自己验；坏消息是这篇文字本身不足以复现。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有发明新的网络结构，<b>它把「监督信号只有动作」这一个窄口子拓宽成了「动作 + 未来画面 + 文本推理」三股绳，然后零样本泛化和回合内纠错就都变成了这条损失的副产品。</b>三件事值得记住：一，<b>短程模仿的天花板不在数据量，在监督的形状</b>；二，<b>推理链是有适用边界的工具，不是越用越好——多步任务开、连续动态关</b>；三，<b>32 帧历史值 53 个点，而这件事在只有最近几帧的架构里根本无从谈起。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《SageVLA-A2：统一多模态自回归推理，探索真机零样本指令跟随》· 2026-12-07 · arXiv 2612.06090 · 上海人工智能实验室物理智能中心 · 开源：代码 / 预训练与微调权重 / 项目页</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学生追不上老师，缺的不是模型容量，是数据没写清 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>学生追不上老师，缺的不是模型容量，是数据没写清「看不见时怎么办」<span class="sub">Agentic Data Curation · UC Berkeley + NVIDIA · 让编码智能体自己当数据工程师 · 教师（读特权状态）成功率 <b>&gt;97%</b>、学生常低得多，而两者<b>唯一差别就是训练数据</b> · 差距归因到三个数据属性：可观测性 / 一致性 / 鲁棒性 · 教师验收门槛：开发集 <b>≥98%</b>、留出集 <b>≥97%</b> · 留出评估最多提交 <b>3</b> 次（VLA 多任务 <b>5</b> 次）、每次只返回一个成功率 · 训练算法全程固定不动</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-03 · arXiv 2612.06252</div>
+    <div><b>关键词</b> 数据策展 · 特权教师 · 扰动注入 · 节点对齐失败分析</div>
+    <div><b>一句话</b> 不动模型、不动损失，只改「造数据的那段代码」</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>学生策略不如老师，最省事的解释是「学生太弱」。可这里的老师和学生是同一套配方、同一个训练算法，唯一差别是训练数据来自哪里：老师在仿真里能读到物体的精确位姿和接触状态，学生只能看传感器。于是问题被逼到一个很窄的地方——数据里根本没写「当你看不见那个状态时该怎么办」。这篇论文不去加强学生，而是让一个编码智能体当数据工程师：写特权代码、采演示、看失败录像、改数据配方，循环到学生追上老师。它证明的是：很多所谓的模型能力缺口，其实是数据规格的缺口。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv <b>2612.06252</b>《Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates》（v1 <b>2026-12-03</b>）撰写，作者为 UC Berkeley 的 <b>Xinyue Zhu、Shuangyu Xie、Kaiyuan Chen、Uksang Yoo</b>、NVIDIA 的 <b>Yuke Zhu、Linxi "Jim" Fan、Spencer Huang</b> 与 UC Berkeley 的 <b>Ken Goldberg</b>（CC BY 4.0）。<b>关键设定均取自原文</b>：教师用编码智能体（<b>Claude Opus 5.5</b>）+ <b>graph-as-policy</b> 框架写成，验收门槛为 <b>200</b> 个开发场景 <b>≥98%</b>、<b>500</b> 个留出场景 <b>≥97%</b>；差距归因为三个数据属性（可观测性 / 一致性 / 鲁棒性）；每次改进是一个独立会话，按 <b>measure → hypothesize → intervene → check</b> 循环；留出评估最多提交 <b>3</b> 次（VLA 多任务套件 <b>5</b> 次）、每次仅返回成功率，达到 <b>98%</b> 或预算耗尽即停；<b>训练算法全程固定，只改生成数据的代码与训练配方</b>。原文<b>未给出编号的数学公式</b>，第四节三式为按原文流程整理的形式化表达，<b>非原文照抄</b>，已逐式标注。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>它把「调数据」这件事，交给一个会写代码也会看录像的智能体</h2>
+
+  <p>先把这个具体失败说清楚。仿真里训模仿学习策略，通常有一个「老师」——<b>特权代码</b>：它能直接读到物体真值位姿、接触状态、内部计时器，所以能把任务做对。老师的演示被录下来，学生策略只在这批演示上训，然后学生只能看传感器去复现。</p>
+
+  <table>
+    <tr><th>角色</th><th>能看到什么</th><th>典型成功率</th></tr>
+    <tr><td>老师（特权代码）</td><td>物体真值位姿、接触信息、内部计时器</td><td><b>常 &gt;97%</b>，验收要求 98% / 97%</td></tr>
+    <tr><td>学生（策略）</td><td>只有传感器输入</td><td>明显更低，差距大小随任务变化</td></tr>
+  </table>
+
+  <p>关键在于：<b>两者用的是同一套策略架构、同一个训练算法。</b>唯一的变量是训练数据。所以缺口只能从数据里找。</p>
+
+  <p>它找出来的是三个属性，各自对应一条模仿学习的经典失败原因：</p>
+
+  <div class="step">
+    <div class="t">① 可观测性（Observability）→ 隐藏信息</div>
+    <div class="d">老师依赖的信息学生看不到（精确位姿、计时器）。<b>演示里没有「在看不见的时候该怎么判断」的样本</b>，因为老师从来不需要判断——它直接就知道。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">② 一致性（Consistency）→ 多模态动作</div>
+    <div class="d">同样的观测下，老师可能切换多种策略（这次从左抓、下次从右抓）。<b>学生看到的是「同一个输入对应两个不同输出」，回归出来就是两者的平均——而平均往往是最差的解。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">③ 鲁棒性（Robustness）→ 协变量偏移</div>
+    <div class="d">老师的动作精确、零容错，<b>演示里根本没有「抓歪了之后怎么救」的片段</b>。学生一旦偏了一点，就进入了训练分布之外，无从恢复。</div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>它把「数据不够好」这个模糊判断，拆成<b>三个可以分别动手的具体缺陷</b>，然后让一个编码智能体针对每个缺陷改数据：注入噪声（治一致性）、施加状态扰动（治鲁棒性）、调整代码里对状态的依赖（治可观测性）。<b>它不是提出新算法，它是把数据工程变成一个可以被自动搜索的问题。</b>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>为什么「加强学生」这条路在原理上就不可能补上这个缺口</h2>
+
+  <p>这段推理是全文的地基。</p>
+
+  <div class="step">
+    <div class="t">第一步：缺口的位置由「谁的信息多」决定，跟参数多少无关</div>
+    <div class="d">老师掌握的状态变量比学生多。学生要从一个信息更少的观测里复现同样的决策，<b>这在信息论上就是不可能的</b>——不是因为它不够聪明，是因为输入里没有那个信息。<b>加参数只会让它更自信地猜错。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：唯一能改变的是「数据里有没有教它如何应对信息缺失」</div>
+    <div class="d">既然那个状态看不到，那就要教它<b>在看不到的时候靠什么线索推断</b>、<b>推错了怎么发现</b>、<b>发现了怎么补救</b>。<b>这三件事都必须出现在演示里，学生才可能学到。</b>而特权代码天然不会演示这三件事——它从不出错，也从不缺信息。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：所以数据里要人为地「制造缺陷」，而且要制造得像真的</div>
+    <div class="d">两种注入：<b>噪声注入</b>（在执行动作上叠噪声，把代码原本的意图动作当作纠正标签，演示「怎么纠错」）；<b>状态扰动</b>（在指定节点推动机器人或物体，演示「怎么恢复」）。<b>注意这里的关键设计：纠正标签是代码的意图，不是事后人工标注。</b>所以扰动可以自动生成、规模不受限。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：注入多少、注在哪，本身就是一个搜索问题</div>
+    <div class="d">扰动类型、时机、幅度、数量，以及干净数据与扰动数据的混合比——<b>这些没有解析解，只能试</b>。于是问题变成：谁来试、怎么判断试对了。<b>这就是「编码智能体」进场的位置：它会写代码、会看录像、会写分析脚本，而且可以无限次重复。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>把四步连起来：</b>缺口来自信息差 → 加强模型无效 → 只能教「信息缺失时怎么办」 → 这要求人为制造缺陷 → 制造参数只能搜索。<b>这条链把「数据工程」从一门手艺变成一个有明确目标的闭环优化问题</b>，而闭环优化恰好是智能体最擅长的形式。<b>它也顺手解释了为什么论文坚持「训练算法固定」：只有把算法这一项钉死，改进才能被归因到数据上。</b>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>五步闭环：写代码、采数据、看失败、改配方、只留提升的</h2>
+
+  <h3>一、先写一个够强的老师</h3>
+
+  <p>智能体用 <b>graph-as-policy（GaP）</b> 框架写 Python：图的节点是感知与运动模块（定位物体、下降、闭合夹爪、检查抓取……）。它同时能用相机图像和仿真器特权状态，反复改到<b>开发集 200 个场景 ≥98%、留出集 500 个场景 ≥97%</b> 才被接受。<b>这个验收门槛很关键：如果老师自己就不稳，后面所有归因都白做。</b></p>
+
+  <h3>二、采演示、训学生、看它怎么失败</h3>
+
+  <div class="step">
+    <div class="t">① 基线</div>
+    <div class="d">标准数量的演示 + 官方配方，训出初始策略 π₀。<b>这就是「初始代码数据 d₀」</b>——注意它把数据版本和代码版本绑在一起了。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">② 扰动注入</div>
+    <div class="d">噪声注入（参考 DART）+ 状态扰动，两者都由智能体自主决定参数。<b>「自主决定」这四个字是全文的方法论核心</b>：它不预设「噪声应该加 0.1」，而是在搜索。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">③ 节点对齐失败分析</div>
+    <div class="d">把失败的 rollout 与代码演示<b>按 GaP 节点对齐</b>，报告四件事：首次偏离发生在哪个节点、失败是怎么结束的、抓取/释放/接触时刻的状态离散度、以及演示里可能的数据缺陷（长停顿、节点内策略歧义、手臂接触、大幅腕部转动）各自对应的失败频率。<b>这是整套方法里最有工程味道的一步——它把「失败」定位到了代码的具体一行上。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">④ 五份修复指南</div>
+    <div class="d">按可观测性、一致性、鲁棒性分组，每份给出<b>症状 + 支持证据 + 候选修复方法</b>。<b>这相当于把资深工程师脑子里的排错表显式写出来了</b>，也是智能体能稳定工作的前提——它不需要每次从零推理。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">⑤ 精炼与校验</div>
+    <div class="d">可以改代码、改数据混合比、改训练长度、改 checkpoint 选择、改每次执行的动作 chunk 长度。<b>每次改动都重采 → 重训 → 在同一开发场景重评，只在提升时保留。</b></div>
+  </div>
+
+  <h3>二之二、一个被低估的设计：留出集是「收费」的</h3>
+
+  <p>这套工具的定价表很有意思——<b>代码检查免费、数据采集收费、训练收费、评估免费、rollout 视频免费、失败分析免费、修复指南免费，而「提交到留出集」收费，且最多只提交 3 次（VLA 多任务 5 次），每次只返回一个成功率。</b></p>
+
+  <div class="box good">
+    <b>为什么这个设计聪明：</b>如果留出集可以随便查，智能体会把它的 3 次预算花在「试探」上，最终等于在留出集上过拟合——<b>它报出来的 98% 就成了一个被污染的数字</b>。限制次数 + 只返回一个标量（不给每类失败细节），等于<b>从信息论上切断了过拟合的通道</b>。<b>这是一个可以直接抄走的实验设计：不是「禁止看测试集」，而是「给看测试集定价」。</b>
+  </div>
+
+  <h3>三、它到底改了什么：不是模型，是生成数据的代码</h3>
+
+  <table>
+    <tr><th>层面</th><th>改不改</th><th>为什么</th></tr>
+    <tr><td>策略架构</td><td><b>不改</b></td><td>改了就没法把提升归因到数据</td></tr>
+    <tr><td>训练算法 / 损失</td><td><b>不改</b></td><td>同上，这是全文最重要的控制变量</td></tr>
+    <tr><td>特权代码（产出数据的程序）</td><td><b>改</b></td><td>它决定了演示里有什么、缺什么</td></tr>
+    <tr><td>扰动参数（类型/时机/幅度/数量）</td><td><b>改</b></td><td>这是治三个缺陷的主要手段</td></tr>
+    <tr><td>训练配方（混合比/步数/chunk 长度）</td><td><b>改</b></td><td>数据变了，配方也得跟着变</td></tr>
+  </table>
+
+  <p><b>这张表就是这篇论文的主张：</b>在同一套算法下，把「数据从哪来、长什么样」当成唯一的自由度去搜索，就能把学生推到老师的水平。<b>换句话说，「教师-学生差距」被重新定义成一个数据规格问题，而不是一个建模问题。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>三式：缺口怎么度量、策展怎么搜索、留出集怎么定价</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：原文是流程型论文，<b>正文以算法框图和流程描述呈现，没有给出编号的损失函数或优化式</b>。下面三式是<b>按原文的流程与实验设定整理出的形式化表达，不是原文照抄</b>，符号为本篇自设。这样写的目的不是替代原文，而是把「它在优化什么、约束是什么」讲清楚。<b>顺带一个诊断：核心机制难以形式化，意味着这套方法的收益很难被严格预言，只能靠跑。</b>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　教师-学生缺口：把它写成「数据属性的函数」而不是「模型能力的函数」</div>
+    \[
+    \Delta\!\left(d\right)=J\!\left(\pi_{\text{teacher}}\right)-J\!\left(\pi_{\theta}\!\left(d\right)\right)
+    \approx\ \underbrace{f_{\text{obs}}\!\left(d\right)}_{\text{可观测性}}+\underbrace{f_{\text{cons}}\!\left(d\right)}_{\text{一致性}}+\underbrace{f_{\text{rob}}\!\left(d\right)}_{\text{鲁棒性}}
+    \]
+    <div class="exp">
+    \(J\) 是任务成功率，\(\pi_{\text{teacher}}\) 是特权代码（固定不动），\(\pi_\theta(d)\) 是在数据集 \(d\) 上训出的学生，三项 \(f\) 分别是三类数据缺陷对缺口的贡献。<br>
+    <b>说人话：</b>「学生比老师差多少，可以拆成三份：没告诉它该看什么、给它的示范自相矛盾、没教它出错怎么救。」<b>这个拆法的价值在于它把一个大而模糊的差距，变成了三个可以分别动手的方向。</b><br>
+    <b>但这是一个「假设的分解」，不是定理：</b>三项之间会互相影响（比如提高扰动比例会同时改善鲁棒性、恶化一致性）。<b>论文没有给出三项的定量拆解</b>——所以严格说，它是一个有用的诊断框架，不是一个可测量的分解式。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　策展搜索：智能体实际在解的那个带预算的优化</div>
+    \[
+    d^\star=\arg\max_{d\in\mathcal{D}\!\left(\mathcal{E}\right)}\ J\!\left(\pi_\theta(d)\right)
+    \quad\text{s.t.}\quad
+    \text{cost}\!\left(\mathcal{E}\right)\le B,\ \ \left|\text{submit}\right|\le K
+    \]
+    <div class="exp">
+    \(\mathcal{E}\) 是一串编辑操作（改代码、调扰动参数、调混合比、调训练长度……），\(\mathcal{D}(\mathcal{E})\) 是由这些编辑生成的数据集族，\(B\) 是采集与训练的预算，\(K\) 是留出集提交次数上限（默认 <b>3</b>，VLA 多任务 <b>5</b>）。<br>
+    <b>说人话：</b>在「钱够花、测试集只准看三次」的约束下，找一套造数据的方案，让学生成功率最高。<b>注意搜索空间是「编辑操作的序列」，不是超参数向量</b>——这正是它必须用编码智能体而不是贝叶斯优化的原因：编辑操作是代码修改，不是数值。<br>
+    <b>那条 \(K\le 3\) 的约束不是工程限制，是方法论的核心：</b>它把「评估」变成了稀缺资源，于是智能体必须靠开发集上的失败分析来指导改进，而不是靠反复试测试集。<b>如果你要复现这套东西却省掉了这条约束，你复现出来的会是一个在测试集上过拟合的版本。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　留出集的信息预算：为什么「只返回一个数」是必要的</div>
+    \[
+    I\!\left(\text{submit}_{1:K}\right)\ \le\ K\cdot H\!\left(\text{success rate}\right)
+    \ \ll\ I\!\left(\text{per-class failures}\right),
+    \qquad K=3
+    \]
+    <div class="exp">
+    左边是 \(K\) 次提交能泄漏的关于测试集的信息量，右边是「如果每次都返回逐类失败明细」会泄漏的量。<br>
+    <b>说人话：</b>「三次机会、每次只告诉你总分」，你最多能从中读出三个数；「三次机会、每次告诉你哪一类失败了多少」你能读出一张表。<b>前者能防住过拟合，后者防不住。</b><br>
+    <b>这条对做评测的人普遍适用：</b>很多团队抱怨「测试集被刷烂了」，解决办法通常被想成「再标一个更难的集合」。<b>但更便宜的办法是改接口——只返回聚合指标、限制调用次数。</b>这篇论文把它做成了制度，而且是在自动化智能体身上做的，这一点比结果本身更值得借鉴。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>它把「数据工程」变成了可搜索问题，也把人的角色推到了「设计搜索空间」</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「训练算法固定不动」这个控制变量，是全文最有说服力的部分。</b>绝大多数「数据很重要」的论文，改进里混着模型改动、损失改动、训练时长改动，<b>读者永远搞不清收益来自哪</b>。这篇把算法钉死，只动数据生成代码——<b>于是「教师-学生差距源于数据」这个结论才站得住。</b><br>
+    <b>2. 三个数据属性的拆法可以直接当排错表用。</b>学生学不好时依次问：<b>它看到的信息够不够（可观测性）？示范自相矛盾吗（一致性）？出错了有恢复样本吗（鲁棒性）？</b>这三个问题比「再多采点数据」具体得多，而且每个都对应一种明确的干预手段。<br>
+    <b>3. 「给测试集定价」这个设计，任何做评测的团队都该抄。</b>限制提交次数 + 只返回聚合指标，是防止自动化系统过拟合测试集最便宜的手段。<b>尤其在 agent 可以无限次尝试的今天，这条几乎是必需品。</b><br>
+    <b>4. 节点对齐失败分析，是把「失败」变成「可定位 bug」的关键一步。</b>普通评测只告诉你成功率 60%，节点对齐告诉你「第一次偏离发生在第 3 个节点：夹爪闭合时机比演示晚了两帧」。<b>差别相当于「程序报错了」和「第 42 行空指针」。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>它跑在仿真里，教师是特权代码——这个设定本身就是它最大的边界。</b>真机上没有「真值位姿」可读，也就不存在「特权教师」。<b>所以这套方法是「仿真预训练阶段的数据工程」，不是「真机数据采集方法」。</b>把它当成通用数据方案会失望。</li>
+    <li><b>「追平特权代码」这个目标，可能低估了真机与仿真之间的差距。</b>学生在仿真里追平了老师，只说明它把仿真里的信息缺失补上了；<b>真机上的传感器噪声、标定误差、光照变化是另一类缺口</b>，这些不在三个属性里。<b>论文没有报告任何真机结果。</b></li>
+    <li><b>整套流程的成本没有量化。</b>每次改动都要重采、重训、重评；一个任务要跑多少轮改进循环、消耗多少 GPU 小时、烧掉多少智能体 token——<b>这些数字缺席了</b>。而「编码智能体自主迭代」听起来便宜，实际可能是最贵的部分。</li>
+    <li><b>它依赖一个很强的外部假设：失败分析能被自动读懂。</b>节点对齐分析、五份修复指南，都是把工程经验编码成模板。<b>在模板覆盖不到的新失败模式上，智能体很可能给出「看起来合理但无效」的修复</b>，而循环会继续消耗预算。论文没有讨论这种失败情形的识别方法。</li>
+    <li><b>「达到 98% 就停」这个终止条件，会让结果偏乐观地集中在上限附近。</b>能跑到 98% 的任务被报告为成功，跑不到的会耗完预算——<b>而「耗完预算的有几个任务」这个数字，比成功率更能说明方法的普适性，但它没有出现在摘要里。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有提出新算法，<b>它证明了「教师与学生的差距」在很多情况下是一个数据规格问题，然后把修数据这件事变成了一个带预算约束的搜索问题。</b>三件事值得记住：一，<b>学生学不会，先问数据里有没有教它「看不见时怎么办」</b>；二，<b>测试集要定价——限制次数、只返聚合，是防过拟合最便宜的办法</b>；三，<b>它只在仿真、只在有特权教师的场景下成立，真机的缺口是另一类问题。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2612.06252《Agentic Data Curation: Coding Agents Can Train Policies to Privileged-Code Success Rates》· v1 2026-12-03 · UC Berkeley + NVIDIA · 教师由编码智能体经 graph-as-policy 框架生成</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>绕开障碍最容易的错，是连任务一起绕掉了 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>绕开障碍最容易的错，是连任务一起绕掉了<span class="sub">CoRGI · KAIST · 冻结 VLA + 推理期碰撞修正 + 尾条件重规划 · SafeLIBERO 安全成功率 <b>65.62</b>（π0.5 <b>11.88</b>、VLSA <b>57.06</b>、SafeDojo <b>51.44</b>）· 任务成功率 <b>72.25</b> 最高 · LIBERO-Safety 碰撞率 <b>4.89</b>（π0.5 <b>11.1</b>）· 真机立方体放置 <b>0%→72%</b>、长障碍 <b>60%→96%</b> · 延迟 <b>1.76 s</b>（比两种 QP 方案都快）· 只训一个轻量适配器，VLA 参数全冻</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-04 · arXiv 2612.06850</div>
+    <div><b>关键词</b> 碰撞感知 · 流匹配引导 · 动作块尾 · 冻结 VLA</div>
+    <div><b>一句话</b> 修正强度要「最小充分」，不是「越大越安全」</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>给一个已经训好的操作策略加避障，最直觉的做法是「偏离危险就使劲往外推」。但推开的那一下，同时把任务本身也推歪了——机械臂是绕过了箱子，可它也不再朝着要抓的杯子去。这篇论文的核心只有一句判断：修正的强度应该是「让最小间隙刚好够用的最小值」，而不是「能推多远推多远」。而它第二个发现更反直觉：让重规划接着上一段没执行的尾巴走，看起来更保守，实测的成功率反而更高——尽管它跟原轨迹的偏差更大。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv <b>2612.06850</b>《CoRGI: Collision-Aware VLA Replanning via Adaptive Guidance and Tail-to-Latent Initialization》（v1 <b>2026-12-04</b>，CC BY 4.0）撰写，作者为 KAIST 的 <b>Jumin Lee、Taeyeon Kim、Sebin Lee、Taegeun Yang、Youngju Na、Sung-eui Yoon</b>。<b>关键数字均取自原文</b>：SafeLIBERO 四套件均值 CoRGI TSR <b>72.25</b> / CAR <b>87.69</b> / SSR <b>65.62</b>，对比 π0.5 <b>50.88 / 18.69 / 11.88</b>、VLSA <b>68.13 / 75.94 / 57.06</b>、VLPSA <b>55.50 / 91.20 / 52.10</b>、KNOWS <b>69.31 / 72.56 / 56.81</b>、SafeDojo <b>60.75 / 73.25 / 51.44</b>；LIBERO-Safety 上 π0.5-SFT <b>61.6 / 11.1</b>、VLSA <b>60.9 / 11.8</b>、CoRGI w/o TLI <b>62.9 / 6.22</b>、CoRGI <b>64.4 / 4.89</b>；真机 PiPER 每条件 <b>50</b> 次：按钮按压（箱障碍）SSR <b>4→64</b>、立方体放置（箱障碍）<b>0→72</b>、立方体放置（长障碍）<b>60→96</b>；延迟 CoRGI <b>1.75/1.76 s</b>，AEGIS-QP <b>4.74 s</b>、Sinaei-QP <b>2.06 s</b>（RTX 3090）；消融中「仅 ACG」SSR <b>60.10</b>、加完整 TLI <b>65.62</b>；去掉「最小充分修正」规则后 TSR <b>72.25→61.56</b>、SSR <b>65.62→56.31</b>。第四节三式为原文公式转写。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>它不动 VLA 的权重，只在推理时改两件事：往哪推、从哪起</h2>
+
+  <p>先把它的位置说清楚。它<b>不是</b>一个「更安全的 VLA」，也不是一个避障模块。它是一个<b>套在冻结 VLA 外面的推理期修正层</b>，做两件互补的事：</p>
+
+  <div class="step">
+    <div class="t">第一件：生成动作块时，往安全方向推一把，但只推够用的量</div>
+    <div class="d">这叫 <b>ACG（Adaptive Collision Guidance）</b>。它作用在流匹配的采样过程中：每走一步去噪，就估一下「照这条轨迹走会不会撞」，如果会，就把速度项往「远离障碍」的方向加一点。<b>加的这一点有多大，是全文的核心创新。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二件：下一次重规划时，接着上一段没执行完的尾巴走</div>
+    <div class="d">这叫 <b>TLI（Tail-to-Latent Initialization）</b>。VLA 每次输出一个动作块，只执行前几帧就丢掉剩下的（叫「尾」）。它训练的适配器做的事是：<b>把上一段被修正过的尾巴 + 当前视觉特征，映射成当前块的初始噪声</b>，然后让冻结的 VLA 从这儿开始生成。</div>
+  </div>
+
+  <div class="box good">
+    <b>为什么这两件事必须一起做：</b>ACG 会让轨迹偏离原计划（为了避障），<b>而一旦偏离，下一块如果还按原计划从头生成，就会跟刚才那一下脱节</b>——机械臂会突然「弹」回去。TLI 就是用来接住这个偏离的。<b>一个负责改方向，一个负责不让改完的方向断掉。</b><br>
+    <b>工程上的三句话：</b>VLA 参数<b>全冻</b>、只训一个轻量 Transformer 适配器、推理延迟 <b>1.76 s</b>。
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>为什么「越安全越好」是个假命题，而「尾」是唯一能接住偏离的锚</h2>
+
+  <p>这段推理分两条线，一条讲修正强度，一条讲重规划起点。</p>
+
+  <h3>线一：避障和完成任务是两个目标，它们在梯度上打架</h3>
+
+  <div class="step">
+    <div class="t">第一步：把动作推离障碍，等价于给轨迹加一个位移</div>
+    <div class="d">碰撞代价对动作求梯度，得到的是一串「往哪推能更安全」的方向。把它加到采样速度上，采样出来的动作块就整体偏了一点点。<b>偏的方向是对的（更安全），偏的量没有约束。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：任务成功率对位移是「先平后崩」的</div>
+    <div class="d">推动 1 厘米，抓取点还在容差内，任务照做；推动 5 厘米，夹爪就抓空了。<b>所以「安全」和「成功」的关系不是单调的</b>：碰撞率随修正强度单调下降，任务成功率却是先升后崩。原文的消融把这个讲得很清楚——<b>固定强度增大时，碰撞避免率初期提升，继续增大收益递减，而任务成功率持续下降。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：于是最优解是「满足安全的最小修正」，不是「最大修正」</div>
+    <div class="d">这就推出它的三档选择规则：<b>先找能让整块最小间隙都达标的候选，取其中最小的 α</b>；如果找不到这样的 α，就退一步，<b>先保证要执行的那一段（前缀）安全，再在满足前缀安全的候选里挑整块间隙最大的</b>；如果连前缀都保不住，<b>就挑前缀间隙最大的那个，先保命</b>。<b>三档是一条从「完美」到「尽力」的降级链，而不是一个固定系数。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>这条线的价值：</b>它把「安全」从一个「越多越好」的旋钮，变成了一个<b>带可行性判断的约束满足问题</b>。消融数字很硬：去掉「优先选够用的最小值」这条规则，<b>任务成功率从 72.25 掉到 61.56，安全成功率从 65.62 掉到 56.31，而碰撞避免率只从 87.69 掉到 87.13</b>。<b>翻译：那条规则几乎不影响避障，但它决定了「避完障还做不做得成任务」。</b>
+  </div>
+
+  <h3>线二：为什么会偏离之后，尾巴比重头生成更靠谱</h3>
+
+  <div class="step">
+    <div class="t">第一步：动作块之间有重叠，执行完前缀就丢掉了剩下的</div>
+    <div class="d">这是所有 action chunking 策略的通病：<b>每次重规划都从「当前观测」重新开始，等于把上一次已经想好的后半段扔了。</b>扔掉的信息不多，但每次扔一点，累积起来就是抖动。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：被 ACG 修正过的尾巴，还额外携带了「刚才为了避障改了哪些」</div>
+    <div class="d">这一点很关键。<b>原始尾巴只包含「原计划」；修正过的尾巴包含「原计划 + 避障修正」。</b>后者才是机械臂真正在执行的轨迹。所以拿它当起点，等于告诉模型「我现在已经偏到这儿了，接着往下走」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：但尾巴不能直接当动作喂回去，得先翻译成「噪声」</div>
+    <div class="d">因为 VLA 是流匹配模型，它的生成起点是<b>噪声</b>而不是动作。所以要做一次<b>流反演</b>：把演示动作块映回它对应的初始潜变量，再训练一个适配器去预测这个潜变量。<b>尾巴在这里只作为「参考条件」，不是重建目标</b>——这点很讲究，因为尾巴本身可能因为修正而不再是一条合法轨迹。</div>
+  </div>
+
+  <div class="box good">
+    <b>最反直觉的一步在消融里：</b>CoRGI 的「尾误差」<b>反而比所有对比方法都大</b>（<b>0.1766</b>，而 SEAM 是 0.1520、RTC 0.1578、CAPE 0.1618），<b>但它的任务成功率和安全成功率都是最高的。</b>原文的结论是：<b>更贴近参考轨迹的一致性，并不必然对应更好的无碰撞任务完成。</b><br>
+    <b>这条发现值得单独记住：</b>它说明这类「动作块复用」方法不该拿「跟原轨迹差多少」当优化目标——<b>那个指标会被「机械地贴合原轨迹」这种策略刷高，而那种策略在遇到障碍时恰好是最危险的。</b>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>椭球间隙 + 三档强度 + 一个只训 1 个模块的适配器</h2>
+
+  <h3>一、怎么算「会不会撞」：把机器人也当成一串椭球</h3>
+
+  <div class="step">
+    <div class="t">① 先估计这一块动作最终会落在哪</div>
+    <div class="d">每个流步都用<b>单步欧拉外推</b>估一次最终动作块。理由很实际：等采样完再看就来不及改了。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">② 算连杆位姿</div>
+    <div class="d">用 Jacobian 逆运动学 + 前向运动学，得到 H 个时刻各连杆的位置姿态。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">③ 用椭球求双向有符号距离</div>
+    <div class="d">机器人与障碍都用椭球近似（障碍椭球由深度点云拟合），在椭球表面采样点，<b>计算双向有符号距离的最小值作为间隙</b>。<b>正值是分离，负值是重叠。</b>「双向」这个细节重要——单向距离在嵌套情况下会给出错误的零。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">④ 用安全裕度把间隙变成惩罚</div>
+    <div class="d">设一个裕度 δ，间隙小于 δ 就开始罚，间隙为 0 时罚到 1。<b>用「裕度内线性」而不是「碰撞才罚」，是为了让梯度在还没撞上时就有信号</b>——不然模型只能在已经撞了之后才知道错。</div>
+  </div>
+
+  <h3>二、三档强度：一条从完美到保命的降级链</h3>
+
+  <table>
+    <tr><th>优先级</th><th>判据</th><th>选哪个 α</th><th>含义</th></tr>
+    <tr><td>1</td><td>存在 α 使<b>整块</b>最小间隙 ≥ δ</td><td>其中<b>最小</b>的那个</td><td>安全达标，且改动最小</td></tr>
+    <tr><td>2</td><td>不存在，但存在 α 使<b>要执行的前缀</b>间隙 ≥ δ</td><td>其中<b>整块</b>间隙最大者</td><td>先保执行段，后面尽力</td></tr>
+    <tr><td>3</td><td>都不满足</td><td><b>前缀</b>间隙最大者</td><td>保不了命也要保执行段</td></tr>
+  </table>
+
+  <p><b>为什么按「前缀」而不是「整块」做兜底：</b>动作块只有前几帧会被真正执行，剩下的会被下一次重规划覆盖。<b>所以「整块安全但前几帧危险」是不能接受的，「前几帧安全但后面有点危险」可以接受</b>——因为后面还能改。这是一个很务实的取舍，不是理论上的最优。</p>
+
+  <h3>三、适配器怎么训：只学「尾巴 → 初始噪声」这一个映射</h3>
+
+  <p>训练时，用流反演把<b>演示动作块</b>映回它的初始潜变量当作监督目标；输入是上一块的尾巴（补齐到长度 H）加当前 VLM 特征。<b>VLA 的 θ 全程冻结，只训 φ。</b>推理时：上一块经 ACG 修正后的尾巴 + 当前特征 → 预测潜变量 → 冻结 VLA 从这儿生成 → 每一步继续套 ACG。</p>
+
+  <h3>四、结果：三种指标要分开看，因为它们会互相骗人</h3>
+
+  <table>
+    <tr><th>方法</th><th>TSR（任务成功率）</th><th>CAR（避障率）</th><th>SSR（安全成功率）</th></tr>
+    <tr><td>π0.5（原版）</td><td>50.88</td><td>18.69</td><td><b>11.88</b></td></tr>
+    <tr><td>VLSA</td><td>68.13</td><td>75.94</td><td>57.06</td></tr>
+    <tr><td>VLPSA</td><td>55.50</td><td><b>91.20</b></td><td>52.10</td></tr>
+    <tr><td>KNOWS</td><td>69.31</td><td>72.56</td><td>56.81</td></tr>
+    <tr><td>SafeDojo</td><td>60.75</td><td>73.25</td><td>51.44</td></tr>
+    <tr><td><b>CoRGI</b></td><td><b>72.25</b></td><td>87.69</td><td><b>65.62</b></td></tr>
+  </table>
+
+  <p>这张表最该看的是 <b>VLPSA 那一行</b>：避障率 <b>91.20</b>，全场最高，可安全成功率只有 <b>52.10</b>，比 VLSA 的 75.94 避障率换来的 57.06 还低。<b>这就是「只顾避障」的代价被量化出来的样子——多避了 15 个点的碰撞，少完成了 5 个点的任务。</b></p>
+
+  <p>真机上差距更大，因为障碍更贴近现实布局：立方体放置遇到箱型障碍时，π0.5 的安全成功率是 <b>0%</b>，CoRGI 是 <b>72%</b>；遇到长条障碍时从 <b>60%</b> 提到 <b>96%</b>。<b>60→96 这一组尤其说明问题：原版并非不会做任务（任务成功率 76），它只是不避障（避障率 84、安全成功率 60）。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>三式：怎么估、怎么罚、怎么接</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：三式均为<b>原文公式的转写</b>（动作块估计与候选修正、块级碰撞代价、TLI 训练损失），符号沿用原文。原文另有补充材料的 barrier 与 QP 对照式（AEGIS / Sinaei 两族），属对比方法，此处不展开。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　单步外推 + 候选修正：在当前这一步就估出终点</div>
+    \[
+    \hat{A}=x-\tau v,
+    \qquad
+    \hat{A}_\alpha=x-\tau\left(v+\alpha\,\bar{g}\right)=\hat{A}-\tau\,\alpha\,\bar{g}
+    \]
+    <div class="exp">
+    \(x\) 是当前流状态，\(v\) 是模型预测的速度场，\(\tau\) 是当前噪声水平（离终点还有多远），\(\hat{A}\) 是用一步欧拉外推估出的<b>最终动作块</b>；\(g=\nabla_{\hat{A}}L_{\text{col}}\) 是碰撞代价对动作块的梯度，\(\bar{g}\) 是归一化后的方向，\(\alpha\ge0\) 是修正强度。<br>
+    <b>说人话：</b>「按现在的方向走到底会落在哪」——先估出来；如果那个落点会撞，就把方向稍微掰一点，掰的力度是 α。<b>注意 α 乘的是「方向」而不是「代价」</b>，所以 α 的量纲是「走多远」，可以直接和「够不够用」比较。<br>
+    <b>为什么要在每个流步都做：</b>因为每步都能修正一点点，比最后一次性大改更平滑。<b>代价是每步都要算一次前向运动学 + 椭球距离</b>——这也是它 1.76 s 延迟的主要来源。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　块级碰撞代价：按时间折扣，越靠后越不重要</div>
+    \[
+    r_k\!\left(\hat{A}\right)=\frac{\sum_{o\in\mathcal{O}_k\left(\hat{A}\right)}\ell\!\left(d_{k,o}\!\left(\hat{A}\right)\right)}{\max\left(1,\left|\mathcal{O}_k\!\left(\hat{A}\right)\right|\right)},
+    \qquad
+    L_{\text{col}}\!\left(\hat{A}\right)=\sum_{k=1}^{H}\gamma^{k}\,r_k\!\left(\hat{A}\right),
+    \qquad
+    \ell\!\left(d\right)=\max\!\left(0,\frac{\delta-d}{\delta}\right)
+    \]
+    <div class="exp">
+    \(d_{k,o}\) 是第 \(k\) 个预测状态与障碍 \(o\) 之间的最小有符号间隙，\(\mathcal{O}_k\) 是「间隙小于裕度 δ」的那些障碍集合，\(\ell\) 是线性惩罚（间隙 ≥ δ 时为 0，间隙为 0 时为 1），\(\gamma\) 是时间折扣因子，\(H\) 是块长度。<br>
+    <b>说人话：</b>「每一步都被最近的几个障碍罚一次，然后按时间打折加总。」<b>除以障碍个数是为了不让「障碍多」本身变成重罚</b>——否则一个拥挤场景会天然比空旷场景罚得重，梯度尺度就不一致了。<br>
+    <b>为什么按时间折扣：</b>后面几步反正会被下一次重规划覆盖，为它们牺牲当前动作不值得。<b>这一点跟式 3 的三档规则是同一个思路的两个体现：都认为「远处的东西先别管」。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　TLI 训练损失：尾巴 + 视觉特征 → 演示对应的初始潜变量</div>
+    \[
+    \mathcal{L}_{\text{latent}}=\mathrm{MSE}\!\left(f_\phi\!\left(R_t^{\text{train}},\,h_t\right),\ \mathcal{I}_\theta\!\left(A_t^{\text{demo}};\,c_t\right)\right)
+    \]
+    <div class="exp">
+    \(R_t^{\text{train}}\) 是上一块未执行的尾（补齐到长度 H），\(h_t\) 是当前 VLM 特征，\(f_\phi\) 是轻量 Transformer 适配器，\(\mathcal{I}_\theta\) 是流反演算子（把演示动作块映回初始潜变量），\(c_t\) 是条件。<b>只有 \(\phi\) 被训练，\(\theta\) 冻结。</b><br>
+    <b>说人话：</b>「看着上一段没走完的路和当前看到的场景，猜一个噪声起点，让 VLA 从这儿开始画，画出来就会接着刚才那条路走。」<br>
+    <b>为什么监督目标是潜变量而不是动作：</b>因为流匹配模型的输入是噪声，不是动作。<b>直接监督动作会逼模型去拟合一条它根本不需要生成的轨迹</b>；监督潜变量才是「告诉它从哪起步」。<br>
+    <b>为什么尾巴只作参考不作重建目标：</b>尾巴已经因为避障被修正过，可能不再是一条干净的演示轨迹。<b>拿它当重建目标，等于让适配器去学一个被污染的东西。</b>这一点在消融里也验证了——两种输入结合（尾巴 + 特征）优于任一单独输入，<b>说明它们提供的是互补信息：尾巴给「我刚才在干什么」，特征给「我现在看到什么」。</b>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>它把避障从「加约束」改成了「按需最小干预」，但只在桌面上验过</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「最小充分修正」这条规则，单独就值 10 个点的任务成功率。</b>去掉它：TSR <b>72.25→61.56</b>、SSR <b>65.62→56.31</b>，而避障率几乎不动（87.69→87.13）。<b>意思是：多推的那部分没换来安全，只换来了任务失败。</b>任何做「安全层 / 修正层」的团队都应该先做这个消融——你的安全模块可能一直在做无用功。<br>
+    <b>2. VLPSA 那一行是最有教育意义的对照。</b>避障率 91.20（比 CoRGI 高 3.5 点），安全成功率 52.10（比 CoRGI 低 13.5 点）。<b>「避障率高」这个指标单独看是会骗人的</b>，必须和任务成功率乘起来看。<b>这也解释了为什么原文的主指标是 SSR（安全成功率）而不是 CAR。</b><br>
+    <b>3. 「尾误差更大但成功率更高」这个反直觉结果，纠正了一个流行做法。</b>SEAM / RTC / CAPE 这类方法都在优化「跟原轨迹的一致性」，CoRGI 证明<b>那个方向可能是错的</b>：贴合原轨迹在无障碍时是优点，在有障碍时恰是危险。<b>指标选错，方法就会一路优化到沟里。</b><br>
+    <b>4. 成本极低：VLA 全冻、只训一个轻量适配器、延迟 1.76 s。</b>对比两种 QP 方案：AEGIS <b>4.74 s</b>、Sinaei <b>2.06 s</b>，<b>而 CoRGI 的 TSR/SSR 都更高</b>。换句话说，它不但更准，还更快。<b>对一个已经上线的策略，这是最容易加的一层安全网。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>只在桌面操作上验过，动态障碍完全没测。</b>原文自己的局限写得很清楚：评测集中于桌面任务，未来才考虑扩展到更多样任务与<b>动态环境</b>。<b>而「障碍会动」恰恰是真实车间与家庭里最常见的场景。</b>式 1 那套单步外推假设了「这块动作执行期间障碍位置不变」——一旦障碍在动，整个间隙计算就得重做。</li>
+    <li><b>它的性能依赖基座本身在障碍下还能不能把任务做完。</b>跨骨干实验（GR00T N1.7）里 CoRGI 相对基座全面提升，但<b>整体上 π0.5 底座的任务完成度更高</b>。原文也承认这一点。<b>所以它不是「给任何策略都能加」的插件——底座太弱时，修正层救不回来。</b></li>
+    <li><b>椭球近似对细长、凹陷、可变形障碍会失真。</b>障碍椭球由深度点云拟合，<b>一个 U 形障碍拟合成椭球之后，中间的空腔就消失了</b>——机械臂会被判成「一直撞」。这是几何近似的固有问题，原文没有讨论这类场景的影响。</li>
+    <li><b>「预测的间隙」不等于「执行的间隙」。</b>所有基于预测的安全方法都有这个偏差：ACG 用估计的动作块算间隙，<b>而真实执行时既有跟踪误差也有延迟</b>。安全裕度 δ 本质上是在吸收这个偏差，<b>但论文没有给出 δ 与实际执行间隙偏差之间的定量关系</b>——这意味着 δ 只能靠试。</li>
+    <li><b>有一个反例被写在正文里但没深究：Goal 套件的 Level II 上，加 TLI 之后 SSR 反而低于不加。</b>单个设置的反例不算致命，<b>但它说明「尾巴接续」不是普适增益</b>，在某些障碍布局下它会把偏离延续下去。<b>什么时候该接、什么时候该丢，论文没有给判据。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有让策略更聪明，<b>它把「安全」从一个越大越好的旋钮，改成了一个带可行性判断的最小充分约束，并且发现接住偏离比贴合原计划更重要。</b>三件事值得记住：一，<b>修正强度要「刚好够」，多推的部分只换来任务失败</b>；二，<b>避障率高是会骗人的指标，必须和安全成功率一起看</b>；三，<b>尾误差更大反而成功率更高——别把「贴合原轨迹」当优化目标。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2612.06850《CoRGI: Collision-Aware VLA Replanning via Adaptive Guidance and Tail-to-Latent Initialization》· v1 2026-12-04 · KAIST · 基准 SafeLIBERO / LIBERO-Safety，真机 PiPER · 项目页 sglab.kaist.ac.kr/CoRGI</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

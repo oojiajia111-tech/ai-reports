@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>引用量是一把滞后一年的尺子，所以真正该看的是斜率 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>引用量是一把滞后一年的尺子，所以真正该看的是斜率<span class="sub">Robot Learning 2026 数据集 · <b>10,308</b> 篇论文（2026-01-01 ~ 12-04）· 21 个主题 · 中国 <b>3,213</b> 篇、美国 <b>2,663</b> 篇（合计 <b>57%</b>）· 清华 <b>356</b> / 上交 <b>242</b> / 北大 <b>219</b> · Manipulation <b>2,844</b>、World Models <b>1,169</b> · 引用中位数 <b>1</b>、均值 <b>5.0</b>、<b>40%</b> 零引用 · Top1 <b>972</b> 次（NVIDIA，世界动作模型）</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-07</div>
+    <div><b>体裁</b> 数据榜单 · 年度综述</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>引用榜最容易犯的错，是把它当成一张质量排行榜。它其实是张注意力分布图：一篇二月发的论文比十一月发的多攒了九个月的时间，所以「总量」里混着「早晚」，必须先除掉天数才可比。而除完之后你会发现另一个事实——这行的引用分布是极端长尾的，中位数只有 1 次，四成论文一次没被引过，头部 972 次的那篇和腰部根本不在同一个量级。所以这份榜单真正的信息量不在名次，而在于它顺带交代了三件事：钱和注意力正在往哪个方向流、这套统计口径本身有哪些偏差、以及一个刚入行的人该按什么顺序读这五十篇。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《2026 年具身智能领域引用量最高的 50 篇论文》（2026-12-07 12:22）撰写，原文基于公开项目 <b>Top 10 Robot Learning Papers of 2026</b>（jiafei1224.github.io）整理的榜单。这是<b>第三方数据榜单，不是论文、没有同行评审</b>，其结论完全取决于作者的筛选口径与两个引用数据库的抓取时点。<b>关键数字均取自原文</b>：统计范围 <b>2026-01-01 至 2026-12-04</b>、共 <b>10,308</b> 篇；中国 <b>3,213</b> 篇、美国 <b>2,663</b> 篇、合计约 <b>57%</b>；清华 <b>356</b>、上交 <b>242</b>、北大 <b>219</b>；主题分布 Manipulation <b>2,844</b>、World Models <b>1,169</b>、Navigation <b>978</b>、3D &amp; Scenes <b>775</b>、Humanoids <b>613</b>、Agentic Robotics <b>588</b>；引用中位数 <b>1</b>、平均 <b>5.0</b>、约 <b>40%</b> 零引用、约 <b>12%</b> 达到 10 次以上；10 月单月约 <b>1,499</b> 篇为全年峰值；Top1 为 NVIDIA 的 <i>World Action Models are Zero-shot Policies</i>（<b>2602.15922</b>，2026-02-17，<b>972</b> 次）。第四节三式为按原文口径整理的形式化表达，<b>非原文照抄</b>。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>它不是论文排行，是一份「注意力怎么分配」的年度切片</h2>
+
+  <p>先把口径说清楚，否则后面所有数字都会读错。这份榜单的取样框是：</p>
+
+  <table>
+    <tr><th>维度</th><th>口径</th><th>这一条会带来什么偏差</th></tr>
+    <tr><td>时间</td><td><b>2026-01-01 ~ 2026-12-04</b> 首次上 arXiv</td><td>十二月的论文只统计了四天，年底的爆发被系统性低估</td></tr>
+    <tr><td>来源</td><td>arXiv <b>cs.RO</b> 为主，加其它分类里的机器人相关研究</td><td>投 ICRA / CoRL 但没挂 arXiv 的工作完全不在框内</td></tr>
+    <tr><td>筛选</td><td>关键词匹配 Robot Learning、机器人基座模型、Agentic Robotics、数据集与基准等方向</td><td>「关键词匹配」意味着标题里没用这些词的好文章会被漏掉</td></tr>
+    <tr><td>规模</td><td><b>10,308</b> 篇，覆盖 <b>21</b> 个主题</td><td>单篇可属多个主题，也可不属于任何主题——所以主题数加起来不等于总数</td></tr>
+    <tr><td>排序</td><td>按总引用量（Semantic Scholar 与 OpenAlex 取<b>较高值</b>），截止 2026-12-04</td><td>取 max 是个偏乐观的选择，两家都漏的论文会被低估</td></tr>
+  </table>
+
+  <p>框内长这样：<b>Manipulation 2,844 篇</b>一家独大，World Models <b>1,169</b>、Navigation <b>978</b>、3D &amp; Scenes <b>775</b> 排在后面，Humanoids <b>613</b>、Agentic Robotics <b>588</b> 是体量最小但增速最快的两块。<b>十月的 <b>1,499</b> 篇是全年单月峰</b>，九到十一月构成产出高原。</p>
+
+  <div class="box good">
+    <b>这份榜单最值得先看的一句话，是它自己的免责声明：</b>「引用量受到论文发表时间、研究方向和学术传播周期等因素影响，<b>并不能完全代表论文的技术价值</b>；GitHub Stars 也更多反映开源社区关注度，而非研究质量。」<b>一个榜单主动告诉你别拿它当排行榜，这件事本身比榜单名次更有信息量。</b>
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>为什么「引用总量」这个数天生不可比，而「斜率」才可比</h2>
+
+  <p>这是全篇唯一需要动脑子的地方，也是所有引用榜读者都会踩的坑。</p>
+
+  <div class="step">
+    <div class="t">第一步：引用是累积量，累积量的默认分母是「时间」</div>
+    <div class="d">一篇 2 月 17 日上线的论文，到 12 月 4 日已经攒了约 <b>290</b> 天；一篇 11 月 26 日的，只有 <b>8</b> 天。<b>如果两篇的真实影响力一样，前者的引用数会是后者的几十倍</b>——这个差距完全来自日历，跟论文好坏无关。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：所以榜首要除掉天数，得到一个速率</div>
+    <div class="d">原文的做法很直接：<b>引用速率 = 总引用 ÷ 自首次 arXiv 版本起的天数</b>（最少按 1 天算）。它举的例子是：发布 30 天拿到 30 次引用，速率就是 1.00 次/天。<b>这个数才勉强可比，因为它把日历抹掉了。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：但速率又引入了反向偏差——新论文天然占便宜</div>
+    <div class="d">刚上线的论文如果在第一周被大量转发，速率会高得离谱，然后随着时间迅速下滑。<b>所以「总量榜」偏向老论文，「速率榜」偏向新论文，两个榜都不是无偏估计。</b>正确读法是<b>两个榜对着看</b>：总量高且速率仍不低 = 真热门；总量高但速率已降到平均以下 = 靠时间攒的；总量低但速率极高 = 刚起的势头，还没被验证。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：真正决定榜单形状的，是那条极端长尾</div>
+    <div class="d">原文给了三个数：<b>中位数 1 次、平均 5.0 次、约 40% 零引用、约 12% 达到 10 次以上</b>。<b>均值是中位数的五倍，这个比值本身就说明了分布的形状</b>——绝大多数论文停在 0~2 次，少数几篇吃掉了大部分引用。<b>在这种分布里，任何「平均引用量」都没有意义，必须看分位数。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>把四步连起来：</b>引用是累积量 → 必须除时间才可比 → 除完又偏向新的 → 而整个分布是极端长尾的。<b>结论：单一数字（不管是总量还是速率）都无法回答「哪篇更好」这个问题，它只能回答「注意力此刻在哪」。</b>而后者恰恰对三类人有用：判断该往哪个方向投入的人、判断该读什么的人、以及判断自己是不是选错了赛道的人。
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>四个字段，四套方法，四个各自带偏差的口径</h2>
+
+  <h3>一、引用量：两个数据库取较高的那个</h3>
+
+  <p>原文用的是 Semantic Scholar 与 OpenAlex 的较高值。这个选择有明确的工程理由——<b>两家都各有漏抓，取 max 能减少「明明被引了却算成 0」的情况</b>；代价是<b>系统性偏高</b>，而且不同论文的偏高幅度不一致（热门论文在两库里都全，冷门论文可能两边都缺）。<b>所以榜内相对次序大致可信，榜内绝对数值不可当精确值引用。</b></p>
+
+  <h3>二、引用速率：唯一的归一化手段</h3>
+
+  <p>公式见第四节式 1。这里只提醒一个实现细节：<b>分母是「自首次 arXiv 版本起的天数」，不是「自会议接收起」</b>。这意味着一个先挂 preprint、一年后才中稿的工作，速率会被算得很低——<b>而它在这一年里的实际影响力可能很高</b>。这是速率榜最容易被误读的地方。</p>
+
+  <h3>三、主题：关键词匹配 + 人工审核的混合</h3>
+
+  <p>做法是从标题和摘要里做关键词匹配，一篇可属多个主题。原文对 <b>Agentic Robotics</b> 特别说明了「使用相对保守的标题匹配规则，并对部分特殊情况人工审核」——<b>这个补充很关键，因为 Agentic 是个新词，标题里不写它就归不进去</b>，而很多做 agent 的工作标题里只写 planning / tool use。<b>原文也承认了这一点：「由于采用启发式分类，部分边界性论文可能存在遗漏或误分类。」</b></p>
+
+  <h3>四、机构与国家：按「最后一位作者」归</h3>
+
+  <p>这一条的偏差最大，也最值得单独说。<b>按 last author 归国的意思是：一篇清华与 MIT 合作、MIT 教授挂最后的论文，会被算成美国的产出。</b>原文还提到对部分高排名论文「结合 arXiv 原文作者信息核对和补充」，说明作者自己也意识到单纯按 last author 会漏。<b>所以「中国 3,213 篇、美国 2,663 篇」这组数字的正确读法是「按通讯/主导作者口径的产出对比」，不是「按参与度加权的贡献对比」。</b></p>
+
+  <table>
+    <tr><th>观察维度</th><th>榜单里的样子</th><th>该读出什么 / 不该读出什么</th></tr>
+    <tr><td>主题体量</td><td>Manipulation <b>2,844</b> 篇，是第二名的 2.4 倍</td><td>该读：操作仍是主战场。不该读：操作最容易出成果</td></tr>
+    <tr><td>主题增速</td><td>Humanoids <b>613</b>、Agentic Robotics <b>588</b>，体量最小</td><td>该读：这两个是新增量。不该读：它们已经成熟</td></tr>
+    <tr><td>头部集中度</td><td>Top1 <b>972</b> 次，Top5 全部 ≥395 次</td><td>该读：注意力极度集中在少数工作上。不该读：这五篇代表五个方向的最优解</td></tr>
+    <tr><td>Top5 的构成</td><td>世界模型/视频学习占 <b>4</b> 席（含 Cosmos 系 <b>2</b> 篇），NVIDIA 占 <b>4</b> 席</td><td>该读：世界模型是这一年的公共叙事，且有明确的工业推手。不该读：其他方向没有价值</td></tr>
+  </table>
+
+  <div class="box good">
+    <b>这张表里最后一行是最有意思的：</b>Top 5 里 <b>World Action Models are Zero-shot Policies</b>（NVIDIA，972）、<b>Fast-WAM</b>（清华，698）、<b>Causal World Modeling for Robot Control</b>（Robbyant，633）、<b>Cosmos Policy</b>（NVIDIA，621）、<b>Cosmos 3</b>（NVIDIA，395）——<b>五篇里四篇是世界模型/视频路线，三篇出自 NVIDIA 一家</b>。<b>这不是「世界模型赢了」的证据，而是「世界模型这条路线在这一年拿到了最集中的资源与传播」的证据</b>，两件事不一样。
+  </div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：一个归一化、一个聚合、一个分布形状</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：原文只给出了一条显式公式（引用速率），另外两条（双源聚合、长尾形状）是<b>按原文描述的口径整理出的形式化表达，不是原文照抄</b>。三式都用来说明「这个榜单的数是怎么来的」，<b>不是论文的方法贡献</b>——这一点与论文篇的公式节性质完全不同，读的时候请注意区分。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　引用速率：原文唯一给出的显式公式</div>
+    \[
+    R_i=\frac{C_i}{\max\left(1,\ D_i\right)},
+    \qquad
+    D_i=\text{今天}-\text{首次 arXiv 版本日期}
+    \]
+    <div class="exp">
+    \(C_i\) 是论文 \(i\) 的总引用量，\(D_i\) 是从它<b>首次</b>上 arXiv 到统计截止日的天数，分母那个 max 是为了防止当天上线的论文除以 0。<br>
+    <b>说人话：</b>「平均每天被引几次。」<b>这是把日历从数字里除掉的最简单办法。</b><br>
+    <b>它的两个盲点：</b>一，<b>新论文占便宜</b>——上线首周被转发一波，速率会冲得极高然后迅速衰减；二，<b>慢热工作吃亏</b>——一个先挂 preprint、一年后才被广泛读到的理论工作，速率会被摊得很低。<b>所以这个数只适合做「同期横向比较」，不适合跨时间点比较。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　双源聚合：取较高值的代价是可预期的系统性偏高</div>
+    \[
+    C_i=\max\left(C_i^{\text{S2}},\ C_i^{\text{OA}}\right),
+    \qquad
+    \mathbb{E}\left[\hat{C}_i\right]\ \ge\ \mathbb{E}\left[C_i^{\text{true}}\right]
+    \]
+    <div class="exp">
+    \(C_i^{\text{S2}}\) 是 Semantic Scholar 的计数，\(C_i^{\text{OA}}\) 是 OpenAlex 的计数，取两者较大者作为榜单用值。<br>
+    <b>说人话：</b>两个数据库都各有漏抓，取大的那个等于「宁高不低」。<b>好处是减少「明明被引了却算成零」的荒谬错误，坏处是所有数字整体偏高，而且每篇偏高的幅度不一样。</b><br>
+    <b>实践含义：</b>榜内的<b>相对次序</b>可以信，榜内的<b>绝对数值</b>不要直接引用到报告里——尤其不要拿「972 次」去和别的领域（比如 NLP）的引用数做横向比较，因为不同领域的两个数据库覆盖率差别很大。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　长尾形状：均值与中位数的比值就是偏度的粗估</div>
+    \[
+    \frac{\bar{C}}{\operatorname{median}(C)}\approx\frac{5.0}{1}=5,
+    \qquad
+    \Pr\left(C=0\right)\approx 0.40,\quad \Pr\left(C\ge 10\right)\approx 0.12
+    \]
+    <div class="exp">
+    \(\bar{C}\) 是全部 10,308 篇的平均引用，中位数是 1。<br>
+    <b>说人话：</b>如果引用是均匀分布的，均值和中位数应该差不多。现在是五倍，<b>说明少数论文吃掉了绝大部分引用，多数论文几乎没人看</b>。四成零引用这个数字把这件事说得更直白：<b>这个领域里，四成论文从发表到现在一次都没被引过。</b><br>
+    <b>这条对个人决策的含义（比榜单名次重要）：</b>如果引用分布是这个形状，那么<b>「我做了很多篇但都没被引」是完全正常的基线状态</b>，不是失败信号；反过来，头部那几篇的高引用也不能当成「这个方法一定更好」的证据——<b>在一个四成论文零引用的分布里，引用数更多测的是传播，不是质量。</b>
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>当路线图用很有价值，当排行榜用会误导</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「中位数 1、均值 5、四成零引用」这三个数，比 Top 50 名单有用得多。</b>它给出了这个领域的<b>基线心理预期</b>：绝大多数工作不会被看见，这跟做得好不好关系不大。<b>反过来，它也让「某篇论文被引 972 次」这件事降温——在一个 5 倍偏度的分布里，头部数字有一部分是传播效应，不全是技术优势。</b><br>
+    <b>2. 主题体量分布（Manipulation 2,844 vs Agentic 588）是一张现成的拥挤度地图。</b>操作是主战场，意味着<b>同质化竞争最激烈、审稿人最疲劳、区分度最难做</b>；Humanoids 与 Agentic 体量小但增速快，意味着<b>定义问题的空间还空着</b>。<b>对一个要选方向的人来说，这张表的信息量高于任何单篇论文。</b><br>
+    <b>3. Top5 里四篇世界模型，这个信号值得正视，但要读对。</b>它说明这条路线在这一年拿到了最集中的资源、最统一的叙事、最强的工业推手（NVIDIA 占四席中的三席）。<b>对研究者：这是顺风。对采购者：这意味着供应方会有很强的动机把「世界模型」包装成万能解。</b>原文自己也把话说在前面了——引用不代表技术价值。<br>
+    <b>4. 它给了一套可复用的四个观察维度。</b>总量看累计影响力、速率看近期势头、Stars 看社区关注、主题看归属。<b>这个四维框架比榜单本身更耐用</b>——明年数据换了，框架还能用。
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>「关键词匹配」这个筛选方式，决定了榜单的天花板。</b>标题里没写 robot learning / VLA / world model 的好工作直接被排除，而<b>真正跨界的方法（比如纯优化理论、纯控制理论被用到机器人上）恰恰最容易在标题里不写这些词</b>。所以这份榜单更接近「具身智能圈内的自我观测」，不是「具身智能领域全景」。</li>
+    <li><b>按 last author 归国会系统性扭曲中美对比。</b>中美合作论文里，如果美国教授挂最后，产出算美国；反之算中国。<b>而这类合作在高影响力工作上占比不低</b>。所以「中国 3,213 vs 美国 2,663」这个 20% 的差距，<b>小于口径本身的不确定性</b>，不足以支撑任何「领先/落后」的结论。</li>
+    <li><b>12 月只统计了四天。</b>原文明确写了「12 月仅统计至 12 月 4 日」，但榜单仍冠以「2026 年度」。<b>这意味着年底（通常是最密集的投稿与发布期）几乎完全缺席。</b>读的时候应该把它理解成「2026 年前十一个月的切片」，而不是完整年度。</li>
+    <li><b>这是一个人的项目，不是机构发布的基准。</b>筛选、分类、人工审核全部由榜单作者完成，<b>没有公开的代码、没有可复现的查询、也没有第二方交叉验证</b>。这不否定它的价值——个人整理的榜单常常比机构报告更及时——但<b>引用它的时候必须带上口径，不能当权威统计用。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>这不是一份「该读哪五十篇」的答案，<b>而是一张带着自述偏差的注意力地图。</b>三件事值得记住：一，<b>引用是累积量，必须除掉天数才可比，而除完之后又会偏向新论文——两个榜要对着看</b>；二，<b>中位数 1、四成零引用，说明「没人引」是这个行业的常态，不是失败</b>；三，<b>Top5 里四篇世界模型加三篇 NVIDIA，读作「资源与叙事的集中」，不要读作「技术路线的胜负」。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《2026 年具身智能领域引用量最高的 50 篇论文》· 2026-12-07 · 原始数据：Top 10 Robot Learning Papers of 2026（jiafei1224.github.io）· 数据集：Robot Learning 2026，10,308 篇，2026-01-01 ~ 2026-12-04</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>十秒造一个世界，代价是你再也说不清它为什么这么动 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>十秒造一个世界，代价是你再也说不清它为什么这么动<span class="sub">TensorWorld 团队 · 端到端物理世界模拟器 · 一张桌面照 → 可交互环境 <b>10 秒</b>（传统重建 <b>3 小时 42 分</b>）· 首次做到 <b>约 2 分钟</b>（1 分 56 秒）稳定模拟 · 人类偏好对比 Cosmos 3 / Kling 4.0 / Seedance 2.5 / Genie 4 <b>四组全胜</b> · 100+ Agent 并行 30 任务 · 已从 <b>100 万</b>场景建训练场 · 真机成功率 <b>85%</b>（真实物理学习 88%、重建式仿真 47%）</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-07</div>
+    <div><b>体裁</b> 厂商技术长文 · 学习型物理模拟器</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>仿真器一直被当成一个物理参数数据库：桌子、布料、摩擦系数，你一项项填进去，它才肯算出动作的后果。TensorOrbit 把这一步整个删了——它不重建场景，而是从一张照片直接学一个「动作进去、未来出来」的映射。于是造一个可交互训练场的成本从三小时四十二分钟压到十秒，代价是你再也拿不到可编辑的摩擦系数，手上只剩一个说不清道理的潜空间。这笔交易真正的分歧点从来不在画面像不像，而在于：一个说不出原因的预测，能不能当训练信号用。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《TensorOrbit：把物理世界变成可规模化的经验工厂》（2026-12-07 17:16）撰写，原文是 <b>TensorWorld 团队</b>的官方技术长文（开篇引 Feynman 1982 年《Simulating Physics with Computers》），<b>没有 arXiv 编号、没有同行评审、也没有第三方复现</b>，所有实验均为官方自测与官方组织的第三方盲评。<b>关键数字均取自原文</b>：一张桌面照建交互环境 <b>10 秒</b>，同样的 Real-to-Sim 用 GPT-6.2 Astra 做要 <b>3 小时 42 分</b>；最长稳定模拟 <b>约 1 分 56 秒</b>（Pack a Suitcase 任务）；对比 Cosmos 3 / Kling 4.0 / Seedance 2.5 / Genie 4 的四组人类偏好比较<b>全部胜出</b>（平局各半票）；<b>100 多个</b> GPT-6.2 Astra Coding Agent 并行、覆盖 <b>30 个</b>操作任务、单次策略演化<b>超过 20 轮</b>交互迭代；已从 <b>100 万</b>个场景构建训练环境；四种范式对比中 TensorOrbit 策略学习<b>约 2 小时</b>、真机成功率 <b>85%</b>，真实物理学习<b>数天</b>、<b>88%</b>，重建式仿真<b>约 3.5 小时</b>、<b>47%</b>，直接执行 <b>97%</b> 但单次任务要<b>约 12 分钟</b>；UR 与 Tianji 两种机械臂<b>均不在训练数据中</b>、零微调即可预测响应。原文<b>没有给出显式数学公式</b>，第四节三式为按原文流程与实验表格整理的形式化表达，<b>非原文照抄</b>，已在节内逐式标注。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>它把「解方程」换成了「查一次预测」，于是场景不再需要被搭出来</h2>
+
+  <p>先把传统仿真的成本结构摆清楚。你在仿真器里放一个机器人，要让它真的知道「夹爪抬起来之后布料会怎么样」，中间隔着三段人工作业：</p>
+
+  <table>
+    <tr><th>环节</th><th>传统数值仿真要做什么</th><th>这一环的时间成本</th></tr>
+    <tr><td>几何</td><td>扫描或手工建模桌面、杯子、布料、机械臂</td><td>小时级</td></tr>
+    <tr><td>物理参数</td><td>填质量、摩擦系数、弹性、接触模型；柔性体还要单独建模</td><td>小时到天级，且经常填错</td></tr>
+    <tr><td>求解与调参</td><td>跑通、看穿模、改参数、再跑</td><td>反复迭代</td></tr>
+  </table>
+
+  <p>原文给了一个让人印象深刻的对照：同一个桌面场景，用传统 Real-to-Sim 流程重建，<b>花掉 3 小时 42 分钟</b>；TensorOrbit 从一张桌面照片建出可交互环境，<b>10 秒</b>。差了两个数量级还多。</p>
+
+  <p>它不是把这三步做得更快，而是<b>把这三步换掉了</b>。原文的表述是「端到端物理世界模拟器」：从真实观测出发，把物理知识编码进一个学习得到的 <b>Physics-native Latent Space</b>，再根据机器人动作预测环境接下来会发生什么。不做显式场景重建，也不用传统数值求解器。</p>
+
+  <div class="step">
+    <div class="t">能力一：动作条件模拟——同一个场景，换动作就换后果</div>
+    <div class="d">它接受的是<b>细粒度末端执行器轨迹</b>，不是「把衣服叠起来」这种高层指令。以 T-shirt 为例，可选动作包括抓衣领下拉、抓下摆上提、抓左角、抓右角、抬起抖动、侧向折叠；官方给的一个具体设置是：双侧夹爪沿约 <b>15 厘米</b>弧线抬起肩部，同时保持约 <b>40 度</b>夹爪倾角。每个动作同步出三路视角：正面、左腕、右腕。这一点决定了它能做<b>反事实推理</b>——初始场景不变，只改抓取位置，预测另一种后果，而不用为每种动作重建一个场景。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">能力二：闭环策略演化——Coding Agent 直接在模拟器里改代码</div>
+    <div class="d">流程是：真实观测建环境 → Agent 生成控制代码（Code Policy，含感知、规划、控制）→ 模拟器按动作预测环境变化 → Agent 看结果判断成败 → 改抓取位置/姿态/接近角度/运动逻辑/感知阈值 → 再来一轮。拉链任务的例子很典型：第一次夹爪从拉链头滑脱，Agent 从新观测里看出「动作执行了但没抓住」，于是改参数重试。原文提到单次策略演化可以完成<b>超过 20 轮</b>这样的闭环迭代，<b>不碰真机</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">能力三：环境规模化——一张图就是一个沙盒</div>
+    <div class="d">不必先搭工作台。输入一张第一视角图片或一段短视频，系统推断场景物理状态，然后就能接受动作、给出反馈。团队称已从<b>100 万个</b>不同场景建出交互环境——原文特意强调这「不是一百万张图片」，而是能被反复访问、执行动作、产生反馈的环境。</div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>过去「造训练场」是一次<b>资产建设</b>（建模、填参数、调试），现在「造训练场」是一次<b>推理</b>（给一张图，它猜出这个场景的物理）。<b>这个替换之所以重要，不是因为快，而是因为它把训练场变成了可以按需生成的消耗品，而不是需要维护的固定资产。</b>
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>为什么「画面逼真」和「动作响应正确」是两件几乎无关的事</h2>
+
+  <p>这一段是全文最该被记住的推理，也是它能解释「为什么不能用视频生成模型直接当仿真器」的地方。</p>
+
+  <div class="step">
+    <div class="t">第一性前提：机器人要的不是一段好看的未来，是「我这么做，会发生什么」</div>
+    <div class="d">策略学习的反馈信号本质是一个条件预测：给定当前状态与我的动作，下一状态是什么。<b>注意条件是动作，不是「请生成一段合理的布料运动视频」。</b>这两者的差别在学生做错事的时候才暴露：如果模拟器只会生成「符合常见衣物运动规律」的画面，那它对「抓错位置」这种错误动作，会给出一个看起来正常、实际荒谬的后果。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二个前提：误差会沿着时间累积，而且闭环会放大它</div>
+    <div class="d">单步预测准不等于能用。打包行李这种任务要连续做开箱、抓取、调姿、放入；每一小步的偏差都会改变下一次接触的位置，柔形体上表现为褶皱与接触状态的持续漂移。更糟的是闭环：<b>每一步的预测都会成为下一步动作的依据</b>，前一步状态已经偏了，策略就会基于错误观测继续执行。所以原文把「<b>约 2 分钟</b>稳定模拟」当成核心指标而不是锦上添花——它测的是误差累积速度。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三个前提：所以「外观真实性」不能当作验收标准</div>
+    <div class="d">原文把它拆成四个维度：外观（纹理光照像不像）、几何一致性（位置形状空间关系是否合理）、动力学真实性（是否按物理规律运动）、交互真实性（接触摩擦碰撞形变是否正确）。<b>前两个是视频模型的强项，后两个才是机器人训练要的东西。</b>原文那句话可以直接抄进任何采购评审：「一个看起来真实但动作响应错误的模拟器，可能比一个视觉效果一般但物理反馈可靠的模拟器更缺乏训练价值。」</div>
+  </div>
+
+  <div class="step">
+    <div class="t">推论：既然验收标准是动力学，那就该直接学动力学，而不是先还原几何再算动力学</div>
+    <div class="d">传统路线是「几何 → 参数 → 求解器 → 动力学」，每一步都要人填、都可能填错，而且柔性体那一步基本填不准。学习型路线是「观测 → 潜表示 → 动力学预测」，<b>把中间的人工环节换成一个端到端网络</b>。这就是它敢删掉场景重建的理论依据：既然最终要的只是动力学，中间那堆可编辑参数就不是必需品，只是过去唯一可行的实现方式。</div>
+  </div>
+
+  <div class="box bad">
+    <b>把四步连起来：</b>要的是动作-后果映射 → 误差会累积且闭环放大 → 所以外观逼真不算达标 → 所以要直接学动力学而非还原几何。<b>这条链的每一环都成立，但它也顺手埋了全文最大的隐患：既然中间层是学出来的，那它就不可编辑、不可解释、也不保证在分布外仍然对。</b>这一点在第五节会重新出现。
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>三路条件渲染 + 一段潜空间预训练 + 一套盲评</h2>
+
+  <h3>一、让动作真的「驱动物理」，靠的是把条件喂到像素级</h3>
+
+  <p>动作条件模拟的说法容易，实现上有个硬问题：模型怎么知道「这是我的机械臂，它现在在这个位置」？原文的处理是把两类条件同时渲染成视觉引导：</p>
+
+  <table>
+    <tr><th>条件</th><th>提供什么</th><th>解决什么</th></tr>
+    <tr><td>场景条件</td><td>4D 点云投影 + URDF 机械臂渲染</td><td>告诉模型「场景在哪、臂在哪」，几何对齐</td></tr>
+    <tr><td>本体条件</td><td>URDF 渲染的机械臂形态与关节姿态</td><td>让同一套权重能适配不同机械臂</td></tr>
+    <tr><td>相机条件</td><td>相机射线图</td><td>显式给出视角几何，三路视角才自洽</td></tr>
+  </table>
+
+  <p>这套设计直接兑现了一个结果：<b>UR 机械臂与 Tianji 机械臂都没有出现在训练数据里</b>，模型不做微调、不做专门修改，就能预测这两种机械臂动作引起的环境响应。原文很谨慎地区分了两件事——这证明的是<b>模拟器的跨本体泛化</b>，不是<b>策略的跨本体泛化</b>；后者它没有证明。</p>
+
+  <h3>二、闭环怎么跑：一个 20 轮的失败-改码循环</h3>
+
+  <div class="step">
+    <div class="t">① 初始化环境</div>
+    <div class="d">输入一段人类活动视频，或者干脆只有一张图片。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">② 生成初始策略</div>
+    <div class="d">Agent 拿到任务目标和初始观测，写出一段控制程序——不是动作序列，而是一段<b>带感知、规划、控制的可执行代码</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">③ 执行并观察</div>
+    <div class="d">模拟器按动作预测环境变化，把新观测回给 Agent。Agent 从轨迹判断「机器人完成了动作，但没抓住拉链头」——<b>注意这个判断本身就是它比传统仿真强的地方：传统仿真只能告诉你碰撞有没有穿模，它能把「动作对、结果错」这件事显式呈现出来。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">④ 改代码、再试，直到收敛</div>
+    <div class="d">可改的维度有五个：抓取位置、抓取姿态、接近角度、运动逻辑、感知阈值。改完之后原始程序和修改后程序都被重新部署到真机，用相同初始位姿、固定相机做并排对比，看改进有没有迁移过去。</div>
+  </div>
+
+  <h3>三、怎么证明它是对的：一场隐藏模型名的盲评</h3>
+
+  <p>验收方式值得单独说，因为它绕开了「自己跟自己比」的常见问题。做法是：拿已经记录下来的真实机器人交互，让 TensorOrbit 和一个对比模型从相同初始场景出发，预测执行同一动作后未来 <b>30 秒</b>的变化；第三方评测者同时看两个预测和真实记录，判断哪个更接近真实执行；<b>模型名隐藏，左右位置随机</b>；平局按各半票算。</p>
+
+  <div class="box good">
+    <b>两个必须一起读的实验条件：</b>一，TensorOrbit 与 Cosmos 3 接收的是<b>细粒度机器人动作</b>（末端位置、方向、夹爪开合）；二，Kling 4.0、Seedance 2.5、Genie 4 接收的是<b>用文字详细描述同一段交互</b>。<b>换句话说，这是一场「有动作输入」对「只有文字描述」的比较。</b>赢是应该的，但赢多少、以及在哪些场景赢，才是有信息量的部分。原文只给了「四组比较都获得更高人类偏好分数」，没有给每组的具体票数。
+  </div>
+
+  <h3>四、四种范式的横向对照：它赢在哪一栏，输在哪一栏</h3>
+
+  <table>
+    <tr><th>方法</th><th>策略学习时间</th><th>真机成功率</th><th>单次任务执行</th></tr>
+    <tr><td>直接执行（Agent 现场生成动作）</td><td>不适用</td><td><b>97%</b></td><td>约 12 分钟</td></tr>
+    <tr><td>重建式仿真（传统模拟器）</td><td>约 3.5 小时</td><td><b>47%</b></td><td>约 3 分钟</td></tr>
+    <tr><td>真实物理学习（真机上试错）</td><td>数天</td><td><b>88%</b></td><td>约 3 分钟</td></tr>
+    <tr><td><b>TensorOrbit</b></td><td><b>约 2 小时</b></td><td><b>85%</b></td><td>约 3 分钟</td></tr>
+  </table>
+
+  <p>这张表里最该被注意的是<b>第二行</b>：重建式仿真花了 3.5 小时搭场景，真机成功率只有 47%，比根本不学的「直接执行」还低 50 个点。<b>这是对「传统仿真够用」这个假设最直接的反驳</b>——尤其在柔性体上，模拟器以为抓住了、真机上滑脱了，于是策略学到一个在仿真里完美、在现实里必败的动作。</p>
+
+  <p>另外两个数字读的时候要小心。第一，<b>直接执行的 97% 不能当作策略学习的对照组</b>，原文自己也这么写：它没有经过独立的策略学习阶段，代价是单次执行要 12 分钟（机器人得在线等 Agent 想下一步）。第二，「真实物理学习数天」是<b>一个人在一台机器人上</b>做完 10 个任务的总时间，而另外两种方法可以并行跑不同任务——所以「2 小时 vs 数天」这个倍数里混着并行度，不纯粹是效率提升。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：把「模拟」写成一个条件预测，把「造环境」写成一个成本比</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：原文是厂商技术长文，<b>全文没有给出任何编号的数学公式</b>（只有指标与实验表）。下面三式是<b>按原文描述的流程与表格整理出的形式化表达，不是原文照抄</b>；符号是本篇自己设的，用来把「它在优化什么」讲清楚。<b>之所以要这么写，本身就是一个诊断结论：核心机制难以形式化，就意味着它难以被严格比较、也难以被第三方复现。</b>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　动作条件世界模型：它真正在学的那个条件分布</div>
+    \[
+    p_\theta\!\left(s_{t+H}\mid s_{\le t},\,a_{t:t+H}\right)\;\approx\;\mathbb{P}\!\left(s_{t+H}\mid s_{\le t},\,a_{t:t+H}\right),
+    \qquad
+    a_{t:t+H}=\text{末端轨迹}+\text{夹爪开合}
+    \]
+    <div class="exp">
+    \(s_{\le t}\) 是过去若干帧的图像或视频观测，被编码进潜表示；\(a_{t:t+H}\) 是机器人未来一段的末端执行器轨迹与夹爪指令；\(H\) 是预测时长（官方演示里最长到约 116 秒）。<br>
+    <b>说人话：</b>「给定我看到的画面和我接下来要做的动作，未来那段画面会长什么样。」<b>关键在条件里那个 \(a\)</b>——如果把 \(a\) 去掉，剩下的就是视频生成模型；它生成的是「常见情况下会怎样」，而不是「我这么做会怎样」。<br>
+    <b>为什么用潜表示而不是像素：</b>原文的说法是，RGB 图像能告诉你桌上有杯子，但告诉不了你「推一下它会移多远、拉一下布料哪里会起皱」。<b>物理交互需要的信息不在像素里，所以得先编码到一个能做动力学预测的空间里</b>，这就是 Physics-native Latent Space 的全部动机。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　闭环策略演化：Agent 在模拟器里解的那个反问题</div>
+    \[
+    \pi^\star=\arg\min_{\pi\in\Pi_{\text{code}}}\ \mathbb{E}_{s\sim\mathcal{M}_\theta}\Big[\ell\big(\pi(s),\,s\big)\Big]
+    \quad\text{s.t.}\quad \mathcal{M}_\theta \text{ 的预测误差在 } H \text{ 步内可控}
+    \]
+    <div class="exp">
+    \(\Pi_{\text{code}}\) 是所有可执行的机器人控制程序（Code Policy）的集合；\(\mathcal{M}_\theta\) 是式 1 那个学习型模拟器；\(\ell\) 是任务失败度量（没抓住、没放进去、没叠好）；那条约束是这件事能不能成立的<b>全部前提</b>。<br>
+    <b>说人话：</b>在一片「便宜的假世界」里反复试，找出一个真机上也能跑的程序。<b>注意搜索空间是代码而不是动作序列</b>——这正是它跟强化学习的区别：强化学习调的是策略参数，这里调的是「人写的程序逻辑」，所以改完之后能读、能 commit、能 diff。<br>
+    <b>那条约束值得单独说：</b>如果模拟器的误差在 20 轮迭代里持续累积，Agent 第 15 轮看到的就已经是一个物理上不成立的世界，它会认真地优化一个不存在的问题。<b>所以「2 分钟稳定模拟」不是性能指标，是这个方法的成立条件。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　环境规模化：它的经济学主张可以写成一个比值</div>
+    \[
+    \frac{C_{\text{build}}^{\text{learned}}}{C_{\text{build}}^{\text{recon}}}
+    \;=\;\frac{10\ \text{s}}{3\ \text{h}\ 42\ \text{min}}\;\approx\;1.3\times10^{-3},
+    \qquad
+    \frac{C_{\text{eval}}^{\text{real}}}{C_{\text{eval}}^{\text{sim}}}=\text{单次真机试验成本}\times\frac{1}{\text{单次模拟成本}}
+    \]
+    <div class="exp">
+    左边是「造一个可交互环境」的成本比，数字直接取自原文的 10 秒与 3 小时 42 分；右边是「验一次」的成本比，原文没有给具体数字，只给了定性结论：真机试验要占机器人、占物理时间、还要人工复位场景。<br>
+    <b>说人话：</b>它不是把仿真做得更准，而是把「造仿真」这件事变得几乎免费。<b>当造环境的成本趋近于零时，瓶颈就从「有几个场景」变成「这些场景造的经不经验得起用」</b>——这也是原文结尾自己承认的转折点。<br>
+    <b>但这两个比值不能相乘就得出「划算」：</b>式 3 完全没算<b>验证成本</b>。100 万个生成环境里，有多少是真的物理上站得住的？原文没有回答这个问题，而这正是下一节第一个问号。
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>它把训练场变成了消耗品，但没解决「谁来验收这些训练场」</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 那张四范式对照表，是这篇文章最硬的资产。</b>重建式仿真 <b>3.5 小时搭场景、47% 真机成功率</b>；真实物理学习<b>数天、88%</b>；TensorOrbit <b>2 小时、85%</b>。<b>「85% 对 88%」这个差距小到可以接受，「2 小时对数天」这个差距大到足以改变项目排期。</b>而且 47% 那一栏说明了一件很多人不愿意承认的事：手工搭的仿真，在柔性体上可能还不如不学。<br>
+    <b>2. 「外观真实 ≠ 动力学真实」这句话可以直接当验收清单用。</b>外观、几何、动力学、交互四个维度分开打分，比笼统地说「这个仿真器挺真的」有用得多。<b>尤其对采购和立项评审：以后问供应商的第一个问题不该是「渲染有多快」，而是「抓错位置时它预测的后果是错的吗」。</b><br>
+    <b>3. 跨本体零微调这一条，价值被低估了。</b>UR 与 Tianji 都没在训练数据里，模型不改一行代码就能预测它们的动作响应。<b>这意味着「给一台新机器人做仿真」不再需要重新建模机械臂</b>——而这件事过去是每换一次硬件就要重做一遍的。<br>
+    <b>4. 100 个 Agent 并行、30 个任务、经验共享，是这套基础设施真正的形态。</b>它不是「一个更快的仿真器」，而是「一个能同时跑一百个策略实验的农场」。<b>对做策略研究的人来说，这个形态比精度提升更值钱。</b>
+  </div>
+
+  <h3>必须打的五个问号</h3>
+
+  <ul class="crit">
+    <li><b>人类偏好赢了，但它赢的是「有动作输入 vs 只有文字描述」。</b>Cosmos 3 和它一样接收细粒度动作，其余三个只拿文字提示。<b>原文没有公开四组对比的分项票数，也没有报告「如果给对手同样细粒度的动作条件，还赢不赢」。</b>这不是说结果无效，而是说它证明的是「动作条件比文字条件好」，不完全是「TensorOrbit 比这些模型好」。</li>
+    <li><b>85% 对 88%，差距很小；但 85% 是在 10 个任务、每个 10 种布局上测的，任务数与场景数都不大。</b>柔性体（衣物折叠、拉链）的成功率在原文里没有单独列出来——而那恰恰是它相对传统仿真优势最大的地方。<b>最想看的那个数字缺席了。</b></li>
+    <li><b>它把可编辑的物理参数换成了不可编辑的潜变量，这个代价原文承认了但没量化。</b>原文写得很直白：传统引擎能直接改摩擦系数看结果怎么变，学习型潜表示不一定有同样的可解释性和可编辑性。<b>对一个要做「这个参数调大一点会怎样」的工程团队来说，这是硬伤，不是小瑕疵。</b></li>
+    <li><b>100 万个场景，没有说它们的物理保真度是怎么筛的。</b>这是整篇最容易滑过去的一句。环境可以十秒生成一个，但「这个环境里的布料是不是真的会那样滑」需要另外的验证。<b>如果验证跟不上生成，规模化只是把误差复制了一百万份。</b>原文结尾自己也点到了这个转折：「环境可以快速堆叠，经验的筛选、适用边界判断和跨场景迁移，才是真正卡住规模化的地方。」</li>
+    <li><b>它是厂商自评，没有同行评审，没有第三方复现，也没有开源。</b>四范式对照、盲评、跨本体实验全部出自 TensorWorld 团队自己的口径；<b>「第三方评测人员」的身份、人数、一致性都没有披露</b>。这类结果的正确读法是「一个可信团队报告的一组内部数字」，不是「已被独立验证的结论」。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有让仿真变准，<b>它让「造仿真」这件事的成本塌了两个数量级，然后诚实地承认瓶颈已经换位置了。</b>三件事值得记住：一，<b>外观真实和动力学真实是两件事，前者不能验收后者</b>；二，<b>手工搭的仿真在柔性体上可能只有 47% 的真机成功率，还不如不学</b>；三，<b>当环境十秒就能造一个时，稀缺的东西从「场景」变成了「判断哪个场景算数的人」。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《TensorOrbit：把物理世界变成可规模化的经验工厂》· 2026-12-07 · 原文为 TensorWorld 团队技术长文 · 产品：TensorOrbit（端到端物理世界模拟器）· 演示平台：AgiBot 真机、UR / Tianji 机械臂</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>
