@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一条示范变八百条，靠的是换坐标系 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>一条示范变八百条，靠的不是增强而是换坐标系<span class="sub">OneExo · 每条任务只用 <b>1</b> 条真实「纯操作」示范 → 合成 <b>800</b> 条全身轨迹（四任务共 <b>3200+</b>）· 只用合成数据微调的 GR00T-N1.7 零样本上真机 G1，平均 <b>56.25%</b>（100 条真实示范 <b>38.75%</b>，+<b>17.5</b> 点）· 加 BACA 跨视角对齐后 <b>56.25% → 70.0%</b> · 运动学约束消融 <b>50.00% → 75.39%</b> · 人工时间从 <b>112 分钟</b>降到 <b>10 分钟</b>（−<b>91%</b>）</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-07 · arXiv 2612.10940</div>
+    <div><b>关键词</b> Real2Sim2Real · 数字孪生 · 3DGS · 全身 loco-manipulation · 跨视角对齐</div>
+    <div><b>一句话</b> 把「人怎么动」换成「物体相对末端怎么动」，这条量可以搬到任意位置重放</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>「一条示范换八百条」听起来像数据增强，其实是一次坐标变换：把「人在这间屋子里怎么动」换成「物体相对末端的运动」，后者与屋子无关，所以能搬到任意位置重放。OneExo 真正卖的是那个数字孪生——有了它，运动可以在仿真里被导航补齐、被平衡与视野约束筛过，而第一视角策略还能靠外视角监督学会「想象自己的身体在哪」。数据不是变多了，是变成了可以参数化的东西。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv <b>2612.10940</b>《OneExo: From One Demonstration to Generalizable Humanoid Loco-Manipulation with Exocentric Imagination》（v1 <b>2026-12-07</b>）撰写，作者为 <b>Xuhang Chen、Yinghao Li、Zhizhao Liang、Yuanxiao Liu、Tianyu Li、Dan Niu、Yi-Lin Wei、Wei-Shi Zheng</b>。<b>关键数字均取自原文</b>：每任务 <b>1</b> 条真实纯操作示范、合成 <b>800</b> 条（Sim-800）、四任务合计 <b>&gt;3200</b> 条；真机 G1 每任务 <b>20</b> 次试验，Real-100 <b>38.75%</b>、Sim-100 <b>35.00%</b>、Sim-800 <b>56.25%</b>；加 BACA 后各任务 <b>+10~15</b> 点、平均 <b>56.25% → 70.0%</b>；仿真侧 BACA 使 GR00T 平均 <b>+6.1%</b>、Ψ₀ 平均 <b>+5.9%</b>；空间 OOD（工作空间外扩 <b>5 cm</b>）GR00T <b>41.38% → 46.25%</b>、Ψ₀ <b>42.38% → 46.63%</b>；运动学约束消融（四任务平均）<b>50.00% → 58.67% → 71.49% → 75.39%</b>；运动:操作配比默认 <b>1:4</b>；数据获取人工时间 Real-100 <b>112</b> 分钟、Sim-100 <b>10</b> 分钟人工 + <b>49</b> 分钟机器、Sim-800 <b>10</b> 分钟人工 + <b>488</b> 分钟机器（不含可复用的孪生重建，3DGS 建模约 <b>45</b> 分钟）；BACA 的跨视角潜表示重建余弦相似度 <b>0.9035</b> / MSE <b>0.0769</b>；导航容差 <b>7 cm</b>、可走区离散 <b>2 cm</b> 网格。<b>第四节式 1~3 为原文公式 (2)(3)(4)(5)(7)(8)(9) 的转写。</b>原文<b>没有独立的 Limitations 章节</b>，第五节所列边界均来自正文自述，不做外推。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>一台「一条示范进、八百条出」的机器，中间夹着一个数字孪生</h2>
+
+  <p>输入只有一个东西：<b>每条任务一条真实的「纯操作」示范</b>（不含长距离移动）。输出是一整套全身 loco-manipulation 轨迹：<b>每条任务 800 条</b>，四任务合计 <b>3200 条以上</b>，每条都带视觉观测、本体状态与动作。</p>
+
+  <p>它靠的不是「把同一条轨迹加噪声」，而是把一条轨迹拆成<b>两个可以分别参数化的部分</b>：</p>
+
+  <table>
+    <tr><th>拆出来的部分</th><th>做法</th><th>为什么能扩</th></tr>
+    <tr><td><b>操作</b>（手与物体的相对运动）</td><td>从示范里提取「物体坐标系下的末端轨迹」，这个量<b>与房间、与基座位置无关</b></td><td>换个物体位置就能重放 → 空间多样性</td></tr>
+    <tr><td><b>运动</b>（走到哪、怎么站稳）</td><td>在数字孪生里做可达性检查 + A* 路径 + 全身运动生成 + 闭环跟踪</td><td>每换一个目标位置就生成一段新的全身轨迹 → 长时程多样性</td></tr>
+  </table>
+
+  <div class="step">
+    <div class="t">数字孪生不只是「背景」，它是三件事共用的底座</div>
+    <div class="d">同一套重建既是<b>物理仿真场</b>（MuJoCo，用 TSDF 融出的网格做碰撞、用 ESDF 做可达性）、又是<b>视觉渲染器</b>（3DGS 背景 + 物体资产 + 机器人网格做深度感知合成）、还是<b>外视角监督的来源</b>（在孪生上挂一个跟随机器人基座的虚拟相机）。<b>三用一身，是它数据效率高的根本原因——不用为每一件事单独搭一套场景。</b></div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>它把「示范」这件事从<b>「一段录像」</b>升华成<b>「一组参数 + 一个可重放的场景」</b>。于是「多采几条数据」变成了「把同一条数据换几个参数」，<b>人工从 112 分钟降到 10 分钟，而数据量翻了 8 倍。</b>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>人形的数据死结：要么贵，要么只有第一视角</h2>
+
+  <div class="step">
+    <div class="t">死结一：真机采一条要一分钟，而模型要几千条</div>
+    <div class="d">原文的账很直白：<b>100 条真实示范要 112 分钟人工</b>；同样 100 条合成示范只要 <b>10 分钟人工 + 49 分钟机器</b>。真实数据的时间成本几乎全在「人」身上，而人的时间不可并行；机器时间可以。<b>要扩到 800 条，真实路线是 896 分钟人工，合成路线仍然是 10 分钟人工 + 488 分钟机器。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">死结二：只有第一视角，模型不知道自己身体在哪</div>
+    <div class="d">这是 BACA 存在的理由。机载相机只能看到「眼前」，<b>看不到自己的腿、看不到身体与障碍的相对关系</b>；而这恰恰是全身 loco-manipulation 最需要的东西（走过去时会不会撞到桌角、弯腰时会不会失衡）。<b>纯第一视角的策略，天生缺一块空间上下文。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">死结三：手能重定向，全身不能——因为全身要满足平衡与视野</div>
+    <div class="d">只把手的轨迹搬过去，机器人会走到一个「手够得着、但站不稳」的位置，或者手在动但<b>目标已经跑出视野</b>。原文的消融把这条讲得很清楚：<b>只加平衡 58.67%，再加姿态 71.49%，再加视野 75.39%</b>——三个约束各自贡献，缺一个就掉六到十三个点。<b>换句话说，「全身动作」不是「手 + 腿」的拼接，它要被同时满足的一组约束筛过。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>三个死结的共同解法只有一条：</b>必须有一个<b>能被物理检验、又能被渲染成图</b>的中间场。没有它，合成数据就是「把轨迹挪个位置」，一上真机就崩；有了它，每个候选轨迹都能先问一句「在这个场景里站得住吗、看得见吗」。
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>粗细两级合成 + 一个跨视角「想象力」模块</h2>
+
+  <h3>准备：把「人怎么动」换成「物体相对末端怎么动」</h3>
+
+  <p>先把示范切成若干操作片段，每段绑定一个目标物体与一组任务相关连杆（从左腕、右腕、左踝、右踝里选）。首帧用分割出物体、重建网格（用头戴立体深度对齐到米制）、估计 6D 位姿，然后<b>把整段运动表达成「物体坐标系下的末端轨迹」</b>——这一步是整个方法能扩展的关键，因为这个量不含房间信息。</p>
+
+  <h3>第一步：建孪生（约 45 分钟，一次性）</h3>
+
+  <p>同一套 RGB-D 融合成 TSDF 体，一路提取表面网格、清地面、去碎片、做凸分解，供 MuJoCo 做碰撞与接触；另一路建 3DGS 做外观；再用同一个体建 ESDF，供运动规划做可达性与无碰撞检查。同时标注可走区域与每个片段的可行工作空间。</p>
+
+  <h3>第二步：粗尺度——先让机器人走到能干活的位置</h3>
+
+  <div class="step">
+    <div class="t">可达性用「离散网格 + 三关键帧 IK」筛</div>
+    <div class="d">把周围可走区离散成 <b>2 cm</b> 网格，每个候选位置配一个朝向，对片段的首/中/末三帧跑 IK，<b>三帧都可行才保留</b>，并解出基座高度。这一步把「能不能站在这儿干活」变成了一次查表。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">路径用 A*，速度用 0.4 m/s 重定时，全身动作用文本驱动模型生成</div>
+    <div class="d">障碍投影到 2D 地面并膨胀留安全间隙，规划出折线后按 <b>0.4 m/s</b> 匀速重定时；再用一个文本到动作的模型生成全身运动参考，由统一全身控制器闭环跟踪到目标（容差 <b>7 cm</b>）。<b>注意这里给的是「稀疏位置约束 + 端点全身位姿约束」，不是逐帧轨迹</b>——因为真实世界里走到同一个位置本来就有无数种走法。</div>
+  </div>
+
+  <h3>第三步：细尺度——到了位置，把操作轨迹搬过来并加三个正则</h3>
+
+  <p>把物体坐标系的运动映射到当前基座下的目标位姿，得到期望的末端轨迹；再用「运动规划靠近 + 逐帧 IK」合成全身参考，IK 目标里加三项：<b>平衡</b>（上肢质心投影必须落在双脚中点半径 10 cm 的支撑圆内）、<b>分组姿态</b>（五个关节组各自向初始姿态靠，激活组轻罚、非激活组重罚）、<b>视野</b>（任务相关连杆与目标包围盒顶点投到第一视角图像，离边界少于 80 像素就罚）。</p>
+
+  <p>最后一个提效技巧值得单独记：<b>每条运动轨迹上重采样目标物体位姿 M 次</b>，一次导航换多条操作回合，避免每条数据都重跑一遍全身 rollout。</p>
+
+  <h3>第四步：BACA——让第一视角策略「想象」自己的身体</h3>
+
+  <div class="step">
+    <div class="t">监督信号怎么造：可见性掩码后的外视角特征</div>
+    <div class="d">在孪生上挂一个跟随机器人基座的虚拟相机渲染外视角，但<b>只用第一视角里可见的场景区域</b>，同时保留完整机器人网格与可见物体网格，得到监督目标；再编码成特征。<b>为什么要掩码：避免让模型去预测「本来就推不出来」的内容</b>（比如背后那堵墙）。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">怎么「想象」：用身体姿态当 query 去场景里取特征</div>
+    <div class="d">用当前关节角渲染出全身姿态图并编码成身体特征，以它为 query、以第一视角场景特征为 key/value，过 <b>2</b> 层交替的自注意力/交叉注意力，输出一个外视角表示。<b>部署时不需要任何外部相机</b>——身体姿态可以由本体感知算出来，所以这套「想象力」只用机载输入就能跑。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">训练怎么挂：主干冻结，只训对齐与动作专家</div>
+    <div class="d">视觉编码器与 tokenizer 都冻结，总损失 = 流匹配动作损失 + 0.5 倍对齐损失；对齐损失是 SmoothL1 加余弦两项。<b>信息论上这叫「在不破坏预训练表示的前提下加一路监督」</b>，代价是容量被锁死，收益是训练稳定、且不会把 3B 主干训坏。</div>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>三式：可重放的轨迹、被约束筛过的 IK、两路损失</h2>
+
+  <div class="box bad">
+    <b>说明</b>：式 1 ~ 式 3 均由原文公式转写（分别为 (2)、合 (3)(7)(8)(9)、合 (4)(5)），<b>不是本篇推导</b>。原文的符号与权重均原样保留。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　物体中心轨迹：让「操作」脱离房间</div>
+    \[
+    \mathcal{T}_{\mathcal{O}\leftarrow e}(t)=\left(\mathcal{T}_{\mathcal{B}\leftarrow\mathcal{O}}\right)^{-1}\mathcal{T}_{\mathcal{B}\leftarrow e}(t),
+    \qquad e\in\mathcal{E}
+    \]
+    <div class="exp">
+    \(\mathcal{T}_{\mathcal{B}\leftarrow e}(t)\) 是末端连杆 \(e\) 在机器人基座系 \(\mathcal{B}\) 下的位姿随时间的变化；\(\mathcal{T}_{\mathcal{B}\leftarrow\mathcal{O}}\) 是物体在基座系下的位姿；两者相除（左乘逆）得到<b>末端在物体坐标系 \(\mathcal{O}\) 下的轨迹</b>；\(\mathcal{E}\) 是这段任务相关的候选末端集合（左右腕、左右踝）。<br>
+    <b>说人话：</b>它把「手在屋子里的绝对位置」改写成「<b>手相对杯子怎么动</b>」。杯子挪到哪，这个量都不变。<b>所以一条示范可以被搬到无数个位置重放——这不是数据增强，这是坐标变换。</b><br>
+    <b>为什么这一步值 8 倍数据：</b>因为「相对物体的手部动作」才是任务本身，「在哪个位置做」只是环境参数。<b>把不变量和参数分开，才有可能只采一次参数。</b><br>
+    <b>边界：</b>这个变换假设物体是刚体、且手的动作只依赖物体相对位姿。一旦任务依赖「房间里的其他东西」（比如绕开桌角），不变量就失效了——这也是为什么运动那一段必须放到仿真里重新生成。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　被三个正则筛过的 IK：什么才算「像人的全身动作」</div>
+    \[
+    q^{\star}=\arg\min_{q\in\mathcal{Q}}\ \mathcal{L}_{\text{std}}(q)+\lambda_{\text{bal}}\mathcal{L}_{\text{bal}}(q)+\lambda_{\text{post}}\mathcal{L}_{\text{post}}(q)+\lambda_{\text{fov}}\mathcal{L}_{\text{fov}}(q)
+    \]
+    \[
+    \mathcal{L}_{\text{bal}}(q)=\max\!\big(0,\,d_{\text{sup}}(c_{xy}(q))-r\big)^{2},
+    \qquad
+    \mathcal{L}_{\text{post}}(q)=\sum_{g}w_{g}(\mathcal{E})\,\|q_{g}-q_{g,0}\|_{2}^{2},
+    \qquad
+    \mathcal{L}_{\text{fov}}(q)=\sum_{x\in\mathcal{P}}\max\!\big(0,\,m-d_{\text{border}}(u_{x}(q))\big)^{2}
+    \]
+    <div class="exp">
+    \(q\) 是全身关节角，\(\mathcal{L}_{\text{std}}\) 是标准的末端跟踪误差；\(c_{xy}\) 是上肢质心的水平投影，\(d_{\text{sup}}\) 是它到双脚中点的距离，\(r=\mathbf{10\,cm}\) 是支撑圆半径；\(w_g(\mathcal{E})\) 是按任务相关连杆决定的分组权重（激活组轻罚、非激活组可重到 <b>10000</b>）；\(u_x\) 是连杆或包围盒顶点在第一视角图像上的投影，\(m=\mathbf{80}\) 像素是边界裕度。<br>
+    <b>说人话：</b>三句话——<b>重心别跑出脚底那 10 厘米的圈</b>；<b>不相干的关节别乱动</b>；<b>要用的东西别跑出画面</b>。<br>
+    <b>为什么「视野」也算约束：</b>因为策略的输入只有第一视角。动作再合理，只要目标被移出画面，策略就瞎了。<b>把「看得见」写进数据合成的约束里，等于在造数据阶段就替部署条件兜了底——这一条是全文最容易被忽略的设计。</b><br>
+    <b>消融值多少钱：</b>三项依次加上，成功率 <b>50.00% → 58.67% → 71.49% → 75.39%</b>，姿态项独占 <b>+12.82</b> 点。这说明合成数据的质量主要不是「像不像」，而是「<b>是否满足部署时的硬约束</b>」。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　两路损失：动作要学，想象力也要被监督</div>
+    \[
+    \mathcal{L}_{\text{align}}=\lambda_{1}\mathcal{L}_{\text{SmoothL1}}(\hat{\mathbf{z}}_{\text{cross}},\mathbf{z}_{\text{cross}})+\lambda_{2}\mathcal{L}_{\text{cos}}(\hat{\mathbf{z}}_{\text{cross}},\mathbf{z}_{\text{cross}}),
+    \qquad
+    \mathcal{L}_{\text{total}}=w_{\text{fm}}\mathcal{L}_{\text{fm}}+w_{\text{align}}\mathcal{L}_{\text{align}}
+    \]
+    <div class="exp">
+    \(\mathbf{z}_{\text{cross}}\) 是孪生渲染出的（掩码后）外视角特征，\(\hat{\mathbf{z}}_{\text{cross}}\) 是用身体姿态 query 从第一视角特征里聚合出来的<b>预测</b>；\(\lambda_1=1.0\)、\(\lambda_2=0.1\)、\(w_{\text{fm}}=1.0\)、\(w_{\text{align}}=0.5\)；\(\mathcal{L}_{\text{fm}}\) 是动作专家的流匹配损失。<br>
+    <b>说人话：</b>它一边学「该出什么动作」，一边学「<b>如果我现在能退后三步看一眼，我会看到什么</b>」。两件事共用一个主干，但对齐那一路只在训练时存在。<br>
+    <b>为什么这能提升真机成功率：</b>因为外视角里包含「身体与场景的相对关系」，而这正是纯第一视角缺的那块。用预测代替真值，<b>把「看不见」变成「可以推断」</b>——代价是推断精度受限，原文只监督第一视角可见区域，就是为了不逼模型去猜不可推断的内容。<br>
+    <b>值多少：</b>真机 <b>56.25% → 70.0%</b>（各任务 +10~15 点），仿真 GR00T 平均 +6.1%、Ψ₀ 平均 +5.9%，空间 OOD 上 GR00T <b>41.38% → 46.25%</b>。<b>注意真机增益明显大于仿真增益</b>——这正是「仿真里身体关系更容易被隐式学到，真机上才真正缺」的典型信号。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>它把「采数据」改成了「改参数」，但只在一个房间、一台机器上验证过</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「物体中心轨迹」这个不变量，是所有从示范扩数据的团队都该先找的东西。</b>先问一句「哪个量跟环境无关」，再谈怎么扩。<b>找不到不变量的数据增强，本质上只是加噪声。</b><br>
+    <b>2. 把「视野」写成合成约束，是从部署条件反推数据规格。</b>它的逻辑是：部署时只有第一视角，所以训练数据里目标必须始终在画面内。<b>这条思路可以推广到任何「输入受限」的场景</b>——先在数据生成时把部署的输入条件复现出来。<br>
+    <b>3. 用同一个孪生同时做物理场、渲染器、监督源，是这一轮 Real2Sim 的通用解法。</b>三次利用、一次建模，<b>把 45 分钟的建模成本摊到三件事上</b>。比「为渲染建一套、为仿真建一套」省一个量级。<br>
+    <b>4. 真机增益大于仿真增益这件事，是一个可信度信号。</b>如果增益主要出现在仿真，多半是过拟合基准；<b>真机涨得更多，说明补的确实是真机缺的东西（身体空间上下文）</b>。
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>「800 条」是同一房间内的 800 条。</b>原文在效率对比里明确注掉「不含可复用的孪生重建时间」，而 Sim-800 是「<b>同一工作空间域内</b>生成 800 条」；OOD 测试只做了物体工作空间<b>外扩 5 cm</b> 与换桌布两类扰动。<b>所以它证明的是「空间内插」很强，不是「跨房间泛化」。</b>换个厨房就得重新建孪生、重新采那一条示范。</li>
+    <li><b>真实基线只有 100 条，没有跟更大规模的真实数据比。</b>「Sim-800 比 Real-100 高 17.5 点」很漂亮，但<b>Real-800 是多少没人知道</b>。合成数据的价值可能只是「在 100 条这个量级上更划算」，而不是「绝对更好」。</li>
+    <li><b>孪生重建本身是瓶颈，而且成本被排除在对比之外。</b>3DGS 建模约 <b>45 分钟</b>，但那只算了建模；<b>物体资产的位姿与尺度要对、碰撞要自洽、可走区要标注</b>——这些都需要人或智能体介入，原文的「10 分钟人工」并不包含这一段。</li>
+    <li><b>全身控制器引入的误差会污染数据。</b>原文自己写了：浮动基全身控制器必须满足平衡与接触约束，<b>「这可能引入破坏物理交互的误差」</b>，导航容差是 <b>7 cm</b>。<b>换句话说，合成数据里有一部分「动作」其实是控制器在纠错，而不是任务在推进。</b>这部分噪声会被策略照单全收。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有让数据变多，<b>它让「一条示范」变成了「一个可重放的参数化场景」</b>。三件事值得记住：一，<b>扩数据的第一步是找不变量，「物体相对末端」比「手在屋里」稳得多</b>；二，<b>把部署时的输入限制（看得见）写进数据生成约束，比事后调模型有效</b>；三，<b>看到「合成比真实好 17 点」先问一句：真实那边也扩到 800 条了吗？</b>
+  </div>
+
+  <p class="src">来源：arXiv 2612.10940《OneExo: From One Demonstration to Generalizable Humanoid Loco-Manipulation with Exocentric Imagination》· v1 2026-12-07 · Xuhang Chen 等 · 真机平台 Unitree G1 + ZED Mini</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 论文精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

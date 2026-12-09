@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>四场分享，四种绕开「真机数据又贵又慢」的办法 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>四场分享，四种绕开「真机数据又贵又慢」的办法<span class="sub">YC Paper Club 首场圆桌实录 · Harvard RAX / Waddle Labs / Tutor Intelligence / MIT Joga · 一个共同转向：从「训一个更强的模型」到「组织模型、工具、记忆与控制」· 关键数字：RAX 代码生成智能体在多种困难任务上约 <b>78%</b> · Tutor 的 DF1 是 <b>100</b> 台真机、单台约 <b>2300</b> 磅 · 跨洲遥操作容忍 <b>100~200 ms</b> 延迟 · TRACE 把「每 1 美元 GPU 换回多少真机价值」当成目标函数</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-08</div>
+    <div><b>体裁</b> 线下活动演讲实录</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这四场分享放在一起，说的其实是同一件事：机器人的瓶颈已经从「模型不够强」移到了「系统不够会组织」——RAX 让编码智能体自己写程序、自己记笔记，Waddle 把过去的执行经验当上下文复用，Tutor 干脆建了一百台真机的数据工厂再用仿真闭环刷分，MIT 则回头去修仿真的感知与执行器。四条路看起来毫不相干，但都在绕开同一个硬约束：真机数据又贵又慢，而模型的错必须有人、或者它自己，兜住。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《YC Paper Club｜从 VLA、WAM 到 Agentic Robotics》（2026-12-08 17:38 发布）撰写，原文是剑桥首场 YC Paper Club 的<b>演讲实录</b>（四位讲者：Harvard 的 Yilun Du、Waddle Labs 的 Hanming Ye 与 Vincent Song、Tutor Intelligence 的 Josh Gruenstein、MIT CSAIL 的 Nolan Fey），<b>不是论文，没有预印本、没有同行评审</b>。<b>关键事实均取自该文</b>：RAX 的代码生成智能体在多种困难任务上约 <b>78%</b>，代码已公开，能解汉诺塔、在真机双手上开罐转盖、抓放魔方，可部署到单臂/双臂/灵巧手/移动/人形五类本体；Tutor 的 DF1 有 <b>100</b> 台真机（Cassie 类移动机器人，约 <b>2300</b> 磅），遥操作团队分布在墨西哥、菲律宾等地，跨洲延迟 <b>100~200 ms</b> 仍可接受，TRACE = 遥测支撑的重建、对齐与闭环评估，已把 DF1 在仿真里完整重建；MIT 的 Joga 用人形踢足球，方法为先用域随机化拿保守策略采数据、再用动捕真值训练 <b>PAM</b>（感知对齐模型）与 <b>WB-UAN</b>（全身无监督执行器网络），最后在对齐后的仿真里重训。<b>原文没有任何公式</b>，第四节三式为<b>按原文描述整理的形式化表达，非原文照抄</b>；四位讲者的实验细节与试验次数多数未披露，本篇不代其补充。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>一场圆桌的四份答卷，答的是「模型之外还有什么」</h2>
+
+  <p>先把这场活动的定位说清楚：它不是发布成果，是四位研究者各自讲「我们那条路走到了哪」。主办方的动机写得很直白——十年前也有一波机器人创业热潮，融资数亿美元的公司陆续关闭，<b>所以想把「哪些是炒作、哪些是真进展」摊开来看</b>。</p>
+
+  <p>四份答卷分别落在系统的四个不同层：</p>
+
+  <table>
+    <tr><th>讲者</th><th>落点</th><th>核心主张</th><th>给出的证据</th></tr>
+    <tr><td>Harvard · Yilun Du</td><td><b>策略层</b>：用代码代替动作回归</td><td>让编码智能体在真实环境里写程序、攒笔记，把「会做」变成「会写」</td><td>多种困难任务约 <b>78%</b>；汉诺塔、开罐、抓放魔方；代码开源</td></tr>
+    <tr><td>Waddle Labs</td><td><b>经验层</b>：把过去的执行当上下文</td><td>显式技能库的抽象粒度两难 → 改为检索并复用执行经验</td><td>定性描述为主，<b>未给定量的成功率</b></td></tr>
+    <tr><td>Tutor Intelligence</td><td><b>数据层</b>：真机工厂 + 仿真闭环</td><td>把工厂搬到自家、把算力换成真机能力</td><td>DF1 <b>100</b> 台真机；TRACE 已完整重建 DF1</td></tr>
+    <tr><td>MIT · Nolan Fey</td><td><b>仿真层</b>：先修仿真，再谈迁移</td><td>不靠加大域随机化，靠真实数据对齐感知与执行器</td><td>Joga 人形足球；PAM + WB-UAN 两类对齐模型</td></tr>
+  </table>
+
+  <div class="step">
+    <div class="t">四份答卷的共同前提</div>
+    <div class="d">四位都在同一个约束下工作：<b>真机数据贵、慢、且不可并行</b>。于是四种绕法——用代码把「数据需求」换成「程序搜索」（RAX）、用检索把「重新训练」换成「调出旧经验」（Waddle）、用工厂把「采集」变成「产线」（Tutor）、用对齐把「真机试错」搬进仿真（MIT）。<b>方法不同，目标函数其实是同一个：让每一次真实世界交互的边际成本降下来。</b></div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>它是一次<b>「范式转向」的现场记录</b>——从「训一个更大的 VLA」，转向「搭一个会组织模型、工具、记忆与控制的系统」。<b>而这个转向并不是因为模型不够好，是因为模型的错没人兜、数据没人供。</b>
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>为什么大家同时从「模型」转向「系统」</h2>
+
+  <p>四条路看起来毫不相干，但它们是被同一组压力挤出来的。原文里有三处直接说破了原因。</p>
+
+  <div class="step">
+    <div class="t">压力一：真机数据没法在客户现场做实验</div>
+    <div class="d">Tutor 讲得最直白：机器人一旦部署出去就必须能正常工作，<b>不能让客户承担实验失败的后果</b>；既然不能把机器人放进别人的工厂做实验，那就<b>把工厂搬到自家</b>。这句话解释了 DF1 为什么值一笔巨额资本开支——它不是数据采集，是<b>把「可实验性」买回来</b>。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">压力二：模型看不见自己的身体</div>
+    <div class="d">RAX 的观察里包含 RGB-D、力传感器读数与机器人状态；MIT 则专门做了「感知对齐」——因为真实硬件的检测结果<b>总是有偏差，还带噪声，而且误差随球的位置、机器人的运动状态与速度变化</b>。这两件事指向同一个事实：<b>只靠机载第一视角，模型对「自己的身体在哪、力有多大」是不自知的</b>，而这部分知识在图文语料里根本不存在。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">压力三：闭环里错误必须有人兜，最好是它自己</div>
+    <div class="d">Waddle 报告了他们的演进顺序：<b>先做显式技能库</b>（把成功经验存成程序）→ 发现<b>抽象粒度难以平衡</b>（太粗复不了，太细退化成逐帧模仿）→ 转向<b>上下文复用</b>（让智能体直接学习过去的执行经验并检索复用）→ 再往下一步是<b>大小模型动态切换</b>、以及用<b>预测编码判断是否遇到分布外输入</b>。<b>这条路径的每一步，都是在回答「模型出错之后怎么办」。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>一个必须点明的反差：</b>这四条路都绕开了「更大模型」，<b>但没有一条绕开「更多真实交互」</b>。RAX 要在线探索、Waddle 要执行经验、Tutor 要 100 台真机、MIT 要动捕真值——<b>所谓「不需要数据」是个误读，准确说法是「把数据的形态从示范换成了程序、经验、真值与对齐样本」。</b>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>四层答案：程序、经验、工厂、对齐</h2>
+
+  <h3>一层：RAX——把控制写成程序，把经验写进记忆</h3>
+
+  <p>RAX 建在「代码即策略」这条线上，但刻意减少人工工程设计：编码智能体拿到 RGB-D、力读数、状态估计与一组基础工具（观测、控制、正运动学、逆运动学、运动检查、几何计算），<b>自己从头写代码</b>去完成感知、建模与执行。</p>
+
+  <p>它真正的差异点是<b>持久化记忆</b>：系统持续存四类东西——<b>笔记、测量数据、证据、已学到的技能</b>。比如抓取失败，它会把「这个物体太重」记成一条笔记；随着交互累积，它会长出一组经过验证的技能程序，之后直接调用。</p>
+
+  <div class="step">
+    <div class="t">前后端分离，是它支持多本体的关键</div>
+    <div class="d">前端是编码智能体，只见工具不见硬件；后端处理原始传感器数据、标定、感知与底层控制。于是同一套框架可以落到单臂、双臂、灵巧手、移动、人形五类本体上——<b>因为动作空间本质上就是「对底层工具的一组调用」</b>。<b>这个设计的代价是：它能做到的精度上限，被后端的工具集死死框住了。</b></div>
+  </div>
+
+  <h3>二层：Waddle——技能库的两难，与「上下文复用」这条折中</h3>
+
+  <p>他们最早的做法很自然：让智能体自动做机器学习研究，把成功的执行过程存成程序，形成显式技能库。问题出在抽象粒度——<b>太粗，换个场景就复不了；太细，等于退化成逐帧模仿，泛化全丢</b>。于是改成让智能体直接学习过去的执行经验、按需检索复用，再往上是「大模型负责想、小模型负责快」的动态切换。</p>
+
+  <p>两个工程细节值得记：<b>一是把大模型的能力蒸馏到小模型，由系统自主生成训练数据</b>；<b>二是用预测编码判断当前输入是不是分布外</b>——预测不了的输入，就是要出事的输入。他们对自己的定位也很克制：<b>不是取代传统机器人技术，而是协调不同技术。</b></p>
+
+  <h3>三层：Tutor——100 台真机的工厂，加上一条仿真闭环</h3>
+
+  <p>DF1 是一间真机房：<b>100 台</b>带机械臂的移动机器人，单台约 <b>2300</b> 磅。数据由分布在墨西哥、菲律宾等地的遥操作团队远控采集。他们最漂亮的一个判断是关于延迟的：<b>视频有 100 ms 延迟时操作体验会崩，但他们要做的任务并不需要 100 ms 级闭环</b>——于是用 VR 重建工作空间，让操作员靠自己的本体感觉近似开环地做，<b>实测 100~200 ms 的延迟下轨迹仍能在真机上成功执行</b>。这一条把「跨洲遥操作不可行」这个直觉推翻了。</p>
+
+  <p>另外两件：<b>速度归一化</b>（让不同操作员的示范在时间尺度上一致，否则模型不知道该快还是该慢）、<b>人类反馈奖励模型</b>（判断执行好坏，给高质量数据加权）。</p>
+
+  <div class="step">
+    <div class="t">TRACE 的闭环，是一条完整的「算力换能力」流水线</div>
+    <div class="d">遥测支撑的重建、对齐与闭环评估，六步：<b>在仿真里重建真实环境 → 按任务目标做语义对齐 → 在仿真里用强化学习训策略 → 蒸馏 → 部署回真机 → 闭环评估</b>。整条链由一个智能体执行框架驱动，用的是当前空间视觉推理最强的模型。<b>它的目标函数被讲得很直白：每投入 1 美元 GPU 计算，都要通过真机创造的价值换回更多收益。</b></div>
+  </div>
+
+  <h3>四层：MIT Joga——先去修仿真，别指望域随机化兜住一切</h3>
+
+  <p>人形踢足球这件事把 sim-to-real 的两类误差暴露得最彻底。他们的路线是「先采真实数据，再修正仿真」：</p>
+
+  <ul>
+    <li><b>第一步</b>：用域随机化训一批<b>保守但能用</b>的初始策略，专门用来采数据；</li>
+    <li><b>第二步</b>：用动捕系统采数据，<b>同时拿到感知的真值标注与全部本体感知</b>；</li>
+    <li><b>第三步</b>：用这批数据训两个对齐模型——<b>PAM</b> 复现真实硬件的感知误差（偏差与噪声，且随目标相对位置、运动状态、速度变化），<b>WB-UAN</b> 让仿真里的执行器行为更像真机；</li>
+    <li><b>第四步</b>：在<b>对齐后的仿真</b>里重新训策略，再上真机。</li>
+  </ul>
+
+  <div class="box good">
+    <b>这条路线与「加大域随机化」的差别，值得说透：</b>域随机化是<b>把不确定性铺开</b>，让策略对一大片可能世界都稳；对齐是<b>把不确定性收窄</b>，让仿真尽量只对应那一个真实世界。<b>前者买鲁棒性，后者买精度。</b>足球这种要求毫米级触球的任务，只能选后者。
+  </div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：把四种做法写成同一个优化问题</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：这是一场演讲实录，<b>原文没有任何公式，也没有给出损失函数</b>。下面三式是<b>按原文描述的流程整理的形式化表达，不是原文照抄</b>。它们的作用是把「四种做法」放进同一个框架里比较；<b>但不能当作原文的推导引用</b>——这本身也是一条诊断：<b>核心机制难以形式化，就很难被严格比较。</b>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　RAX：把控制写成「在程序空间里搜一个够用的解」</div>
+    \[
+    p^{\star}=\arg\min_{p\in\mathcal{P}}\ \mathbb{E}_{s\sim\mathcal{D}_{\text{explore}}}\Big[\,\mathrm{cost}\big(p,\,s\big)\mid \mathcal{M}\Big],
+    \qquad
+    \mathcal{M}\leftarrow\mathcal{M}\cup\{\text{notes},\ \text{measurements},\ \text{evidence},\ \text{skills}\}
+    \]
+    <div class="exp">
+    \(\mathcal{P}\) 是编码智能体能写出来的程序空间（调用观测、控制、正逆运动学、运动检查等基础工具），\(s\) 是它在线探索中遇到的状态，\(\mathcal{M}\) 是持久化记忆。<br>
+    <b>说人话：</b>它不问「关节角应该是多少」，而问「<b>写哪一段程序能让这件事做成</b>」。所以它的搜索空间不是动作向量，是代码。<br>
+    <b>记忆为什么写进同一个式子：</b>因为 \(\mathcal{M}\) 会改变下一次搜索的起点——上次记下「这个物体太重」，这次就会换一种抓法。<b>这就是「探索越多、机器人越强」的字面含义：不是模型变大了，是搜索的初始条件变好了。</b><br>
+    <b>它的软肋也在式子里：</b>\(\mathrm{cost}\) 是隐式的，靠智能体自己判断成功与否，<b>没有显式奖励信号</b>。原文问答里被问到这一点，回答是依赖任务描述与自我判断——<b>这意味着「做没做成」的判定质量，直接决定它能学到什么。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　Waddle：经验复用 = 在记忆里检索一个最近的历史片段</div>
+    \[
+    k^{\star}=\arg\max_{k\in\mathcal{K}}\ \mathrm{sim}\big(\phi(s),\,\phi(s_k)\big),
+    \qquad
+    a_t\sim \pi\big(\cdot\mid s,\ s_{k^{\star}},\,a_{k^{\star}}\big)
+    \]
+    <div class="exp">
+    \(\mathcal{K}\) 是历史执行片段库，\(\phi\) 是状态编码，\(s_{k}\) 与 \(a_{k}\) 是被检索到的历史状态与动作，\(\mathrm{sim}\) 是相似度。<br>
+    <b>说人话：</b>它不去抽象出一条「技能」，而是<b>直接把「上次类似情况我是怎么做的」贴进上下文</b>。这样绕开了技能库的抽象粒度两难——<b>粒度由检索决定，不由人工设计决定。</b><br>
+    <b>代价：</b>检索对了就是少样本泛化，检索错了就是把不相关的经验套过来，而且<b>错误会被上下文放大</b>。这就是他们为什么要加「预测编码判断分布外输入」——先确认「这个情况我见过类似的」，再谈复用。<br>
+    <b>一个可检验的推论：</b>这套方法的性能上限，约等于历史库的覆盖率。库外的场景，它退化成普通策略。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　对齐（MIT / Tutor）：把「仿真与现实差多少」当成可优化的损失</div>
+    \[
+    \phi^{\star}=\arg\min_{\phi}\ \mathbb{E}_{x\sim\mathcal{D}_{\text{real}}}\Big[\,\big\|\,\mathrm{obs}_{\text{sim}}(x;\phi)-\mathrm{obs}_{\text{real}}(x)\,\big\|^{2}
+    +\lambda\,\big\|\,\mathrm{act}_{\text{sim}}(u;\phi)-\mathrm{act}_{\text{real}}(u)\,\big\|^{2}\Big]
+    \]
+    <div class="exp">
+    \(\phi\) 是对齐模型的参数（PAM 管感知、WB-UAN 管执行器），\(\mathcal{D}_{\text{real}}\) 是动捕采到的真实数据（含真值标注），两项分别是<b>感知误差</b>与<b>执行器误差</b>，\(\lambda\) 权衡两者。<br>
+    <b>说人话：</b>它不试图让仿真「更真」，而是让仿真<b>错得和真机一样</b>——同样的偏差、同样的噪声、同样的响应滞后。因为策略学的是「在这个会犯错的世界里怎么活」，<b>仿真错得对，策略才迁得过去。</b><br>
+    <b>与域随机化的对比可以写成一句话：</b>域随机化是在 \(\phi\) 上做边际化（对一大片可能世界求稳），对齐是求一个点估计（对准那一个真实世界）。<b>前者换鲁棒，后者换精度。</b><br>
+    <b>这套式子的隐含前提：</b>需要真机数据先把 \(\phi\) 拟合出来。所以「对齐」不是免数据的方案，是<b>把数据用在刀刃上</b>——采少量但带真值的数据，去修一个能无限复用的仿真。
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>它把「转向」说清楚了，但四份答卷的证据强度差别很大</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「把工厂搬到自家」这个判断，比任何模型结构都实在。</b>Tutor 的逻辑是：不能拿客户现场做实验，那就买 100 台机器人自己造一个现场。<b>这是用资本开支换「可实验性」</b>——听起来笨，但它同时解决了数据、评测与部署验证三件事。<b>做具身落地的团队，最该抄的是这个决策，不是他们的模型。</b><br>
+    <b>2. 「100 ms 延迟做不了遥操作」是个可以推翻的直觉。</b>他们的做法是 VR 重建 + 依赖人类本体感觉近似开环，实测 100~200 ms 下轨迹仍能成功执行。<b>这条经验对跨地域采数据、对远程运维都直接可用</b>，而且不需要任何新模型。<br>
+    <b>3. RAX 的「四类记忆」划分，是一个可复用的工程约定。</b>笔记（经验法则）、测量（数值）、证据（为什么这么判断）、技能（可执行程序）——<b>这四类东西分开存，才能既被检索又被执行</b>。混成一个向量库，检索出来的东西既不能跑也不能解释。<br>
+    <b>4. Waddle「技能库 → 上下文复用」的失败经验，比成功经验值钱。</b>「抽象粒度难以平衡」这句话点破了所有 agent 系统的通病：<b>太粗复不了，太细等于没抽象</b>。改用检索是绕开而不是解决——<b>知道自己在绕，比以为解决了更重要。</b>
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>78% 没有基准，也没有试验次数。</b>「在多种具有挑战性的机器人任务中取得大约 78% 的表现」——<b>哪些任务、每个跑几次、基线是谁，全都没说</b>。这类数字只能当「有这件事」看，不能当「有多好」看。</li>
+    <li><b>四场都是口头分享，权重与代码只提了 RAX 开源。</b>Waddle 与 Tutor 的方法细节停留在流程层（「我们开发了一系列数据处理技术」「技术报告里有数学细节」），<b>没有可复现的产物</b>；MIT 的 PAM/WB-UAN 也只讲了作用，没给定量结果。</li>
+    <li><b>TRACE 的目标函数是商业口径，不是技术口径。</b>「每 1 美元 GPU 换回更多真机价值」这句话很有说服力，但<b>它没有定义「价值」怎么度量</b>——是任务成功率、是节拍、还是客户付费？<b>度量一换，结论可能完全反过来。</b></li>
+    <li><b>Joga 是单任务（踢足球）、单本体、且是高动态场景。</b>这套「动捕真值 + 两类对齐」的路线在足球上说得通，<b>但搬到一个有几十种物体、需要长时程规划的家庭场景，动捕真值的获取成本会先崩掉。</b>它的可推广性没有被讨论。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>这四条路没有一条是「新模型」，<b>它们分别把成本压在了程序、经验、工厂与仿真这四个不同的位置</b>。三件事值得记住：一，<b>「不需要数据」是误读，真相是数据的形态变了</b>；二，<b>域随机化买鲁棒、对齐买精度，两者不是替代关系而是取舍关系</b>；三，<b>一场演讲里的百分比，永远先问「几个任务、几次试验、基线是谁」。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《YC Paper Club｜从 VLA、WAM 到 Agentic Robotics》· 2026-12-08 · 剑桥首场 YC Paper Club 演讲实录 · 演讲者：Yilun Du（Harvard）、Hanming Ye &amp; Vincent Song（Waddle Labs）、Josh Gruenstein（Tutor Intelligence）、Nolan Fey（MIT CSAIL）</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

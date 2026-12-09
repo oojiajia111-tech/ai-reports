@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>七个问题，把「语言模型接上手脚」问到见底 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>七个问题，把「语言模型接上手脚」这件事问到见底<span class="sub">从 VLM 到 VLA 的完整技术栈 · 仿真到真机 · 动作表示 · 双系统 · 数据与评测 · 关键数字：RT-1 <b>35M</b> 参数 / <b>3 Hz</b> / <b>13</b> 台机器人 <b>17</b> 个月 <b>13 万</b>回合 / <b>700+</b> 任务 · RT-2 从零 <b>9%</b> → VLM 初始化 <b>42%</b> → 协同微调 <b>44%</b>（55B 达 <b>63%</b>） · 分块消融 <b>1%→44%</b> · π0 本地 <b>73 ms</b> / 联网 <b>86 ms</b> · OpenVLA-OFT 在 LIBERO <b>76.5%→97.1%</b>、吞吐 <b>26×</b> · 区分 50% 与 60% 需每策略 <b>385</b> 次试验</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-08</div>
+    <div><b>体裁</b> 长篇技术综述译文</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>机器人不是「给语言模型接上手脚」这么简单。这篇长文真正的贡献不是介绍了一堆模型，而是把 VLA 拆成七个可以逐条追问的问题：它看到什么、动作怎么表示、生成一段动作要多少算力、闭环跑多快、两次调用之间发生什么、哪些知识来自 VLM、哪些必须来自机器人数据。沿着这七问走一遍就会发现，三代方法其实都在回答同一个约束——每秒五十次的闭环里，决策次数与误差累积是硬的，模型容量反而软；而「语义可以借、运动必须自采」这条分界线，从头到尾没有被越过。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《具身一月，人间三年：回顾从VLM到VLA》（2026-12-08 17:38 发布）撰写。原文为 Anirudh Srinivasan 技术博客（srini-anirudh.github.io/blogs/from-vlms-to-vlas/）的<b>中文译文</b>，属<b>教学性综述而非一手论文</b>，文中示意图明确标注「用于教学的模型，并非真实机器人测量数据」。<b>关键数字均取自该文</b>：RT-1 为 <b>35M</b> 参数、<b>3 Hz</b>，<b>13</b> 台机器人 <b>17</b> 个月采 <b>13 万</b>回合、<b>700+</b> 任务，训练指令成功率 <b>97%</b>；ACT 用约 <b>10 分钟</b>示范学会 <b>6</b> 项真机任务，插电池 <b>80%~90%</b>，模拟双臂分块消融 <b>1%→44%</b>；RT-2 泛化消融 <b>9%→42%→44%</b>（5B）与 <b>52%→63%</b>（55B），55B 跑 <b>1~3 Hz</b>、5B 约 <b>5 Hz</b>；π0 在 RTX 4090 上图像编码 <b>14 ms</b> + 前向 <b>32 ms</b> + 十步流 <b>27 ms</b> = <b>73 ms</b> 本地、<b>86 ms</b> 含网络，每 <b>0.5 s</b> 推理一次、每块执行 <b>25</b> 个动作；π0-FAST 生成 1 秒块约 <b>750 ms</b>，流匹配 π0 约 <b>100 ms</b>；OpenVLA-OFT 在 LIBERO 上 <b>76.5%→97.1%</b>、动作吞吐 <b>26×</b>；Helix 为 <b>7B</b>@<b>7~9 Hz</b> + <b>80M</b>@<b>200 Hz</b>，<b>500</b> 小时遥操作、<b>35</b> 自由度；GR00T N1 为 <b>2.2B</b>（其中 VLM <b>1.34B</b>）@<b>120 Hz</b>，16 动作块 <b>63.9 ms</b>；数据多样性研究用 <b>4 万+</b>示范、<b>1.5 万+</b>真机 rollout，π0.5 覆盖约 <b>400</b> 小时 / <b>100</b> 个家庭、<b>104</b> 个地点，第一阶段 <b>97.6%</b> 样本不来自目标机器人；评测部分 <b>20</b> 次试验在 50% 真实率下 95% 区间约 ±<b>22</b> 个百分点，区分 50% 与 60% 需每策略约 <b>385</b> 次。第四节三式中，式 1 为原文给定、式 2 与式 3 为原文公式转写。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>它把「机器人策略」拆成一条闭环控制链，然后逐段追问</h2>
+
+  <p>先把要解决的问题摆正。让 GUI Agent 点一个按钮，它输出的是几个带参数的符号，点错了还能撤销；让机械臂把杯子放进碗里，它必须每秒几十次输出实数向量，晚了机械臂就顿住，错了杯子就掉了，<b>而且没有撤销键</b>。</p>
+
+  <p>所以 VLA 的定义不是「会看图的语言模型」，而是<b>一个把观测映射成动作的函数</b>，只是这个函数用一个预训练的视觉语言模型来初始化。原文给的控制回路是这样的：</p>
+
+  <table>
+    <tr><th>环节</th><th>内容</th><th>关键约束</th></tr>
+    <tr><td>观测</td><td>1~3 路相机（含腕部近景）+ 本体感知（关节角、夹爪开合、有时含速度/力）</td><td>本体感知便宜且准，但网页图文里<b>根本不存在</b></td></tr>
+    <tr><td>动作</td><td>末端增量（7 维）/ 关节目标（ALOHA 双臂 50 Hz）/ 全身指令（Helix 上身 <b>35</b> 个自由度）</td><td>不同本体的动作维度与含义都不同</td></tr>
+    <tr><td>频率</td><td>RT-1 <b>3 Hz</b>；多数公开数据集 2~10 Hz；穿扎带这类精细双臂要 <b>50 Hz</b>；Helix 快控 <b>200 Hz</b></td><td>50 Hz 意味着两条指令之间只有 <b>20 ms</b></td></tr>
+    <tr><td>闭环</td><td>执行动作块 → 取新观测 → 再调用策略</td><td>自己的错误会改变下一次看到的世界</td></tr>
+  </table>
+
+  <div class="step">
+    <div class="t">它真正的「内容」是七个问题，不是七个模型</div>
+    <div class="d">文末那张清单才是全篇的骨架：<b>策略能看到什么？动作怎么表示？生成一个块要多少算力？闭环多快？两次调用之间发生什么？哪些知识来自 VLM、哪些来自机器人数据、哪些来自视频？有多少次试验能撑住结论？</b>——这七问可以套在任何一篇 VLA 论文上，而全文的十几个模型，只是这七问的不同答案。</div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>它是一张<b>「VLA 问题的分解图」</b>。看懂这张图之后，读新论文就不必先记模型名，而是直接问：它的动作表示是什么、块多长、算力花在哪、数据从哪来。<b>这比记住十几个缩写有用得多。</b>
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>三道墙：误差会平方级放大、示范本身有歧义、时间只给 20 毫秒</h2>
+
+  <p>为什么不能直接把 VLM 微调一下了事？原文给了三道各自独立、但会互相放大的墙。</p>
+
+  <div class="step">
+    <div class="t">第一道墙：模仿学习的误差按「决策次数的平方」放大</div>
+    <div class="d">监督分类器在 T 个样本上大约错 εT 次；模仿学习策略不一样，因为<b>它自己的错误会把自己推进示范没覆盖过的状态</b>，那里没有数据告诉它怎么补救，最坏情况下剩下每一步都继续错——总错误约 <b>εT²/2</b>。<b>注意这里 T 是决策次数，不是秒数。</b>这就是为什么「减少决策次数」是一条独立的解法，而不是省算力的副产品。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二道墙：人类的示范本身是多模态的</div>
+    <div class="d">面对同一个障碍，一个操作员向左绕、另一个向右绕，两种都对。<b>用均方误差训出来的策略会把两个动作平均，得到一个直接撞向障碍的动作。</b>所以输出层必须能表示「多个都对的答案」——分类 token、扩散、流匹配都能做到，普通回归头做不到（除非数据恰好是单峰的）。<b>这条约束解释了后面三代动作表示的演化方向。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三道墙：20 毫秒的时间预算</div>
+    <div class="d">50 Hz 意味着两条指令之间只有 <b>20 ms</b>，而一个 7B 参数模型不可能在机器人工控机上于 20 ms 内跑完一次前向。<b>VLA 文献里很大一部分工作，本质上都是在绕开这个预算</b>——把动作打包成块、把大模型拆成快慢两段、把计算搬到云端再用本地解码器补延迟。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">三道墙相乘，才有了「动作表示」这个学科</div>
+    <div class="d">想降误差要减少决策次数（分块）；想分块就必须把一段动作压成能塞进 VLM 词表的 token；压缩会损失精度，于是又要一个连续解码器补回来；而补回来的计算必须塞进那 20 ms。<b>这四步是串起来的，任何一步单独优化都会在下一步被吃掉。</b></div>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>三代解法：先符号化、再分块、最后回到连续生成</h2>
+
+  <h3>第一代：把动作写成数字串，让语言模型照着念</h3>
+
+  <p>RT-2 的做法刻意简单：选一个现成的 VLM，把动作写成八个整数（一个结束标志、六个位姿增量、一个夹爪），每个连续维度映射到 <b>256</b> 个桶之一，然后微调模型输出这串数字——<b>不加层、不加头</b>。PaLI-X 里「128」本来就是一个 token；PaLM-E 没这种 token，就把词表里最低频的 <b>256</b> 个替换成动作桶。</p>
+
+  <p>代价很直白：最大的 <b>55B</b> 版本跑不动在机器人上，得走云端，频率只有 <b>1~3 Hz</b>，5B 版本约 <b>5 Hz</b>。收益也很直白，看消融就懂了：</p>
+
+  <table>
+    <tr><th>模型 / 训练方式</th><th>泛化平均成功率</th></tr>
+    <tr><td>5B，从零开始，只用机器人数据</td><td><b>9%</b></td></tr>
+    <tr><td>5B，用预训练 VLM 初始化再微调</td><td><b>42%</b></td></tr>
+    <tr><td>5B，机器人数据 + 网页数据协同微调</td><td><b>44%</b></td></tr>
+    <tr><td>55B，VLM 初始化</td><td><b>52%</b></td></tr>
+    <tr><td>55B，协同微调</td><td><b>63%</b></td></tr>
+  </table>
+
+  <div class="box good">
+    <b>这张表最值钱的一行是 9% → 42%：</b>完全相同的架构、完全相同的机器人数据，<b>只是换成用 VLM 初始化，泛化就从 9% 跳到 42%</b>。所以提升泛化的第一个杠杆是「预训练初始化」，不是「换机器人架构」。<b>而 42% → 44% 又说明协同微调的增量很小</b>——网页数据保住的是「看得懂新概念」，不是「会做新动作」。
+  </div>
+
+  <h3>第二代：把一段动作打成块，减少决策次数</h3>
+
+  <p>ACT 的核心就是一次预测接下来 H 个动作。它用条件 VAE 训练，因此能表示示范里不同的操作风格；论文报告用约 <b>10 分钟</b>示范学会 <b>6</b> 项真机任务，插电池 <b>80%~90%</b>。分块的好处有两条：决策次数降为 1/H（直接打在上面那道 εT² 的墙上），以及能表示跨越多个时间步的停顿。</p>
+
+  <p>代价同样明确：<b>执行一个块的过程中，机器人看不见新情况</b>。有人中途把杯子挪走，它还会伸向老位置。缓解手段是时序集成（每步都预测新块、对重叠部分取平均）与实时分块（当前块还在执行就开始算下一块，接缝用修补生成）。</p>
+
+  <h3>第三代：回到连续，但用一个小的动作专家</h3>
+
+  <p>π0 的头是流匹配，不是分类。它从 3B 的 PaliGemma 出发，另加一个约 <b>300M</b> 的动作专家：图文 token 走 VLM 权重，机器人状态与带噪动作 token 走专家权重，两者每层共享自注意力；块级因果掩码让图文可以只算一次并缓存，每个流步只重跑小专家。总参数 <b>3.3B</b>，在 RTX 4090 上端到端 <b>73 ms</b>（图像编码 14 + 前向 32 + 十步流 27），联网 <b>86 ms</b>，于是可以每 <b>0.5 s</b> 推理一次、每次执行 <b>25</b> 个动作。</p>
+
+  <p>同期还有一条「反向」的路：OpenVLA-OFT 证明，如果只是给单机器人单任务做微调，直接上<b>并行解码 + 动作分块 + 连续输出 + 简单 L1 损失</b>就够了——LIBERO 上 <b>76.5% → 97.1%</b>，动作吞吐 <b>26×</b>，在真机双臂上还超过了 π0 与 RDT-1B。<b>原因不难猜：针对单一任务的微调数据，多模态程度远低于预训练混合数据</b>，所以「必须用生成式头」这个前提在微调阶段并不成立。</p>
+
+  <h3>系统层：把策略拆成快慢两段</h3>
+
+  <table>
+    <tr><th>系统</th><th>慢（理解）</th><th>快（执行）</th><th>衔接方式</th></tr>
+    <tr><td>Helix</td><td>7B VLM @ <b>7~9 Hz</b></td><td><b>80M</b> Transformer @ <b>200 Hz</b></td><td>慢侧压成一个连续潜向量</td></tr>
+    <tr><td>GR00T N1</td><td>Eagle-2 VLM @ <b>10 Hz</b></td><td>流匹配 DiT @ <b>120 Hz</b></td><td>交叉注意力读特征，16 动作块 <b>63.9 ms</b></td></tr>
+    <tr><td>Gemini Robotics</td><td>云端蒸馏版 ER</td><td>本地动作解码器</td><td>云端延迟压到 <b>160 ms</b> 以下</td></tr>
+  </table>
+
+  <h3>数据：多样性比数量重要，这条在三个独立实验里都成立</h3>
+
+  <p>一项数据缩放研究采了 <b>4 万+</b>示范、跑了 <b>1.5 万+</b>次真机 rollout，结论是：泛化与环境/物体数量大致呈幂律，但<b>每个环境里的示范数很快饱和</b>。让四个人一个下午跑多个地点采集，训出来的策略在新环境新物体上约 <b>90%</b>。π0.5 在更大规模上复现了同一规律：样本预算固定、只增加地点数量，性能持续上升；覆盖 <b>104</b> 个地点时，已经和直接在测试家庭上训的基线持平。</p>
+
+  <p>更反直觉的是配比：π0.5 第一阶段 <b>97.6%</b> 的样本根本不来自执行目标任务的移动机器人。消融显示——<b>去掉其他机器人的数据，性能显著下降；去掉网页数据，完整家庭任务的成功率没有统计显著变化，但涉及没见过物体类别的指令跟随明显变差</b>。换句话说，网页数据买的是语义，不是操作。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：一条模仿目标、一个平方级误差界、两种动作生成</h2>
+
+  <div class="box bad">
+    <b>说明</b>：式 1 及其误差界是<b>原文给出</b>的；式 2 与式 3 分别是 FAST 的 DCT 与 π0 的流匹配目标，<b>按原文公式转写</b>。原文是综述体裁，公式本身就是被引用的，不属于本篇推导。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　行为克隆与它的误差界：为什么「减少决策次数」是硬解法</div>
+    \[
+    L(\theta)=-\sum_{(o,a)\in\mathcal{D}}\log \pi_\theta(a\mid o),
+    \qquad
+    \mathbb{E}\left[\text{errors}\right]\le\sum_{t=1}^{T}\epsilon\,(T-t+1)\approx\frac{\epsilon T^{2}}{2}
+    \]
+    <div class="exp">
+    \(\mathcal{D}\) 是「观测-动作」示范对，\(\epsilon\) 是在示范覆盖到的状态上每步犯错的概率，\(T\) 是<b>决策次数</b>。<br>
+    <b>说人话：</b>第一次犯错发生在第 t 步，之后机器人进入示范从没到过的状态，没人告诉它怎么回来，于是最坏情况下剩下每一步都继续错。把「第一次犯错的时间」在所有可能值上求和，就得到平方项。<br>
+    <b>最实用的一句推论：</b>如果一次预测 H 个动作，决策次数变成 T/H，上界随之变成约 ε(T/H)²/2——<b>误差按块长的平方缩小</b>，而算力按块长线性减少。这就是分块在两个维度上同时赚的原因。<br>
+    <b>为什么它比「多采数据」优先：</b>多采数据只能压 \(\epsilon\)，压不动 T²。ACT 的消融很直白：不分块 <b>1%</b>，用长块 <b>44%</b>。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　FAST 的离散余弦压缩：一块动作怎么塞进 VLM 词表</div>
+    \[
+    C_k=\sum_{n=0}^{H-1}a_n\cos\!\left[\frac{\pi k(2n+1)}{2H}\right],
+    \qquad k=0,\ldots,H-1
+    \]
+    <div class="exp">
+    \(a_n\) 是动作块里第 n 步的某一个维度，\(C_k\) 是第 k 个余弦分量的权重，\(H\) 是块长。<br>
+    <b>说人话：</b>这个想法直接抄自 JPEG——<b>平滑的信号只需要少数几个低频分量就能描述</b>。动作轨迹通常很平滑，所以把整块做 DCT 之后，绝大多数系数四舍五入就变成零，剩下的少数非零值用 BPE 再压一遍，就得到一串可以塞进语言模型词表的整数。<br>
+    <b>它买到了什么、又付了什么：</b>训练变快（π0-FAST 训练速度最多快 <b>5 倍</b>，且能做逐帧分桶处理不了的灵巧任务），但推理变慢（生成 1 秒块约 <b>750 ms</b>，因为要过完整 2B 主干解码 30~60 个 token；流匹配 π0 约 <b>100 ms</b>）。<b>所以它是「训练算力紧张时的选择」，不是「部署时的选择」。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　流匹配：为什么生成式头能治「多模态」这个病</div>
+    \[
+    A_\tau=\tau A+(1-\tau)\varepsilon,
+    \qquad
+    L(\theta)=\left\|v_\theta(A_\tau,o)-(A-\varepsilon)\right\|^{2}
+    \]
+    <div class="exp">
+    \(A\) 是真实动作块，\(\varepsilon\) 是同形状的高斯噪声，\(\tau\in[0,1]\) 是混合系数，\(v_\theta\) 是网络要学的速度场，\(o\) 是观测条件。<br>
+    <b>说人话：</b>它在学「从噪声走到真实动作，每一步该往哪个方向迈」。因为入口是随机的、路径是连续的，<b>同一个观测下它可以走出多条合理路径</b>——向左绕、向右绕都被保留，不会被平均成撞墙。<br>
+    <b>与扩散的差别就一句：</b>扩散走的是弯曲的随机路径，流匹配走的是更直的路，所以同样的精度需要的步数更少——这正是 π0 能在 <b>27 ms</b> 里跑完十步的原因。<br>
+    <b>代价：</b>采样有随机性，同一场景两次执行可能不同；这也是后面「先采样多个候选再挑一个」这类工作的入口。
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>它的价值在七问清单，它的风险在被当成「事实清单」</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 七问清单可以直接当论文审稿表用。</b>看到一个新 VLA，按「观测 / 动作表示 / 单块算力 / 闭环频率 / 块间行为 / 三类知识来源 / 试验次数」问一遍，<b>基本能在十分钟内判断它的贡献是真的还是包装</b>。尤其最后一条——很多论文的结论只是几十次试验的噪声。<br>
+    <b>2.「9% → 42%」这一行，是整篇最有说服力的实验。</b>它把「预训练到底值多少钱」量化了：<b>同样的模型、同样的数据，换个初始化方式，泛化差 4.6 倍</b>。这句话可以直接拿去做立项论证。<br>
+    <b>3. 把「语义来自 VLM、运动必须来自机器人数据」当成一条硬边界。</b>RT-2 作者自己说得很清楚：网页预训练改善了物体与指令的泛化，<b>但没有赋予任何新动作能力</b>，物理技能仍被限制在机器人数据的技能分布里。<b>这条边界解释了为什么后来所有「视频预训练」的工作都必须回答同一个问题：视频到底能提供运动，还是只能提供先验？</b><br>
+    <b>4. 评测那一节是全篇最被低估的部分。</b>20 次试验在真实 50% 成功率下，95% 区间约 ±22 个百分点；要可靠区分 50% 与 60%，每个策略需要约 <b>385</b> 次。<b>而多数真机论文只跑几十次</b>——这意味着表格里那些「我们高了 5 个点」很可能什么都没说明。
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>它是译文综述，不是一手论文。</b>所有数字都是「转述别人的结果」，本篇<b>没有独立复现任何一项</b>。引用时应当追到原始论文，而不是引这篇。<b>原文自己也声明示意图是教学模型、不是真实测量。</b></li>
+    <li><b>「97.6% 的样本不来自目标机器人」这个数字很容易被误读。</b>它成立的前提是第一阶段预训练，而<b>后面还有第二阶段在目标机器人上训练</b>。把这句话单独拎出来说「机器人数据不重要」，正好把结论说反了——消融显示去掉其他机器人数据性能显著下降。</li>
+    <li><b>模型横向对比表混了口径。</b>不同论文的仿真基准、真机任务、试验次数、输入模态都不一样，<b>把它们排在一张表里比较成功率，本身就是不严谨的</b>。原文给的是「横向比较」，读者要自己记得它不是「同条件评测」。</li>
+    <li><b>闭环里的「两次调用之间」几乎没被系统研究。</b>时序集成、实时分块、异步推理都是点状方案，<b>但没有人给出「块长 × 反应延迟 × 成功率」的完整曲线</b>。而这恰恰是真机部署最先撞上的问题。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有提出新方法，<b>它把一地模型名整理成了一条可以被追问的因果链</b>。三件事值得记住：一，<b>决定 VLA 形态的不是模型容量，是「决策次数 × 闭环频率」这两个硬约束</b>；二，<b>语义可以借，运动必须自采</b>——这条边界四年没被越过；三，<b>看真机结果先问跑了几次，几十次的差异基本等于没差异。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《具身一月，人间三年：回顾从VLM到VLA》· 2026-12-08 · 原文 Anirudh Srinivasan 技术博客 srini-anirudh.github.io/blogs/from-vlms-to-vlas/ · 教学性综述译文，非一手论文</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

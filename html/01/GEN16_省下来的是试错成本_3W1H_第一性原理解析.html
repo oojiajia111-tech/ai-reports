@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>71 倍不是新能力，是把试错成本降了两个数量级 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>「71 倍」不是一个新能力，是把试错成本降了两个数量级<span class="sub">Generalist AI · GEN-1.6 预训练引擎 · 1 天 + 相当于原来 <b>1.4%</b> 的算力追平并超过 GEN-1.5（原需 8 个月）· 未见物理任务平均错误率低 <b>15%</b> · 多模态记忆提升 <b>3.2 倍</b> · 长上下文回忆 <b>20%→99%</b> · 下一步动作预测误差 <b>0.94→0.67（×10⁻²）</b> · 单样本上下文学习保留</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-08</div>
+    <div><b>体裁</b> 厂商技术博客 · 基座代际发布</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这篇博客表面上在宣布一个新模型，实际卖的是一个更朴素的东西：让「训练一轮」这件事变便宜。它没有新增模态、没有改任务定义，只是把同一条「下一步动作预测误差」曲线横向压了过去——原本要八个月才走完的一格，现在一天、百分之一出头的算力就走完了。误差曲线能被这样平移，意味着能力解锁不再靠等硬件，而靠调引擎；它顺带把长上下文记忆从两成推到九成九，恰好说明「记得住」这种能力也是可以被预训练效率直接买到的。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《GEN-1.6：预训练效率提升71倍》（2026-12-08 23:38 发布）撰写，原文为 Generalist AI 技术博客（generalistai.com/blog/gen-1.6）的译文，<b>无 arXiv 号、无同行评审、无第三方复现</b>。<b>关键数字均取自原文</b>：用 <b>1 天</b>时间与相当于原来 <b>1.4%</b> 的计算资源，性能超过 GEN-1.5（此前需 <b>8 个月</b>）；未见过的物理任务上平均错误率低 <b>15%</b>；多模态记忆提升至 <b>3.2 倍</b>；长上下文回忆（needle in a haystack）成功率 <b>99%</b>，此前模型为 <b>20%</b>；对数刻度折线图上四代下一步动作预测误差依次为 GEN-0（2025-11）<b>1.62×10⁻²</b>、GEN-1（2026-04）<b>1.23×10⁻²</b>、GEN-1.5（2026-08）<b>0.94×10⁻²</b>、GEN-1.6（2026-10）<b>0.67×10⁻²</b>；单样本上下文学习能力保留。<b>原文只有一张曲线图与一句「71 倍」，没有给出任何公式</b>，第四节三式为<b>按原文数字关系整理的形式化表达，非原文照抄</b>。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>它改的不是模型结构，而是「训练一轮要花多久、多少钱」</h2>
+
+  <p>先把这篇博客做的事说清楚：它不是发布了一个会新任务的新模型，而是发布了一台<b>更省算力的预训练引擎</b>。同一套数据引擎、同一套评测口径，换引擎之后训练出来的模型叫 GEN-1.6。</p>
+
+  <p>原文给的账很直接，一共三笔：</p>
+
+  <table>
+    <tr><th>账目</th><th>GEN-1.5（旧引擎）</th><th>GEN-1.6（新引擎）</th><th>倍率</th></tr>
+    <tr><td>训练一轮的时间</td><td>约 <b>8 个月</b></td><td><b>1 天</b></td><td>约 <b>240×</b>（墙钟）</td></tr>
+    <tr><td>消耗算力</td><td>基准 100%</td><td>约 <b>1.4%</b></td><td>约 <b>71×</b></td></tr>
+    <tr><td>下一步动作预测误差</td><td><b>0.94×10⁻²</b></td><td><b>0.67×10⁻²</b></td><td>低 <b>28.7%</b></td></tr>
+    <tr><td>未见物理任务平均错误率</td><td>基准</td><td>低 <b>15%</b></td><td>—</td></tr>
+    <tr><td>多模态记忆</td><td>基准</td><td><b>3.2 倍</b></td><td>—</td></tr>
+    <tr><td>长上下文回忆成功率</td><td><b>20%</b></td><td><b>99%</b></td><td>—</td></tr>
+  </table>
+
+  <p>这四代模型在原文里被画成一条<b>对数刻度的下降曲线</b>，每一代都对应一件「新解锁的能力」：GEN-0 学会更快地学新技能，GEN-1 掌握简单物理任务，GEN-1.5 获得单样本物理学习，GEN-1.6 拿到多模态记忆。这条曲线的横轴不是时间，是<b>投入的算力</b>。</p>
+
+  <div class="step">
+    <div class="t">它到底「提」了什么</div>
+    <div class="d">原文的说法是：通过研究模型的训练动态——也就是它如何利用海量物理经验进行优化——得到了一系列<b>算法层与架构层</b>的改进，这些改进<b>可以相互叠加</b>，累积起来等于 <b>71 倍</b>的预训练计算效率。所以这不是一个单点技巧，而是一组能复利的小改动。</div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>它是一个把「同样的误差，用七十分之一的电费换到」的引擎。<b>不是模型更聪明了，是到达同一个聪明程度的路变短了。</b>对做机器人基座的团队来说，这比任何单点指标都重要——它决定的是一天能试几个想法，而不是一年能试几个想法。
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>为什么「算力效率」比「能力指标」更值得发布</h2>
+
+  <p>这段推理值得一步步走，因为它解释了为什么一家公司会把「省了多少算力」当成头条。</p>
+
+  <div class="step">
+    <div class="t">第一层：机器人基座的误差，是随算力按幂律下降的</div>
+    <div class="d">原文那条对数折线不是随手画的：四代模型的误差从 1.62 降到 1.23、0.94、0.67（单位 10⁻²），每一代都在同一条近似直线的下方。这说明在这个尺度上，<b>误差对算力的依赖是幂律的</b>——多十倍的算力换固定的百分比下降。幂律一旦成立，「效率」就有了严格的含义：<b>不是「省了多少钱」，而是「把整条曲线往左推了多远」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二层：曲线左移 71 倍，等于把「迭代速度」乘了 71</div>
+    <div class="d">如果达到同一误差所需的算力变成原来的 1/71，那么同样一段时间里能跑的实验轮数就变成 71 倍。<b>在基座模型这个竞赛里，真正稀缺的从来不是想法，是「试一次要多久」。</b>八个月一轮意味着一年只能试一个半想法，一天一轮意味着一年能试三百个。<b>这不是量的差别，是「能不能做实验科学」的差别。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三层：为什么这一代「顺带」解锁了记忆</div>
+    <div class="d">原文把记忆列为本代解锁的能力，并把 needle-in-a-haystack 从 20% 拉到 99%。这件事的因果值得注意：<b>长上下文回忆不是靠外挂一个检索模块做到的，而是靠在训练中让模型见过足够多「信息散落在很长历史里」的样本</b>。而「见过足够多」的前提，正是算力便宜到可以把长上下文样本当常规样本训。<b>换句话说，记忆是效率的副产品，不是独立发明的模块。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>这里必须插一句冷静的话：</b>「71 倍」和「1.4%」其实是<b>同一个数字的两种说法</b>——1 除以 0.014 正好等于 71.4。所以它不是一个被独立验证的第二证据，而是同一笔账的倒数。而「8 个月 → 1 天」那 240 倍，是<b>墙钟时间</b>，里面混着数据管线、排队、人工判断和失败重跑；把它当成算力效率来引用，会把结论放大三倍以上。<b>原文没说错，但读者很容易把三笔账加在一起算成「几百倍」。</b>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>三处同时下手：算法、架构、数据引擎，然后让它们复利</h2>
+
+  <p>原文对「怎么做的」说得极简——只交代了三件事：研究训练动态、做算法与架构改进、让改进相互叠加。按它给出的线索，可以还原成下面这条路径。</p>
+
+  <div class="step">
+    <div class="t">第一步：先测「训练动态」，再改</div>
+    <div class="d">所谓训练动态，是指训练过程中损失怎么降、梯度怎么分配、哪些样本在拖后腿。<b>先把这些曲线画出来，才知道瓶颈在优化器、在数据配比、还是在容量。</b>这是整件事的前置条件：不做这一步，任何「改进」都只能靠碰。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：算法层与架构层分别找「不牺牲精度的地方」</div>
+    <div class="d">原文把改进归成两类并强调可叠加——这句话的潜台词是：<b>单点优化通常只能拿到个位数百分比，而复利的前提是每一项都不损害其他项的收益</b>。比如更快的优化器步长策略、更省的注意力实现、更合理的容量分配，单独看都很小，但它们在同一个训练循环里叠乘，才会出现量级差。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：把省下的算力立刻投回数据引擎</div>
+    <div class="d">原文有一句关键话：效率提升让团队能「基于不断扩展的数据引擎，持续迭代和改进预训练科学」。<b>这是一个正反馈：省下来的算力不是存起来，而是换成更多数据、更多轮实验，再换来下一轮的效率。</b>这也是为什么 71 倍不是一个终点数字，而是一个会继续滚的斜率。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：用「能力里程碑」定义每一代</div>
+    <div class="d">GEN-0 到 GEN-1.6 的四级台阶，每一级都挂着一个可测的能力（新技能学习速度、简单物理任务、单样本学习、多模态记忆）。<b>这比「我们的分数又高了 3 个点」有用得多</b>：它把「预训练到底在买什么」变成了可以对外检验的清单。</div>
+  </div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：一条幂律、一次左移、一个记忆探针</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：原文<b>没有任何公式</b>，只有一张对数折线图和一句「71 倍预训练计算效率」。下面三式是<b>按原文给出的数字关系整理的形式化表达，不是原文照抄</b>，用途是把「71 倍」这个说法翻译成可以被检验的量。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　误差-算力幂律：把「效率」定义清楚</div>
+    \[
+    L(C)=L_{\infty}+A\,C^{-\alpha}
+    \]
+    <div class="exp">
+    \(L\) 是下一步动作预测误差（原文那条对数曲线的纵轴），\(C\) 是投入的预训练算力，\(L_{\infty}\) 是这个架构再怎么训也降不下去的地板，\(A\) 与 \(\alpha\) 是拟合参数。<br>
+    <b>说人话：</b>算力翻十倍，误差只降一小截，而且越往后越难降——这就是幂律。它把「效率」从一个形容词变成了一个几何量：<b>不是「我们训得更快了」，而是「同一条曲线被往左推了多远」。</b><br>
+    <b>用它检验 71 倍：</b>如果新引擎让 \(C\) 变成 \(C/71\) 而 \(L\) 不变，那就是曲线整体左移 71 倍。原文的 1.4% 正是 1/71，两者互为倒数，<b>不是两个独立证据</b>。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　达标算力：把「左移」换成「省了多少」</div>
+    \[
+    C(L)=\left(\frac{L-L_{\infty}}{A}\right)^{-1/\alpha},
+    \qquad
+    \frac{C_{\text{new}}(L^\star)}{C_{\text{old}}(L^\star)}
+    =\left(\frac{A_{\text{new}}}{A_{\text{old}}}\right)^{1/\alpha}
+    \quad(\alpha\ \text{不变时})
+    \]
+    <div class="exp">
+    \(L^\star\) 是我们要达到的目标误差（比如 GEN-1.5 的水平）。这个式子说的是一件很朴素的事：<b>要打到同一个分数，需要多少电费。</b><br>
+    <b>说人话：</b>它把「1.4% 的算力就追平上一代」翻译成了一个具体的比值。省算力只有两条路——<b>要么把曲线整体压低（\(A\) 变小），要么让曲线更陡（\(\alpha\) 变大）</b>。原文说的「算法与架构改进相互叠加」，本质就是同时动了这两个参数。<br>
+    <b>工程含义：</b>这个比值是可以用小规模实验外推的。只要在不同算力点测几个 \(L\)，拟合出 \(A,\alpha\)，就能在花钱之前估出「这次改动值不值」。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　记忆探针：99% 与 20% 量的到底是什么</div>
+    \[
+    \mathrm{Recall}(B)=\Pr\!\left[\text{在长度 } B \text{ 的上下文里定位到唯一的目标片段}\right]
+    \]
+    <div class="exp">
+    \(B\) 是上下文长度（也就是「海量信息」有多少），\(\mathrm{Recall}\) 是 needle-in-a-haystack 的成功率。原文报的是 <b>20% → 99%</b>。<br>
+    <b>说人话：</b>这个指标测的不是「记不记得住」，而是<b>「在很长的一段历史里，还能不能把唯一相关的那一小段捞出来」</b>。前者是容量，后者是检索精度——机器人干活需要的恰恰是后者（十分钟前那个杯子放在哪）。<br>
+    <b>为什么它比「3.2 倍记忆」更硬：</b>3.2 倍是相对自家上一代的倍数，换个基准就变；99% 是一个有明确上下界的绝对量，<b>只要说明 \(B\) 是多少、样本怎么构造，别人就能复现</b>。可惜原文没给这两项。
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>它把叙事从「我们更强」换成了「我们更便宜」，但三笔账被混在一起了</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 用「下一步动作预测误差」当唯一货币，是这份报告最专业的地方。</b>它不随任务清单变化，可以跨代际横比；换成成功率就必须固定任务集，一旦任务换了，两代之间就不可比。<b>选择什么指标做代际对比，本身就是一种方法论表态。</b><br>
+    <b>2. 把「预训练效率」当成一等公民来发布，是对的方向。</b>机器人基座的真实瓶颈不是论文里的分数，是「一个想法验证一次要多久」。<b>敢把 1.4% 这个数报出来，等于把自家迭代速度公开了。</b><br>
+    <b>3. 能力里程碑的写法可以直接抄。</b>每一代挂一个可测的新能力（速度→简单物理→单样本→多模态记忆），<b>这形成了一个可以对外检验的路线图</b>，而不是「我们又提升了」。<br>
+    <b>4. 记忆 20%→99% 这个跳变，暴露了上一代真正的短板在哪。</b>不是记不住，是<b>「在长历史里捞不准」</b>。这个诊断对做长时程任务的团队尤其有用：该补的是检索精度，不是上下文长度。
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>「71 倍」和「1.4%」是同一个数。</b>1÷0.014≈71.4。这意味着「71 倍」不是被独立测量出来的第二个证据，而是同一笔账换个说法。<b>而「8 个月→1 天」的 240 倍是墙钟时间，含人工、排队与失败重跑，绝不能与算力效率相加。</b>三笔账被并列放在同一段里，很容易被读成「几百倍」。</li>
+    <li><b>「误差低 15%」与「0.67 vs 0.94」不是同一个指标。</b>后者是留出验证集上的下一步动作预测误差，降幅 28.7%；前者是「未见过的物理任务」上的平均错误率，降幅 15%。<b>两个数字各自成立，但不能互相印证</b>——而原文没有说明「未见任务」有几项、每项跑多少次。</li>
+    <li><b>关键规模参数全部缺席。</b>模型参数量、训练数据小时数、上下文长度 B、needle 探针的构造方式，一个都没给。<b>没有这些，「1.4%」相对的是什么基线的什么算力，无法被外部核算。</b></li>
+    <li><b>这是厂商自评，无同行评审、无第三方复现。</b>曲线是自家的、探针是自家的、对比对象是自家的上一代——<b>三个环节都在同一家公司内部闭环</b>。这类报告的正确读法是：把它当成「方向可信、数值待验」的工程通报，而不是可比基准。<b>好在代码与权重未提及开源，所以暂时也无法自验。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有变聪明，它变便宜了——<b>而在这个领域，变便宜本身就是最强的能力</b>，因为它把「一年试一个想法」变成「一年试三百个」。三件事值得记住：一，<b>看基座报告先看它用什么指标做代际对比，指标选错，后面全是噪音</b>；二，<b>「71 倍」这类数字要先做除法，很多时候它是另一个数字的倒数</b>；三，<b>记忆的瓶颈是「在长历史里捞得准」，不是「记得多」</b>。
+  </div>
+
+  <p class="src">来源：公众号 human five《GEN-1.6：预训练效率提升71倍》· 2026-12-08 · 原文 Generalist AI 技术博客 generalistai.com/blog/gen-1.6 · 厂商自评，无同行评审、无第三方复现</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

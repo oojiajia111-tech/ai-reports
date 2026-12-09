@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>先接地、再对齐，两段不能换顺序 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>先接地、再对齐，两段不能换顺序<span class="sub">RoVLA · 视频预训练 VLA 的目标本体后训练框架 · LIBERO-10 <b>93.8%</b>（同 backbone 的 ViPRA <b>73.8%</b>，π0.5 全输入 <b>89.2%</b>）· 真机完整成功 <b>61.7%</b>（π0.5 仅 RGB 语言 <b>30.0%</b>、全输入 <b>42.5%</b>）· 累计部分成功 <b>78.3%</b> · 只调顺序：+接地 <b>74.4</b>、+对齐 <b>79.0</b>、两段齐全 <b>93.8%</b> · 每任务只用 <b>50</b> 条示范，全程离线、不要奖励、不要 critic、不要人类偏好</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-05 · arXiv 2612.08606</div>
+    <div><b>关键词</b> 视频预训练 · 流匹配 · 偏好对齐 · 域随机化 · 闭环一致性</div>
+    <div><b>一句话</b> 先让先验落到这台机器人身上，再让它在闭环里别越跑越偏</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>视频预训练给了模型语义、运动和交互的先验，但没告诉它「你这台机器人的相机长什么样、动作是连续几维」。RoVLA 把这句诊断拆成两个有先后依赖的阶段：先把先验接地到目标本体，顺手用域随机化把有限示范摊薄；再在流空间里做离线偏好优化，让策略在闭环里不越跑越偏。最值得记的不是 93.8%，而是「两段不能换顺序」——单独用任何一段都只有七十多分，两段串起来才跳到九十以上。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv <b>2612.08606</b>《RoVLA: Hierarchical Ground-and-Align Post-Training for Video-Pretrained VLAs》（v1 <b>2026-12-05</b>）撰写，作者为 <b>Shuaiyang Xie、He Guan、Gaoteng Liu、Yuxi Wang、Junyu Dong</b>。<b>关键数字均取自原文</b>：LIBERO-10 上 <b>93.8%</b>（每任务 <b>10</b> 次 × <b>5</b> 个随机种子 = <b>500</b> 回合；对比 OpenVLA <b>54.0%</b>、π0-FAST <b>60.0%</b>、π0 <b>85.0%</b>、UniVLA(human) <b>79.0%</b>、UniVLA(all) <b>92.0%</b>、ViPRA <b>73.8%</b>、π0.5（全输入）<b>89.2%</b>、π0.5（RGB-语言）<b>76.6%</b>、PALM <b>91.8%</b>）；真机 Franka 四任务、每任务 <b>50</b> 条遥操作示范、每方法每任务 <b>30</b> 次试验（共 <b>120</b> 次），完整成功 <b>61.7%</b> vs π0.5（RGB-语言）<b>30.0%</b>、（全输入）<b>42.5%</b>；累计部分成功 <b>78.3%</b> vs <b>40.0%</b> / <b>65.0%</b>；LIBERO-10 消融 Foundation <b>73.8%</b>、+接地 <b>74.4%</b>、+对齐 <b>79.0%</b>、两段齐全 <b>93.8%</b>；真机消融平均 <b>35.0% → 46.7% → 53.3% → 75.0%</b>；动作块长 <b>H=14</b>、维度 <b>7</b>；每样本构造 <b>G=4</b> 条流假设；σ_min=<b>0.001</b>、z~Beta(1.5,1)；广泛机器人数据用 BridgeData V2；权重 <b>λ₁=1.0、λ₂=0.1、w_fm=1.0、w_align=0.5</b>。<b>第四节三式为原文公式 (2)(3)(5)(6) 的转写。</b>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>两段后训练：先把先验接地，再把闭环拉直</h2>
+
+  <p>起点是一个<b>用人类与机器人视频预训练过</b>的基座：它见过大量「谁在动、动什么、物体怎么响应」，但<b>不知道目标机器人的相机分布、本体形态、以及动作是连续几维该怎么发</b>。终点是一个能在目标机器人上闭环跑的策略，而且只给得起<b>每任务几十条示范</b>。</p>
+
+  <p>两段的分工，原文用了「功能上相互依赖」这个词，意思是<b>顺序不能反</b>：</p>
+
+  <table>
+    <tr><th>阶段</th><th>修的病</th><th>手段</th><th>算不算用到回报</th></tr>
+    <tr><td><b>Embodied Grounding</b>（接地）</td><td>基础模型 → 控制的鸿沟：先验没落到目标相机与连续动作空间上</td><td>把广泛机器人数据和目标示范<b>等量混着训</b>，只对目标观测做域随机化</td><td>不要，纯离线监督</td></tr>
+    <tr><td><b>Flow Preference Alignment</b>（对齐）</td><td>闭环一致性的鸿沟：标准流匹配对所有流状态等权，坏预测稀释监督</td><td>同一观测采样 <b>4</b> 条流假设，<b>只保留比组内平均更「专家一致」的那几条</b>，并用参考策略约束不要跑远</td><td>不要 —— 偏好来自<b>专家流本身</b>，不是外部奖励</td></tr>
+  </table>
+
+  <div class="step">
+    <div class="t">「偏好」二字的真实含义：不是人类打分，是组内自比</div>
+    <div class="d">同一个专家动作块，配不同的噪声与不同的流时间，模型给出的速度预测质量差别很大。于是把 <b>4</b> 条假设放在一起，用它们与专家流的误差排序，<b>把「比组内平均更准」的那些挑出来加权</b>。整个过程不需要任何外部标签，也不生成「负样本动作」——<b>负样本就是同组里那几个更差的自采样。</b></div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>它是一套<b>「把视频先验装进目标机器人，然后把装歪的部分掰回来」</b>的两道工序。<b>第一道解决「能不能动」，第二道解决「动得稳不稳」。</b>它最硬的一条主张是：这两件事不能合并，因为它们的失败模式完全不同。
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>两个鸿沟：表征没落地，监督没区分</h2>
+
+  <div class="step">
+    <div class="t">鸿沟一：视频先验是「别人的视角」</div>
+    <div class="d">视频预训练学到的是「一般意义上的因果关系」，但目标机器人有<b>自己的相机内参、自己的安装高度、自己的动力学</b>。有限示范只覆盖很窄的视觉条件与行为范围，<b>朴素微调虽然能建立可执行的动作映射，却会过拟合</b>——这正是原文的原话。所以接地阶段必须同时做两件事：<b>保留广泛机器人动作监督（防止忘掉怎么动），并扩大目标观测的视觉覆盖（防止只认那一种光照）。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">鸿沟二：流匹配的损失函数不区分「哪条路径更好」</div>
+    <div class="d">流匹配是对<b>速度场</b>做回归：给定一个中间态，预测该往哪走。但同一个专家动作块，从不同时间点、不同噪声出发得到的中间态，<b>难度完全不同</b>——有的几乎一步到位，有的一开始就偏。标准损失对它们一视同仁，<b>于是那些「本来就学不会」的样本持续贡献梯度，把有效监督稀释掉</b>。<b>这不是数据问题，是损失函数的权重问题。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">两个鸿沟必须分开修，因为它们的时间尺度不同</div>
+    <div class="d">接地是<b>表征层</b>的问题（一帧观测该被编码成什么），一次前向就能看出对错；闭环一致性是<b>执行层</b>的问题（连续几十步之后会不会偏），<b>只有把整块动作执行完才知道</b>。用同一套损失同时修这两件事，等于让一个只在单帧上有信号的梯度去承担长时程的后果——<b>这就是消融里「单独任一段只有七十多分」的根本原因。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>一个反常识的推论：</b>既然第二段只需要「组内相对排序」，那它<b>天然不需要奖励函数、不需要 critic、不需要人类偏好</b>。这解释了它为什么全程离线——<b>它把「什么算好」定义成了「比同组的其他采样更接近专家」，而专家动作本来就在数据里。</b>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>等量混合 + 只扰动外观；四假设自比 + 近端约束</h2>
+
+  <h3>阶段一：接地（把「有限示范」摊薄）</h3>
+
+  <div class="step">
+    <div class="t">数据侧：每个 minibatch 里，广泛数据与目标示范等量</div>
+    <div class="d">广泛机器人数据用 BridgeData V2，目标示范<b>有放回采样</b>。前者提供「动作空间长什么样、机器人怎么动」的广泛监督，后者提供「这台机器人、这个相机、这套指令」的具体约定。<b>等量是关键</b>——目标数据一多就过拟合，一少就接不上地。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">增广侧：只改「与任务无关的视觉因素」</div>
+    <div class="d">域随机化覆盖光照、背景外观、桌面与工作区纹理、任务合法的物体布局、干扰物；单帧内可叠加多种扰动。<b>硬约束是：目标物体身份、任务语义、机器人-物体交互、专家动作标签都不许变</b>，广泛机器人观测也不许动。<b>这条边界划得很准——它把「不变的东西」和「可以变的东西」分开了，而不是无脑加噪。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">模型侧：只训动作解码器，不动视频主干</div>
+    <div class="d">沿用继承来的流匹配动作解码器，在混合数据上继续优化。动作块 <b>H=14</b>、维度 <b>7</b>（末端增量），输入是<b>两帧历史第三人称 RGB</b> 加语言指令；部署时执行预测块的前缀并从新观测重规划。<b>只给两帧历史、只用第三人称，这是它敢跟 π0.5（全输入）比的前提。</b></div>
+  </div>
+
+  <h3>阶段二：流偏好对齐（把「学不会的样本」压下去）</h3>
+
+  <div class="step">
+    <div class="t">造 4 条假设：共享一切，只有噪声与时间不同</div>
+    <div class="d">同一观测、同一指令、同一专家动作块、同一有效性掩码，只在流时间与高斯噪声上不同。<b>这样组内的差异只来自「采样运气」，不来自数据差异</b>——排序才有意义。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">排序：用掩码专家流误差打分，只优化「高于组均值」的</div>
+    <div class="d">误差越小分越高，算出组内均值，<b>用 stop-gradient 的指示函数把「高于均值」的假设标出来，只对它们施加误差项</b>。低于均值的不再被推——<b>它们本来就是这个模型在这个状态下学不会的部分，继续推只会增加方差。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">拴住：参考策略的近端约束，防止接地白做</div>
+    <div class="d">另存一份<b>不带梯度</b>的参考策略（从接地 checkpoint 初始化、周期性从当前策略更新），用它约束新策略不要偏离接地得到的解太远。<b>这一步是「对齐」不会退化成「过拟合自采样」的保险丝</b>，训练完就丢掉，不增加部署开销。</div>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>三式：流插值、接地损失、组内偏好</h2>
+
+  <div class="box bad">
+    <b>说明</b>：三式均为<b>原文公式转写</b>（依次对应 (2)、合 (3)、合 (5)(6)），不是本篇推导。<b>要点在于式 3 的 stop-gradient 指示函数——它是「只学比自己平均更好那部分」的全部实现。</b>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　流插值与目标速度：动作块被「拉直」的那条线</div>
+    \[
+    u=(1-\sigma_{\min})(1-z),
+    \qquad
+    \tilde{\mathbf{a}}_u=\big[1-(1-\sigma_{\min})u\big]\bm{\epsilon}+u\,\mathbf{a}_t^{\star},
+    \qquad
+    \mathbf{v}^{\star}=\mathbf{a}_t^{\star}-(1-\sigma_{\min})\bm{\epsilon}
+    \]
+    <div class="exp">
+    \(\mathbf{a}_t^{\star}\) 是专家动作块，\(\bm{\epsilon}\sim\mathcal{N}(0,I)\) 是噪声，\(z\sim\mathrm{Beta}(1.5,1)\) 决定采样落在哪一段，\(\sigma_{\min}=0.001\) 保证起点不完全是纯噪声；\(\tilde{\mathbf{a}}_u\) 是插值后的中间动作，\(\mathbf{v}^{\star}\) 是这一步应该走的速度。<br>
+    <b>说人话：</b>它把「从噪声走到真实动作」这条路画成直线，训练目标就是<b>「在这一步，朝哪个方向迈多大」</b>。<b>Beta(1.5,1) 的偏斜采样意味着训练更偏向靠近真实动作的那一端</b>——那里决定精度，越靠近纯噪声越决定多样性。<br>
+    <b>它埋下了第二阶段的病根：</b>这条式子对 \(\bm{\epsilon}\) 与 \(z\) 的每个取值一视同仁，<b>于是「好采的」和「难采的」拿到同样的梯度。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　接地损失：只算有效动作维度</div>
+    \[
+    \mathcal{L}_{\mathrm{EG}}=\frac{\sum_{i=1}^{H}m_{i}\left\|f_{\theta}(\tilde{\mathbf{a}}_u,u\mid o_t,l)_{i}-\mathbf{v}_{i}^{\star}\right\|_{2}^{2}}{d_{a}\sum_{i=1}^{H}m_{i}}
+    \]
+    <div class="exp">
+    \(f_\theta\) 是要训的动作解码器，\(o_t\) 是两帧历史观测，\(l\) 是语言指令，\(m_i\) 是第 i 个时间步的有效性掩码（补齐用的空步不算），\(d_a=7\) 是动作维度。<br>
+    <b>说人话：</b>就是「预测速度和专家速度的均方误差」，<b>但只统计真正有动作的那些步</b>。分母归一化让不同长度的块可比。<br>
+    <b>为什么它单靠自己不够：</b>这仍然是一个<b>对所有采样等权</b>的目标。消融显示它只把 LIBERO-10 从 <b>73.8%</b> 推到 <b>74.4%</b>——<b>零点六个点</b>，而它的作用其实主要体现在真机的视觉变化任务上（Bowl stacking <b>60.0% → 76.7%</b>）。<b>这说明「接地」修的是视觉覆盖，不是动作质量。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　组内偏好 + 近端约束：只学「比自己平均更好」的那几条</div>
+    \[
+    \mathcal{E}_{j}=\frac{\sum_{i}m_{i}\left\|\hat{\mathbf{v}}_{j,i}-\mathbf{v}_{j,i}^{\star}\right\|_{2}^{2}}{\sum_{i}m_{i}+\delta_{m}},
+    \qquad
+    s_{j}=-\mathcal{E}_{j},
+    \qquad
+    \mu_{s}=\frac{1}{G}\sum_{j=1}^{G}s_{j}
+    \]
+    \[
+    \mathcal{L}_{\mathrm{pref}}=\frac{1}{G}\sum_{j=1}^{G}\mathcal{E}_{j}\,\operatorname{sg}\!\left[\mathbf{1}(s_{j}>\mu_{s})\right],
+    \qquad
+    \mathcal{L}_{\mathrm{ref}}=\frac{1}{GH}\sum_{j=1}^{G}\sum_{i=1}^{H}m_{i}\left\|\hat{\mathbf{v}}_{j,i}-\hat{\mathbf{v}}^{\mathrm{ref}}_{j,i}\right\|_{2}^{2},
+    \qquad
+    \mathcal{L}_{\mathrm{FPA}}=\mathcal{L}_{\mathrm{pref}}+\lambda_{\mathrm{ref}}\mathcal{L}_{\mathrm{ref}}
+    \]
+    <div class="exp">
+    \(G=4\) 是每个样本采的假设数，\(\mathcal{E}_j\) 是第 j 条假设的掩码流误差，\(s_j\) 是它的一致性得分，\(\mu_s\) 是组内均值；\(\operatorname{sg}[\cdot]\) 是 stop-gradient（<b>只让梯度走误差项，不让它走「谁被选中」这件事</b>）；\(\hat{\mathbf{v}}^{\mathrm{ref}}\) 是冻结参考策略的预测。<br>
+    <b>说人话：</b>四张卷子一起交，算出平均分，<b>只把高于平均分的那几张拿出来继续改</b>；同时规定「改完之后不能离原来那份答案太远」。<br>
+    <b>为什么必须 stop-gradient：</b>如果不切断，模型会学会「<b>把自己判成高分</b>」而不是「<b>真的变高分</b>」——这是所有自评分机制的通病。<b>这一行是整篇方法最容易被写错的地方。</b><br>
+    <b>注意它并不是 DPO：</b>原文里<b>没有</b>对数似然比那种形式，也没有显式的「负样本动作」。它的「负」是<b>同组里相对更差的自采样</b>，约束项也不是 KL 散度而是一个均方意义下的近端项。<b>把它当 DPO 的变体来理解，会在实现细节上全错。</b><br>
+    <b>值多少钱：</b>LIBERO-10 上单独加它到 <b>79.0%</b>（+5.2），两段串起来 <b>93.8%</b>（比单加接地高 <b>19.4</b> 点、比单加对齐高 <b>14.8</b> 点）。<b>串起来的增益远大于两段之和——这是「先后依赖」最硬的证据。</b>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>它证明了「顺序」值 19 个点，但也承认自己看不见后果</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 消融表的那四行，是全篇最有信息量的东西。</b>地基 <b>73.8</b> → 加接地 <b>74.4</b> → 加对齐 <b>79.0</b> → 两段齐全 <b>93.8</b>。<b>两段单独都不值钱，串起来值 19 个点</b>——这直接反驳了「后训练就是堆技巧」的直觉。<b>做 post-training 的团队应该先问：我这两步有没有先后依赖，还是可以并行？</b><br>
+    <b>2. 「只给两帧历史第三人称 RGB」却打赢了用全输入的 π0.5 19.2 点，这是干净的比较。</b>因为它没有偷偷加深度、没有加本体状态、没有加多视角，<b>输赢只来自训练方法，不来自输入更多</b>。这类「同输入不同方法」的对比，比「同方法不同输入」有说服力得多。<br>
+    <b>3. 用「组内自比」代替奖励函数，是一条可复用的降本路线。</b>不需要 critic、不需要人类偏好、不需要额外交互，<b>成本几乎为零</b>。它的适用前提也很清楚：<b>必须有专家动作真值</b>——离线数据里本来就有。<br>
+    <b>4. 任务特异性反转的消融，说明两段各自管什么。</b>视觉变化任务（叠碗）上接地更强（<b>76.7 vs 66.7</b>），长时程任务（抽屉+关门）上对齐更强（<b>40.0 vs 16.7</b>）。<b>这不是「哪个更好」，而是「哪个修哪种病」——直接可以拿去做诊断表。</b>
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>作者自己承认：局部一致的流，不代表下游状态好。</b>FPA 只看「这一步的速度预测离专家流多近」，<b>完全不看这个动作执行之后世界会变成什么样</b>。所以它可能把策略推向「局部很像专家、但长时程会撞墙」的解。<b>原文把这列为首要局限，并说下一步要做「前瞻感知」的对齐。</b></li>
+    <li><b>没有动作可行性评估，也没有分布外恢复机制。</b>失败分析给得很具体：剩余失败集中在<b>高精度初始接触</b>与<b>最后阶段收尾</b>（窄目标放置、抽屉末端闭合）。<b>换句话说，它擅长「把大方向做对」，不擅长「最后几毫米」。</b></li>
+    <li><b>真机只有四个任务、一台 Franka、一个固定相机。</b>每任务 50 条示范、每方法 30 次试验（给了 Wilson 区间，这点值得表扬），<b>但四个任务里有三个是「抓取-放置」的变体</b>；跨本体、跨相机布置的可迁移性没有验证。<b>而它的卖点正是「目标本体适配」。</b></li>
+    <li><b>缺一个「等算力随机筛选」的对照。</b>FPA 每个样本要跑 4 次前向，<b>多出来的计算本身就可能带来正则化收益</b>。原文没有给出「同样 4 次前向但随机选一条」的基线，<b>所以「偏好排序」这一具体机制贡献了多少，无法从数据里单独分离。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有发明新的架构，<b>它把「视频预训练怎么落地到一台具体机器人」拆成了两道有先后顺序的工序</b>，并用消融证明了顺序本身就是收益。三件事值得记住：一，<b>接地修视觉覆盖、对齐修动作质量，混在一起做两边都不够</b>；二，<b>自评分机制必须 stop-gradient，否则模型学会的是给自己打分</b>；三，<b>局部一致 ≠ 全局正确，这条局限它自己写了，也还没解决。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2612.08606《RoVLA: Hierarchical Ground-and-Align Post-Training for Video-Pretrained VLAs》· v1 2026-12-05 · Shuaiyang Xie 等 · 真机平台 Franka Emika Panda（单固定第三人称 RGB）</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 论文精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

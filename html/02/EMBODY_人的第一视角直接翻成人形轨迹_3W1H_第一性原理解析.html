@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>录不到力，就求一组最可能的物理参数 · 3W1H 第一性原理解析</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>第一视角视频里唯一没有的东西是力，它就把力变成一道约束优化题<span class="sub">EMBODY · 从一段 Aria Gen 2 眼镜视频直接产出人形全身操作轨迹 · 三个自录任务全部完成（对比方法 <b>0/3</b>）· 物体位姿误差 <b>49.6 cm → 0.6 cm</b>、身体关键点误差 <b>76.7 cm → 3.6 cm</b> · HUMOTO <b>19 → 38</b>（满分 40）· 解耦优化 <b>57/60</b> vs 整体优化 <b>29/60</b> · 物理参数精修 <b>9/15 → 14/15</b> · 单目重建尺度误差 <b>6.69 cm → 0.87 cm</b>、5 cm 内旋转命中率 <b>52.3% → 97.7%</b></span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-07 · arXiv 2612.10702</div>
+    <div><b>关键词</b> 第一视角 · 人形全身操作 · 度量重建 · 物理参数推断 · 轨迹优化</div>
+    <div><b>一句话</b> 录不到力，就去求一组「最可能」的物理参数，让仿真先过力学这一关</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>第一视角视频里唯一没有的东西是力。EMBODY 没有回避这一点，而是把它变成了一道约束优化题：既然力的信息拿不到，就去求一组最可能的物理参数与碰撞几何，让仿真先通过「能不能在力矩上限内把物体推到位」这一关，再把人的动作拆成手先、身体后两段分别优化。它真正交付的不是一条轨迹，而是一个中间层——一份能被力学检验的身体动作账本。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv <b>2612.10702</b>《EMBODY: From Egocentric Human Demonstrations to Whole-Body Humanoid Loco-Manipulation》（v1 <b>2026-12-07</b>）撰写，作者为 <b>Ilyass Taouil、Jim Yun-Jin Li、Tuba Girgin、Angela Schoellig、Angela Dai、Majid Khadiv</b>。<b>关键数字均取自原文</b>：三个 Aria Gen 2 自录任务（推车 / 搬椅 / 碗-微波炉）EMBODY 全部完成、对比方法 EH-V2 <b>0/3</b>；HUMOTO 数据集上解耦把完成回合从 <b>19</b> 提到 <b>38</b>（共 40）；全部 60 次运行（4 个自录 + 8 个 HUMOTO 片段 × 5 seeds）解耦 <b>57/60</b>、整体法 <b>29/60</b>；物理参数与碰撞精修消融 <b>9/15 → 14/15</b>（平均物体误差 Chair <b>5.7→2.0 cm</b>、Cart <b>2.3→0.7 cm</b>、Bowl <b>5.6→0.9 cm</b>）；微波炉门碰撞体与铰链销重叠 <b>5 mm</b> 时门在 5 秒内漂移 <b>1.2 rad</b>、修复后 <b>&lt;0.001 rad</b>；单目重建对比 Fast-SAM3D 的尺度误差 <b>6.69 cm → 0.87 cm</b>、5 cm 内旋转命中 <b>52.3% → 97.7%</b>、自穿透体积 <b>78.9% → 15.4%</b>、深度误差 <b>15.8 cm → 1.62 cm</b>；每轮采样 <b>2048</b> 条轨迹（MuJoCo Warp 并行）；真机 G1 只验证了推车一个任务。<b>第四节式 1、式 2 为原文公式（(1)(2)）转写</b>；轨迹优化的目标函数原文<b>以文字描述、未给公式</b>，式 3 为<b>按原文描述整理的形式化表达，非原文照抄</b>。原文摘要的「19→38（满分 40）」与正文的「29→57（满分 60）」为两套统计口径，本篇如实并列、不代为换算。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>把「我戴眼镜做了一遍」翻译成「人形机器人能在力矩上限内做成」</h2>
+
+  <p>输入极简：一副 Aria Gen 2 眼镜录的<b>单条</b>视频（彩色 + 前向双目，附带 SLAM 轨迹、在线标定与手部关键点）。输出是一个具体得多的东西：<b>Unitree G1 加一双 Inspire RH56E2 灵巧手</b>，在 MuJoCo 里<b>动力学可行</b>的全身轨迹，并且要复现视频里物体的运动。</p>
+
+  <p>中间要跨三道坎，原文的三段式结构就是这三道坎：</p>
+
+  <table>
+    <tr><th>坎</th><th>要解决的问题</th><th>拿什么解</th></tr>
+    <tr><td>重建</td><td>人怎么动、物体在哪、场景多大——都只有一个视角的像素</td><td>MANO 拟合手部关键点 + 运动先验补全全身；双目做度量深度；SAM 3 分割 + 点跟踪 + 刚体拟合出 6-DoF 位姿</td></tr>
+    <tr><td>物理</td><td>录不到力，所以不知道物体多重、摩擦多大、门要用多大力推</td><td>用智能体<b>求最可能的参数与碰撞几何</b>，靠「仿真里能不能走通」来验收</td></tr>
+    <tr><td>适配</td><td>人的比例、力矩、自由度跟人形不一样</td><td>先只优化双手与物体，再把全身 IK 拉到与手一致，最后联合精修</td></tr>
+  </table>
+
+  <div class="step">
+    <div class="t">设计一：承认「力的信息不存在」，然后绕过去</div>
+    <div class="d">原文写得很坦白：录制里没有力，所以质量与摩擦<b>无法被「辨识」（identify），只能求「合理」（plausible）</b>；同一条运动可以由多种「参数 × 未测手力」的组合产生。<b>这个态度比方法本身更值得学</b>——它没有假装能从视频里反推出质量，而是把「合理性」定义成一组可检验的仿真判据。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">设计二：把「物体怎么动」当作比「人怎么动」更硬的约束</div>
+    <div class="d">整个管线的验收标准几乎都挂在物体上：手接触处，物体必须落在记录路径的 <b>3 cm / 0.1 rad</b> 内；没接触时必须保持不动；任务成功要求不摔倒、不脱手、最终位置 <b>10 cm</b> 内、铰接角 <b>0.1 rad</b> 内。<b>因为人的姿态可以有很多种合理解，物体被推到哪只有一个答案。</b></div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>它是一台<b>「人类示范 → 机器人可执行轨迹」的编译器</b>，而且编译器在中间插了一道<b>力学类型检查</b>：过不了力/摩擦/碰撞这一关的轨迹，会被打回去重求参数。<b>它交付的不是模仿，是一条在物理上站得住的解。</b>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>三个坑：没有力、资产有缺陷、高自由度把采样稀释了</h2>
+
+  <div class="step">
+    <div class="t">坑一：没有力，就没有「唯一正确」的物理参数</div>
+    <div class="d">这是根本性的：视频只有几何与时间，没有力。于是「这个杯子多重」这个问题在原理上无解，只能问「哪组参数能让这条轨迹在仿真里走通」。<b>这决定了整套方法必须有一个「仿真验收」环节，而不能是一次性回归。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">坑二：自动重建出来的物体，几何上就是坏的</div>
+    <div class="d">原文给了一个极有说服力的例子：LLM 智能体生成的微波炉，<b>门上的碰撞体和铰链销重叠了 5 mm</b>。后果不是「稍微不准」，而是<b>门在没有任何接触的情况下 5 秒内自己漂了 1.2 rad</b>，碗的任务直接 <b>0 次完成</b>；修掉这 5 mm 之后漂移降到 <b>&lt;0.001 rad</b>，5 次里完成 3 次。<b>5 毫米的建模错误，等于整条任务作废。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">坑三：全身 + 双手 + 物体一起优化，采样效率会崩</div>
+    <div class="d">这是解耦优化的全部动机。原文的解释是：自由度一高，<b>「手改进了、平衡也还在」的样本变得极其稀少</b>；固定预算下优化器会倾向「把身体留在参考附近、放弃物体」。数据很硬：整体法 <b>29/60</b>，解耦 <b>57/60</b>；在整体法多数失败的 6 个任务上，整体法只有 <b>3/30</b>，解耦做到 <b>28/30</b>；整体法<b>从未把椅子搬离地面</b>。</div>
+  </div>
+
+  <div class="box bad">
+    <b>为什么这三个坑必须一起看：</b>坑一决定「必须有仿真验收」，坑二决定「验收前必须先修几何」，坑三决定「优化必须拆段」。<b>三步不是并列的技巧，是一条因果链——任何一步省掉，后面都会以 0 成功率的形式还回来。</b>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>四步流水线，加一个三阶段的解耦优化器</h2>
+
+  <h3>第一步：重建（人 / 物体 / 尺度，统一到一个重力对齐的世界系）</h3>
+
+  <p>人体侧：MANO 拟合眼镜给出的手部关键点，再用运动先验补全 SMPL-H 全身，保证与头轨迹、手腕/手掌位姿一致。尺度侧：前向双目用立体匹配出度量深度，靠 SLAM 轨迹把所有深度图与物体位姿统一到同一个米制、重力对齐的世界系。物体侧：SAM 3 按标签分割 → 跟踪掩膜内的点 → 抬升到立体深度上做带外点剔除的刚体拟合，得到 6-DoF 位姿。</p>
+
+  <p>网格生成分两类：刚体用单帧重建（Fast-SAM3D），但比例与位姿会偏，于是用<b>渲染-比较</b>（特征匹配）解出位姿与逐轴尺度；铰接体用一个 LLM 智能体写代码生成，再用累积深度与实测包围盒做接地。最后做一次<b>重力沉降</b>，把物体自下而上落到支撑面上，并对跟踪到的运动做同样修正。</p>
+
+  <h3>第二步：物理参数与碰撞几何的智能体精修</h3>
+
+  <p>参数 θ 覆盖：各刚体质量、滑动/扭转/滚动摩擦、铰接关节阻尼与干摩擦与刚度、带轮物体的滚动阻力；碰撞模型 s 则是对碰撞几何的<b>编辑</b>（删掉重叠几何、删掉部件之间的假接触）。每一轮都用 MuJoCo 跑短仿真，<b>只仿真手与物体、不仿真机器人本体</b>，手作为施力方跟随记录路径。</p>
+
+  <p>验收判据就是上面那两条（接触处 3 cm / 0.1 rad，无接触必须不动）。这一层用的是「智能体」而不是梯度下降——因为「该删哪块几何」不是连续可微的问题。</p>
+
+  <h3>第三步：解耦轨迹优化（本文的核心）</h3>
+
+  <div class="step">
+    <div class="t">阶段一：只优化「双手 + 物体」</div>
+    <div class="d">手腕自由位置控制，手指按机器人真实驱动（每只手 6 个执行器经 6 个 mimic 关节带动 12 个关节）。这一阶段<b>完全不管平衡</b>，只求「手怎么动物体才能按记录走」。得到的是一份 hands plan。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">阶段二：全身 IK 与手达成共识</div>
+    <div class="d">逐帧把机器人手腕放到 hands plan 的手腕位姿上，身体尽量贴近运动学参考，得到「共识参考」。<b>关键点：物体与手的部分来自上一阶段的物理解，身体只是被拉过去配合</b>——顺序反过来（先定身体再凑手）就是整体法失败的原因。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">阶段三：围绕共识参考做全身联合精修</div>
+    <div class="d">手指从 hands plan 的指令出发，所有关节仍被采样；每轮在 GPU 上并行 rollout <b>2048</b> 条，再把采样分布重拟合到最优样本上。<b>代价函数是「各部位到参考的距离」加上「接触是否被重建」的奖励</b>（手-物体、物体-支撑面）。</div>
+  </div>
+
+  <h3>第四步：交给 RL 跟踪，上真机</h3>
+
+  <p>优化出的轨迹作为参考，由一个 RL 跟踪策略执行。原文的真机验证只有一条：<b>在真实 G1 上完成了推车任务</b>（没有给成功率或次数）。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>三式：力矩上限、最可能参数、解耦共识</h2>
+
+  <div class="box bad">
+    <b>说明</b>：式 1 与式 2 是<b>原文公式 (1)(2) 的转写</b>；<b>解耦优化的目标函数原文只给了文字描述、没有给公式</b>，式 3 是按该描述整理的<b>形式化表达，非原文照抄</b>，用途是说明「为什么拆成三段就采样得动」。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　力矩上限：这条轨迹在物理上做不做得到</div>
+    \[
+    \tau(t,w)=\tau_{0}(t)+T(t)\,w,
+    \qquad
+    \left|\tau_{i}(t,w)\right|\le\bar{\tau}_{i}\quad\forall i
+    \]
+    <div class="exp">
+    \(\tau_0\) 是机器人自身运动（抬手臂、迈腿）所需力矩；\(w\) 是手/脚接触处施加的 wrench（力与力矩）；\(T\) 是通过接触雅可比把 wrench 映射到关节力矩的矩阵；\(\bar{\tau}_i\) 是关节 i 的力矩上限。<br>
+    <b>说人话：</b>人搬一把椅子觉得轻松，机器人可能<b>根本抬不动</b>。这个式子把「搬得动吗」变成了一道可计算的不等式：<b>把需要的接触力折算成关节力矩，再看有没有超限。</b><br>
+    <b>它为什么是整个方法的枢纽：</b>因为视频里没有力，所以 \(w\) 只能靠物理参数推断出来；推断得对不对，最终就体现在这条不等式能不能被满足上。<b>这就是「力学类型检查」的具体形式。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　最可能参数：力拿不到，就求一组「能让轨迹走通」的参数</div>
+    \[
+    \min_{\theta,\,s}\ D(\theta,s\mid o)
+    \quad\text{s.t.}\quad
+    E_{c}(\theta,s)\le\varepsilon_{c}\ \ \forall c
+    \]
+    <div class="exp">
+    \(\theta\) 是物理参数（质量、各类摩擦、关节阻尼/干摩擦/刚度、滚动阻力），\(s\) 是碰撞几何的编辑方案，\(o\) 是被重建的物体；\(D\) 度量「这组参数对这个物体有多不合理」（比如质量偏离同类物体的先验有多远）；\(E_c\) 是第 c 项仿真测试的误差，\(\varepsilon_c\) 是它的容差。<br>
+    <b>说人话：</b>这是一个<b>「在能通过的方案里挑最像样的那个」</b>的问题——先要求所有测试都过关（约束），再在过关的里面选最不离谱的（目标）。<br>
+    <b>为什么必然要写成这样：</b>因为 <b>力的信息缺失，使得似然函数根本写不出来</b>。你没法「最大化似然」，只能「先满足约束，再最小化不合理程度」。<b>这是缺失信息时唯一诚实的写法。</b><br>
+    <b>它解释了一个反直觉的结论：</b>精修后成功率从 <b>9/15</b> 升到 <b>14/15</b>，其中提升最大的不是「参数更准」，而是<b>「碰撞几何不再自相矛盾」</b>——5 mm 的门轴重叠就足以让整条任务归零。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　解耦共识（形式化）：为什么先定手、再拉身体，采样才够用</div>
+    \[
+    q^{(1)}=\arg\min_{q_{\text{hand}}}\ \mathcal{J}_{\text{obj}}\!\left(q_{\text{hand}}\right),
+    \quad
+    q^{(2)}=\arg\min_{q}\ \left\|W(q)-W\!\left(q^{(1)}\right)\right\|^{2}+\lambda\left\|q-q_{\text{ref}}\right\|^{2},
+    \quad
+    q^{(3)}=\arg\min_{q}\ \mathcal{J}_{\text{obj}}(q)+\mu\left\|q-q^{(2)}\right\|^{2}
+    \]
+    <div class="exp">
+    \(q_{\text{hand}}\) 是手与手指的关节，\(W(\cdot)\) 是手腕位姿，\(q_{\text{ref}}\) 是人的运动学参考，\(\mathcal{J}_{\text{obj}}\) 是「物体是否按记录运动 + 接触是否被重建」的代价。<b>三行分别是：只让手去满足物体、让身体去满足手、全员围绕共识微调。</b><br>
+    <b>说人话：</b>如果一开始就让全身和手一起被采样，<b>绝大多数样本是「手不对、身体也不对」</b>，优化器看不到进步方向；拆成三段后，每一段只有一个明确目标，<b>样本的「有效率」被抬高了一个量级</b>——数据上就是 29/60 对 57/60。<br>
+    <b>为什么这不是「分而治之」的老套路：</b>因为三段之间有严格的<b>优先级</b>：物体的运动是硬约束（来自视频），手的位姿是它的解，身体只是最后的配合者。<b>顺序本身编码了「哪个信息更可信」</b>——这是它和「随便拆成几个子问题」的本质区别。<br>
+    <b>代价：</b>阶段二的共识参考仍是<b>运动学</b>的（手与物体来自物理解，但整体还没通过动力学检验），所以必须靠阶段三补回来；原文也承认解耦在 3 次运行里失败于「物体抵住身体」这类边界情形。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>它把「无力的视频」变成了「可检验的账本」，但真机只走了一步</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「先求参数合规、再谈轨迹像不像」这个顺序，是所有第一视角数据管线的正解。</b>多数做法直接做运动重定向，然后祈祷仿真能跑；EMBODY 反过来，<b>先用物理判据把场景钉死，再让动作去适配</b>。它带来的收益是数量级的：物体位姿误差 <b>49.6 cm → 0.6 cm</b>，身体关键点 <b>76.7 cm → 3.6 cm</b>。<br>
+    <b>2. 那 5 毫米的重叠几何，是全文最有说服力的一个细节。</b>它证明了一件事：<b>自动生成的资产不能直接用，必须有一步「结构性缺陷修复」</b>，而且这一步不能靠调参，得靠能删几何的智能体。<b>做 real2sim 的团队应该把这条写进检查清单</b>——碰撞体自穿透，比参数不准致命得多。<br>
+    <b>3. 重建精度的提升是可以逐项拆开看的。</b>尺度误差 <b>6.69 → 0.87 cm</b>、5 cm 内旋转命中 <b>52.3% → 97.7%</b>、自穿透体积 <b>78.9% → 15.4%</b>、深度误差 <b>15.8 → 1.62 cm</b>。<b>四个指标一起动，说明提升来自几何求解链条整体改造，而不是某一处调参。</b><br>
+    <b>4. 解耦的理由被数据说清了，可以直接迁移。</b>「高自由度下，多目标同时改进的样本太稀少」是一条通用诊断。<b>凡是做「全身 + 手 + 物体」联合优化的团队，都该先测一下有效样本率</b>，再决定要不要拆。
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>摘要与正文的统计口径对不上，原文没有解释。</b>摘要写「HUMOTO 上解耦把完成回合从 19 提到 38（满分 40）」，正文与图 6 写的是「29 → 57（满分 60，含 4 个自录任务 + 8 个 HUMOTO 片段）」。<b>两套数字各自成立，但换算关系原文没给</b>。引用时只能挑一套并注明出处，不能混用。</li>
+    <li><b>真机验证只有一个任务，且没有定量。</b>「一个跟踪优化轨迹的 RL 策略在真实 G1 上完成了推车任务」——<b>没有成功率、没有次数、没有对比基线</b>。推车是三类任务里最容易的（不需要抬升、接触面大），<b>真正难的搬椅与微波炉只在仿真里验过</b>。</li>
+    <li><b>「合理」不等于「正确」，这条局限作者自己也承认。</b>同一段运动可以由多组「参数 × 未测手力」组合产生，所以求出来的是<b>一组能自圆其说的参数</b>，不是真实物性。换一个视角重录，可能得到另一组同样通过的参数——<b>这套方法的上限由「是否还有别的解释」决定，而不是由优化器决定。</b></li>
+    <li><b>感知盲区没有被解决。</b>原文自己列了：<b>相机很少看到腿</b>、物体只被部分观测、铰接体的运动部件与关节轴/范围/内部几何都要额外恢复。<b>而腿恰恰是「全身平衡」最关键的部分</b>——这解释了为什么阶段二只能是运动学共识、为什么真机只敢推车。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它没有从视频里「读出力」，<b>它把力缺失这件事变成了一个约束满足问题，然后用仿真判据把解筛出来</b>。三件事值得记住：一，<b>无力的重建只能求「合理」，诚实地说出这一点比假装能辨识质量更有价值</b>；二，<b>5 毫米的碰撞体重叠能让整条任务归零，real2sim 的第一优先级是几何自洽，不是参数精度</b>；三，<b>高自由度联合优化先测有效样本率，不够就按信息可信度排序拆段。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2612.10702《EMBODY: From Egocentric Human Demonstrations to Whole-Body Humanoid Loco-Manipulation》· v1 2026-12-07 · Ilyass Taouil 等 · 真机平台 Unitree G1 + Inspire RH56E2</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 论文精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>
