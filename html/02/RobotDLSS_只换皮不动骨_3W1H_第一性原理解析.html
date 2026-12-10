@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RobotDLSS：把仿真图染真，但不能挪动任何一个像素</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>把仿真图染真，但不能挪动任何一个像素<span class="sub">RobotDLSS · 一步扩散渲染器，拿几张真图当参照 · 单张 H100 跑 <b>14.5 FPS</b>（生成式基线约 <b>5 倍</b>慢）· 纯仿真数据训出的策略真机成功率：扩散策略 <b>17%/44% → 61%</b>、π0.5 <b>36%/65% → 80%</b> · SIMPLER 上系统性低估从 <b>−11.2</b> 收窄到 <b>−3.4</b></div>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-08 · arXiv 2612.14021</div>
+    <div><b>关键词</b> 视觉 sim2real · 一步扩散渲染 · 像素对齐 · 参考图锚定 · 仿真数据扩产</div>
+    <div><b>一句话</b> 不是把仿真做得更真，是在「不改变几何」的前提下把外观换掉</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>仿真数据之所以难用，根子不在「画得不像」，而在于所有「画得像」的办法都会移动像素。像素一动，仿真算出来的动作标签就对不上了，数据立刻作废。RobotDLSS 的全部聪明之处，是把目标定成「在同一张图的几何上换一层皮」——参照游戏里的 DLSS，放大不等于重画，所以像素天然对齐。它换来的不只是训练数据，还有一件被低估的事：仿真终于能替真机给策略排名了。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv <b>2612.14021</b>《RobotDLSS: Sim-to-Real Rendering from Reference Images》（v1 <b>2026-12-08</b>）撰写，作者为 <b>Xinyu Zhang、Tobias Jülg、Naman Shah、Max Argus、Jason Lee、Winson Han、Sumeet Batra、Rohun Tripathi、Jiafei Duan、Dieter Fox</b>（Allen Institute for AI 与华盛顿大学团队），代码与模型开源（allenai.github.io/RobotDLSS）。<b>关键数字均取自原文</b>：单张 H100、448×256 下 <b>14.5 FPS</b>（最快基线 ReBot 69.0 FPS，Qwen-Image-Edit 0.2、Cosmos-Transfer2.5 0.1、Cosmos3-Super 0.1、RoboTransfer 2.3、RoboRender 2.7、DiffusionRenderer 0.6、AlayaRenderer 1.1）；渲染质量静态相机 PSNR <b>22.03 dB</b>（最佳基线 19.93）、移动相机 PSNR <b>28.25 dB</b>（13.83）、跨视角背景补全 <b>19.11 dB</b>（12.61）、LPIPS <b>0.211</b>（0.225）、FID <b>95.2</b>（103.3）；真实机器人策略迁移：扩散策略平均成功率 RT <b>17%</b> / 纹理替换 <b>44%</b> / RobotDLSS <b>61%</b>，π0.5 为 <b>36% / 65% / 80%</b>；MolmoBot 抓放 <b>47% → 63%</b>、进度 59 → 68；重抓恢复 <b>1/11 → 9/15</b>；SIMPLER 上 37 个 task–policy 对：bias <b>−14.2 / −11.2 / −3.4</b>、MAE <b>14.7 / 12.5 / 9.5</b>、MMRV <b>7.3 / 5.2 / 4.5</b>、Pearson <b>0.79 / 0.74 / 0.82</b>、斜率 <b>0.82</b>；训练集约 <b>109M</b> 帧、<b>约 47k</b> 场景。<b>第四节式 1、式 2、式 3 为原文公式转写</b>；式 4 的损失权重取原文附录（L1 权重 1、LPIPS 权重 2）。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>一个「只换皮、不动骨」的渲染器，以及它换来的三笔收益</h2>
+
+  <p>原文对任务的定义只有一行：<b>给定仿真的图像与 G-buffer（深度、法线、实例图），再给几张目标场景与物体的真实参考图，输出与仿真图逐像素对齐的真实感帧。</b>注意最后那个限定词——<b>像素对齐</b>，它是整篇论文的立论基石，也是它跟「图像编辑」「视频生成」两类方法的根本分界。</p>
+
+  <table>
+    <tr><th>用途</th><th>做法</th><th>结果</th></tr>
+    <tr><td>造训练数据</td><td>完全用仿真数据（经它渲染）训策略</td><td>扩散策略 17%/44% → <b>61%</b>；π0.5 36%/65% → <b>80%</b>；MolmoBot 47% → 63%</td></tr>
+    <tr><td>在仿真里评测真机策略</td><td>把真机画面渲成仿真可比的视觉条件</td><td>SIMPLER 上系统性低估 −11.2 → <b>−3.4</b>，排序相关性 <b>0.82</b></td></tr>
+    <tr><td>替代手工视觉对齐</td><td>不用人调材质/光照去「凑」得像</td><td>优于手工 visual matching（MAE 12.5 → 9.5）</td></tr>
+  </table>
+
+  <div class="step">
+    <div class="t">它跟「生成式重绘」的方法差在哪：一个词</div>
+    <div class="d">图像编辑与视频生成模型能把仿真图改得很像真的，但<b>它们会重排像素</b>——物体的边缘挪一两个像素、纹理被重新想象、光影位置微变。对看图的模型来说这点差别无所谓；但对<b>用仿真算出来的动作标签</b>来说，一两个像素的偏移就意味着「手腕坐标」和「画面里的手腕」不再对应。<b>RobotDLSS 的约束是：输出的第 (u,v) 个像素，必须还是输入第 (u,v) 个像素所指的那个表面点。</b>这个约束一加，可用的方法空间立刻被砍到只剩「条件渲染」那一小块。</div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>它把「仿真数据能不能用」这个问题，从<b>「渲染得像不像」</b>改问成<b>「渲染完之后，动作标签还成不成立」</b>。前一问的答案是「永远不够像」；后一问的答案是「只要不动像素，就成立」。<b>换问题比改模型更值钱。</b>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>为什么过去十年所有「把仿真做真」的努力，都卡在同一个地方</h2>
+
+  <div class="step">
+    <div class="t">第一层：仿真给的从来不是「图像」，是「几何 + 一个标签」</div>
+    <div class="d">仿真真正值钱的地方不是它画得像，而是它<b>精确知道每个像素对应哪个表面点、物体在哪、机械臂末端在哪</b>。动作标签之所以可信，全靠这份几何。<b>所以任何在像素层面「重画」的操作，本质上都在破坏仿真唯一值钱的东西。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二层：域随机化改的是外观，但它改得很笨</div>
+    <div class="d">传统做法是随机换纹理、换光照、换颜色，赌模型能学到「外观无关」。<b>问题是随机纹理不符合真实世界的统计规律</b>——真实的桌面有木纹的方向性、金属有各向异性的高光、塑料有次表面散射。随机化能覆盖「颜色变化」，覆盖不了「材质物理」。原文的对照正是这一点：纹理替换（texture-swap）把扩散策略从 17% 提到 44%，而 RobotDLSS 到 61%。<b>两者做的是同一件事，后者用了真实参考图，所以跨过了「像」的那道坎。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三层：那为什么不干脆用生成模型重画一遍，反正看起来更真</div>
+    <div class="d">因为<b>看起来更真和标签还对得上，是两个互斥的目标</b>。重画模型没有任何机制保证「画出来的杯子还在原来那个位置」——它只知道「这里应该有个杯子」。而策略训练要的恰恰是「这只手在这个时刻碰到了这个杯子的这个位置」。<b>原文的破局点是：不从「生成一张新图」出发，而从「给已有的图补细节」出发。</b>后者在游戏里叫 DLSS：低分辨率渲染 + 神经网络补细节，几何由引擎给，网络只负责让边缘不糊。<b>这个类比直接决定了架构——既然几何是给定的，网络就没有自由去挪动它。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四层：所以「参考图」不是风格提示，是物理锚点</div>
+    <div class="d">输入的几张真实参考图，作用不是告诉模型「我要这种画风」，而是告诉它<b>「这个桌子的木纹朝哪个方向、这个金属件在这盏灯下高光在哪」</b>。原文用 G-buffer 里的深度、法线、实例图把参考图里的表面对应到仿真图的表面对应起来——<b>这等于在做「同一材质、同一光照条件下的重打光」，而不是「重新想象一个场景」。</b>这也是为什么它只要几张参考图就够：<b>需要的是这个场景的物理外观参数，不是这个场景的构图。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>这里必须插一句冷静的话：</b>「像素对齐」这个卖点有一个隐含成本——<b>它把「参考图覆盖不到的东西」变成了硬约束。</b>如果测试场景里出现了一张参考图里没有的材质（比如一块从没见过的磨砂塑料），渲染器只能猜，而猜出来的外观同样会偏移像素级的光照细节。<b>原文用 80% 样本做联合重着色增强来防「记住场景风格」，这恰恰说明它自己也知道这个风险。</b>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>四步：先约束输出空间，再注入几何，再调制条件，最后只用一步</h2>
+
+  <div class="step">
+    <div class="t">第一步：把渲染写成一张「源图 → 目标图」的映射，而不是「提示词 → 图」</div>
+    <div class="d">原文把任务定义成：输入多路相机的仿真帧、G-buffer 与参考图集合，输出<b>与仿真帧像素对齐</b>的真实感帧。<b>这个定义方式本身就把「生成」排除在了解空间之外</b>——因为输出的每个像素都被要求绑定到输入的同位置像素。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：把几何灌进注意力——用射线分数把参考图的表面对上号</div>
+    <div class="d">这是技术上最关键的一步。它改造了扩散 Transformer 的注意力打分，在内容相似度之外加了两项：<b>一项是射线分数</b>（沿参考相机射线采样 16 个点、投影到当前视角、用高斯核衡量「这两个像素是不是同一个表面点」），<b>一项是实例嵌入的内积</b>（同一实例的像素互相加分）。<b>说人话：它让「这个像素该看参考图的哪一块」由几何决定，而不是由语义相似度决定。</b>没有这一项，模型会把「都是白色的杯子」当成同一个东西；有了这一项，它会去找「这个杯子在这个角度的那一面」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：把参考特征灌进去噪头——AdaLN 加一路 token 级调制</div>
+    <div class="d">在原 FLUX 的 AdaLN 调制（只按噪声水平线性投影出缩放/平移/门控三组参数）之外，<b>它加了一个 MLP，把骨干特征投影成 token 级的调制参数并相加</b>，对噪声与 VAE latent 两半分别施加。<b>说人话：原本 AdaLN 只知道「现在是第几步去噪」，加了这一路之后它还知道「这一块该长什么样」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：只跑一步——把 σ 钉在 1，让损失直接作用在解码后的图上</div>
+    <div class="d">它微调 FLUX，让每张图<b>从纯噪声一步生成</b>（σ=1）。关键工程细节是：<b>因为只有一步，训练时 VAE 可以把输出直接解码成图像，于是 L1 与 LPIPS 损失直接作用在解码图上、梯度穿过这一步。</b>这解释了它为什么能到 14.5 FPS——生成式基线（Cosmos、Qwen-Image-Edit）要几十步，它是 1 步。<b>速度不是靠蒸馏换来的，是靠「只做一步」这个设定换来的。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第五步：用一套时间差分损失管住闪烁</div>
+    <div class="d">单帧好看不等于视频能看。原文除了 L1 与 LPIPS，还加了时间差分损失——<b>比较两帧输出之间的变化，与目标两帧之间的变化（仿真用精确光流、真实视频用 RAFT 光流）</b>，防止模型逐帧独立乱猜导致闪烁。代价是它在部分时间一致性指标上仍落后于最好的视频基线（tLP 1.35 静态 / 6.51 移动），<b>原文如实写了这一点：图像质量全面第一，时间一致性排第二。</b></div>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>四式：任务定义、几何打分、条件注入、损失</h2>
+
+  <div class="fml">
+    <div class="name">式 1　任务定义：把渲染写成「像素对像素」的映射</div>
+    \[
+    f_{\mathrm{render}}:\left(\mathbf{S}^{1:V}_{t},\ \mathbf{G}^{1:V}_{t},\ \mathcal{R}\right)\mapsto\hat{\mathbf{Y}}^{1:V}_{t}
+    \]
+    <div class="exp">
+    \(\mathbf{S}^{v}_t\) 是第 \(v\) 个相机第 \(t\) 帧的仿真图像，\(\mathbf{G}^{v}_t\) 是对应的 G-buffer（深度、法线、实例图），\(\mathcal{R}=\{\mathbf{R}_k\}_{k=1}^{K}\) 是几张真实参考图，\(\hat{\mathbf{Y}}^{v}_t\) 是输出的真实感帧。<br>
+    <b>说人话：</b>这个式子的重点不在符号，在<b>下标</b>——输入和输出的空间下标完全一致，没有重采样、没有裁剪、没有重排。<b>「像素对齐」不是训练出来的性质，是定义出来的约束。</b><br>
+    <b>为什么它决定了整篇的成败：</b>一旦允许输出重排像素，动作标签就只能在「像素位置」这一层失效，而仿真数据的全部价值就建立在标签上。<b>把约束写进定义，比写完模型再祈祷对齐，可靠得多。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　注意力打分：内容 + 几何 + 实例，三项相加</div>
+    \[
+    s(u,k)=\underbrace{\mathbf{q}_{u}^{\top}\mathbf{k}_{k}/\sqrt{d}}_{\text{内容}}
+    +\underbrace{b^{\mathrm{ray}}(u,k)}_{\text{几何}}
+    +\underbrace{\lambda\,\phi_{u}^{\top}\phi_{k}}_{\text{实例}}
+    \]
+    <div class="exp">
+    \(u\) 是输出像素（query），\(k\) 是参考图的 key；第一项是常规的 query–key 点积（「看起来像不像」），\(b^{\mathrm{ray}}\) 是射线分数，\(\phi\) 是实例嵌入，\(\lambda\) 是每个注意力头各自可学习的权重。<b>缺相机参数或实例图时，对应项直接置零</b>——这个设计让它能退化成普通注意力，不至于崩。<br>
+    <b>说人话：</b>判断「这个像素该参考哪一块」时，它先问「长得像不像」（内容），再问「是不是同一个表面点」（几何），最后问「是不是同一个物体」（实例）。<b>三项相加而不是只留第一项，等于给「像」这个模糊标准装了两个物理约束。</b><br>
+    <b>工程含义：</b>\(\lambda\) 是每个头独立学的，意味着模型可以自己决定「这个头更信几何、那个头更信外观」。<b>这是一个很省的做法——不用人工设计哪一层用哪个信号。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　射线分数：沿参考射线找同一点</div>
+    \[
+    b^{\mathrm{ray}}(u,k)=g(\mathbf{k}_{u},\mathbf{k}_{k},\phi_{k})\sum_{j=1}^{J}w_{kj}\,\kappa\!\left(u-p'_{kj}\right),
+    \qquad
+    w_{kj}=\mathrm{softmax}_{j}\!\left(\mathrm{FC}(\mathbf{k}_{k})_{j}-(\log z_{j}-\log z^{*}_{k})^{2}\right)
+    \]
+    <div class="exp">
+    参考图第 \(k\) 个像素发出一条射线，沿射线取 \(J=16\) 个采样点，每个采样点投影到当前视角得到 \(p'_{kj}\)；\(z_j\) 是采样深度，\(z^*_k\) 是参考像素的真实深度；\(\kappa\) 是峰值在零处的 Gaussian 核，\(g\) 是门控函数。<br>
+    <b>说人话：</b>它不问「这两个像素颜色像不像」，而是问<b>「如果你从参考图那个像素出发，沿它的视线往前走，会不会撞到我现在这个像素」</b>。撞上了就是同一个表面点。<b>那个对数深度差的惩罚项，是为了让采样点集中在参考像素真正的深度附近——也就是「别在半路上乱撞」。</b><br>
+    <b>为什么这是全篇最硬的一处：</b>它把一个「对应关系」问题变成了几何查询问题，而几何查询是可微的、可训练的、不依赖语义理解。<b>这也解释了它为什么在跨视角背景补全上高出对手 6.5 dB（19.11 对 12.61）——补背景本质就是「找同一个表面点」。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4　损失：L1 + 加权的 LPIPS，再加一项管时间</div>
+    \[
+    \mathcal{L}=\left\|\hat{y}-y\right\|_{1}+2\cdot\mathrm{LPIPS}\!\left(\hat{y},y\right)+\mathcal{L}_{\text{temp}},
+    \qquad
+    E_{\mathrm{warp}}(y)=\frac{1}{\sum_{t}|\Omega_{t}|}\sum_{t=2}^{T}\sum_{p\in\Omega_{t}}\left|y_{t}(p)-\mathcal{W}_{t}\!\left(y_{t-1}\right)(p)\right|
+    \]
+    <div class="exp">
+    \(\hat{y}\) 是输出、\(y\) 是目标；LPIPS 权重取 2（原文附录明确：L1 权重 1、LPIPS 权重 2）；\(E_{\mathrm{warp}}\) 是时间差分项，用光流 \(\mathcal{W}\) 把上一帧 warp 到当前帧再比，测的是「帧间变化对不对」，\(\Omega_t\) 是有效像素集合。<br>
+    <b>说人话：</b>L1 管「颜色对不对」，LPIPS 管「纹理感觉对不对」（所以权重给到 2，说明它更在乎后者），时间差分项管「动的方向和幅度对不对」。<b>三项分工很清晰：像素值、感知质量、运动一致性。</b><br>
+    <b>为什么时间项一定要有：</b>一步生成的模型每帧独立工作，很容易出现「单帧绝美、连起来闪」的现象。<b>而机器人策略是从连续帧里学运动的——闪烁会被当成真实的视觉变化学进去。</b>原文承认它在这项上仍不如最好的视频模型，这是它诚实的代价。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>它找到了正确的约束，但这个约束的适用范围比标题看起来窄</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「只换皮、不动骨」是仿真数据扩产的正确约束。</b>所有在像素层面重画的方案都会破坏标签，而这条约束从定义上排除它们。<b>以后评估任何「仿真数据增强」方法，第一句就该问：它还像素对齐吗？</b><br>
+    <b>2. 用几何（射线分数）而不是语义（相似度）来做跨视角对应，是可复用的技巧。</b>任何「给定参考、要在另一视角重打光」的任务都能用：<b>先算「是不是同一个表面点」，再谈「该长什么样」。</b><br>
+    <b>3. 一步生成的思路值得抄：因为只有一步，损失可以直接作用在解码图上。</b>这解决了扩散模型「潜空间损失 ≠ 图像损失」的老问题，<b>而且顺带拿到 14.5 FPS。</b><br>
+    <b>4. 它同时给出了「造数据」和「评策略」两个用途，后者被严重低估。</b>SIMPLER 上系统性低估从 −11.2 收到 −3.4、排序相关性 0.82——<b>这意味着仿真评测第一次能大致替代真机评测的排序功能</b>，对没有真机农场的团队价值极大。
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>「完全用仿真数据训练」听起来很猛，但仿真场景本身从哪来没解决。</b>训练集约 109M 帧、47k 场景（仿真与真实各半，其中仿真场景 18.6%、方块世界 19.2%、人形/灵巧手 18.5%、真实机器人照片 25.0%）。<b>渲染器能解决「画得像」，但解决不了「场景搭得对」</b>——如果仿真里没有那个任务需要的物体和布局，渲得再真也没用。这道坎被论文的标题遮住了。</li>
+    <li><b>14.5 FPS 是「够用」，不是「快」，而且它落后于最快的基线。</b>原文自己列了：ReBot 69.0 FPS（贴真实背景）。<b>RobotDLSS 的胜点在质量不在速度</b>，而质量与速度的权衡曲线没有给——<b>不知道把分辨率提到 1024 还能不能维持实时。</b></li>
+    <li><b>时间一致性确实是短板，而机器人数据恰恰最吃这一项。</b>tLP 在移动相机下 6.51，明显高于视频基线。<b>策略学的是「帧间怎么变」，闪烁会被当成真实运动学进去。</b>原文坦白了这一点，但没有量化「闪烁对策略性能的影响有多大」——<b>而这才是使用者真正关心的。</b></li>
+    <li><b>策略数字全是相对自家纹理替换基线的改善，缺少跨论文可比性。</b>61% 对 44% 看着很漂亮，但<b>这两个基线用的是同一批仿真场景、同一套超参</b>；MolmoBot 的 47%→63% 也是在自家 pick-and-place 设置上。<b>没有第三方在公开基准上复现，无法判断这个改善幅度能不能外推。</b>另外 109M 帧这个训练规模本身也是一个门槛——<b>不是每个实验室都能先训一个渲染器再训策略的。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它最值钱的地方是<b>把问题问对了</b>——不是「仿真怎么画得更真」，而是「怎么在不挪像素的前提下让它更真」。三件事值得记住：<b>一，仿真唯一值钱的是几何与标签，任何重画都在烧掉它；二，跨视角对应要靠几何（射线）而不是语义（相似度）；三，一步生成让损失能直接落在图像上，这是速度与精度的双赢。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2612.14021《RobotDLSS: Sim-to-Real Rendering from Reference Images》· v1 2026-12-08 · Xinyu Zhang 等（Allen Institute for AI）· 代码 allenai.github.io/RobotDLSS</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

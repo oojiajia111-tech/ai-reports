@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeurIPS 2026 中值得关注的 10 篇机器人学论文</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>NeurIPS 2026 中值得关注的 10 篇机器人学论文<span class="sub">从 <b>9,108</b> 篇收录里筛出约 <b>239</b> 篇机器人相关，再按阅读量取前十 · 单 GPU 世界模型 <b>15M</b> 参数、规划快 <b>48 倍</b> · Fast-WAM 跳过测试时视频生成、延迟 <b>190 ms</b> · DiT4DiT 在 LIBERO 达 <b>98.6%</b> · DynamicVLA <b>0.4B</b> 处理运动物体、开源 <b>200K</b> 合成 + <b>2K</b> 真机轨迹</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-09</div>
+    <div><b>体裁</b> 会议综述 · 十篇导读</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这十篇放在一起，其实在讲同一件事：把「预测得准」和「控得好」拆开。有一篇直接测出，视频重建越清晰并不等于策略越好，语义编码器在控制指标上反而赢；另一篇干脆证明，测试时反复想象未来画面几乎不贡献性能，真正起作用的是训练时那点视频监督。两条合起来，等于给「世界模型越多越好」这条默认假设打了个问号。而清单里最实用的提醒来自一篇讲动态物体的工作：大多数基准默认东西是静止的，这个假设本身就是一种偏见。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《NeurIPS 2026 中值得关注的 10 篇机器人学论文》（2026-12-09 14:10 发布）撰写，原文指出来源为 X 平台 alphaXiv 统计的筛选清单（原帖 jkresabal）。<b>关键数字均取自原文</b>：NeurIPS 2026 收录 <b>9,108</b> 篇，其中约 <b>239</b> 篇涉及机器人学 / 具身智能 / 机器人世界模型；LeWorldModel 参数 <b>15M</b>、单卡数小时可训、规划速度最高提升 <b>48 倍</b>、可调损失超参从 <b>6</b> 个降到 <b>1</b> 个、能靠预测误差突增识别不合物理的状态转移；Masked Visual Actions 仅用 <b>15 小时</b>单臂视频微调即可泛化到未见本体；Reconstruction or Semantics? 在 BridgeV2 上用 <b>6</b> 种视觉编码器对照，V-JEPA 2.1 在策略相关指标上最好；Fast-WAM 单步推理 <b>190 ms</b>、比「先想象再执行」快 <b>4 倍以上</b>；WorldVLA / RynnVLA-002 在 LIBERO 达 <b>97.4%</b>（无预训练）、真机 LeRobot 上加入世界模型目标后成功率提升 <b>50%</b>；DiT4DiT 在 LIBERO 达 <b>98.6%</b>、RoboCasa-GR1 <b>50.8%</b>、更新后的 24 任务套件 <b>56.7%</b>、已在 Unitree G1 上实时全身操作；DynamicVLA 为 <b>0.4B</b> 参数，附带 DOM 基准：<b>200K</b> 合成轨迹、<b>2.8K</b> 场景、<b>206</b> 种物体、<b>2K</b> 条无遥操作真机轨迹；SimuScene 把物理引擎嵌进重建回路；Q-Guided Flow 在离线 RL 基准上优于此前测试时 RL 方法、以更低计算量达到训练时 RL 的效果。<b>原文是会议综述导读，未给任何公式</b>，第四节三式为<b>按原文描述整理的形式化表达，非原文照抄</b>。原文所有基准数字均称「直接来自论文摘要或官方代码库」。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>它不是排名，是一张按「你手上有什么资源」分岔的地图</h2>
+
+  <p>原文的组织方式值得先说：它不按分数排序，也不评最佳论文，而是<b>按 alphaXiv 上的读者阅读量取前十</b>，再分成三块——世界模型与潜在动力学（4 篇）、快速操作策略（4 篇）、仿真与测试时强化学习（2 篇）。最后还给了一张「按你的资源选论文」的分岔表。</p>
+
+  <table>
+    <tr><th>块</th><th>论文</th><th>一句话贡献</th></tr>
+    <tr><td rowspan="4">世界模型<br>与潜在动力学</td><td>LeWorldModel</td><td>15M 参数、单卡可训、规划快 48 倍</td></tr>
+    <tr><td>When does LeJEPA learn a world model?</td><td>证明下一状态对齐 + 高斯正则能恢复到差一个线性变换的真实状态</td></tr>
+    <tr><td>Masked Visual Actions</td><td>动作直接在像素空间表示，摆脱本体绑定</td></tr>
+    <tr><td>Reconstruction or Semantics?</td><td>重建清晰 ≠ 控得好，语义编码器在策略指标上赢</td></tr>
+    <tr><td rowspan="4">快速操作<br>策略</td><td>Fast-WAM</td><td>测试时跳过未来视频生成，190 ms 延迟</td></tr>
+    <tr><td>WorldVLA / RynnVLA-002</td><td>VLA 与世界模型塞进同一架构，LIBERO 97.4%</td></tr>
+    <tr><td>DiT4DiT</td><td>视频扩散 Transformer 的运动先验直接传给动作模型</td></tr>
+    <tr><td>DynamicVLA</td><td>0.4B 流式推理，专治「物体在动」</td></tr>
+    <tr><td rowspan="2">仿真与<br>测试时 RL</td><td>SimuScene</td><td>把物理引擎嵌进 3D 重建回路，生成能跑的场景</td></tr>
+    <tr><td>Q-Guided Flow</td><td>测试时用 Critic 梯度引导流策略采样</td></tr>
+  </table>
+
+  <div class="step">
+    <div class="t">这份清单最有价值的不是十篇论文，是它们互相矛盾的地方</div>
+    <div class="d">同一份清单里，一边有论文说「世界模型要预测得准」（LeWorldModel 用预测误差突增来识别不合物理的状态转移），一边有论文说「预测得准跟控得好没关系」（Reconstruction or Semantics? 发现像素重建型编码器视觉指标最好、语义编码器策略指标最好）。<b>而 Fast-WAM 更进一步：它测出「测试时想象未来」几乎不贡献性能，真正起作用的是训练时那点视频联合训练。</b><b>三篇放在一起，等于把「世界模型越多越好」这条默认假设拆了。</b></div>
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>为什么「预测得准」和「控得好」能分家：两者优化的根本不是同一个东西</h2>
+
+  <div class="step">
+    <div class="t">第一层：重建要还原全部像素，控制只要还原「接触」那一小块</div>
+    <div class="d">一个把桌面纹理、阴影、反光都还原得极准的世界模型，未必知道「杯子被推过桌沿会掉」这件事发生在哪一帧、哪个位置。<b>而策略需要的恰恰是后者。</b>这就是 Reconstruction or Semantics? 的核心发现：VAE 和 Cosmos 这类像素重建型编码器在视觉指标上最好，V-JEPA 2.1、Web-DINO、SigLIP 2 这类语义编码器在规划准确率、下游策略评估、潜在动力学质量上更好，其中 V-JEPA 2.1 在策略相关指标上最佳。<b>原文那句总结很到位：「一个能生成非常清晰视频的世界模型，并不一定能够准确表示机器人策略真正需要的物体接触动力学。」</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二层：既然控制只要一小块，那「想得多」就是浪费</div>
+    <div class="d">Fast-WAM 问了一个很朴素的问题：<b>测试时生成未来视频，究竟是不是 WAM 性能提升的关键？</b>答案是——大部分提升其实来自训练阶段的视频联合训练，不是测试时的未来视频生成。所以它在测试阶段直接取消生成，只把视频骨干根据当前观测和指令提取的<b>单次前向潜特征</b>喂给动作专家，结果是 <b>190 ms 单步延迟、比「先想象再执行」快 4 倍以上，而 LIBERO / RoboTwin / 真机任务上表现没垮</b>。<b>这个结论的价值在于它把「想象」从推理时挪到了训练时——同样一份视频监督，用在训练上是养分，用在推理上是负担。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三层：而 DiT4DiT 证明「挪到训练时」这件事还能更省</div>
+    <div class="d">DiT4DiT 的做法是：视频扩散 Transformer 与动作扩散 Transformer 用联合流匹配目标一起训，<b>推理时不做多步未来视频生成，只在固定时间步做一次前向，把视频骨干里的隐藏状态直接传给动作模型。</b>它在 LIBERO 上 98.6%、RoboCasa-GR1 50.8%、24 任务套件 56.7%，而且<b>用的训练数据明显更少</b>，已经在真实 Unitree G1 上跑实时全身操作。<b>三篇连起来是一条清晰的路线：视频先验有价值 → 但价值在训练阶段 → 所以推理阶段可以砍到一次前向。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四层：还有一类失败，跟「想不想」无关，纯粹是「看的时候东西还在动」</div>
+    <div class="d">DynamicVLA 指出了一个被基准掩盖的问题：<b>大多数操作基准假设物体在相机连续拍摄之间保持静止。</b>而真实环境里，目标可能在伸手过程中滚动、滑动。传统动作分块（action chunking）的 VLA 会继续执行基于<b>过时观测</b>算出来的动作。它的解法是流式执行 + 丢弃过期动作块前缀 + 按最新观测调整，0.4B 参数，并开源了 DOM 基准（20 万合成轨迹 + 2K 条真机轨迹，真机数据<b>无需遥操作</b>采集）。<b>这条的启示不在方法，在「基准的默认假设本身就是一种偏见」。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>这里必须插一句冷静的话：</b>上面四层每一层都有实验支撑，但它们来自<b>四篇不同论文、四套不同环境、四个不同基准</b>。把它们串成一条「世界模型只要训练时用、推理时砍掉」的路线，是<b>我们的归纳，不是原文的结论</b>——原文只是把十篇并列，没做这个综合。而且 Reconstruction or Semantics? 的结论依赖 BridgeV2 上 6 种编码器的对照，<b>换一批编码器、换一个数据集，排序未必不变。</b>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>三条技术路线：在潜空间里算、在像素空间里表示动作、在测试时引导采样</h2>
+
+  <div class="step">
+    <div class="t">路线一：把「预测」搬进紧凑潜空间——LeWorldModel 的两个损失</div>
+    <div class="d">JEPA 不重建像素，而是在潜空间预测未来状态，好处是不把算力浪费在背景纹理上。但它一直难训：需要一堆辅助损失、教师-学生网络、EMA 来防表征坍塌。<b>LeWorldModel 把它压成两件事：下一嵌入预测损失 + 一个让潜嵌入服从高斯分布的正则项。</b>于是要调的超参从 6 个降到 1 个，模型只有 15M，单卡几小时训完，规划速度比基于大型预训练视觉骨干的世界模型快 48 倍。<b>它还有一个副产品：靠预测误差的突然增大，能识别不符合物理规律的状态转移。</b>配套的理论篇（When does LeJEPA）回答了「为什么这样能work」——下一状态对齐加高斯正则，能恢复到差一个线性变换的真实状态变量，而且只有各向同性高斯先验能满足这个保证。<b>原文对此的评语是：不仅预测准确率重要，潜空间的几何结构同样重要。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">路线二：把动作表示成「像素里的运动」，而不是关节角</div>
+    <div class="d">用关节状态当条件，模型就跟特定本体绑死。Masked Visual Actions 换了个表示：<b>在像素空间里画轨迹</b>——把机器人或目标物的运动轨迹作为掩码视频提示展示出来。这样同一个模型能双向工作：给机器人轨迹，它模拟场景和物体怎么响应；给目标物体运动，它反推机器人该做什么动作才能产生这个运动。<b>它只用 15 小时单臂视频微调，就能泛化到没见过的本体，并生成足够可靠的想象轨迹来给候选规划排序。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">路线三：把「优化」从训练挪到测试——Q-Guided Flow</div>
+    <div class="d">扩散与流匹配策略做模仿学习很好，但用强化学习继续优化很难，因为穿过多次去噪步骤反传容易梯度爆炸或噪声太大。QGF 的做法是<b>让训练保持简单</b>：训一个标准的克隆流策略 + 一个价值 Critic，<b>到测试阶段才用 Critic 的梯度引导采样，把采样结果往高价值轨迹方向推，完全不改策略权重。</b>结果在离线 RL 基准上优于此前的测试时 RL 方法，并以低得多的计算量达到训练时 RL 的水平。<b>它和 Fast-WAM 是同一个思路的两种用法：把重活从推理时挪到训练时，或者从训练时挪到推理时——关键是想清楚哪一头更便宜。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">路线四（工程向）：SimuScene 把物理引擎塞进重建回路</div>
+    <div class="d">单图重建的常见毛病是「看起来对、放进引擎就崩」——物体悬浮、倾倒、穿透桌面。SimuScene 的做法是闭环：先根据图像生成候选物体，放进物理引擎让重力跑一遍，检查不稳定与碰撞重叠，<b>把检测到的物理误差反馈给重建模块，据此改几何与位置</b>。最终得到的场景能在仿真里稳住，可用于人形控制与桌面操作。<b>原文那句总结值得记住：不是重建一个看起来真实的 3D 场景，而是生成一个真正能在物理引擎里跑的场景。</b></div>
+  </div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：把「潜空间怎么训」「想象怎么用」「想象值不值」写清楚</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：原文是会议综述导读，<b>没有给出任何公式</b>。下面三式是<b>按原文对各篇方法的描述整理的形式化表达，不是原文照抄</b>，目的是把「两个损失」「用想象轨迹排序」「跳过测试时生成」这三句描述换成可检验的量。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　潜空间世界模型：两项损失，一个超参</div>
+    \[
+    \mathcal{L}=\underbrace{\left\|\,\hat{g}\!\left(z_t,a_t\right)-z_{t+1}\,\right\|^2}_{\text{下一嵌入预测}}
+    \;+\;\underbrace{\beta\,\mathcal{R}\!\left(z\right)}_{\text{高斯正则}}
+    \qquad\text{（可调超参：仅 }\beta\text{）}
+    \]
+    <div class="exp">
+    \(z_t\) 是第 \(t\) 帧的潜在嵌入，\(a_t\) 是动作，\(\hat{g}\) 是潜空间的转移动力学，\(\mathcal{R}\) 是把潜嵌入往各向同性高斯拉的正则项，\(\beta\) 是唯一的可调超参。<br>
+    <b>说人话：</b>第一项让「预测下一个潜状态」变准，第二项防止所有嵌入塌到同一个点上（塌了就预测得再准也没信息）。<b>LeWorldModel 的贡献不是发明了这两项，而是证明只留这两项就够，把 6 个超参砍到 1 个。</b><br>
+    <b>为什么砍超参比降参数更重要：</b>一个 15M 的模型单卡几小时能训完，但如果要调 6 个超参，试错成本会翻好几倍。<b>原文把「6→1」和「15M」并列，其实是在说同一件事：降低「试一次」的成本。</b>而这恰好也是它规划快 48 倍的前提——规划快不只是推理快，也意味着你能在同样时间里多试几十个方案。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　想象轨迹的用途：给候选方案排序，而不是直接执行</div>
+    \[
+    a^\star=\operatorname*{arg\,max}_{a\in\mathcal{A}}\ \hat{R}\!\left(\hat{s}_{1:T}\mid s_0,a\right),
+    \qquad \hat{s}_{1:T}=\mathcal{M}\!\left(s_0,a\right)
+    \]
+    <div class="exp">
+    \(\mathcal{M}\) 是世界模型（给定当前状态与候选动作，滚出未来 \(T\) 步的状态），\(\hat{R}\) 是在想象轨迹上估的成功或收益，\(\mathcal{A}\) 是候选方案集合。<br>
+    <b>说人话：</b>世界模型的产出不是「下一步动作」，而是<b>「先在心里把每个方案演一遍，挑那个演得最好的」</b>。Masked Visual Actions 那篇就是这么用的——它生成的想象轨迹「足够可靠，能用来给候选规划与策略排序」。<br>
+    <b>这个用法比「直接出动作」宽容得多：</b>排序只需要相对好坏，不需要绝对准确。<b>所以一个只是大致靠谱的世界模型，在排序任务上仍然有用；但要是拿它直接闭环执行，误差会一步步累积。</b>这也解释了为什么「预测精度」和「控制效果」能脱钩——它们对模型的要求根本不是同一档。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　测试时想象的取舍：省下来的延迟 vs 丢掉的信息</div>
+    \[
+    \Delta=\underbrace{\mathrm{SR}_{\text{joint}}-\mathrm{SR}_{\text{fast}}}_{\text{想象带来的收益}}
+    \;-\;\lambda\underbrace{\left(L_{\text{joint}}-L_{\text{fast}}\right)}_{\text{想象带来的延迟}}
+    \]
+    <div class="exp">
+    \(\mathrm{SR}\) 是成功率，\(L\) 是单步推理延迟，\(\lambda\) 是「每毫秒延迟值多少成功率」的换算权重——<b>这个权重是写的人定的，也是整条结论最脆的地方。</b><br>
+    <b>说人话：</b>要不要在测试时想象，取决于<b>「多想一会儿带来的成功率提升」能不能盖过「多想一会儿带来的延迟」</b>。Fast-WAM 实测的结果是前一项接近零：大部分性能来自训练时的视频联合训练，测试时生成未来视频几乎不加分，而延迟从 190 ms 起往上翻 4 倍多。<b>于是 Δ 明显为负，砍掉是理性的。</b><br>
+    <b>但要注意这条结论的适用范围：</b>它是在 LIBERO、RoboTwin 和真机操作上测的，<b>都是相对短时程、接触明确的任务</b>。在需要长时程推演的场景里，\(\Delta\) 可能翻正。<b>把它当成「世界模型在推理时没用」的普遍结论，是过度外推；准确的说法是「在这些任务上，想象的收益盖不过延迟」。</b>
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>它给了一张不错的地图，但地图的画法决定了你会看不见什么</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「重建清晰 ≠ 控得好」是这份清单里最该被记住的一句。</b>在 BridgeV2 上 6 种编码器的对照里，像素重建型编码器（VAE、Cosmos）视觉指标最好，语义编码器（V-JEPA 2.1、Web-DINO、SigLIP 2）策略指标最好。<b>这意味着用 FVD / PSNR 选世界模型，可能选到一个很好看但不能用的。</b><br>
+    <b>2. Fast-WAM 的结论能直接省掉一大笔推理开销。</b>如果你在做 WAM，先去测「测试时生成未来视频」到底贡献了多少——<b>很可能接近零，而那部分延迟是白付的。</b><br>
+    <b>3. DynamicVLA 点破了基准的默认假设：物体不动。</b>这个提醒比它的方法更值钱——<b>你测出来的高分，可能有一半来自「世界替你保持了静止」。</b><br>
+    <b>4. 末尾那张「按资源选论文」的分岔表，是少见的实用设计。</b>只有一张 GPU → 读 LeWorldModel / LeJEPA / Reconstruction or Semantics?；有真机且关心延迟 → 读 Fast-WAM / DiT4DiT；卡在仿真资产 → 读 SimuScene。<b>把「该读哪篇」和「你有什么」挂钩，比按分会排更有用。</b>
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>「按阅读量取前十」不是按重要性取前十。</b>原文说得很清楚，选择依据是 alphaXiv 上的读者关注度。<b>阅读量高的往往是「好复现、门槛低、话题热」的，而不是「最扎实」的。</b>这份清单里 Fast-WAM 这类「不需要大规模预训练、代码干净、分数有提升空间」的工作天然容易上榜——<b>它自己的入选理由，也正是它容易被超越的理由。</b></li>
+    <li><b>十篇的数字跨了十套基准，不能横向比。</b>LIBERO 98.6%（DiT4DiT）与 97.4%（RynnVLA-002）、RoboCasa-GR1 50.8%、24 任务套件 56.7%、BridgeV2 上的编码器排序——<b>这些数字各自成立，但放在一张表里就会让人以为可以排名。</b>原文至少做到了一点：明确说「所有基准数据直接来自论文摘要或官方代码库」，也就是<b>它没有自己复测</b>。</li>
+    <li><b>「世界模型退到训练时」这个综合是我们加的，不是原文的。</b>原文把十篇并列，没做这个归纳；我们从三篇（Reconstruction / Fast-WAM / DiT4DiT）抽出共同方向，<b>这是有道理的读法，但它是一个观点，不是一个已被验证的定律。</b>把它当定论去指导工程，风险自负。</li>
+    <li><b>这是二手导读，不是一手论文。</b>每篇只给了一两句摘要级概括加几个数字，<b>方法细节、消融、失败案例全部缺席</b>。用它做选题地图是合适的，用它做技术选型是不够的——<b>真要落地，必须回到原文。</b>顺带一提：SimuScene 那条只提到「可用于人形机器人控制和桌面操作任务」，没给任何定量结果，是十篇里最单薄的一条。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>这十篇的共同信号不是「世界模型更强了」，而是<b>「大家开始分清楚世界模型该在哪用」</b>——训练时当监督、推理时当排序器、重建时当物理校验器，三种用法对模型的要求完全不同。三件事值得记住：<b>一，别用视觉保真度选控制模型；二，测试时想象可能是白付延迟，先去测；三，基准假设物体静止，这本身就是一种偏见。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《NeurIPS 2026 中值得关注的 10 篇机器人学论文》· 2026-12-09 · 会议综述导读，基准数字取自各论文摘要与官方代码库，未经本号复测</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

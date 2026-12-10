@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NVIDIA Robota-RSI：Robot-Use Agents的统一 Harness 预训练、整合与后训练</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>NVIDIA Robota-RSI：Robot-Use Agents的统一 Harness 预训练、整合与后训练<span class="sub">权重全程冻结，只改「外壳」· 34 个 RoboDojo 配置上 Opus 5.5 <b>9.1%→38.5%→49.4%</b> · 共同成功布局里时间 <b>10.12→6.81</b> 分钟、成本 <b>−45.5%</b> · 换模型也能直接用：PEAR <b>2.1%→24.4%</b>、GPT-6.2 Astra <b>40.0%→65.3%</b> · RoboWild 30 次更新后 <b>0.488</b> 对从零 <b>0.293</b></span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-09</div>
+    <div><b>体裁</b> 论文精读 · 框架与方法</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这项工作最反直觉的地方是它一次都没改模型权重。权重里装的是「直觉」，它改的是外壳：一串指令加一堆能调用的工具。改外壳带来的收益比预期大得多——成功率从九个百分点翻到近五十，成本还降了四成半；更要紧的是这层外壳能直接搬到别的模型上继续用。这说明机器人能力里有一大块并不在参数里，而在「怎么把工具串起来」这件事上。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《NVIDIA Robota-RSI：Robot-Use Agents的统一 Harness 预训练、整合与后训练》（2026-12-09 14:10 发布）撰写，原文为该论文的中文精读稿。<b>原文未在正文标注 arXiv 编号</b>（末尾仅写「参考文献 参照原文」），因此本篇不给编号、不主张可核验的发表信息。<b>关键数字均取自原文</b>：34 种 RoboDojo 配置上 Opus 5.5 不用 Harness <b>9.1%</b> → Harness 预训练 <b>38.5%</b> → 整合后 Robota-Harness <b>49.4%</b>；在两个学到的 Harness 均能成功完成的 <b>101</b> 种布局上，平均完成时间 <b>10.12</b> 分钟 → <b>6.81</b> 分钟（<b>1.49 倍</b>），模型成本降低 <b>45.5%</b>；不做 backbone 专用 RSI 时，预训练 Harness 把 PEAR <b>2.1%→16.8%</b>、GPT-6.2 Astra <b>40.0%→48.5%</b>；直接复用整合后的 Robota-Harness 进一步把 PEAR 提到 <b>24.4%</b>、Astra 提到 <b>65.3%</b>；LIBERO-Long 上加平台适配器后 Opus 5.5 未见初始状态成功率 <b>56%→80%</b>；10 项 RoboWild 任务各 30 次更新后任务进度均值 <b>0.488</b>（从零 <b>0.293</b>、预训练 Harness <b>0.392</b>）；预训练在 <b>27</b> 项 RoboDojo 任务上修订同一套 Harness；工具库含 <b>五</b> 类工具、<b>四</b> 种组合模式；恢复机制最多尝试 <b>R</b> 次；双臂 YAM 单元 Real-to-Sim 重建后完成任务 Mahjong Kong 与 Logo Assembly。<b>第四节式 1、式 2 为原文公式（原文式 (1)(2)(3) 及成本定义）转写</b>；式 3 的 Skill 结构亦为原文给出。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>它把「机器人怎么干活」这件知识，从权重里搬到了一个可编辑的外壳里</h2>
+
+  <p>原文给了一个很清楚的拆法：<b>一个 Robot Harness 由两部分组成——用来指导控制器的指令，以及用来实现行为的可执行工具与 Skills。</b>整篇论文做的事，就是让一个会写代码的 Agent 根据执行反馈去改这两样东西，<b>而全程不动模型权重</b>。</p>
+
+  <p>它把这个过程对齐到模型训练的三段式上，这个类比是全文的骨架：</p>
+
+  <table>
+    <tr><th>模型训练范式</th><th>Harness 训练范式</th><th>各自在干什么</th></tr>
+    <tr><td>Model Pre-training<br>学共享权重</td><td><b>Harness Pre-training</b><br>多任务共学一套 Harness</td><td>在 27 项 RoboDojo 任务上，让所有源任务共用同一套策略与工具库</td></tr>
+    <tr><td>Model Consolidation<br>提推理效率</td><td><b>Harness Consolidation</b><br>把工具组合封成 Native Tools</td><td>把反复出现的子目标序列压成一次工具调用，顺便砍掉输出长度</td></tr>
+    <tr><td>Model Post-training<br>适配目标任务</td><td><b>Harness Post-training</b><br>每个任务一份独立副本</td><td>继承工具库（固定），只改策略去适配各自目标</td></tr>
+  </table>
+
+  <p>这个类比的用处在于：它把「Agent 改代码」这件听起来很野的事，<b>放进了大家已经接受的训练语言里</b>——预训练学共性、整合提效率、后训练做适配。区别只有一处：<b>被训练的对象不是数字，是文本与代码。</b></p>
+
+  <div class="step">
+    <div class="t">三个阶段的收益分别是多少</div>
+    <div class="d">34 种 RoboDojo 配置上，Opus 5.5 的账是：<b>不用 Harness 9.1% → 预训练 38.5%（+29.4 个点）→ 整合后 49.4%（再 +10.9 个点）</b>。同时执行时间 10.12 分钟 → 6.81 分钟（1.49 倍）、成本 −45.5%。<b>注意这个组合很不寻常：通常「更准」和「更便宜」是互斥的，这里两个方向同时改善。</b>原文给的理由是整合把控制器每次决策要写的程序封成了工具调用，输出短了，Token 自然就省了。</div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>它证明了<b>「机器人能力」里有一大块不在参数里，而在「指令怎么写、工具怎么串」里</b>。而且这一块是<b>可编辑、可共享、可迁移、不需要 GPU 小时</b>的。对没钱训基座的团队，这个结论比任何 SOTA 都重要。
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>为什么改外壳能涨四十个百分点：失败不在「不会做」，在「不会检查」</h2>
+
+  <p>原文开头的动机写得比多数论文诚实：可靠操作需要<b>定位物体、检查可达性、维持抓取、验证放置、从接触错误里恢复</b>——这些流程在不同任务里反复出现，但具体怎么做取决于当前场景和中间结果。<b>真正的难点不是「学不会」，是「这些经验怎么以能跨任务、跨模型迁移的形式积累下来」。</b></p>
+
+  <div class="step">
+    <div class="t">第一层：机器人任务的失败，多数是流程性失败而不是感知性失败</div>
+    <div class="d">抓取掉了、放歪了、够不着——这些都不是「不认识这个杯子」，而是<b>「没有在合适的时刻检查一下」</b>。而模型权重擅长的是「看一眼就知道该往哪动」，不擅长「在动作序列中插入一个检查点」。<b>检查点这东西，天然属于流程，不属于参数。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二层：流程可以被写成代码，代码可以被 Agent 改</div>
+    <div class="d">既然失败是流程性的，那修法也就落在流程上：加一个可达性检查、加一次有界重抓、加一个「如果检查失败就停并报第 i 阶段」。<b>这些改动都是可以用执行反馈判定的</b>——改完之后跑一遍，成功率高就留，低了就退。<b>这就把一个「需要梯度的优化问题」换成了一个「有反馈的搜索问题」。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三层：所以能力可以跨 backbone 迁移</div>
+    <div class="d">这是全文最强的证据链：<b>用 Opus 5.5 预训练并整合出来的 Harness，不做任何修改，直接搬到 PEAR 上把 2.1% 拉到 24.4%，搬到 GPT-6.2 Astra 上把 40.0% 拉到 65.3%。</b>如果一个「外壳」换了个完全不同的模型还能用，说明它装的东西不依赖于那个模型的内部表示——<b>它装的是任务结构，不是模型直觉。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四层：于是「小模型 + 好外壳」可能胜过「大模型 + 裸跑」</div>
+    <div class="d">原文有一个细节值得单独拎出来：<b>PEAR 不用专用 RSI 时只有 2.1%，加上整合后的 Robota-Harness 变成 24.4%——十一倍。</b>而 Astra 从 40.0% 到 65.3% 只涨了 1.6 倍。<b>底子越弱，外壳的边际收益越大。</b>这解释了为什么这个方法对「没有前沿模型可用」的团队特别有意义。</div>
+  </div>
+
+  <div class="box bad">
+    <b>这里必须插一句冷静的话：</b>上面这条因果链说得通，但它有一个隐含前提——<b>「执行反馈」是可靠的</b>。整个 RSI 循环靠「比较实际执行轨迹与更强的参考结果」来判定改动好坏，如果评分本身有偏（比如只看成功率不看代价、或者参考结果本身在某个布局上就是错的），那 Agent 会把错误经验固化进共享策略。<b>原文确实设了防线（定向测试 + 整个源任务集合的退化检查 + 拒绝含任务专用名称的修改），但防线的有效性依赖评分函数的质量，而评分函数是人写的。</b>
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>四步：先学共性、再封成工具、再分头适配、最后搬去真实工作单元</h2>
+
+  <div class="step">
+    <div class="t">第一步：预训练——让 27 个任务共用一套 Harness，并且拒绝「任务专用」的改法</div>
+    <div class="d">预训练从「不使用 Harness」的基准配置出发，用 Opus 5.5（最高推理强度）在 27 项 RoboDojo 任务上持续修订<b>同一套</b>策略与工具库。Reviser 干的事是：把共享 Harness 的执行轨迹与评分，和「此前针对匹配布局做过任务专用 RSI、表现更强的参考结果」做对比，从差距里找可复用的经验。<b>两道闸门很关键：策略检查机制会保留工具引用、并直接拒绝包含任务专用名称的修改（防止把「红色杯子」写进通用策略）；定向测试加整个源任务集合的退化评估，共同决定这一版要不要留。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：整合——把「每次都手写一遍的程序」压成一次工具调用</div>
+    <div class="d">预训练阶段 Controller 每次决策都要写程序，把定位、抓取、放置、检查串起来。整合阶段把这些反复出现的子目标序列封成 Skill，并以 <b>Native Tool</b> 的形式暴露给模型（有名字、有简短描述、有 JSON 参数 Schema）。原文举的例子是 carry(object, target)：调一次就把动动作、检查、有界恢复全做完，只返回精简结果。<b>这一步是「准确性」和「成本」同时改善的来源——因为 Controller 的输出从「一大段程序」变成了「一次工具调用」，而输出 Token 是最贵的那档。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：后训练——工具库冻结，只改策略</div>
+    <div class="d">每个目标任务拿一份独立副本，<b>继承的工具库保持固定，只修订策略</b>。这就保证了「源任务验证过的执行流程」不会被目标任务带偏，模型只需要学「针对我这个目标该选哪个流程、怎么协调」。RoboWild 十项任务、每项 30 次更新的对照：从零 0.293、预训练 Harness 0.392、Robota-Harness <b>0.488</b>。<b>三个数排成一条清晰的阶梯，说明前两个阶段积累的东西在后训练里确实还在起作用。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：搬到真实世界——只在重建出来的工作单元里后训练，然后直接上真机</div>
+    <div class="d">原文最后一段是很多人会跳过的，但它才是落地的关键：<b>在「对双臂 YAM 单元做 Real-to-Sim 重建」的环境里做目标任务后训练，所得策略成功迁移到真实双臂机器人，完成 Mahjong Kong 与 Logo Assembly。</b>这条路径的价值在于——<b>不用在真机上反复试错，而是在一个数字孪生里把外壳练好，再一次性搬上去。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">工具库长什么样：五类工具 × 四种组合模式</div>
+    <div class="d">五类：感知与几何（定位物体、估计支撑面）、规划（可达性检查、轨迹构建）、操作（抓、运、放）、验证（抓持是否还在、放置是否到位）、局部恢复（有界纠正）。四种组合：顺序组合（carry 就是定位→抓→放→验）、可行性引导选择（动之前先看哪条臂能同时够到物与目标）、反馈触发（放置失败就有界重抓）、等待-恢复（stand_up 先停下等 Controller 按方向信息决策，再恢复双臂交接）。<b>这四类组合基本涵盖了日常操作里所有「流程性失败」的补救形态。</b></div>
+  </div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：整合在优化什么、成本怎么算、一个 Skill 是什么</h2>
+
+  <div class="box good">
+    <b>说明</b>：这篇论文<b>给了明确的公式</b>，下面三式是原文形式化定义的转写（原文式 (1)(2)(3) 与成本定义），不是我们另编的。这也是它比多数「Agent 类」论文更可比较的地方——<b>它把「改外壳」写成了一个带约束的优化问题。</b>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　整合：在成功率不掉的前提下，把成本压到最低</div>
+    \[
+    H_{RH}\in\arg\min_{H\in\mathcal{N}(H_{pre})} C(H)
+    \qquad\text{s.t.}\quad \mathrm{SR}(H)\ge \mathrm{SR}(H_{pre})
+    \]
+    <div class="exp">
+    \(H=(P,L)\) 是一个 Harness，\(P\) 是策略、\(L\) 是可执行工具库；\(\mathcal{N}(H_{pre})\) 是从预训练版本出发、通过这些修订操作<b>能到达</b>的 Harness 集合（也就是「只改外壳」这个动作的搜索空间）；\(\mathrm{SR}\) 是所有源任务配置上的平均成功率；\(C\) 是每个 Episode 的预期执行成本。<br>
+    <b>说人话：</b>整合阶段不是「想办法更准」，而是<b>「在不准变差的前提下，想办法更省」</b>。约束条件卡死了成功率不许降，目标函数只盯成本。<b>这一句就把「整合」和「再训练」区分开了：前者是省钱，后者是提分。</b><br>
+    <b>为什么约束写成「不降」而不是「上升」：</b>因为整合的动作是「把已有流程封装起来」，封装本身不产生新能力，只去掉重复开销。<b>要求它提分是错配期待；要求它不掉分、同时变便宜，才是它该干的活。</b>实测也确实如此——成功率还涨了 10.9 个点，那是封装带来的副作用（少了写程序的出错机会），不是设计目标。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　执行成本：为什么「输出变短」能省四成半</div>
+    \[
+    C(H)=\mathbb{E}\left[\sum_{t=1}^{N}\left(\lambda_{in}n_t^{in}+\lambda_{cache}n_t^{cache}+\lambda_{out}n_t^{out}\right)\right],
+    \qquad
+    \lambda_{cache}\le\lambda_{in}<\lambda_{out}
+    \]
+    <div class="exp">
+    \(N\) 是一个 Episode 里 Controller 的决策次数；\(n_t^{in}\)、\(n_t^{cache}\)、\(n_t^{out}\) 分别是第 \(t\) 步未缓存输入、缓存输入、输出的 Token 数；\(\lambda\) 是对应单价。<b>关键在最后那个不等式：输出 Token 比输入 Token 贵。</b><br>
+    <b>说人话：</b>这个成本模型说的是——<b>让模型「少写点」比让模型「少读点」省钱得多。</b>整合把一大段程序换成一次工具调用，砍的正是最贵的那一项。<b>所以原文那句「即使决策次数 N 和缓存输入量增加，仍然可能降低整体成本」，逻辑上完全成立：只要输出降得够狠，输入多一点也不亏。</b><br>
+    <b>这也是一个可迁移的判断：</b>任何用 LLM 当控制器的系统，优化成本的第一优先级不是压缩上下文，而是<b>压缩它的输出</b>——把「让它写代码」换成「让它选工具」。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　一个 Skill 是什么：动作、验证、恢复，三件套绑在一起</div>
+    \[
+    k(x)=\left\langle (g_1,v_1,\rho_1),\ \ldots,\ (g_n,v_n,\rho_n)\right\rangle
+    \]
+    <div class="exp">
+    \(k(x)\) 是一个以参数 \(x\) 调用的 Skill；\(g_i\) 是第 \(i\) 步的基础操作，\(v_i\) 是检查它有没有成功的验证机制，\(\rho_i\) 是检查失败时执行的恢复操作。<b>失败时最多重试 \(R_i\) 次，仍失败就停止，并返回「失败在第 \(i\) 阶段、原因是什么」。</b>参数 \(x\) 指定物体、目标位置、机械臂等会变的东西，其余依赖当前场景的参数在运行时现测。<br>
+    <b>说人话：</b>每一个 Skill 都是<b>「做一步 → 验一下 → 不行就补救，补几次还不行就举手」</b>这个三段式的封装。它最值钱的部分不是「做」，而是<b>「验」和「举手」</b>——因为机器人任务里最贵的错误是「错了还继续做」。<br>
+    <b>它同时解释了为什么这套东西能迁移：</b>\(g\) 依赖具体机器人，但 \(v\) 和 \(\rho\) 依赖的是<b>任务的物理逻辑</b>（东西有没有被抓稳、有没有放到目标区域内），跟用哪条臂、哪个模型无关。<b>所以换个 backbone 还能用，换条臂也还能用。</b>
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>它把「不用训模型也能提升」这件事做成了可复现的流程，但依赖一个没被检验的评分函数</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「权重冻结、只改外壳」是一条被低估的路线。</b>9.1% → 49.4% 这个跨度没有任何梯度更新参与。<b>对绝大多数拿不到基座训练预算的团队，这条路的性价比远高于自己训模型。</b>而且它和训模型不冲突——两者可以叠加。<br>
+    <b>2. 预训练/整合/后训练的三段对齐，是一个可以直接抄的组织方式。</b>它把「Agent 自我改进」这件含糊的事拆成了三个有明确目标函数（共享、省成本、适配）的阶段。<b>没有这个拆法，RSI 就只是一个「不停改代码」的黑箱。</b><br>
+    <b>3. 跨 backbone 迁移的数字是全篇最硬的证据。</b>同一套 Harness 搬到 PEAR（2.1%→24.4%）和 Astra（40.0%→65.3%），<b>这是「外壳里装的是任务结构」的直接证明</b>，比任何自家基准上的 SOTA 都更有说服力。<br>
+    <b>4. 成本模型那条不等式（缓存 ≤ 输入 &lt; 输出）可以直接拿去指导工程。</b>它给出了一个非常具体的优化优先级：<b>先砍输出，再谈上下文压缩。</b>任何 LLM 当控制器的系统都适用。
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>整个循环依赖「执行反馈」，而反馈的质量没被单独检验。</b>Reviser 靠「与更强的参考执行结果比较评分差距」来判断改动好坏。<b>如果参考结果本身在某个布局上就是错的，或者评分函数只看成功率不看代价，Agent 会把错误经验固化进共享策略。</b>原文设了三道防线（定向测试、全集合退化检查、拒绝任务专用名称），但这三道防线都由同一批人设计、用同一套评分驱 action——<b>它们是内部一致性检查，不是外部正确性检查。</b></li>
+    <li><b>「9.1% → 49.4%」的基线极低，低到需要解释。</b>Opus 5.5 直接跑 RoboDojo 只有 9.1%，这个数字低得不像一个前沿模型在操作任务上的水平。<b>原文没说明这个 9.1% 是在什么接口下测的</b>（裸 API？有无 tool call？给了多少 step budget？）。<b>如果基线是被「不给工具」压低的，那 49.4% 里有相当一部分只是「给了工具」的收益，不是「学会了用工具」的收益。</b>这个区别很大。</li>
+    <li><b>「成本降 45.5%」与「时间快 1.49 倍」只在 101 种「双方都能成功」的布局上统计。</b>这是一个条件化的子集——<b>把「只有新方法能做成」的那些布局排除掉了</b>。这些被排除的布局恰恰是耗时最长、成本最高的。所以这两个数字是「在都能做成的题上更省」，<b>不能直接外推成「整体更省」</b>。</li>
+    <li><b>这是论文精读稿，原文未标注 arXiv 编号。</b>本篇因此无法给出版本号与可核验的发表状态，<b>也无法确认是否经过同行评审</b>。另外，文中多处结论建立在「Opus 5.5」「GPT-6.2 Astra」「PEAR」这些闭源或半闭源模型上，<b>别人无法用同一套模型复现</b>——这会让「跨 backbone 迁移」这条最硬的证据也变成「只能信、不能验」。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它最重要的贡献不是那些成功率，是它<b>把「机器人能力」拆成了两半</b>——一半在权重里（看懂了该往哪动），一半在外壳里（知道什么时候该检查、该补几次、该举手）。<b>后一半可以被写出来、被改、被共享、被搬走，而且不需要 GPU。</b>三件事值得记住：<b>一，机器人失败多是流程性失败，不是感知性失败；二，让模型「选工具」比让模型「写代码」便宜得多；三，一个 Skill 的价值不在「做」，而在「验」和「举手」。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《NVIDIA Robota-RSI：Robot-Use Agents的统一 Harness 预训练、整合与后训练》· 2026-12-09 · 论文精读稿，原文未标注 arXiv 编号</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICLR 2027 机器人 VLA/WAM 研究现状</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>ICLR 2027 机器人 VLA/WAM 研究现状<span class="sub">NVIDIA Seattle Robotics Lab 年度综述 · 投稿 <b>1,162</b> 篇（去年 <b>164</b>，7 倍）· 占全会 <b>2.72%</b> · 新增开源数据约 <b>20.2 万</b>小时而其中 <b>70%</b> 是没标注的人类视频 · <b>48%</b> 的论文仍在报一个已封顶的 LIBERO · <b>51</b> 篇才用到三个还有空间的基准</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-10</div>
+    <div><b>体裁</b> 年度综述 · 实验室博客</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这篇综述最值得读的不是它列了多少篇论文，而是它给出了一个不舒服的对比：训练方案在一年内收敛到几乎同一种写法，而我们对这些方案为什么有效的理解几乎没往前走。一千一百六十二篇投稿、二十万小时新增数据里七成是没标注的人类视频、近半数论文仍在报一个已经封顶的基准——这三个数放在一起，说明这个领域的产出速度已经超过了它自己的判别能力。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《ICLR 2027 机器人 VLA/WAM 研究现状》（2026-12-10 10:09 发布）撰写，原文作者为 <b>Moritz Reuss（NVIDIA Seattle Robotics Lab）</b>，发表于 <b>research.nvidia.com/labs/srl/projects/vla-iclr-2027</b>，<b>无 arXiv 号、无同行评审</b>，属实验室年度观点综述。<b>关键数字均取自原文</b>：ICLR 机器人基础模型相关投稿 <b>1,162</b> 篇（占全部 <b>42,699</b> 篇的 <b>2.72%</b>；去年为 164 篇 / 19,525 篇的 0.84%）；ICLR 历年投稿 2024 年 1 篇、2025 年 9 篇、2026 年 164 篇；<b>562</b> 篇（48%）报告标准 LIBERO 结果、<b>679</b> 篇（58%）用到至少一个 LIBERO 系列，RoboTwin 系列 <b>301</b> 篇（26%），LIBERO-Plus 215 篇，RoboCasa 138 篇，RoboDojo 25 篇，RoboLab 18 篇，MolmoSpaces 9 篇；三档仍有空间的基准合计只有 <b>51</b> 篇（&lt;5%）；2025-10 至 2026-10 新增公开数据约 <b>140,400</b> 小时人类第一视角视频、<b>9,200</b> 小时 UMI、<b>14,800</b> 小时真机、<b>37,400</b> 小时仿真，合计约 <b>202,000</b> 小时，其中人类视频中 <b>88%</b> 完全无手部姿态或动作标签、仅约 <b>16,600</b> 小时（12%）带标注；<b>32</b> 个开源权重模型中 AgiBot World 出现在 <b>19</b> 个、RoboMIND 15 个、RoboCOIN 13 个、Galaxea 12 个、DROID 10 个；WAM 相关论文一年从 <b>5</b> 篇到 <b>260</b> 篇、ICLR 投稿 <b>249</b> 篇（约 21%）；Memory 相关 arXiv <b>191</b> 篇、ICLR <b>87</b> 篇；跨本体 <b>274</b> 篇（同比 6.7 倍）、ICLR <b>42</b> 篇；截至 2026-11-20 至少有 <b>91</b> 篇论文评估了前沿 LLM 在闭环操作中的表现、其中 <b>54</b> 篇提出了新 Harness 或做了实质扩展；RoboDojo 上 VPP2 成功率 <b>32.26%</b>、进度分 39.26/100；RoboLab-120 上 FLUX 3 Action <b>42.9%</b>（515/1200）；前沿 Agent 在 RoboLab 上最高 <b>86.0%</b>、RoboDojo 上 <b>75%~82%</b>。<b>原文是综述而非论文，全文无任何公式</b>，第四节三式为<b>按原文给出的数字关系整理的形式化表达，非原文照抄</b>。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>它是一份「这个领域到底长到多大了」的体检报告，不是一个新方法</h2>
+
+  <p>先把体裁说清楚：这是一位研究者连续第二年的年度回顾，用定量的方式回答一个问题——<b>截至 ICLR 2027 投稿截止，机器人基础模型（RFM）研究处在什么水平，比去年进步了多少。</b>原文自陈的立场很坦白：只用公开的论文、技术报告、数据集和排行榜，尽量不做主观猜测，但结论仍是个人看法。</p>
+
+  <p>它把一年拆成五块来数：规模（投稿与数据集）、评测（Benchmark 与饱和）、子领域（WAM / Memory / 跨本体 / VLA 的强化学习）、前沿 LLM 当策略（RUA）、以及开源权重与闭源权重的差距。这套拆法本身就是方法论：<b>先数清楚，再下判断。</b></p>
+
+  <table>
+    <tr><th>指标</th><th>2025 年 10 月</th><th>2026 年 10 月</th><th>原文给的读法</th></tr>
+    <tr><td>ICLR 相关投稿（宽口径）</td><td>164 篇</td><td><b>1,162 篇</b></td><td>约 7 倍，占全会 2.72%</td></tr>
+    <tr><td>WAM / VAM 关键词</td><td>5 篇</td><td><b>260 篇</b></td><td>从边角长成 21% 的最大子领域</td></tr>
+    <tr><td>LIBERO 平均成功率</td><td>≈99%</td><td><b>≈98%+</b></td><td>原文列为唯二「没动」的指标之一</td></tr>
+    <tr><td>「数据质量」关键词论文</td><td>0 篇</td><td><b>6 篇</b></td><td>另一个没动的指标，占比低于 1%</td></tr>
+    <tr><td>新增开源数据</td><td>—</td><td><b>约 20.2 万小时</b></td><td>其中 70% 只是人类视频</td></tr>
+  </table>
+
+  <p>原文里最扎人的一句话不是任何数字，是它对自己去年预测的更正：去年开玩笑说 2027 年会突破 2,100 篇，结果 1,162 篇——<b>高估了近一倍</b>。它自己把这句写进去了。</p>
+
+  <div class="step">
+    <div class="t">它真正想说的那句话</div>
+    <div class="d">原文核心判断只有一句：<b>「VLA 和 WAM 的训练方案比我们对其工作原理的理解收敛得快得多。」</b>翻译一下——大家已经差不多用同一种配方在训，但没人能说清这个配方为什么work；而就在理解补上之前，前沿 LLM 直接当成策略过来搅了一局，把这个方向又拓宽了一次。<b>整篇综述的所有数据都在为这句话作证。</b></div>
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>为什么「投稿 7 倍 + 基准封顶 + 数据大半没标签」这三件事会同时发生</h2>
+
+  <p>这三件事看起来互不相关，其实是同一个结构问题的三个切面。下面按原文的数据一层层推。</p>
+
+  <div class="step">
+    <div class="t">第一层：入场成本降得比判别能力快</div>
+    <div class="d">LIBERO 训练快、便宜、对算力有限的实验室友好，加上「审稿人会要求在你熟悉的基准上拿 SOTA」，于是新投稿不断在同一套任务上把成绩提高 0.1 个百分点。原文打了一个很准的比方：<b>像杜普兰蒂斯每次把世界纪录抬高 1 厘米。</b>入场的门槛越低，愿意排队的人就越多；而排队的人越多，越没人有动力去换一把更难的尺子。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二层：尺子一旦封顶，分数就失去了分辨力</div>
+    <div class="d">原文引了《What Are We Actually Benchmarking in Robot Manipulation?》的结论：在 LIBERO 和 SIMPLER 上声称的 SOTA 提升里，<b>只有约 20% 具有统计显著性</b>。同期还有一条更狠的旁证——2026 年 3 月有 79 篇 arXiv 论文报 LIBERO 分数，而一个<b>没做过机器人中层训练的 0.09B 模型</b>，已经能跟大多数 SOTA 的 VLA 和 WAM 竞争。<b>当一个 0.09B 的模型能打平 SOTA，说明这个分数测的不是模型能力。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三层：数据在涨，但涨的是最便宜的形态</div>
+    <div class="d">2026 年新增约 20.2 万小时公开数据，其中人类第一视角视频约 14 万小时，<b>而这 14 万小时里 88% 完全没有手部姿态或动作标签</b>，只有约 1.66 万小时（12%）带 3D 手部姿态、臂部 IMU 或触觉手套。也就是说：<b>数据总量涨了，但「能被监督的那部分」涨得很少。</b>原文把这条列为「今年唯二没有进步」的指标之一，与 LIBERO 并列。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四层：于是方法必然收敛，因为大家都在解同一道被简化的题</div>
+    <div class="d">原文指出第三部分结束时 VLA 和 WAM 的训练配方已经变得非常像：都用 MoT 架构、都加辅助训练目标、都在推理阶段把这些目标摘掉。而 WAM 之所以能起来，按原文的说法，秘诀之一竟然是<b>直接复用 VLA 里的混合 Transformer 架构</b>。<b>当所有人在同一个封顶基准上、用同一批半标注数据、套同一套架构，收敛是必然结果，不是巧合。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>这里必须插一句冷静的话：</b>上面四条能自洽，但它们都是<b>同一份数据的不同读法</b>，不是四个独立证据。特别是「7 倍增长」这个数，原文自己就标注了 2026 与 2027 的检索口径不同（去年按 VLA 关键词，今年按经过筛选的机器人研究集合）——<b>口径变了，倍数就不可直接比。</b>原文很诚实地把这点写在了附录，但一句「7 倍」传出去之后，这个前提就丢了。
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>它怎么把「感觉」变成「可数的东西」：五个切口，每个都给出可核对的量</h2>
+
+  <p>这篇综述的方法论价值大于它的结论：它提供了一个可被别人复用的「体检表」。下面五步就是它的操作顺序。</p>
+
+  <div class="step">
+    <div class="t">第一步：先定检索口径，再数投稿</div>
+    <div class="d">原文明确交代了 2027 年用的是「经过筛选的机器人研究论文集合」，而不是单纯关键词匹配，并为此重筛了 2026 年的 193 篇。这一步决定了后面所有倍数的分母。<b>它先承认口径变了，才敢报倍数</b>——这个顺序值得学。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：把「用了哪个基准」当成一种可统计的行为</div>
+    <div class="d">它让 Agent 去统计 1,162 篇投稿里各自报了哪些 Benchmark，每篇在每个基准上最多计一次。结果就是那张最有杀伤力的表：LIBERO 562 篇 / RoboTwin 301 篇 / LIBERO-Plus 215 篇 / RoboCasa 138 篇 / RoboDojo 25 篇 / RoboLab 18 篇 / MolmoSpaces 9 篇。<b>把「社区习惯」变成频次分布，才能看出它有多集中。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：按数据类型给新增数据分账</div>
+    <div class="d">它不报一个总数就完事，而是拆成人类视频 14.04 万、UMI 9,200、真机 1.48 万、仿真 3.74 万小时，再往下拆「带不带标签」。这一步直接暴露了结构性缺口：<b>70% 的新增数据是最便宜、也最难直接用来监督动作的那一类。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：用「谁被谁引用」衡量数据集的实际地位</div>
+    <div class="d">它查了 32 个开源权重模型的技术报告，看各自用了哪些公开数据：AgiBot World 出现在 19 个、RoboMIND 15 个、RoboCOIN 13 个、Galaxea 12 个、DROID 只在 10 个。原文由此下了一句判断——<b>「AgiBot World 是 2026 年的 OXE」</b>，并顺势指出「我们正在逐渐摆脱低质量的 OXE 数据」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第五步：把「前沿 LLM 当策略」单独立一节，而不是塞进 VLA</div>
+    <div class="d">这一步是全文最有判断力的地方。截至 2026-11-20，它找到至少 91 篇论文评估了前沿 LLM 在操作闭环里的表现，54 篇还提出了新 Harness。它给这类系统起了名字叫 <b>RUA（Robot-Use Agent）</b>，并直接指出 Astra 这类模型在 RoboLab 上靠 Agentic Harness 能到 74.8%，而最强的基础策略 Lakeside（5B 闭源潜空间世界动作模型）只有 51.0%。<b>它没有把这个现象解释成「LLM 也行」，而是提出四种架构并存的问题，把判断留给下一年。</b></div>
+  </div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：把综述里的三个数，翻译成能被别人复算的量</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：原文是综述，<b>全文没有任何公式</b>。下面三式是<b>按原文给出的数字关系整理的形式化表达，不是原文照抄</b>，目的是把「7 倍」「88% 没标签」「48% 报 LIBERO」这三句话变成别人能拿去核对的量。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　可监督率：两万小时里到底有多少小时能用来教动作</div>
+    \[
+    \rho_{\text{sup}}=\frac{H_{\text{labeled}}}{H_{\text{total}}}
+    =\frac{16{,}600}{140{,}400}\approx 11.8\%
+    \]
+    <div class="exp">
+    \(H_{\text{labeled}}\) 是带 3D 手部姿态、臂部 IMU 或触觉手套标注的人类视频小时数，\(H_{\text{total}}\) 是新增人类第一视角视频总小时数。原文给的数是 1.66 万 / 14.04 万。<br>
+    <b>说人话：</b>新采了一堆视频，但真正能用来说「这一帧手在干什么」的，只有一成出头。<b>剩下的八成八只能用来学「世界长什么样」，不能用来学「动作该多大力」。</b><br>
+    <b>为什么这个比率比总量重要：</b>总量涨 7 倍听起来很猛，可如果可监督率在跌，那多出来的部分对策略训练的边际贡献就很小。<b>这也是原文把「数据质量」与 LIBERO 并列成「今年唯二没进步」的原因——它比的是率，不是量。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　基准的判别力：分数差异要多大才算真差异</div>
+    \[
+    \text{可分辨}\iff |\Delta \mathrm{SR}| \;>\; z_{1-\alpha/2}\cdot\frac{\sigma_{\text{seed}}}{\sqrt{n}},
+    \qquad z_{0.975}=1.96
+    \]
+    <div class="exp">
+    \(\Delta \mathrm{SR}\) 是两个方法在同一基准上的成功率差，\(\sigma_{\text{seed}}\) 是换随机种子引起的标准差，\(n\) 是评测回合数。<br>
+    <b>说人话：</b>基准已经打到 98% 以上时，剩下的差距全在噪声里。<b>想证明「我比你好」，不是把 98.4 写成 98.5，而是要让这点差距大到换种子也翻不过来。</b><br>
+    <b>对应原文的两条实测：</b>一是 LIBERO / SIMPLER 上声称的 SOTA 里只有约 <b>20%</b> 有统计显著性；二是新 WAM 论文常「不给标准差、单种子、比此前工作高 0.2 个绝对百分点」。<b>这两个数放在一起，就是「48% 的论文在报一个测不出差别的分数」的量化版本。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　数据集的实际地位：不看你发了多少小时，看有多少模型在用你</div>
+    \[
+    A(d)=\frac{\#\{\text{模型 } m : d \in \mathcal{D}_m\}}{\#\{\text{模型}\}}
+    =\frac{19}{32}\approx 59.4\%\quad(\text{AgiBot World})
+    \]
+    <div class="exp">
+    \(\mathcal{D}_m\) 是第 \(m\) 个开源权重模型技术报告里列出的训练数据集合，分母是原文追踪的 32 个模型。<br>
+    <b>说人话：</b>一条数据集的真实地位，不看它宣称多少小时，而看<b>有多少模型真的把它写进了训练配方</b>。原文的排序是 AgiBot World 19 个 → RoboMIND 15 → RoboCOIN 13 → Galaxea 12 → DROID 10。<br>
+    <b>为什么这个口径能戳破「规模幻觉」：</b>按小时数排，最大的数据集未必是使用最广的；按被采用率排，才看得出谁真的成了公共底座。<b>原文由此得出「AgiBot World 是 2026 年的 OXE」，这句话之所以成立，靠的就是这个比率而不是任何小时数。</b>
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>它给了一把可复用的尺子，但尺子本身握在有立场的人手里</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 把「投稿数」当成领域健康度的第一指标，是对的。</b>1,162 篇占全会 2.72%（去年 0.84%），这个比例比绝对数更能说明「机器人基础模型已经从边角变成主流」。<b>而且它自己更正了去年「2,100 篇」的高估——愿意公开自己预测错了一倍的人，写的数据更可信。</b><br>
+    <b>2. 「基准使用频次分布」这张表可以直接抄走。</b>它把社区习惯变成了频次：LIBERO 562 篇、RoboTwin 301 篇，而真正难的三个合计只有 51 篇。<b>以后审自己的选题，先问一句「我报的这个基准，是不是又一个已经封顶的」。</b><br>
+    <b>3. 数据分账的方法比结论更值钱。</b>把新增数据拆成四类再拆「带不带标签」，一眼看出 88% 的人类视频不能直接监督动作。<b>任何做数据工程的人都可以用这个拆法审自己的数据池。</b><br>
+    <b>4. 它没有把「前沿 LLM 会控机器人」解释成 VLA 的死刑。</b>原文反而提出四种架构并存（纯 VLA/WAM、LLM+VLA/WAM、LLM+工具或代码、纯 LLM），并把判断留给下一年。<b>在一个人人都急着站队的题目上，肯写成「未定」，是克制。</b>
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>作者立场没有隐藏，但也没有被加权。</b>RoboLab 是作者所在团队（NVIDIA Seattle Robotics Lab）的基准，原文如实写了「我的观点可能略带偏见」。<b>可贵的是它写了这句；但问题是读者拿到「RoboLab 18 篇」这个数时，不会记得这句话。</b>而文中「前沿 Agent 在 RoboLab 上 86%」的结论，恰好又是一个自家基准上的自家观测。</li>
+    <li><b>「7 倍增长」的分母被换过。</b>2026 年用的是 VLA 关键词匹配（164 篇），2027 年用的是「经过筛选的机器人研究论文集合」（1,162 篇），原文自己说明了这一点并重筛了 2026 年到 193 篇。<b>两套口径算出来的倍数不能当同一件事引用</b>，但传播时几乎一定会被当成同一件事。</li>
+    <li><b>「WAM 超过 VLA」的证据是软的。</b>原文一边说 WAM 已是最大子领域（249 篇），一边自己承认「智谱与 WAM 之间的竞争仍然充满变数，最终结果远未确定」，并给了反例：RoboDojo 上 WAM 的 VPP2 拿了第一，两天后就被一个 VLA（WALL-OSS-1.0-lite）顶掉。<b>标题级的趋势，正文级的犹豫。</b></li>
+    <li><b>这是实验室年度观点，不是同行评审的元分析。</b>检索规则、筛选标准、Agent 统计的复核方式都在附录里，但<b>没有第三方复算</b>。它自己说「如果遗漏了你最喜欢的论文还请见谅」——<b>这类综述的正确读法是：把它当一份高质量的行业地图，而不是一份可引用的统计年报。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它最有价值的一句不是任何数字，而是「训练方案比理解收敛得更快」——<b>这句话解释了为什么投稿能涨 7 倍、基准却还是那个封顶的基准、数据涨了七成却是没标注的</b>。三个数不是三件事，是一件事。读这份综述的正确姿势：<b>先看它用什么口径数，再看它数出什么；先看它承认了什么偏差，再决定信多少。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《ICLR 2027 机器人 VLA/WAM 研究现状》· 2026-12-10 · 原文 Moritz Reuss（NVIDIA Seattle Robotics Lab）· 实验室年度观点综述，无同行评审</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

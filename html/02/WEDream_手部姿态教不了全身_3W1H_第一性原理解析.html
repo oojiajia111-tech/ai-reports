@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WE-Dream：手部姿态教不了全身</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>手部姿态教不了全身<span class="sub">WE-Dream · 16B 人形世界-动作模型 + <b>10,037</b> 小时人类第一视角预训练 · 九个长程家务任务上分布内 <b>90.0%</b>（最强对手 47.8%，+42.2 个点）· 换位置换物体换背景 <b>86.7%</b>（+51.7）· 新技能组合 <b>72.5%</b>（对手 7.5%，+65.0）· 同一份 2k 数据上潜在动作比手部姿态多 <b>20/33.3/40</b> 个点</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-07 · arXiv 2612.10741</div>
+    <div><b>关键词</b> 人形全身操作 · 世界-动作模型 · 潜在动作预训练 · 混合路由注意力 · 端侧实时</div>
+    <div><b>一句话</b> 监督信号能覆盖多少身体，就决定你能教出多少身体</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>过去用人类视频训人形，靠的是把手部姿态当动作标签。这个标签的毛病不在精度，在覆盖范围——它只描述十九个关节里的一小部分，下肢、腰、重心全没有对应物。WE-Dream 换了一个标签：从帧间变化里学出的潜在动作，全身都在里面。两者在同一份两千小时数据上的差距，恰好暴露了这个盲区有多大——而且越往「用新组合干没做过的事」那一头走，差距越明显。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 核心公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据 arXiv <b>2612.10741</b>《WE-Dream: Generalizable Humanoid World-Action Models with Latent-Action Pretraining and Routed Attention》（v1 <b>2026-12-07</b>）撰写，作者为 <b>Liang Heng、Boqian Li、Weiduo Yuan、Hongyi Jing、Songlin Wei、Jionghao Wang、Xiawei Liu、Muchen Xu、Haoyi Lin、Henghui Bao、Haonan Chang、Di Huang、Yue Wang</b>，代码、权重、预训练数据与真机数据均开源（yuewangwe.github.io/WE-Dream）。<b>关键数字均取自原文</b>：<b>16B</b> 参数，基于 Wan2.1-I2V-14B（40 DiT 块、宽 5120、40 头）；预训练数据 2k 设为 EgoDex <b>821.6</b> h + EgoVerse <b>1,165.9</b> h（共 1,988 h / 214.7M 帧）、5k 设 <b>5,037</b> h、10k 设 <b>10,037</b> h（1,084.0M 帧）；机器人演示仅 <b>5.07</b> h，9 个任务族 53 个子任务，每子任务 5–10 条；预训练 152×H100、5 万步、全局 batch 608；后训练 8×H100、3.2 万步；评测 ID 每模型 <b>90</b> 试次、L1 <b>60</b> 试次、L2 <b>40</b> 试次（L1/L2 直接复用 ID checkpoint、不额外训练）；ID <b>90.0%</b>（进度 96.0%）对最强 WAM 基线 Cosmos3 <b>47.8%</b>、最强 VLA 基线 <b>45.6%</b>，DreamZero 33.3%、GR00T N1.7 42.2%、DiT4DiT 31.1%、Fast-WAM 20.0%、π0.5 13.3%；L1 <b>86.7%</b> 对 <b>35.0%</b>；L2 <b>72.5%</b> 对 DreamZero <b>7.5%</b>；同 2k 数据下潜在动作 <b>81.1/70.0/62.5</b>、手部姿态 <b>61.1/36.7/22.5</b>、无动作监督 <b>47.8/26.7/5.0</b>、Wan 基座 <b>40.0/21.7/2.5</b>；规模 2k/5k/10k 对应 ID <b>81.1/86.7/90.0</b>；路由消融 p=0 只走动作 <b>25.6%</b>、p=0.5 只走动作 <b>40.0%</b> / 联合 <b>38.9%</b>、p=1 联合 <b>31.1%</b>；动作块 80 维（手 14 + 颈 2 + 身 64）、状态 45 维；动作-only 每步 <b>25</b> token（联合 <b>465</b>）、序列缩短 <b>94.6%</b>、RTX 5090 上延迟 <b>260 ms</b>（联合 751 ms，<b>2.9 倍</b>）、显存降约 <b>46%</b>、配 RTC 维持 <b>30 Hz</b>。<b>第四节式 1、式 2、式 3 为原文公式（式 (4)(2)(3)）转写</b>；式 4 为<b>按原文对实时分块的描述整理的形式化表达，非原文照抄</b>。
+</div>
+
+<section id="s1">
+  <h2><span class="tag">是什么</span>一个把「人类视频」直接接到「人形全身关节」上的 16B 世界-动作模型</h2>
+
+  <p>它做两件事，先预训练再后训练：</p>
+
+  <table>
+    <tr><th>阶段</th><th>数据</th><th>学到什么</th></tr>
+    <tr><td>预训练</td><td><b>10,037</b> 小时人类第一视角视频（无机器人）</td><td>从帧间变化学潜在动作，把这个表征接到 80 维全身动作空间上</td></tr>
+    <tr><td>后训练</td><td><b>5.07</b> 小时真机演示（9 任务族 / 53 子任务）</td><td>在 Unitree G1 + 双 Dex3-1 灵巧手上联合后训练出<b>单一</b>通用策略</td></tr>
+  </table>
+
+  <p>这个「两万小时对五小时」的比例是全文最刺眼的一组数：<b>预训练用掉两万小时人类视频，后训练只用五个小时机器人数据。</b>而这五个小时的机器人数据，撑起了九个长程家务任务的通用策略。</p>
+
+  <div class="step">
+    <div class="t">它的核心赌注：把「动作」的定义权，从标注者手里交给编码器</div>
+    <div class="d">「手部姿态当标签」这条路的前提是——<b>人的手怎么动，机器人就该怎么动。</b>但人形机器人干家务时，下肢在踩垃圾桶踏板、腰在转、重心在移，这些都不是手能表达的。WE-Dream 的做法是用一个<b>冻结的潜在动作编码器</b>，从相邻两帧里提取一个 32 维向量，把这个向量当作「动作」的定义，再学习把它映射到 80 维真机关节空间。<b>换句话说：动作不再由人标注，而由「画面变化」定义。</b></div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>它把「人类视频能不能用来训全身控制」这个问题，从<b>「有没有覆盖全身的标注」</b>改问成<b>「能不能从画面变化里自己长出一个覆盖全身的标签」</b>。前一问的答案是「永远没有」；后一问的答案，是消融表上那 40 个百分点。
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">为什么</span>为什么换成潜在动作，差距会在「新技能组合」上最大</h2>
+
+  <p>原文做了一组很干净的消融：<b>同一份 2k 小时数据、同一个模型、只换预训练目标</b>，看三档泛化的差别。</p>
+
+  <table>
+    <tr><th>预训练目标</th><th>分布内 ID</th><th>换位置/物体/背景 L1</th><th>新技能组合 L2</th></tr>
+    <tr><td><b>潜在动作</b></td><td><b>81.1%</b></td><td><b>70.0%</b></td><td><b>62.5%</b></td></tr>
+    <tr><td>手部姿态</td><td>61.1%</td><td>36.7%</td><td>22.5%</td></tr>
+    <tr><td>无动作监督（只预测视频）</td><td>47.8%</td><td>26.7%</td><td>5.0%</td></tr>
+    <tr><td>Wan 基座（不做人类视频预训练）</td><td>40.0%</td><td>21.7%</td><td>2.5%</td></tr>
+  </table>
+
+  <div class="step">
+    <div class="t">第一层：差距随「离训练分布的距离」单调放大</div>
+    <div class="d">潜在动作对手部姿态的领先是 <b>ID +20.0、L1 +33.3、L2 +40.0</b> 个点——<b>越往泛化那头走，差距越大。</b>这不是巧合：分布内任务里，手部姿态能覆盖的那部分动作刚好够用；一旦要「用已学技能的新组合」去做一件没做过的事，链条就断在那些手部标签根本管不到的地方——<b>比如踩垃圾桶踏板时要抬脚、跪姿要维持重心不歪。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二层：手部姿态是一个「只覆盖末端执行器」的标签</div>
+    <div class="d">手部姿态能告诉你「手指怎么捏」，但它<b>没法告诉你「为了捏到这个位置，腰要转多少、膝要屈多少、脚要不要前移一步」</b>。而这些恰恰是全身控制的难点。用只覆盖末端的标签去训全身策略，等于<b>给 20% 的身体打了标签，剩下 80% 靠模型自己猜</b>——在分布内猜得准（因为见过相似场景），在组合泛化时全靠运气。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三层：潜在动作天然覆盖全身，因为它的定义就是「整幅画面的变化」</div>
+    <div class="d">从相邻两帧提取潜在动作时，编码器看的是<b>整张图</b>——手在动、身体在移、视角在变，全都被编码进那 32 个维度里。<b>它不区分哪个关节是哪个，但也不遗漏任何一个在动的部分。</b>这就是为什么它在 L2 上高出 40 个点：<b>组合泛化需要的正是「全身一起协调」的能力，而这恰好是手部标签唯一不提供的东西。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四层：所以「无监督」和「弱监督」的排序也说得通</div>
+    <div class="d">表里还有两行常被忽略：无动作监督 47.8/26.7/<b>5.0</b>，Wan 基座 40.0/21.7/<b>2.5</b>。<b>无动作监督在 L2 上几乎归零（5.0%），说明「光看视频不学动作」学不到可执行的组合能力</b>；而 Wan 基座更低，说明连视频预训练那点先验都值钱。<b>四行排下来是一条清晰的阶梯：有动作定义但只覆盖末端 &lt; 有动作定义且覆盖全身 &lt; 没有动作定义。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>这里必须插一句冷静的话：</b>这个消融很干净，但<b>它只在 2k 小时这个规模上做过</b>。而原文的规模曲线显示 2k→5k→10k 是 81.1→86.7→90.0；<b>如果手部姿态的曲线在更大规模上更平缓（或更陡），这个 20/33/40 的差距就不能外推到 10k。</b>原文给的是「10k 对基线」的绝对数，和「2k 对三种目标」的相对数，<b>两组数的交叉点没有给出</b>——这让人无法判断「潜在动作的优势会不会随规模缩小」。
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">怎么做</span>四步：先造潜在动作、再联合去噪、再用路由把视频那半边关掉、最后压进一张卡</h2>
+
+  <div class="step">
+    <div class="t">第一步：拿一个冻结的编码器把「帧间变化」压成 32 维</div>
+    <div class="d">它用 DreamDojo 发布的 <b>700M</b> 参数 VAE（基于 Genie 的时空 Transformer，24 块编码器 / 24 块解码器，β=1e-6）作为潜在动作编码器，<b>全程冻结</b>。帧中心裁剪成 4:3、缩放到 320×240，取后验均值，stride=1（30 Hz 相邻帧）。<b>「冻结」这个选择很关键：如果编码器跟着训，它就会为了「好预测」而退化；冻结之后，它就是一个固定的、与策略无关的动作定义。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：视频与动作共享同一个去噪时间步，等权联合训练</div>
+    <div class="d">联合损失是两路流匹配期望之和：<b>一路预测视频 token 的速度，一路预测动作 token 的速度，两项等权重，且同一时间块内共享同一个均匀采样的时间步 τ。</b>共享 τ 这件事有物理意义——它保证「这一帧画面」和「这一块动作」在去噪进度上同步，<b>否则模型会学到「先看到清晰画面再猜动作」这种在推理时无法满足的依赖。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：混合路由——训练时一半概率让动作查询「看不见」当前帧视频</div>
+    <div class="d">这是把 260 ms 推理变成可能的关键。做法是给动作查询对「当前块的噪声视频 token」的访问加一个伯努利开关 z：<b>z=1 能看，z=0 看不见；训练时 p=0.5，部署时固定走 action-only。</b>消融结果很说明问题：p=0 只走动作 25.6%、p=0.5 只走动作 <b>40.0%</b>（联合 38.9%）、p=1 联合 31.1%。<b>也就是说——完全不训练「看不见」的能力会掉到 25.6%，一直看得见则联合模式只有 31.1%；只有混合训练，两种模式都变好。</b>原文的说法是：混合路由让 action-only 提升 14.4 个点、joint 提升 7.8 个点。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：把「看不见」的便宜兑现成延迟与显存</div>
+    <div class="d">动作-only 模式下，每次 DiT 前向只需更新 <b>25</b> 个 token（24 个动作 + 1 个状态），而联合模式要 465 个（2×220 + 24 + 1）——<b>序列缩短 94.6%</b>。配合 FP8（线性层 E4M3、文本编码器 weight-only FP8、INT8 词嵌入、FP8 KV 缓存、注意力仍 BF16），<b>显存比 BF16 基线降约 46%，单张 RTX 5090 上延迟 260 ms（联合 751 ms，2.9 倍），配实时分块维持 30 Hz 全身动作流。</b>身体关节目标由 SONIC 控制器以 50 Hz 反馈环生成。原文还有一个省算力的细节：UniPC 每块 16 次求解更新，但只在 4 个去噪步（0、1、7、12）执行 DiT。</div>
+  </div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">核心公式</span>三式：潜在动作怎么定义、联合怎么训、路由怎么开</h2>
+
+  <div class="fml">
+    <div class="name">式 1　潜在动作：用「能不能重建下一帧」来定义动作（原文式 (4)）</div>
+    \[
+    \mathbf{a}_{\mathrm{lat}}=E_{\mathrm{LAM}}\!\left(I_t,I_{t+1}\right),
+    \qquad
+    \hat{I}_{t+1}=D_{\mathrm{LAM}}\!\left(\mathbf{a}_{\mathrm{lat}},I_t\right),
+    \qquad
+    \mathbf{a}_{\mathrm{lat}}\in\mathbb{R}^{32}
+    \]
+    <div class="exp">
+    \(E_{\mathrm{LAM}}\) 是冻结的编码器（700M 的 VAE），把相邻两帧映射成一个 32 维向量；\(D_{\mathrm{LAM}}\) 是解码器，从这 32 维加当前帧重建下一帧。<br>
+    <b>说人话：</b>「动作」在这里被定义成<b>「把这一帧变成下一帧所需要的那点变化」</b>。它的正确性标准很朴素——<b>你能不能拿这 32 个数把下一帧画出来</b>。画得出，说明这 32 个数抓住了帧间变化的关键。<br>
+    <b>为什么这个定义能覆盖全身：</b>因为它描述的是<b>整幅画面的变化</b>，而不是某个关节的角度。手在动、身体在移、镜头在晃，全部混在这 32 维里。<b>代价是它不可解释——你没法说第 7 维是腕关节；好处是它不遗漏——任何一个在动的部位都会被编码进去。</b>这就是它比手部姿态多出 40 个点的机制来源。<br>
+    <b>为什么编码器必须冻结：</b>如果跟着策略一起训，编码器会主动简化「难以预测的变化」，动作定义就会被稀释成一个只描述显眼运动的退化表示。<b>冻结它，等于把「动作是什么」这个定义权锁在训练之前。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　联合去噪：视频与动作共享时间步、等权求和（原文式 (2)）</div>
+    \[
+    \mathcal{L}=\mathbb{E}\!\left[w(\tau)\,\mathrm{MSE}_{\mathrm{v}}\!\left(v^{\mathrm{v}}_{\theta},u^{\mathrm{v}}\right)\right]
+    +\mathbb{E}\!\left[w(\tau)\,\mathrm{MSE}_{\mathrm{a}}\!\left(v^{\mathrm{a}}_{\theta},u^{\mathrm{a}}\right)\right],
+    \qquad
+    x_{\tau}=(1-\sigma_{\tau})x+\sigma_{\tau}\epsilon,\ \ u=\epsilon-x
+    \]
+    <div class="exp">
+    \(x\) 是干净 token（视频或动作），\(\epsilon\sim\mathcal{N}(0,I)\) 是噪声，\(\sigma_\tau\) 是噪声水平，\(u=\epsilon-x\) 是目标速度；\(v^{\mathrm{v}}_\theta\)、\(v^{\mathrm{a}}_\theta\) 是网络预测的视频与动作速度，\(w(\tau)\) 是时间步权重，两个 MSE 各自在掩码上取平均、<b>两项等权重</b>。<br>
+    <b>说人话：</b>它同时学两件事——<b>「这段未来画面该怎么变」和「这段时间该发什么动作」</b>，而且是同步学的（共用同一个 \(\tau\)）。<br>
+    <b>为什么「共享 τ」是一个技术选择而不是实现细节：</b>如果视频和动作各用各的时间步，模型可以学到「先看见清晰的未来画面，再据此出动作」——<b>而 action-only 推理时根本没有清晰画面，这条依赖立刻断裂。</b>共享 \(\tau\) 从训练层面禁止了这种依赖。这也是后面路由机制能work的前提。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　混合路由：让动作查询「有时看不见、有时看得见」（原文式 (3)）</div>
+    \[
+    \mathcal{K}^{\mathrm{a}}_i(z)=\{\mathbf{c}_{<i},\tilde{\mathbf{a}}_i,\mathbf{s}_i\}
+    \cup
+    \begin{cases}
+    \{\tilde{\mathbf{v}}_i\}, & z=1,\\[2pt]
+    \varnothing, & z=0,
+    \end{cases}
+    \qquad
+    z\sim\mathrm{Bernoulli}(p)
+    \]
+    <div class="exp">
+    \(\mathcal{K}^{\mathrm{a}}_i\) 是第 \(i\) 块里动作查询能看到的 token 集合：\(\mathbf{c}_{<i}\) 是之前已去噪干净的视频 token，\(\tilde{\mathbf{a}}_i\) 是本块噪声动作 token，\(\mathbf{s}_i\) 是干净状态 token；<b>唯独对「本块噪声视频 token」\(\tilde{\mathbf{v}}_i\) 的访问，由伯努利开关 z 控制。</b>训练取 p=0.5，部署固定 z=0。<br>
+    <b>说人话：</b>训练时一半的批次让动作分支「蒙着眼」猜动作，另一半睁着眼。<b>蒙眼那一半，练的就是部署时的真实条件。</b><br>
+    <b>为什么不能干脆一直蒙着（p=0）：</b>消融给了答案——p=0 只走动作只有 25.6%。<b>因为视频那半边在训练时提供的「未来画面监督」本身是一种强力正则</b>；完全切断它，动作分支就失去了这个约束，学得更差。而一直睁着（p=1）联合模式也只有 31.1%，<b>因为模型从没见过「没有视频」的情况，一旦部署时关掉就崩。</b><b>p=0.5 同时拿到两边的收益：监督还在，鲁棒性也建立了。</b>这是一个很漂亮的「用训练随机性买部署自由度」的案例。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4　实时分块：用上一块的尾巴给这一块定调（按原文描述整理，非原文照抄）</div>
+    \[
+    v_{\mathrm{RTC}}=v_{\theta}-g(\sigma)\,W\odot\left(Y-\hat{A}\right),
+    \qquad
+    g(\sigma)=\min\!\left(g_{\max},\frac{\sigma^{2}+(1-\sigma)^{2}}{\sigma(1-\sigma)}\right)
+    \]
+    <div class="exp">
+    \(Y\) 是上一块动作在当前块重叠区间上的目标（\(Y_j=A^{\mathrm{prev}}_{j+S}\)），\(\hat{A}=X_\sigma-\sigma v_\theta\) 是当前对干净动作的估计，\(W\) 是掩码（重叠前段为 1、尾段为 0、中间按 \(c_j\) 的指数形状过渡），\(g(\sigma)\) 是随噪声水平变化的引导强度，上限 \(g_{\max}=5\)。<br>
+    <b>说人话：</b>动作是一块一块生成的（每块 24 步），如果每块独立生成，接缝处会抖。<b>这个式子的作用是：让新生成的动作块在重叠区间上「对齐上一块的预测」，从而把两块粘起来。</b>引导强度随去噪进度变化——噪声大时少管，噪声小时多管。<br>
+    <b>它为什么是 30 Hz 的必要条件：</b>260 ms 的延迟意味着「出完一块时，情况已经变了 0.26 秒」。<b>而 30 Hz 的全身动作流要求每 33 ms 更新一次。</b>两者靠「块间重叠 + 延迟估计 d（1≤d≤12）」缝合起来：<b>用还没过期的部分接上去，把已经过期的部分丢掉重算。</b>这也是这套模型能上真机的工程关键。
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">值不值</span>它把「用什么当动作」这个问题重答了一遍，但赢面集中在一个很窄的硬件和任务集上</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「监督信号的覆盖范围决定能教出多少身体」这句话可以直接拿去指导数据选型。</b>手部姿态 vs 潜在动作的差距是 ID +20 / L1 +33.3 / L2 +40——<b>越要泛化，越吃覆盖范围。</b>任何用人类视频训人形的工作，都该先问「我的标签盖住了身体的多大比例」。<br>
+    <b>2. 混合路由是「用训练随机性买部署自由度」的漂亮范例。</b>p=0 掉到 25.6%、p=1 只有 31.1%、p=0.5 两种模式都最好。<b>这个手法可以搬到任何「训练时有多模态输入、部署时只有单模态」的场景。</b><br>
+    <b>3. 两万小时人类视频 + 五小时机器人数据，这个比例值得记住。</b>它说明<b>真机数据的角色已经从「主要训练集」退化成「接口适配器」</b>——只用来把全身动作空间对齐到具体机器人上，其余全靠人类视频。<br>
+    <b>4. 260 ms / 30 Hz 这套组合是真机可用的门槛，而且成本写得清楚。</b>单张 RTX 5090、FP8、显存降 46%、序列缩 94.6%——<b>每个数都可复现，不是「我们实现了实时」这种空话。</b>
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>「90.0% vs 47.8%」的对比里，对手可能不是同一个量级。</b>表里最强 WAM 基线是 Cosmos3（47.8%）、最强 VLA 是 45.6%，而 Fast-WAM 只有 20.0%、π0.5 13.3%。<b>WE-Dream 是 16B 且用了两万小时人类视频预训练，Cosmos3 未必有同等预训练规模。</b>拿「预训练规模差一个量级」的两方比泛化，结论会夸大「方法」的贡献、低估「规模」的贡献。<b>原文的规模曲线（2k→10k 涨 9 个点）其实已经暗示了这一点：规模本身就能买到一部分泛化。</b></li>
+    <li><b>九个任务、一套硬件、一种手型。</b>评测是 Unitree G1 + 双 Dex3-1 灵巧手 + TWIST2 颈部 + ZED Mini 立体相机，<b>九个长程家务任务、53 个子任务</b>。原文自己在局限里写了两条：<b>结果仅限 Dex3-1 手型，需在其他形态与手部结构上验证；真机数据与评测规模受资源限制。</b>这意味着「90%」这个数字的适用范围，比「人形机器人」这个词窄得多。</li>
+    <li><b>L1/L2 复用 ID 的 checkpoint，不额外训练——这是优点也是局限。</b>好处是干净地测「同一策略的泛化」；<b>但这也意味着 L1/L2 的数字受 ID 阶段过拟合程度影响</b>：如果 ID 训得更狠，L1/L2 可能反而更高或更低。<b>而原文没有给「如果多训一会儿 ID，L1/L2 会怎样」的曲线。</b></li>
+    <li><b>「潜在动作 vs 手部姿态」的关键消融只在 2k 规模上做。</b>而 10k 的数字（90.0%）只报了绝对性能。<b>两组数之间缺一个交叉实验：在 10k 数据上再比一次手部姿态。</b>没有这个，就无法判断「40 个点的 L2 差距」是方法层面的结构性优势，还是「小数据下潜在动作更省样本」的规模效应——<b>这两个结论的工程含义完全不同。</b></li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它最硬的一点不是 90%，是那张四行消融表——<b>同一份数据、同一个模型，只换「动作」的定义，L2 从 22.5% 跳到 62.5%。</b>三件事值得记住：<b>一，监督信号的覆盖范围决定能教出多少身体；二，训练时随机遮住输入，能买到部署时的自由度；三，真机数据现在是「接口适配器」，不是「主要训练集」。</b>
+  </div>
+
+  <p class="src">来源：arXiv 2612.10741《WE-Dream: Generalizable Humanoid World-Action Models with Latent-Action Pretraining and Routed Attention》· v1 2026-12-07 · Liang Heng 等 · 代码与数据 yuewangwe.github.io/WE-Dream</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 前沿论文 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>

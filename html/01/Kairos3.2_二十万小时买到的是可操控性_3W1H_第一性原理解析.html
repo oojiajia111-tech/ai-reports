@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>李飞飞Atlas开源掀桌，大晓Kairos 3.2用20万小时Ego预训练交出另一份答案</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head">
+  <h1>李飞飞Atlas开源掀桌，大晓Kairos 3.2用20万小时Ego预训练交出另一份答案<span class="sub">大晓机器人 · 世界-动作模型 · 20 万小时第一视角 + <b>22.9 亿</b>条分层指令 · 真机少样本 <b>46.4%→75.0%</b> · 未学技能零样本最高 <b>+62%</b> · 单条示范 One-Shot <b>0%→70%</b> · 端侧单次推理 <b>100 ms</b> · 任务时间 <b>7.2×</b>、Token <b>1/13.8</b></span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-09</div>
+    <div><b>体裁</b> 厂商发布稿 · arXiv 2612.00978</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>二十万小时视频真正买到的不是「看得多」，是「可操控性」——同一张桌子，说收拾桌面就做到收好，说先拿杯子就在杯子离手时停。这件事以前是规划器的活，现在被塞进了预训练目标里。它顺带解决了另一个老问题：没有标签的视频怎么变成动作监督。答法是让 32 维潜在动作和 256 维物理动作空间配对，把无标签视频的利用率抬了近四倍。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 核心公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<div class="box bad" style="margin-top:0">
+<b>材料来源交代</b>：本篇依据公众号 human five《李飞飞Atlas开源掀桌，大晓Kairos 3.2用20万小时Ego预训练交出另一份答案》（2026-12-09 16:26 发布）撰写，原文为大晓机器人（ACE Robotics）发布稿，附 arXiv <b>2612.00978</b> 与 GitHub / HuggingFace 链接。<b>关键数字均取自原文</b>：20 万小时 Ego 视频 + <b>22.9 亿</b>条多粒度分层指令；真机少样本平均成功率 <b>46.4% → 75.0%</b>（5 万→20 万小时，1.62 倍，+28.6 个点）；长程三项任务全任务成功率 <b>46.7% → 63.3%</b>、进展率 <b>51.7% → 71.1%</b>；未见物体 <b>32.00% → 62.00%</b>、换物体并改光照 <b>26.67% → 60.00%</b>；零样本单项 长尾物体 <b>62%</b>、擦水渍 <b>54%</b>、按空格键 <b>40%</b>；单条示范 ICL 倒咖啡 <b>0% → 70%</b>、香蕉扫苹果 <b>10% → 42%</b>；Latent2Real 在 5 万小时即可匹敌纯物理动作监督的 20 万小时（Ego 利用率提高近 <b>4 倍</b>），20 万小时时 <b>75.0%</b> 对 <b>50.0%</b>；端云协同 <b>76.4%</b> 回合纯端侧完成、<b>23.6%</b> 需云端、平均每回合调用高层规划 <b>1.09</b> 次，任务完成时间加速 <b>7.2 倍</b>、Token 调用量降低 <b>13.8 倍</b>；LIBERO-Plus <b>96.5%</b> 对 GPT-6 Astra <b>90.6%</b>、RoboTwin 2.0 <b>91.3%</b> 对 <b>88.4%</b>（随机化 <b>88.9%</b> 对 85.7%）、RoboCasa50 <b>84.2%</b> 对专用模型 X-WAM + GeoBoN <b>82.5%</b>；Jetson AGX Thor 端侧单次动作块推理约 <b>100 ms</b>；WorldFailBench 失败边界 OA <b>0.683</b>（对照 0.617）、GE <b>0.380</b>（对照 0.550）。<b>原文是发布稿，通篇没有编号公式</b>，第四节三式为<b>按原文描述的机制整理的形式化表达，非原文照抄</b>。
+</div>
+
+<section id="what">
+  <h2><span class="tag">是什么</span>它把「听懂指令」变成了预训练目标，而不是规划器的外挂</h2>
+
+  <p>原文给 Kairos 3.2 的定义是「智能体原生世界动作基础模型」。这个说法拆开看有三层，每一层对应一个具体的能力声明：</p>
+
+  <table>
+    <tr><th>层</th><th>原文的说法</th><th>可核对的证据</th></tr>
+    <tr><td>看得懂世界</td><td>理解–生成–预测一体化架构 + 联合多模态去噪预训练</td><td>WorldFailBench 失败边界 OA 0.683、GE 0.380；PAI-Bench-G 综合 85.54</td></tr>
+    <tr><td>听指令做动作</td><td>「可操控性」作为规模化预训练的核心目标</td><td>20 万小时下长程任务进展率 51.7%→71.1%</td></tr>
+    <tr><td>能临场学</td><td>上下文学习（ICL）：1 条人类演示即适配，不改权重</td><td>倒咖啡 0%→70%；香蕉扫苹果 10%→42%</td></tr>
+  </table>
+
+  <p>注意第一层和第二层之间那个词：<b>可操控性</b>。原文对它的定义很具体，不是「听话」，而是——<b>准确判断该做哪一步、操作哪个物体，以及动作在何处结束。</b>第三项「在何处结束」是整篇的技术重心，也是最容易被读者略过的一句。</p>
+
+  <div class="step">
+    <div class="t">为什么「在哪结束」是难点</div>
+    <div class="d">原文举的例子很到家：同一张桌子，可以下「收拾桌面」的整体目标，也可以下「先拿起杯子」的子任务，抓偏了还要改令「往左一点」。<b>这三种指令在同一个场景、同一个视角下，起始动作几乎一样，差别全在「什么时候算做完」。</b>而传统做法里，这个「什么时候停」是规划器／状态机判断的，执行模型只负责把动作做出来。<b>Kairos 3.2 的赌注是：把这件事塞进模型，让模型自己按指令决定终点。</b></div>
+  </div>
+
+  <div class="box good">
+    <b>一句话概括它是什么：</b>一个把「指令边界」当监督信号来预训练的端侧世界动作模型。<b>它不是学会了更多动作，而是学会了同一个动作在哪个点收手。</b>这个差别在演示里看不出，在长程任务里要命——因为长程任务的失败，多半不是某一步做错，而是某一步没停。
+  </div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">为什么</span>为什么「二十万小时」这个数字，比「二十二亿条指令」更能解释它的能力</h2>
+
+  <p>原文报了两个大数：20 万小时视频、22.9 亿条指令。通常读者会盯住后者，但真正的因果在前者。下面四层推。</p>
+
+  <div class="step">
+    <div class="t">第一层：视频是最便宜的数据，但它没有动作标签</div>
+    <div class="d">第一视角视频的边际采集成本接近零（戴个眼镜干活就行），可它不含关节角、不含力矩、也不含「这一步算完成」的标注。<b>所以视频规模能涨，动作监督不能自动跟着涨。</b>这是所有「用人类视频训机器人」的方法都要先解的一道题。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二层：解法不是给视频打标签，而是换一种「动作」的定义</div>
+    <div class="d">Latent2Real 的做法是：从无标签视频的帧间变化里提一个 <b>32 维潜在动作</b>，同时准备一个覆盖人手重建与机器人原生轨迹的 <b>256 维统一物理动作空间</b>（原文叫 OmniUAS），然后把两者配对训练。<b>这一步的意义是：不需要人告诉模型「这一帧手腕转了几度」，模型自己从画面变化里学出一个中间表示，再把这个中间表示接到真能被执行的动作空间上。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三层：配对之后，同样一小时视频能榨出更多监督</div>
+    <div class="d">原文给了一个非常硬的对照：<b>在 5 万小时规模下，Latent2Real 的效果已经匹配「只用物理动作监督」基线在 20 万小时的效果，Ego 数据利用率提高近 4 倍。</b>扩到 20 万小时后，75.0% 对 50.0%，高出 25 个点。<b>换句话说：不是数据变多了，是同一份数据被用得更狠了。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四层：规模一上来，涌现的是「换环境还能干」</div>
+    <div class="d">原文报的三组泛化数字恰好构成一条阶梯：换未见物体 32.00%→62.00%（1.94 倍），换物体 <b>且</b>改光照 26.67%→60.00%（2.25 倍），而后训练未见的任务上纯靠文字指令零样本可做（长尾物体 62%、擦水渍 54%、按空格键 40%）。<b>最后那一项没有额外示范、没有专项微调，这是「规模换泛化」最直接的样子。</b></div>
+  </div>
+
+  <div class="box bad">
+    <b>这里必须插一句冷静的话：</b>「20 万小时」这个数字没法独立核对，因为原文<b>没有说明这 20 万小时里有多少是自有采集、多少是公开数据集、有没有重复计数</b>，也没说 22.9 亿条指令是怎么从这些视频里切出来的（人工标还是自动切）。而「少样本 46.4%→75.0%」这个曲线，<b>横轴是自家数据规模的四个点（5/10/15/20 万），纵轴是自家任务集上的成功率</b>——这条曲线只能证明「自家数据越多自家越好」，证明不了「比别人好」。
+  </div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">怎么做</span>四步：建指令树、配对动作空间、跑规模、再把云端的活砍掉九成</h2>
+
+  <div class="step">
+    <div class="t">第一步：把视频切成互相嵌套的区间，而不是切成片段</div>
+    <div class="d">原文的做法是把操作视频标注为<b>彼此嵌套的时间区间</b>，完整覆盖长程任务、子任务、原子动作三层，并为每段区间配备多种语言表达，一共 22.9 亿条。<b>关键在「嵌套」而不是「切分」</b>：折眼镜这个例子里，「折起一侧镜腿」和「折起两侧镜腿并收好眼镜」从同一帧开始，前者在一侧折好时结束，后者延续到放盒盖盖。<b>同一起点、不同终点——这才是「可操控性」的监督信号本身。</b>如果只是把视频顺序切成不重叠的片段，模型永远学不到「同一动作可以有不同终点」。</div>
+  </div>
+
+  <div class="step">
+    <div class="t">第二步：让两条动作分支共享注意力，但各自留独立前馈</div>
+    <div class="d">架构上，潜在动作分支和物理动作分支<b>共享注意力和条件调制</b>，把视频里的视觉—运动先验迁移到控制上；同时<b>各自保留独立的前馈网络与映射层</b>。原文给的理由很实在：避免两种异构动作空间在联合优化时产生梯度冲突。<b>这是一个很典型的「共享表示、不共享梯度」的设计——共享的部分负责对齐，不共享的部分负责各说各话。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第三步：把规模当成唯一的自变量，一路推到 20 万小时</div>
+    <div class="d">四个数据点 5 / 10 / 15 / 20 万小时，对应成功率 46.4% → 75.0%。这三个中间点原文没给具体数值，只给了起点、终点和倍率（1.62 倍、+28.6 个点）。<b>值得注意的是它同时报了两条不同的曲线：一条是少样本成功率（46.4→75.0），一条是长程任务完成率（46.7→63.3）。两条都在涨，但涨幅不同——说明「会做单步」和「会把多步串完」不是同一件事。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第四步：端云协同——把 76.4% 的回合留在端侧</div>
+    <div class="d">这是全文最工程的一段：模型和 JiL 智能体系统配合，<b>76.4% 的执行回合完全由端侧独立完成</b>，只在 23.6% 的回合里、遇到强扰动或关键节点时才按需调云端高层规划，平均每回合只调 <b>1.09 次</b>。结果是任务完成时间加速 7.2 倍、Token 调用量降到 1/13.8，同时 LIBERO-Plus 96.5%（对 GPT-6 Astra 90.6%）和 RoboTwin 2.0 91.3%（对 88.4%）反而更高。<b>它省的不是算力，是「每步都问一遍大脑」这个架构习惯。</b></div>
+  </div>
+
+  <div class="step">
+    <div class="t">第五步：推理只做单步未来预测，把视觉特征缓存复用</div>
+    <div class="d">推理阶段它<b>不做迭代生成视频</b>，只做单步未来预测，把短时未来的视觉特征缓存起来供多步动作去噪复用。这让 100 ms 级的单次动作块推理成为可能（Jetson AGX Thor）。<b>和 WAM 主流做法相比这是一个明确的分叉：别人用「想得多」换准，它用「想得少但想得快」换实时。</b></div>
+  </div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">核心公式</span>三式：把「可操控性」「四倍利用率」「砍掉九成云端」写成能算的东西</h2>
+
+  <div class="box bad">
+    <b>先说清楚</b>：原文是厂商发布稿，<b>通篇没有编号公式</b>，只给了机制描述与结果数字。下面三式是<b>按原文描述的机制整理的形式化表达，不是原文照抄</b>，用途是把三个最含糊的说法换成可以复核的量。
+  </div>
+
+  <div class="fml">
+    <div class="name">式 1　可操控性：同一帧，按指令选终点</div>
+    \[
+    \ell^\star(t,q)=\operatorname*{arg\,min}_{\ell\in\mathcal{I}(t)}\; d\!\left(\phi(\ell),\,q\right)
+    \qquad\text{s.t.}\quad t\in\ell
+    \]
+    <div class="exp">
+    \(\mathcal{I}(t)\) 是所有覆盖第 \(t\) 帧的时间区间（也就是分层指令树里那些互相嵌套的段），\(\phi(\ell)\) 是区间 \(\ell\) 对应的语言表达，\(q\) 是当前收到的指令，\(d\) 是语义距离，\(\ell^\star\) 就是这次该执行到哪一帧结束。<br>
+    <b>说人话：</b>同一帧上挂着好几个「这段什么时候算完」的答案，模型要做的第一件事不是生成动作，而是<b>先选定用哪个答案</b>。折眼镜那例子就是这个式子：起点相同，指令变了，\(\ell^\star\) 就从一个镜腿换成两只镜腿加放盒盖。<br>
+    <b>为什么它值得单列：</b>传统流水线里这一步是规划器做的，模型只拿结果；把它并进预训练目标，等于<b>让「停在哪」也成为可学习的参数</b>。原文说「预训练阶段便直接习得了可操控性」，说的就是这个式子被当成了监督信号。
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2　双动作空间配对：为什么共享注意力、独立前馈</div>
+    \[
+    \mathcal{L}=\mathcal{L}_{\text{lat}}\!\left(z_{32}\right)+\lambda\,\mathcal{L}_{\text{phys}}\!\left(a_{256}\right),
+    \qquad
+    \nabla_{\theta_{\text{ff}}}\mathcal{L}_{\text{lat}}\perp\nabla_{\theta_{\text{ff}}}\mathcal{L}_{\text{phys}}
+    \]
+    <div class="exp">
+    \(z_{32}\) 是从无标签视频帧间提出的 32 维潜在动作，\(a_{256}\) 是覆盖人手重建与机器人原生轨迹的 256 维统一物理动作空间；\(\theta_{\text{ff}}\) 指各自独立的前馈与映射层参数。<br>
+    <b>说人话：</b>两个动作空间长得完全不一样，硬塞进同一个头会互相拉扯。所以做法是——<b>让它们共用注意力和条件调制来「对齐」，但各自留一套前馈网络来「各说各话」</b>。左边加号是联合优化，右边那个垂直符号是「梯度别串门」。<br>
+    <b>它买到了什么：</b>原文的账是 5 万小时下这套做法匹敌纯物理动作监督的 20 万小时，<b>等于把同一小时视频的价值抬了近 4 倍</b>；20 万小时下 75.0% 对 50.0%。<b>这就是「换一种动作定义」比「多标一些数据」便宜的地方。</b>
+    </div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3　端云分流：7.2 倍加速和 13.8 倍省 Token 从哪来</div>
+    \[
+    \mathbb{E}[C]=\underbrace{0.764\,c_{\text{edge}}}_{\text{端侧独立完成}}
+    +\underbrace{0.236\times 1.09\,c_{\text{cloud}}}_{\text{按需调用}}
+    \quad\Longrightarrow\quad
+    \frac{\mathbb{E}[C_{\text{全托管}}]}{\mathbb{E}[C_{\text{协同}}]}\approx 7.2
+    \]
+    <div class="exp">
+    \(c_{\text{edge}}\) 是端侧一次执行的单位成本（算力与时间），\(c_{\text{cloud}}\) 是云端高层规划一次的单位成本，0.764 / 0.236 / 1.09 分别是「全程端侧完成的回合比例」「需要云端介入的回合比例」「平均每回合调用高层规划次数」。<br>
+    <b>说人话：</b>省钱的道理和外卖一样——<b>九成订单不用惊动总厨，只有那一成特殊单才叫他出手，而且每单只叫一次</b>。全托管方案是每单都问总厨。<br>
+    <b>为什么这个比值比「7.2 倍」本身重要：</b>7.2 倍是结果，0.764/0.236/1.09 是结构。<b>把结构记住了，换一个模型、换一个场景，还能自己估这个比值；只记住 7.2 倍，换个模型就没用了。</b>顺带一提，原文说成功率「不降反升」（LIBERO-Plus 96.5% vs 90.6%），这在逻辑上是通的——端侧模型的分辨率比云端的高层规划更接近动作本身。
+    </div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">值不值</span>它把「听懂指令」做成了预训练目标，但有几个关键数字无法独立核对</h2>
+
+  <h3>值得拿走的四条</h3>
+
+  <div class="box good">
+    <b>1. 「嵌套区间」而不是「顺序切片」，是这篇最可复用的技术点。</b>把同一段视频标注成互相嵌套的区间，同一起点挂多个终点，再配多语言表达——<b>这个做法不用改模型结构，只改标注格式，就能把「可操控性」变成监督信号。</b>做长程任务的团队可以直接借鉴，成本极低。<br>
+    <b>2. 双分支「共享注意力、独立前馈」是异构动作空间联合训练的通用解。</b>把 32 维潜在动作和 256 维物理动作配对，本质是在解「两种语言怎么对话」的问题。<b>共享对齐层、隔离梯度，这个结构可以搬到任何跨本体场景。</b><br>
+    <b>3. 把 76.4% 的回合留在端侧，是架构层面的判断，不是工程优化。</b>它承认了一个事实：<b>大多数执行时刻不需要「思考」，只有少数关键节点需要。</b>这个「稀疏按需介入」的结构比任何单点加速都值钱。<br>
+    <b>4. 它报了两条不同的曲线（少样本成功率 46.4→75.0 与长程完成率 46.7→63.3）。</b>两条都在涨但涨幅不同，<b>这恰好说明「会做单步」和「会串多步」是两件事</b>——能把这两件事分开报，说明作者知道自己在测什么。
+  </div>
+
+  <h3>必须打的四个问号</h3>
+
+  <ul class="crit">
+    <li><b>「少样本 46.4%→75.0%」的横轴是自家数据规模，纵轴是自家任务集。</b>这条曲线只能证明「自家数据越多自家越好」，<b>不能证明「比别人好」</b>。原文把它放在开头当头条，容易被读成后者。真正可比的只有那几组对 GPT-6 Astra 的数字（96.5% vs 90.6%、91.3% vs 88.4%），而这两组都是和<b>智能体系统协同</b>后的结果，不是裸模型对比。</li>
+    <li><b>「20 万小时」和「22.9 亿条指令」的构成完全没披露。</b>多少自有采集、多少公开数据、有没有重复计数，一律没说；指令树是人工标还是自动切，也没说。<b>没有这两个前提，任何「规模效应」的结论都无法被外部复算。</b></li>
+    <li><b>「五大榜单登顶」的含金量不均匀。</b>LIBERO-Plus、RoboTwin 2.0、RoboCasa50 是有共识的操作基准；WorldFailBench 与 PAI-Bench-G 相对新、社区采用度低。<b>把五个榜单并列成一句「登顶五项权威榜单」，会让人以为它们权重相同。</b></li>
+    <li><b>这是厂商发布稿，无同行评审、无第三方复现。</b>虽然有 arXiv 号（2612.00978）与开源代码、权重，但<b>文稿里的每个数字都是自家测的、自家的任务集、自家的对照配置</b>。有一处细节值得留意：RoboCasa50 上对的是「专用模型 X-WAM + GeoBoN」，原文特意强调自己是「一套通用权重覆盖单臂/双臂/移动」而对手是「单榜专用」，<b>这个对比框架本身是对它有利的设定</b>——不过它也确实是这么做的，所以这条只算「口径提醒」，不算硬伤。</li>
+  </ul>
+
+  <div class="box bad">
+    <b>一句话结论：</b>它最值钱的不是 75% 那个数，是那个<b>「同一起点、多个终点、按指令选一个」</b>的标注思路——因为它把「听指令」从一个工程外挂变成了一个可学习的监督信号。三件事值得记住：<b>一，视频数据的瓶颈不是量，是「怎么把无标签变化接成可执行动作」；二，跨异构动作空间要「共享对齐、隔离梯度」；三，端侧推理的关键不是快，是「大多数时刻不必思考」。</b>
+  </div>
+
+  <p class="src">来源：公众号 human five《李飞飞Atlas开源掀桌，大晓Kairos 3.2用20万小时Ego预训练交出另一份答案》· 2026-12-09 · 厂商发布稿，arXiv 2612.00978 · 无同行评审、无第三方复现</p>
+</section>
+
+<footer>3W1H 第一性原理解析 · 公众号精读 · 说人话讲明白</footer>
+
+</div>
+</body>
+</html>
