@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜只用人手视频，吃到机器人数据九成的收益</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>只用人手视频，吃到机器人数据九成的收益<span class="sub">Lend Me Your Hands: Exploring Egocentric-Only Pretraining of World Action Models · Kaiwen Song 等 · arXiv 2612.15069</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-09 · arXiv 2612.15069</div>
+    <div><b>关键词</b> 第一视角人类视频 · 世界动作模型 · 动作参考系 · 无重定向关节监督 · 相机条件化</div>
+    <div><b>一句话</b> 人手的价值不在"像机器人"，在"样本便宜到能堆"</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这篇文章回答一个采购问题：<b>如果预算只能买一种数据，买人手视频还是买机器人遥操作？</b>它先做了一轮只改一个变量的对照实验，把「人手数据该怎么用」的五个岔路口逐个定死——动作要写在<b>当帧相机系</b>里、关节监督要按解剖对齐（别用 IK）、只喂视频不够、把手渲染成机械臂反而更差、相机晃动必须做几何条件化。定完配方再上量：17.5k 小时人手 vs 8.3k 小时机器人，token 总量拉到同一量级，结果人手数据在 LIBERO-Plus 拿到机器人收益的 <b>94%</b>、RoboTwin 拿到 <b>83%</b>——平均约九成，而且差距随训练变长持续收窄。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一份"人手数据使用说明书"，而不是一个新模型</h2>
+  <p>先说清楚它的贡献形态。它没有提出新架构，用的是现成的世界动作模型（视频分支 + 动作专家），做的是<b>消融式的配方研究</b>：在固定模型与固定机器人后训练协议下，每次只改一个设计选择，看收益怎么变；配方定下来之后，再用 17.5k 小时数据放大验证。<b>这类工作的价值在"少走弯路"，不在刷新榜单。</b></p>
+  <p>它要解决的问题很具体：已有研究都同意"第一视角人类数据有助于机器人策略，而且越多越好"，但大家<b>用它的方式各不相同</b>——动作怎么表示、要不要关节监督、要不要把手渲染成机械臂、相机抖动怎么处理，全都没统一。于是谁也不知道收益到底来自哪一步，更无法和机器人数据做公平比较。</p>
+  <table>
+    <tr><th>岔路口</th><th>候选做法</th><th>结果（相对从头训练的增益）</th></tr>
+    <tr><td>动作参考系</td><td>逐帧相机系 / 块起点相机系 / 末端局部系</td><td><b>逐帧相机系 +5.10</b> ＞ 末端局部 +3.41 ＞ 块起点 +2.11（百分点）</td></tr>
+    <tr><td>关节监督</td><td>仅末端 / 加解剖对齐关节 / 用 IK 造关节标签</td><td>仅末端 75.17%，<b>加解剖对齐 75.40%</b>（LIBERO-Plus）；RoboTwin 上 27.60% → <b>29.78%</b>；IK 版本 68.80%，<b>低于基线</b></td></tr>
+    <tr><td>纯视频预训练</td><td>只学预测视频，不给动作监督</td><td>10k/20k/30k 步全部<b>低于从头训练</b>（70.42 / 69.86 / 68.03）</td></tr>
+    <tr><td>人类外观</td><td>把手渲染成机械臂（ego-to-robot）</td><td>75.60% vs 原始 76.11%，<b>反而低 0.51</b>；相机扰动下掉 11.1 个点</td></tr>
+    <tr><td>相机运动</td><td>加 / 不加 PRoPE 几何条件化</td><td>总体 72.32% → <b>75.37%</b>；相机变化下 56.04% → <b>66.23%</b></td></tr>
+  </table>
+  <p>最终量级对比（90k 步）：LIBERO-Plus 从头 70.83%，人手预训练 <b>80.99%</b>，机器人预训练 81.64%；RoboTwin C2R 从头 24.08%，人手 <b>47.86%</b>，机器人 52.80%。换成人话：<b>完全没有一条机器人数据，拿到了机器人数据收益的约九成。</b></p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它的结论不是"人手数据够用"，而是<b>"人手数据在正确用法下够用九成"</b>——而这个"正确用法"有五条，缺一条收益就掉。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从"手不是手"推到"九成不是巧合"</h2>
+
+  <h3>公理一：动作必须写在"当时那只眼睛"的坐标系里</h3>
+  <p>拍人手视频的相机是戴在头上的，会随头转动。如果先固定一个参考系再表达动作，那么随着头动，同一个物理位移对应的数值会一直变——动作和画面就错位了。它的对照实验很直接：把动作表达在<b>每一帧自己的相机系</b>里（逐帧），比表达在块起点那一帧的相机系里，增益高 3 个百分点（+5.10 vs +2.11）。</p>
+  <p>打个比方：<b>你在车上记路，得用"当时车头朝向"做参照</b>。用出发时的朝向来记，转几个弯之后所有方向都乱了。逐帧相机系就是"每拐一次弯重新校准一次"。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">任何"头戴相机 + 手部动作"的数据集，第一件事是查它的动作是相对哪一帧表达的。不是逐帧的，等于自带一个随时间漂移的偏置。</div></div>
+
+  <h3>公理二：人手和机械臂的关节对不上，但"解剖位置"对得上</h3>
+  <p>人手 20 多个自由度，灵巧手的编号规则完全另一套。常规做法是"重定向"（retargeting）——把手部关键点映射成机器人的关节角。这篇的做法不同：<b>按解剖位置对齐</b>，让人手的手臂关节直接作为"解剖学上对应"的关节监督信号，<b>不做重定向</b>。</p>
+  <p>证据很有意思：加解剖对齐的关节监督，在末端控制的 LIBERO-Plus 上基本持平（75.17% → 75.40%），但在<b>关节控制的 RoboTwin 上明显提升</b>（27.60% → 29.78%）。而用简单 IK 求解器造出来的 Franka 关节标签，反而<b>低于基线</b>（68.80%）。</p>
+  <p>为什么 IK 会更差？因为 IK 标签描述的是<b>视频里并不存在的机械臂</b>——它把"如果这台 Franka 要完成这个动作，关节该是多少"算了出来，而画面里根本没有那台 Franka。模型于是被要求同时相信两个矛盾的证据。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">"对齐"和"转换"是两件事。对齐是找一个两边都成立的共同描述（解剖位置）；转换是硬造一个本来不存在的目标（IK 关节角）。前者加信息，后者加噪声。</div></div>
+
+  <h3>公理三：只学"预测视频"是学不会动作的</h3>
+  <p>最容易想到的省事方案：既然人手数据没有机器人动作标签，那就只做视频预测预训练，反正世界模型本来就在学动力学。实验结果把这个想法直接否了——纯视频预训练在 10k、20k、30k 步上<b>全部低于从头训练</b>（70.42 / 69.86 / 68.03，且越训越差），而视频+动作联合预训练是 75.93 / 77.04 / 77.61。</p>
+  <p>原文给了三条原因，最有说服力的是第一条：<b>第一视角画面里，帧间变化主要来自头部运动和场景变化，不是手</b>。整张图里手可能只占很小一块，所以"预测下一帧"这个任务对手部动作施加的压力非常小——模型完全可以把精力花在预测背景怎么动上，然后考高分。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">"自监督信号强"不等于"监督到了你想学的东西"。像素预测的梯度大部分被背景吃掉，必须有动作专家这条通路把注意力压回到手上。</div></div>
+
+  <h3>公理四：把人手渲染成机械臂，是本末倒置</h3>
+  <p>这个结论最反直觉，也最值钱。直觉上，既然要迁移到机器人，那把训练视频里的人手换成机械臂，不是能消除外观差异吗？实测结果是<b>略微更差</b>：渲染版 75.60% 对原始 76.11%，20k、30k 步仍然落后。</p>
+  <p>更关键的是细分扰动：渲染版在<b>相机变化下掉 11.1 个点</b>、传感器噪声下掉 4.9 个点，只在"机器人初始状态扰动"下好 6.8 个点。原文给的猜测是渲染引入了与视角相关的深度合成伪影——也就是说，<b>为了让手看起来像机械臂，你损失了对视角变化的鲁棒性</b>。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">外观对齐是一笔"看起来划算"的交易：它换来的收益很小，代价却是把数据分布往一个合成出来的窄带上拉。真实世界里视角一直在变，这笔交易亏。</div></div>
+
+  <h3>公理五：相机在动，所以必须告诉模型"相机在动"</h3>
+  <p>第一视角数据的固有麻烦：相机随着头一起晃。第 80 百分位的帧间位移是 <b>6.7 厘米、6.5 度</b>——这个量级足以让"画面里的运动"既包含手的动作，也包含头的运动，两者混在一起。</p>
+  <p>它的解法是给注意力加几何条件（PRoPE）：把相机内参与位姿编进 q/k/v 的变换里，让模型知道"这一帧是从哪个视角看的"。效果：总体 72.32% → 75.37%，相机变化场景下 56.04% → 66.23%（把 12.2 个点的损失追回 10.2 个）；视频预测的平滑训练损失从 0.0992 降到 0.0928，验证 PSNR 从 25.26 升到 26.10 dB。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">"头在动"不是噪声，是<b>必须显式建模的自由度</b>。不告诉模型相机参数，它就只能把头的运动误读成世界的运动——这是第一视角数据最隐蔽的坑。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：五问五答的受控实验，加一次规模化验证</h2>
+  <p>它的方法论本身就是可复用的模板：<b>固定模型、固定后训练协议，一次只改一个变量</b>，把"人手数据怎么用"拆成五个可以独立回答的问题。下面按它的顺序过一遍，并补上数据处理的细节。</p>
+
+  <h3>数据侧：怎么把人类视频变成"动作 + 视频"的成对样本</h3>
+  <p>人手没有机器人关节，但有手部关键点。它用拇指尖与食指/中指尖的距离构造一个<b>虚拟夹爪开合度</b>，把"手指张多开"映射成"夹爪开多宽"（5 厘米闭合到 7 厘米张开之外做截断）。动作则以末端位姿的相对位移表示，写在逐帧相机系里。视频侧只用第一视角画面，不要求腕部相机（这也是为什么人类数据每个样本的图像 token 比机器人样本少一半，144 对 288）。</p>
+
+  <h3>模型侧：视频分支 + 动作专家，两个损失加权</h3>
+  <p>架构是标准的"世界动作模型"：一条视频预测分支，一条动作专家分支，两者在同一主干里交互。训练目标就是两个损失的加权和，视频权重 0.5、动作权重 0.1——<b>动作那一项的权重明显更低，但它是不可省的</b>，因为公理三已经证明去掉它就会低于基线。</p>
+
+  <h3>规模化：把 token 数拉平，才叫公平比较</h3>
+  <p>这一段的实验设计值得单独强调。它没有简单粗暴地比"17.5k 小时人手 vs 8.3k 小时机器人"——那样人手数据赢是必然的，因为量大。它比的是<b>总 token 量相近</b>的两份语料：人手 247B token（1.40B 样本），机器人 246B token（770M 样本）。人手样本"单个更轻"（没有腕部视角），所以能塞进将近两倍的样本数。</p>
+  <table>
+    <tr><th>基准</th><th>从头训练</th><th>人手预训练</th><th>机器人预训练</th><th>人手 / 机器人收益比</th></tr>
+    <tr><td>LIBERO-Plus</td><td>70.83%</td><td><b>80.99%</b></td><td>81.64%</td><td><b>94%</b></td></tr>
+    <tr><td>RoboTwin C2R</td><td>24.08%</td><td><b>47.86%</b></td><td>52.80%</td><td><b>83%</b></td></tr>
+  </table>
+  <p>而且差距是<b>随训练变长而收窄</b>的：LIBERO-Plus 从 10k 到 90k，4.1 个点缩到 0.7 个点；RoboTwin 从 70k 到 90k，8.2 个点缩到 4.9 个点。这条曲线比单点数字更重要——它说明人手数据不是"永远差一截"，而是"同样预算下略慢一点"。</p>
+
+  <h3>横向位置：纯人手数据能排到哪</h3>
+  <p>放到公开方法里看：RoboTwin C2C 它是 79.6（π0.5 是 73.1，InternW0-Δ 90.0）；C2R 47.9，与 π0.5 的 47.9 持平，超过 4D-WAM（41.8）、X-VLA（20.9）、Spatial Forcing（26.7）这些用机器人数据预训练的方法；LIBERO-Plus 81.0，比 4D-WAM 高 10.0、比 OpenWAM-α 高 11.8，比 π0.5 低 3.4。也就是说：<b>它没能超过最好的"混合数据"方法，但确实追上了"纯机器人数据"这一档。</b></p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>三个公式：目标、夹爪、相机条件</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 训练目标：视频与动作两项加权（论文 Eq. 2）</div>
+    <div>\[ \mathcal{L}=\lambda_{\text{v}}\,\mathcal{L}_{\text{video}}+\lambda_{\text{a}}\,\mathcal{L}_{\text{action}},\qquad \lambda_{\text{v}}=0.5,\ \ \lambda_{\text{a}}=0.1 \]</div>
+    <div class="exp">说人话：一条损失管"画面预测得准不准"，一条管"动作预测得准不准"，后者权重只有前者的五分之一。这个配比看着像"动作不重要"，其实是"动作这一项不能太大，否则会把视频分支的通用性压掉"。但注意——<b>权重小不等于可以删</b>：纯视频预训练的消融已经证明，删掉动作项，收益直接跌到从头训练以下。人手数据里唯一真正教"怎么动"的信号就是它。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 虚拟夹爪开合度（论文 Eq. 1）</div>
+    <div>\[ g=\operatorname{clip}\!\left(\frac{\big\lVert \mathbf{p}_{\text{thumb}}-\tfrac{1}{2}\big(\mathbf{p}_{\text{index}}+\mathbf{p}_{\text{middle}}\big)\big\rVert-d_{\text{c}}}{d_{\text{o}}-d_{\text{c}}},\,0,\,1\right),\quad d_{\text{c}}=5\,\text{cm},\ d_{\text{o}}=7\,\text{cm} \]</div>
+    <div class="exp">说人话：量"拇指尖到食指中指中点的距离"，5 厘米以内算完全闭合（输出 0），7 厘米以上算完全张开（输出 1），中间线性过渡。这是一个非常"土"的映射——人手没有夹爪，只能靠这个几何量假装自己有。但正是它让人手视频能产出"动作标签"：<b>没有这一步，17.5k 小时视频就只是一堆画面，不是示范</b>。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · PRoPE 相机条件化的注意力（论文 Eq. 4 / 5）</div>
+    <div>\[ \mathbf{o}_{i}=\hat{\mathbf{P}}_{i}\sum_{j}\operatorname{softmax}_{j}\!\Big(\tfrac{1}{\sqrt{d}}\,\mathbf{q}_{i}^{\top}\hat{\mathbf{P}}_{i}\hat{\mathbf{P}}_{j}^{-1}\mathbf{k}_{j}\Big)\hat{\mathbf{P}}_{j}^{-1}\mathbf{v}_{j},
+    \qquad \mathbf{P}_{i}=\operatorname{lift}(\bar{\mathbf{K}})\,\mathbf{T}_{f} \]</div>
+    <div class="exp">说人话：把"这一帧的相机内参 K 和位姿 T"打包成一个矩阵 P，塞进注意力里——查询和键在做点积之前，各自先被自己那帧的相机参数"掰"一下，读回来的值再"掰"回去。效果是：<b>模型比的是"世界里的同一点"，而不是"画面上的同一像素"</b>。头一转，同一块桌角在画面里换位置了，但经过 P 的变换，模型仍然认得它是同一块。这一式换来的是相机扰动下 10.2 个点的回收。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：九成收益很香，但九成的分母要看清</h2>
+  <p><b>价值有三层。</b>第一，<b>它把"人手数据怎么用"从经验变成了配方</b>：逐帧相机系、解剖对齐关节监督、必须带动作专家、不要渲染成机械臂、必须做相机条件化——这五条每条都有对照数字，可以直接搬。第二，<b>它给了采购决策一个量化答案</b>：同样 token 预算下，人手数据能拿到机器人数据收益的 83%~94%，而人手数据的边际成本低一个量级。第三，<b>它的实验设计是模板</b>：固定一切、只改一个变量、五问五答，比"我们提了个新模型涨了 3 个点"有用得多。</p>
+  <p><b>局限也得摊开说，其中第一条最容易被误读。</b></p>
+  <ul class="crit">
+    <li><b>"九成"的分母是"机器人预训练相对从头训练的增益"，不是"绝对性能"。</b>LIBERO-Plus 上它 80.99% vs 机器人 81.64%，看似只差 0.65 个点；但 RoboTwin C2R 上 47.86% vs 52.80% 差了近 5 个点。基准不同、任务不同，这个比值波动很大（83%~94%），不能当成稳定的"九折兑换率"引用。</li>
+    <li><b>只测了两个基准、两类任务。</b>LIBERO-Plus 与 RoboTwin 都是桌面操作，接触复杂度有限。灵巧操作、柔性物体、长时序任务上，人手数据（没有力、没有触觉、没有腕部视角）的短板可能会被放大，这篇没有覆盖。</li>
+    <li><b>横向并没有赢。</b>C2C 79.6 低于 InternW0-Δ 的 90.0 和 OpenWAM-α 的 89.4；LIBERO-Plus 也低于这两个混合数据方法。它的定位是"纯人类数据能打平纯机器人数据"，不是"人类数据更好"。</li>
+    <li><b>数据规模换来的结论有边界。</b>17.5k 小时是相当大的投入，而这个量级的第一视角人类视频并不是谁都拿得到（涉及采集规范、隐私、标注）。"人手数据便宜"这个前提，在大规模高质量数据的语境下要打折。</li>
+    <li><b>渲染结论可能和渲染质量强相关。</b>它用的是自己的 ego-to-robot 渲染管线，掉 0.51 个点、相机扰动下掉 11.1 个点。如果换更强的渲染（更好的深度、更少伪影），结论有可能翻转——原文也把原因归到了"视角相关的深度合成伪影"，等于承认这是实现问题，不完全是原理问题。</li>
+  </ul>
+  <p><b>怎么用这篇。</b>如果手上有人类第一视角视频（无论是买的还是自采），按它的五条配方先跑一遍小规模对照，再决定要不要上量——尤其别忘了相机条件化和"动作项不能删"这两条，它们分别对应 12.2 和 15 个点量级的差异。如果只能买一种数据，这篇给了你议价的依据：<b>人手数据的性价比在"相近 token 预算下九成收益"这个位置，而不是"替代机器人数据"</b>。</p>
+</section>
+
+<footer>3W1H · 第一性原理拆解 ｜ arXiv 2612.15069 · Lend Me Your Hands · 由自动化工作流生成</footer>
+</div></body>
+</html>

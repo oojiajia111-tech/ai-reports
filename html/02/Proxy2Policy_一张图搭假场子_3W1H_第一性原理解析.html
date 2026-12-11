@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜一张照片搭个假场子，轨迹从简版来、画面从视频来</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>一张照片搭个假场子，轨迹从简版来、画面从视频来<span class="sub">Proxy2Policy: From a Single Image to Robot Policies via a Proxy Scene · Aoxiang Gu 等 · arXiv 2612.00289</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-11-30 · arXiv 2612.00289</div>
+    <div><b>关键词</b> 单图合成示范 · 代理场景 · 轨迹复用 · 几何引导视频生成 · Real-to-Sim</div>
+    <div><b>一句话</b> 物理交给简版、观感交给生成，一件事拆成两件才对得起单张图</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>从一张 RGB-D 照片合成机器人示范，直觉做法是"重建场景，然后在里面跑"。但单视角根本恢复不出一个既物理可靠又画面逼真的场子：要物理可靠就得上厚几何（重、慢、纹理假），要画面逼真就得靠生成（几何漂、物理假）。Proxy2Policy 的办法是<b>把这两件事彻底拆开</b>——轨迹从一个"薄盒子拼的假场子"里用仿真跑出来，画面交给视频生成模型按粗渲染重绘。结果：代理场景的开环重放成功率 <b>99.0%</b>（单视角基线最高 64.5%），感知误差 LPIPS <b>0.23</b>（对照 0.46），真机四任务平均 <b>73.8%</b>，是最好基线的 1.7 倍。一张图 + 4.63 美元，产出一条可用示范链。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：把「一条示范」拆成「轨迹」和「画面」两条产线</h2>
+  <p>先看它的输入输出：输入是<b>一张标定好的 RGB-D 图 + 一句任务指令</b>，输出是能直接微调策略的示范数据（语言、观测、状态、动作四元组）。中间那条流水线分三段：先用 VLM 代理在 Blender 里搭一个"任务相关的代理场景"，让仿真跑成功；再把成功试出来的技能片段搬到新摆位上，用运动规划连成完整轨迹；最后用视频生成模型把粗渲染的画面重绘成高保真观测。</p>
+  <p><b>它为什么要拆？</b>因为"用一个重建场景同时搞定物理和画面"这个前提，在单视角下不成立。这是全文唯一的核心判断，其他所有设计都是它的推论。</p>
+  <table>
+    <tr><th>环节</th><th>它怎么做</th><th>关键数字</th></tr>
+    <tr><td>代理场景</td><td>VLM 拆技能 → SAM 3 点选分割 → 夹具用薄盒子拼 → 铰接件加关节 → 物体从 SAM 3D 重建 + FoundationPose 对位 → 闭环试到成功</td><td>开环重放 <b>99.0%</b>（原始深度 84.0%，最佳单视角基线 RoboSnap 64.5%）</td></tr>
+    <tr><td>轨迹增强</td><td>技能库 + 最近邻选技能 + 相对位姿搬移 + cuRobo 规划过渡 + 谓词校验</td><td>每场景 3 条种子技能，滚成批量化示范</td></tr>
+    <tr><td>观测生成</td><td>几何引导视频生成（外观参考 + 代理几何双条件），141 帧滑窗、22 帧重叠、潜变量接续</td><td>LPIPS <b>0.23</b>（对照 0.46）；PSNR 18.50（对照 14.18）</td></tr>
+    <tr><td>仿真闭环</td><td>固定轨迹，只换观测训练策略（π0.5 / GR00T N1.7）</td><td>π0.5 <b>78.5%</b>（基线最佳 41.5%，+37.0）；GR00T <b>69.5%</b>（+46.5）</td></tr>
+    <tr><td>真机部署</td><td>AgileX Piper，四任务 × 20 次</td><td><b>73.8%</b>（最好基线 42.5%，<b>1.7×</b>）</td></tr>
+    <tr><td>成本</td><td>代理 + 3 条种子轨迹；腕部片段生成</td><td>约 <b>$4.63 / 18 分钟</b>每场景；<b>$0.012</b> / 15 秒片段（约 $14/小时，遥操作报价 $117/可用小时）</td></tr>
+  </table>
+  <p>顺带说清一件事：这不是"世界模型生成视频当训练数据"那种纯生成路线。它的画面是从<b>几何代理渲染</b>出发生成出来的——渲染给了生成模型一根"骨架"，所以长时空间一致性才没崩。这个区别后面会展开。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它是<b>一条数据合成流水线</b>，核心创新不在任一模块，而在"把物理可靠性外包给薄几何、把观感外包给生成"这个分工。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从"单视角不够"推到"73.8%"</h2>
+
+  <h3>公理一：单视角恢复不出"既物理可靠又视觉逼真"的场子</h3>
+  <p>这条是地基。单张 RGB-D 只能看到一面：物体背面的几何、被遮挡的支撑面、拿不到的摩擦参数，全都是缺的。想让轨迹能跑通，需要的是"支撑面在哪、哪里能放、哪里会撞"这类物理信息；想让策略学得动，需要的是"看起来像真照片"这类视觉信息。<b>这两类信息的需求方向正好相反</b>：物理要的是粗而准的块体，视觉要的是细而假的纹理。用一个重建去同时满足，必然两头不靠。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">看到"单图生成示范"的论文，第一件事问它<b>怎么处理这个内在冲突</b>。凡是"我们重建了一个高保真场景"的，几乎都在物理校验上偷偷放松了标准。</div></div>
+
+  <h3>公理二：轨迹的合法性只取决于几何，不取决于纹理</h3>
+  <p>决定"这条轨迹能不能跑通"的，是支撑面高度、抽屉行程、柜门开合半径、抓取间隙——这些量用薄盒子拼出来就够准。所以它敢用非常"土"的几何：每个交互夹具用薄盒面板组装，可见面板拟合局部平面，被遮挡的面板按平行/正交推断。</p>
+  <p>数字证明这个判断成立：补全代理几何后，开环重放成功率从 84.0% 提到 <b>99.0%</b>。而且失败分布很说明问题——抽屉 86→100、水槽 62→100（<b>+38</b>）、柜子 90→98，而<b>置物架 98→98 一点没变</b>。置物架是支撑物完全可见的那个任务，原始深度就够；水槽的支撑面被遮挡得最厉害，所以补全收益最大。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">"补全"的收益正比于<b>遮挡程度</b>。评估一个 Real-to-Sim 方法，应该按遮挡难度分层报告，只报平均值会把关键差异抹平。</div></div>
+
+  <h3>公理三：纹理不对，策略就学不会——所以必须换掉代理渲染的画面</h3>
+  <p>轨迹通了不等于策略能学。代理场景的表面是无纹理的块体，近距离看和真实照片的域差距巨大。它的对照非常干净：<b>轨迹固定不动，只换观测</b>，π0.5 从 42.0% 涨到 <b>78.5%</b>（+36.5），GR00T N1.7 从 36.0% 涨到 <b>69.5%</b>（+33.5）。</p>
+  <p>分任务看更狠：置物架 20% → 82%（+62），抽屉 56% → 90%，水槽 36% → 74%。<b>增益最大的是"策略最容易把代理表面当成异物"的任务</b>，这正好印证"域差距主要在视觉侧"。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">"轨迹对了就行"是错的。策略是从像素里学动作的，像素分布不对，动作再对也学不进去。所以"物理层"和"视觉层"必须分别达标，缺一不可——这就是为什么不能只做一个。</div></div>
+
+  <h3>公理四：让生成模型"照着骨架画"，比让它"凭空想"稳得多</h3>
+  <p>纯视频生成做数据的老毛病是空间漂移：画面好看，但物体位置随时间慢慢飘，几秒后就不是同一个场景了。它的解法是给生成模型两路条件——<b>外观参考</b>（从输入相机路径渲染出的片段）和<b>几何骨架</b>（代理场景沿轨迹的粗渲染）。生成模型的任务于是从"想象一段视频"变成"给这段骨架上色"。</p>
+  <p>效果用长时漂移来量最直观：在 342 个匹配位姿上，它的平均偏移是 <b>5.43 像素</b>，对照方法 Atlas 是 48.68 像素，<b>差 9 倍</b>；PSNR 18.91 对 15.12 dB。滑窗拼接（141 帧窗、22 帧重叠、把上一窗的潜变量尾部作为下一窗上下文）是第二道保险。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">生成模型不是"更强的渲染器"，在数据合成里它更像<b>一个受约束的重绘工具</b>。给它骨架，它补纹理；不给骨架，它就开始编世界。</div></div>
+
+  <h3>公理五：单图能走多远，取决于"搭场子"这一步能不能自动化</h3>
+  <p>整条流水线最贵、最不可控的是第一段：把一张图变成一个能跑仿真的场景。如果这一步靠人手工建模，那"可规模化"就是空话。它用 VLM 代理来自动化：分解任务、点选分割、拼面板、仿射对位，然后<b>闭环试错</b>——在 Blender 里编辑，review agent 检查接触/支撑/运动通道，cuRobo 规划，仿真跑到成功为止，收集 3 条成功技能段。</p>
+  <p>这一步的瓶颈也很清楚：它依赖前沿 VLM 的几何理解能力。消融显示 GPT-5.6 Luna 连第一阶段门都过不了（0/4，40 条验证 rollout 全失败），Gemini 3.8 Flash 3/4 通过、62.5% rollout 成功，而 GPT-6 Astra 4/4 通过、100% 成功、23.3 分钟完成（比 Gemini 4 Carbon 快 2.6 倍）。<b>换句话说，这条流水线的可用性，被前沿模型的水平卡着。</b></p>
+  <div class="step"><div class="t">推论 5</div><div class="d">"全自动数据工厂"的真实成熟度，等于它<b>最弱那一环的自动化程度</b>。这里最弱的一环是 VLM 的空间推理，而不是视频生成。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：三段流水线，逐段拆开看</h2>
+
+  <h3>第一段：搭代理场景（把单图变成能跑的物理世界）</h3>
+  <p>流程是四步串行的。<b>技能分解与定位</b>：VLM 把任务拆成有序原子技能，用 SAM 3 点选分割出任务相关区域，得到角色标注掩码。<b>夹具参数化</b>：把有效深度像素反投影到世界坐标得到点集，每个交互夹具用薄盒面板拼——可见面板拟合局部平面，被遮挡的面板按平行/正交推断，抽屉柜门这类加移动/旋转关节。<b>物体配准</b>：SAM 3D 重建网格，用掩码深度估 3D 包围盒做度量缩放，再用 FoundationPose 精化 6-DoF 位姿；机器人则用正运动学 + ICP 恢复基座位姿。<b>闭环试错</b>：在 Blender 里编辑，review agent 检查接触与支撑通道，cuRobo 规划，仿真重试直到成功。</p>
+  <p>这一步的最后产物不是"一个漂亮的场景"，而是<b>三条成功的技能段</b>——这三条就是后面批量合成的种子。</p>
+
+  <h3>第二段：把一条技能搬成一万条轨迹</h3>
+  <p>核心是一个很朴素的观察：<b>同一个技能在不同摆位下的差别，主要是"相对于物体"的位姿差别</b>。所以它把源演示里"手相对物体的位姿"原样保留，只把物体的位姿换掉，就得到新摆位下的轨迹（式 4）。技能之间用 cuRobo 规划无碰撞过渡，最后用任务谓词筛掉失败的 rollout。</p>
+  <p>这套"相对位姿保持"的思路和很多 Real-to-Sim 工作是同源的，区别在于它的源演示来自<b>薄几何仿真</b>而不是真机——所以源本身就可以批量生成，不消耗真机时间。</p>
+
+  <h3>第三段：把粗画面重绘成真画面</h3>
+  <p>两个细节值得记。其一，<b>外观参考片段只作参考、不进训练</b>——它从输入相机位置插值出一条虚拟路径渲染出来，纯粹是给生成模型"看看这个场景长什么样"。其二，<b>前景是合成上去的</b>：机器人和物体的 RGB 与掩码用代理渲染的结果合成到生成出来的背景上，可选的二次掩膜修复（harmonization）专门提升真机实验的效果。</p>
+  <p>这个"背景生成 + 前景合成"的做法很务实：机器人本体是已知的（有 CAD、有位姿），没必要让生成模型去猜它；该猜的是背景纹理、光照、阴影。把该确定的确定下来，生成模型的不确定性就被压到了最小。</p>
+
+  <h3>成本侧：为什么这个数字重要</h3>
+  <p><b>每场景 $4.63、约 18 分钟</b>（代理 + 3 条种子轨迹）；腕部片段生成 <b>$0.012 / 15 秒</b>（单张 RTX 5090 约 108 秒）。折算下来 100 条示范不到 $0.06/条，约 <b>$14/小时</b>腕部数据，而遥操作的市场报价是 <b>$117/可用小时</b>。差了近一个数量级——这才是这条路线真正的卖点，不是"精度更高"，是<b>单位成本低一个量级</b>。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>三个公式：投影、搬移、重绘</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 深度反投影：把一张图变成世界里的点（论文 Eq. 1）</div>
+    <div>\[ \mathcal{P}_{r}=\Big\{R_{c}^{w}\big[\widehat{D}_{0}(\mathbf{u})\,\mathbf{K}_{c}^{-1}\tilde{\mathbf{u}}\big]+\mathbf{t}_{c}^{w}\;\Big|\;\mathbf{u}\in M_{r}\cap\Omega_{D}\Big\} \]</div>
+    <div class="exp">说人话：u 是像素坐标，乘内参逆矩阵变成相机坐标系里的方向，乘上那一格的深度就落到正确的距离上，再用相机外参（旋转 R、平移 t）搬到世界坐标系。只在「角色掩码 M 与有深度值的区域」的交集上做——也就是说，<b>它只重建任务相关的那几块，不管整间屋子</b>。这一条是"薄几何够用"的数学依据：需要精确的地方才投影，不需要的地方不浪费。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 技能搬移：保相对位姿，换绝对位置（论文 Eq. 4）</div>
+    <div>\[ T_{e,k}^{w,\mathrm{new}}=T_{o_{m}}^{w,\mathrm{new}}\big(T_{o_{m}}^{w,\mathrm{seed}}\big)^{-1}T_{e,k}^{w,\mathrm{seed}} \]</div>
+    <div class="exp">说人话：先把源演示里"手相对物体"的那段关系算出来（物体位姿的逆乘手位姿），再乘上新摆位里物体的位姿。等于说<b>"不管抽屉挪到哪，手和它的相对姿势不变"</b>。这就是一条源演示能适配几十个新布局的全部原因。它成立的前提是"技能是物体中心的"——对抽屉、柜门、水槽这类任务成立；对"必须绕开障碍物"的任务，还得靠后面的运动规划补。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 几何引导重绘：外观参考 + 几何骨架双条件（论文 Eq. 5）</div>
+    <div>\[ Z=\mathcal{V}_{\varphi}\big(\underbrace{\mathcal{E}(R)}_{\text{外观参考}},\,\underbrace{\mathcal{E}(G)}_{\text{几何骨架}},\,p,\,C\big),\qquad Y=\mathcal{D}(Z) \]</div>
+    <div class="exp">说人话：R 是外观参考片段，G 是代理场景沿这条轨迹的粗渲染，p 是文本提示，C 是上下文（上一窗的潜变量尾巴），编码后喂给生成器，解码出画面 Y。关键在于<b>两个条件各有分工</b>：R 管"这个场景是什么颜色什么材质"，G 管"东西在哪、动到哪"。少了 G，物体位置会漂（对照方法 48.68 像素漂移就是这么来的）；少了 R，材质光照不对。滑窗时把上一段的尾部当上下文，是防止接缝处跳变的第二道锁。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：成本降一个量级，但天花板由 VLM 决定</h2>
+  <p><b>价值最硬的地方是"分工"这两个字。</b>它没有去追"更强的重建"或"更强的生成"，而是指出这两件事的物理需求相反，然后把它们拆开各自优化。这个判断一旦成立，整条流水线的每个模块都可以独立升级：几何可以换更好的补全，生成可以换更强的视频模型，互不牵连。第二个价值是<b>成本</b>：$14/小时对 $117/可用小时，这不是边际改进，是换了一个量级——它让"给每个新场景现造一套数据"从不可行变成可行。第三个价值是<b>实验设计</b>：轨迹固定、只换观测（+36.5），几何补全单列（+15.0），长时漂移单测，每个数字都对准一个具体的因果问题。</p>
+  <p><b>局限不少，而且有几条是结构性的。</b></p>
+  <ul class="crit">
+    <li><b>天花板卡在 VLM 的空间推理上。</b>GPT-5.6 Luna 在第一阶段就 0/4 全灭，40 条验证 rollout 一条没过。这意味着这条流水线的可靠性不是"工程问题"，而是"跟着前沿模型水位浮动"的问题——换一个弱一点的模型，整条线就废了。</li>
+    <li><b>只有单视角、静态场景。</b>遮挡严重时靠"平行/正交推断"补面板，本质是猜。多视角或视频输入会更好，但那已经超出它设定的问题范围（也失去"一张照片"的卖点）。</li>
+    <li><b>物理只到"能跑通"这一档。</b>薄盒子几何能保证不穿模、能支撑、关节行程对，但摩擦、质量、柔性形变全是粗的。对需要力控的任务（插拔、拧盖、布线），99% 的重放成功率未必能转化成真机成功率。</li>
+    <li><b>真机数字任务少、方差大。</b>四任务 × 20 次 = 80 次试验，最好的抽屉任务 12/20，最差的料箱 14/20 看着高但基线只有 6~7/20。这种样本量下，"1.7 倍"的置信区间其实很宽。</li>
+    <li><b>依赖一整套外部组件。</b>SAM 3、SAM 3D、FoundationPose、cuRobo、Blender、一个前沿 VLM、一个视频生成模型（Meridian/MiniMax-H3）——任何一环换版本，复现成本都不低。论文没有开源承诺的说明。</li>
+  </ul>
+  <p><b>怎么用这篇。</b>如果你在做"新场景快速造数据"，最值得抄的是<b>分工原则和成本模型</b>：先判断你的瓶颈是轨迹合法性还是观测逼真度，只补那一边——很多团队把预算全砸在"重建得更真"上，而实际上轨迹早就 99% 能跑通，卡的是纹理。如果你在评估这类方法，记住两个必问的问题：<b>长时漂移多少像素</b>（不是 LPIPS 多低），<b>搭场景那一步靠什么模型、它挂了怎么办</b>。这两问决定它是"数据工厂"还是"演示视频生成器"。</p>
+</section>
+
+<footer>3W1H · 第一性原理拆解 ｜ arXiv 2612.00289 · Proxy2Policy · 由自动化工作流生成</footer>
+</div></body>
+</html>

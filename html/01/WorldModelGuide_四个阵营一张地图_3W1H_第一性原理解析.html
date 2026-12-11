@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投资人入门World Models指南（迟到版</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>投资人入门World Models指南（迟到版<span class="sub">四个阵营 · 像素税 · 三个硬上限 · 物理基础模型 · 四个尽调问题</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-10</div>
+    <div><b>关键词</b> 世界模型 · 像素税 · 隐空间预测 · 物理基础模型 · 资本配置</div>
+    <div><b>原文</b> X 长文《投资人入门 World Models 指南（迟到版）》· 译者整理</div>
+    <div><b>类型</b> 投资备忘录 · 个人观点 · 无实验数据 · 无同行评审</div>
+    <div><b>一句话</b> 「看起来真实」和「算得对」是两门生意，估值却常按同一门给</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这篇备忘录干的事只有一件：把「World Model」这个标签拆成四种完全不同的东西——像素生成器、三维场景重建、隐空间规划器、工业仿真数据工厂。拆开之后，一个判断就浮出来了：<b>所有失败的路线都死于同一个病，拟合的是观测，不是动力学</b>。视频是三维世界经过光传输、遮挡、镜头畸变之后的二维有损投影；把损失算在像素上，绝大部分参数容量就被派去打磨反射和水花，而不是算清楚「杯子重心挪两毫米会不会倒」。所以它押的不是更漂亮的视频，而是<b>把物理状态与视觉渲染解耦</b>的那个内核。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组形式化</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：把「世界模型」这个标签拆成四个阵营</h2>
+  <p>先把材料来源交代清楚：这是一篇<b>投资视角的个人备忘录</b>（原文为 X 长文，中文整理版），不是论文，没有实验、没有消融、没有基准，也没有同行评审。它的证据是市场观察和产品能力边界，不是测量数据。所以读它的正确方式是把它当<b>分类框架 + 尽调清单</b>，而不是当结论。下面第四节的形式化表达也是<b>按原文论述整理出来的，非原文照抄</b>——原文通篇没有公式。</p>
+  <p>它的起点是一个数字：2026 年前七个月，物理 AI 领域已披露融资额 73.8 亿美元，超过 2025 年全年；而作者认为其中超过 80% 的钱流向了「从结构上注定失败」的逻辑。这个论断无法证伪，但它逼出了一个真问题：<b>大家嘴上说的 World Model，底层到底在优化什么？</b></p>
+  <table>
+    <tr><th>阵营</th><th>代表</th><th>实际在做什么</th><th>真正的定位</th><th>核心瓶颈</th></tr>
+    <tr><td><b>像素生成器</b><br>视频模型</td><td>Sora、Veo、Kling、Genie 3</td><td>在二维像素或时空 token 空间预测下一帧，Genie 3 已推到 24fps 实时交互</td><td>超级渲染器</td><td>没有底层物理守恒；长时一致性会崩；算力几乎全花在合成高频纹理上</td></tr>
+    <tr><td><b>空间智能</b><br>三维重建</td><td>World Labs（Marble → Atlas）</td><td>把图像与深度锚定到三维坐标，任务改成「预测下一个视角」</td><td>顶级场景设计师</td><td>几何与视角一致性已相当可靠，但碰撞、摩擦、冲量、形变这些动力学仍然弱</td></tr>
+    <tr><td><b>隐空间表征</b><br>JEPA 路线</td><td>AMI Labs（V-JEPA 2、LeJEPA、Causal-JEPA、LeWorldModel、ThinkJEPA）</td><td>放弃像素重建，直接在抽象隐空间预测状态转移，服务规划与控制</td><td>抽象规划器</td><td>隐式表征缺显式物理约束；高精度接触力学与分布外外推难保证、也难验证</td></tr>
+    <tr><td><b>工业仿真</b><br>合成数据</td><td>NVIDIA Cosmos（已到 3）</td><td>生成模型 + 物理仿真流水线，批量产多模态合成数据，做 Real-to-Sim 闭环</td><td>卖铲子的军火商</td><td>高度依赖传统图形资产与引擎；扩大的是数据供给，不是重写物理表征</td></tr>
+  </table>
+  <p>这张表最大的用处是<b>拆掉「看起来真实」这个混淆项</b>。四类东西都能生成「像真的」画面，但它们对物理规律的掌握程度差着量级：渲染器可以把水花做得比真的还真，同时让杯子穿桌面两帧；场景重建能把房间摆得丝毫无差，却算不准玻璃杯在斜面上会不会滑。作者的原话很尖：把「看起来真实」与「理解物理规律」混为一谈，是当前 AI 领域代价最高的认知错误之一。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">四阵营不是四种技术路线之争，是<b>四种不同的优化目标</b>之争：像不像、稳不稳、能不能规划、供不供得上数据。混在一起谈，就必然高估其中三类、低估第四类。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「视频只是投影」推到「该押物理内核」</h2>
+
+  <h3>公理一：视频是三维现实的二维有损投影，不是现实本身</h3>
+  <p>摄像机记录的视频，是三维世界经过光传输、遮挡、镜头畸变之后形成的二维投影——信息已经严重失真。从这堆投影里反推宇宙运行的基本规律，等于柏拉图洞穴里的囚徒研究墙上的影子。影子足够平滑，所以模型能记住里面的相关性；但只要光源变了，或者两个刚体撞上，统计层面的幻觉立刻破灭。</p>
+  <p>这条是全文的地基。因为它把「数据不够多」这个常见解释换掉了：<b>不是数据不够，是这层数据里本来就不含完整因果</b>。多加一亿小时视频，仍然只是一亿小时的影子。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">评估一个世界模型，别先问参数多大、数据多少，先问：<b>它的训练信号里，有没有任何一项要求它算对「力」</b>。没有，那它做的就是拟合影子。</div></div>
+
+  <h3>公理二：像素税——99% 的视觉信息对决策毫无用处，却抢走了几乎全部容量</h3>
+  <p>作者造了一个词：Pixel Tax。现实画面里大约 99% 的像素——飘动的树叶、墙面纹理、水面镜面反射的噪声——对物理决策几乎不携带信息。当损失函数算在像素空间里，模型的绝大部分参数容量就被这些像素劫持，用来让反射更漂亮，而不是用来判断「杯子的质心挪两毫米会不会倒」。</p>
+  <p>打个比方：这就像<b>招一个力学工程师，考核标准却是他画的写生像不像</b>。他一定会把全部精力花在画得像上，因为那是唯一被打分的东西。他不是不会算力学，是没人要求他算。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">「在哪个空间算损失」是比「模型多大」更根本的设计选择。这条也解释了为什么隐空间预测（JEPA）在理论上更省——它直接不交这笔税。</div></div>
+
+  <h3>公理三：视频模型要变成世界模型，卡在三个硬上限上，不是卡在规模上</h3>
+  <p>作者的判断很干脆：单纯扩大视频生成规模，不会自发长出世界模型。理由三条，各自独立。</p>
+  <p><b>其一，优化目标错配。</b>视频模型优化的是感知保真度与审美连贯；世界模型要的是因果准确性、反事实推演、长时物理稳定。用前者训练却指望后者，是典型的损失函数错配——不是训练不充分，是方向不对。</p>
+  <p><b>其二，它是 21 世纪的托勒密本轮。</b>托勒密靠不断叠加圆圈拟合行星的视运动，短期预测相当准，但永远发现不了海王星，因为它从没碰到引力背后的状态方程。今天的视频模型就是高维版的本轮：分布内插值极强，一旦真实交互里遇到没见过的物理尾部事件，立刻退化成视觉幻觉。</p>
+  <p><b>其三，算力效率荒谬。</b>真实交互要求毫秒级更新状态、快速搜索反事实；为了评估一条候选轨迹，却让扩散模型反复对 1080p 视频帧去噪——无论从工程还是信息论角度都说不过去。这一点在具身场景里尤其致命：控制回路等不起。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">视频模型在广告、影视、游戏素材上有巨大商业前景，但它在意智能栈里最终只会收敛成一个角色：<b>渲染层</b>——外在的皮肤，不是骨骼和大脑。</div></div>
+
+  <h3>公理四：隐空间路线解掉了像素税，但换来了「可验证性」这道新墙</h3>
+  <p>作者对 LeCun 这条线的评价相当高，而且是带着具体理由的：LeJEPA / LeVJEPA 用简洁的高斯正则替代脆弱的防坍塌启发式，pretraining 算力大降；Causal-JEPA 不再把场景切成任意补丁，而是在<b>物体层</b>做隐空间干预，逼模型学「谁撞了谁、之后变了什么」；LeWorldModel 展示了极简架构在隐空间识别「违反物理的强惊讶信号」并快速规划的可能。</p>
+  <p>但弱点也在这条线上：抛弃像素解决了像素税，纯粹的隐空间又带来两个新问题——<b>可验证性与精度</b>。识别出「一颗球瞬移了，很反常」是一回事；在非平滑的工业接触操作里保证严格物理守恒、做到毫米级外推，是另一回事。仅靠自监督建起来的隐空间能不能跨过这道精度门槛，是这条路必须回答的问题。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">两条路线各交一种税：像素路线交「容量税」，隐空间路线交「可验证性税」。真正的分水岭不是要不要像素，而是<b>有没有一个独立的物理状态层可以被单独检验</b>。</div></div>
+
+  <h3>公理五：解耦之后，才存在「物理领域的 AlphaFold 时刻」</h3>
+  <p>作者的结论是一次架构层面的切割：<b>把物理状态动力学与视觉渲染彻底分离</b>。物理内核直接在状态空间（粒子、场、网格、刚体、软体、接触拓扑、守恒律、材料属性）上预训练；像素、点云、高斯泼溅降级为「挂在外面的、按需生成的观测投影」。</p>
+  <p>为什么这样切？因为它<b>同时打通所有下游</b>：跨过 sim-to-real 鸿沟的具身机器人、要应对百万分之一概率极端场景的自动驾驶、工业制造、流体、航空航天、材料发现——这些领域等的都不是更漂亮的视频，而是一个统一的、可微的、高速的神经物理内核。而且护城河极硬：要同时会第一性原理物理建模、稀疏神经架构、底层 GPU kernel 工程、Real-to-Sim 逆向状态推断，这种组合天然筛掉套壳团队。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">这条论证的力量不在「视频模型不行」，而在<b>「可分离性」</b>：如果状态与渲染真的能解耦，那么谁先把状态层做对，谁就拿到了所有下游的公共底座；如果解耦不成立（视觉里隐含了必要的物理线索），这个论点就垮。所以它是一个可被实验推翻的判断，而不是信仰。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：两条投资规则，四个尽调问题</h2>
+  <p>这篇的实操部分写得像一份 VC 的检查表。规则层面两条，问题层面四个，后者的价值大于前者——因为规则会随市场变，问题不会。</p>
+
+  <h3>规则一：大多数机器人公司，现在几乎没有投资价值</h3>
+  <p>作者把当前主流的商业模式拆得很直白：拿一个闭源多模态基座或 VLM 外壳，装到现成的人形硬件上，再雇一批戴 VR 头显的操作员做遥操作采数据。他称之为典型的估值陷阱，理由三条——</p>
+  <ul>
+    <li><b>底层没有护城河</b>：硬件在以惊人速度商品化，中国供应链持续压低人形机器人和灵巧手的物料成本，靠执行器和铝合金建不起持久壁垒。</li>
+    <li><b>顶层被挤压</b>：通用语义推理与任务分解掌握在前沿基座实验室手里，大多数 VLA 只是在别人大脑上做的脆弱微调。</li>
+    <li><b>数据飞轮是假的</b>：人工遥操作数据贵、覆盖面窄、极脆——改个光照、调个桌面高度、换种摩擦特性的材料，成功率就断崖式下跌。</li>
+  </ul>
+  <p>结论那句很扎：投资这类公司，等于用基座模型的估值倍数，买一家硬件系统集成商 + 数据标注公司的组合。</p>
+
+  <h3>规则二：把最高的信念押在物理基础模型上</h3>
+  <p>注意它明确排除了两类东西：不是像素渲染的视频模型，也不是 MuJoCo / PhysX 这类要手工写每条规则、进开放世界就失效的传统引擎。目标形态是「物理动力学领域的 AlphaFold 时刻」——一个可微、高速、遵守因果与力学规律的神经物理内核。</p>
+
+  <h3>四个尽调问题（这部分可以直接拿去用）</h3>
+  <div class="step"><div class="t">问题 1 · 你们的损失函数在哪个空间里算</div><div class="d">如果还在像素空间或原始视觉 token 空间优化，那就该按「内容工具 / 数据增强工具」估值，而不是物理基础模型。这一问能一刀切开四类公司。</div></div>
+  <div class="step"><div class="t">问题 2 · 我把摩擦系数降一半，或换一种没见过的接触拓扑，你们算出结果，还是检索出一段相似的视频</div><div class="d">这一问测的是「算」与「查」的分界。检索式模型在分布内表现很好，遇到新接触拓扑就露馅。</div></div>
+  <div class="step"><div class="t">问题 3 · 彻底拿掉渲染器，你们的核心模型还能不能在十秒后准确预测物理状态，并支持反事实干预</div><div class="d">这一问直接检验「状态层是否独立存在」。答不上来，说明物理和渲染还焊在一起。</div></div>
+  <div class="step"><div class="t">问题 4 · 如果明天硬件再降价一半，而前沿实验室下季度开源一个更强的 VLM，你们还剩什么有防御性的 IP</div><div class="d">这一问针对「上下夹击」的结构性风险，与模型能力无关，但决定长期毛利。</div></div>
+
+  <h3>落到技术侧，这四条对应四种可做的实验</h3>
+  <table>
+    <tr><th>尽调问题</th><th>对应的技术检验</th><th>通过的样子</th></tr>
+    <tr><td>损失在哪个空间</td><td>看训练目标里有没有状态量（位姿、速度、接触力）的监督或一致性约束</td><td>状态误差随数据增长单调下降，而不只是像素指标变好</td></tr>
+    <tr><td>算还是查</td><td>做参数扰动测试：摩擦系数、质量、阻尼各改一半，看预测是否跟随</td><td>预测随参数连续变化，而不是跳到「记忆里最像的那段」</td></tr>
+    <tr><td>拿掉渲染器</td><td>只给状态序列做长时外推，关掉所有视觉输入</td><td>十秒级外推仍保持守恒律与接触拓扑</td></tr>
+    <tr><td>防御性 IP</td><td>看团队构成：物理建模、稀疏架构、GPU kernel、Real2Sim 逆向推断是否齐</td><td>四项至少三项自研，不靠外部 API 拼接</td></tr>
+  </table>
+  <p>顺带说一句这篇的自洽之处：它给视频模型判了「只做渲染层」，却没否定它的商业价值——广告、影视、游戏素材照样赚钱。这份备忘录真正的主张是<b>别用世界模型的估值买渲染器</b>，而不是「渲染器没前途」。这个区分在当下很重要。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组形式化：把「像素税」和「目标错配」写成可算的样子</h2>
+  <p><b>说明：原文全篇没有公式，以下三组是按原文论述整理出来的形式化表达，非原文照抄。</b>目的只有一个——把它的三个核心论断变成可以被测量、被反驳的量，而不是停在三句判断上。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 像素税：容量被观测细节吃掉多少</div>
+    <div>\[ \mathcal{L}_{\text{pixel}}=\mathbb{E}_{(o,a)\sim\mathcal{D}}\Big[\big\lVert \hat{o}_{t+1}-o_{t+1}\big\rVert^{2}\Big],
+    \qquad
+    \frac{\partial \mathcal{L}_{\text{pixel}}}{\partial \phi_{\text{phys}}}\;\approx\;0 \]</div>
+    <div class="exp">说人话：损失只在「下一帧像素对不对」上打分，那么梯度几乎不会去惩罚「物理算错了」——只要错得好看。第二行是这篇备忘录的核心指控：物理参数这一路的梯度接近零，所以它学不到。反过来说，这也给出了修法——把状态量写进损失，让那条梯度不为零。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 目标错配：像不像 与 稳不稳 是两套打分</div>
+    <div>\[ \mathcal{L}_{\text{perc}}=\mathbb{E}\big[d_{\text{feat}}(\hat{o},o)\big],
+    \qquad
+    \mathcal{L}_{\text{dyn}}=\mathbb{E}\Big[\sum_{k=1}^{K}\big\lVert \hat{s}_{t+k}-s_{t+k}\big\rVert^{2}+\lambda\,\mathbb{1}\{\text{守恒律被破坏}\}\Big] \]</div>
+    <div class="exp">说人话：左边是「感知保真」，衡量画面像不像；右边是「动力学一致」，衡量状态序列对不对、守恒律有没有被违反，而且是往前推 K 步一起算。原文说的「损失函数错配」，本质就是只优化了左边却拿右边的能力去要求它。长时一致性崩溃、两帧穿桌子，都是右边没人管的直接后果。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 算还是查：反事实一致性检验</div>
+    <div>\[ \Delta_{\text{counter}}=\big\lVert \mathcal{M}(s_{t},a_{t};\theta+\delta)-\mathcal{M}(s_{t},a_{t};\theta)\big\rVert,
+    \qquad
+    \delta\in\{\text{摩擦}\times 0.5,\ \text{质量}\times 0.5,\ \text{新接触拓扑}\} \]</div>
+    <div class="exp">说人话：把物理参数拧一下，看输出连不连续地跟着变。真正在算的模型，参数变一半，预测会平滑地偏一点；靠检索的模型，参数变了但输出纹丝不动（因为它还在查记忆里最像的那段），或者直接跳变。这就是第 2 个尽调问题的量化版本，也是「AlphaFold 时刻」到底有没有到来的最便宜的一次检验。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一份好用的分类刀，一份不好验证的预言</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>四阵营这张表本身就是资产</b>：它把「谁是渲染器、谁是场景设计师、谁是规划器、谁是卖铲子的」分清了，任何一份路演 PPT 放进来，三十秒能归位。第二，<b>「损失在哪个空间算」这一刀非常锋利</b>，它不依赖对具体公司的判断，只看训练目标，可直接复用。第三，<b>四个尽调问题都可以变成实验</b>，不是话术——尤其第三个（关掉渲染器还能不能预测状态），是区分「世界模型」与「视频模型」最干净的一刀。</p>
+  <p><b>但它的局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>它是个人观点，无同行评审、无数据支撑。</b>「80% 的钱流向注定失败的结构」「视频模型永远不会成为世界模型」这类判断，靠的是论证而非测量，无法证伪也无法定量。</li>
+    <li><b>「永远不会」说得太满。</b>现实中更可能的形态是混合：视频预训练给先验、物理约束做校正、状态层做长期锚定。把渲染层与物理内核切成互斥的两件事，可能是过度简化——视觉里未必不含必要的物理线索（接触前的形变、材质的软硬，都写在像素里）。</li>
+    <li><b>四阵营有跨界者。</b>比如工业仿真阵营本身也在做世界模型（Cosmos 系列），空间智能阵营也开始碰动力学；硬分类会漏掉正在融合的中间形态。</li>
+    <li><b>时间线不可验证。</b>「十年里只有少数几个 Genesis 级机会」这种判断，正确与否要十年后才知道，而投资决策要现在做。这类叙事的实际作用往往是给估值找理由，读者要自己打折。</li>
+    <li><b>对遥操作数据的批评偏一边。</b>它说人工遥操作「贵、窄、脆」都对，但忽略了另一面：在接触密集、需要精细力控的任务上，真机数据目前仍是最可靠的对齐信号；「数据飞轮是假的」在长尾任务上成立，在标准任务上未必。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当年度的<b>语言校准器</b>：下次听到「我们做世界模型」，先按四阵营归位，再问损失在哪个空间、参数扰动跟不跟、拿掉渲染器还剩什么。三个问题过完，基本能判断对方是在造骨骼、造皮肤，还是在卖票。至于它押的那条路会不会真的出现 AlphaFold 时刻——那不是这篇能回答的，那要靠实验回答，而实验的第一条，就是上面式 3 那个最便宜的扰动测试。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ X 长文《投资人入门 World Models 指南（迟到版）》· 公众号 human five（2026-12-10）</footer>
+</div></body>
+</html>

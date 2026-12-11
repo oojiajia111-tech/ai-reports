@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拆解 VLM 的视觉理解过程：Tokens、Attention 与 Hallucination</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>拆解 VLM 的视觉理解过程：Tokens、Attention 与 Hallucination<span class="sub">四个丢图位置 · 四条检查线 · 工具阶梯 · 失败归因六步 · 准确率为什么骗人</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-10</div>
+    <div><b>关键词</b> 视觉token · 注意力路由 · 盲测基线 · 幻觉机制 · 机制可解释性</div>
+    <div><b>原文</b> srini-anudh.github.io《What Happens Inside a VLM》Anirudh Srinivasan</div>
+    <div><b>类型</b> 技术综述 · 个人博客 · 汇总数十篇可解释性论文 · 无自建主榜</div>
+    <div><b>一句话</b> 答对了不代表看见了，答错了也不代表没看见</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>把 VLM 拆成一条四段流水线：编码器把像素变成补丁向量，连接器把它搬进语言模型的维度空间，注意力把信息送到答案位置，最后一步才决定到底看不看图。<b>准确率一个数，分不清「真读了像素」「凭语言常识猜对」「看错地方碰巧蒙对」这三种情况</b>——这正是全文的起点。它的解法不是再训一个模型，而是给每一段装一个检查点：探针问「信息在不在」，重建问「搬家有没有丢」，消融与替换问「模型到底用没用」。结论很硬：<b>大量错误不是眼睛瞎，是嘴巴不听眼睛的</b>，所以换更大的编码器常常白花钱。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 四个公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一张「图像信息在哪一步丢的」定位图</h2>
+  <p>先从那个最小的例子说起。照片里有一只狗，旁边放着一个红球，你问「球是什么颜色」，模型答「红色」。答案是对的。但它至少可以用三种方式得到这个答案：真的读了球的像素；只凭语言知识猜的（描述里的球通常就是红的）；盯错了区域但碰巧蒙对。这三种情况在准确率上<b>一模一样</b>，而在工程上要做的修复完全不同——第一种没事，第二种要改数据和解码，第三种要改注意力路由。</p>
+  <p>所以这篇文章不是「又一个 VLM 综述」，它是一张<b>定位图</b>：把从像素到答案的过程切成四段，每段给一个检查点，让「错在哪」变成一个可以逐段排除的问题。</p>
+  <table>
+    <tr><th>阶段</th><th>它在干什么</th><th>要问的问题</th><th>对应检查点</th></tr>
+    <tr><td><b>Vision Encoder</b></td><td>像素 → 补丁向量（CLIP / SigLIP ViT）</td><td>像素被正确编码了吗</td><td>在特征上训线性探针（Probe）</td></tr>
+    <tr><td><b>Connector</b></td><td>补丁向量 → 语言模型输入空间（多为两层 MLP）</td><td>搬家之后信息还在吗</td><td>重建测试（Reconstruction）</td></tr>
+    <tr><td><b>Language Model</b></td><td>跨层注意力把信息路由到答案位置</td><td>信息能到答案那一格吗</td><td>注意力统计 + 路径阻断（Knockout）</td></tr>
+    <tr><td><b>Answer</b></td><td>在最后一格输出 token</td><td>这一格真的需要图像吗</td><td>盲测基线（Blind Baseline）</td></tr>
+  </table>
+  <p>有一句话必须提前说清，否则后面所有结论都会被误用：<b>这些研究几乎都建立在「模型标本」（Model Organisms）上</b>。大量证据来自 LLaVA-1.5——576 个视觉 token、CLIP 编码器、一维位置编码、一个补丁一个 token。而今天的模型是原生分辨率、几千个 token、M-RoPE、切片编码。同一个实验换到新架构上，结论可能整个反过来。作者把这件事放在第 13 节当局限性讲，但它其实是<b>读这篇文章的前提</b>。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它给出的不是「VLM 怎么做视觉理解」的答案，而是一套<b>把错误归因到具体阶段</b>的方法：四个位置、四种检查、一条从便宜到贵的工具阶梯。价值在于省掉无效修复——先探编码器，再谈换模型。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「只有注意力能搬运」推到「嘴巴不听眼睛」</h2>
+
+  <h3>公理一：跨位置搬运信息的通道只有注意力一条</h3>
+  <p>把模型内部想成一条条并排的流水线（残差流）：每个位置（图像补丁、问题词、答案位）各有一条自己的向量带。每一层只做两件事——注意力从别的带上<b>抄</b>信息加进来，MLP 就地<b>加工</b>当前这条带上的信息。除此之外没有第三条通道能把信息从图像位置送到答案位置。</p>
+  <p>这条听起来像实现细节，但它是全文的地基。因为它把一个模糊的问题「图像信息怎么进到答案里」翻译成一个精确的问题：<b>哪几层、哪几个注意力头，承担了这次搬运</b>。能被指认，就能被阻断；能被阻断，就能被实验验证。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">任何「模型没看到图」的猜测，都必须落到「某条注意力边没走通」上。否则你没法设计实验，只能换模型碰运气。</div></div>
+
+  <h3>公理二：因果掩码让图像看不见问题，于是图像表示注定「不知道你要问什么」</h3>
+  <p>大多数 VLM 把图像放在问题<b>前面</b>，而语言模型用的是因果掩码：每个位置只能看它左边的。结果很硬——图像 token 在构建自己的表示时，<b>根本不知道用户后面会问什么</b>。</p>
+  <p>这解释了两件事。第一，为什么「按问题优化图像表示」这条路走不通：模型做不到，它不是不想做。第二，为什么后面很多研究会发现<b>问题 token 里存着图像的压缩摘要</b>——因为只有问题位置和答案位置能主动去读图像、并按需挑拣，读完之后顺手把摘要存在自己身上，答案位置再从这里取。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">如果你在输入端就把图像 token 和最近的词向量做匹配、据此判断「模型懂了多少」，一定低估。要看得在中后层看——那是它真正变成「像词的东西」的地方。</div></div>
+
+  <h3>公理三：图像 token 进来时不是词，是「软提示」</h3>
+  <p>一个自然的猜测是：狗那个补丁的向量，应该被映射到接近单词 Dog 的位置。实测不是。投影后的向量<b>解码不出描述图像内容的单词</b>；真正把「这块补丁」变成「狗」这件事，发生在语言模型更深的层里，靠 MLP 里的多模态神经元完成。</p>
+  <p>什么时候才变得像词？在 LLaVA-1.5 上，用 Logit Lens 逐层看，可解码比例在 33 层里的第 26 层附近达到峰值，<b>大约 24%</b> 的物体补丁能解码出正确类别名；Qwen2-VL-2B 有同样「后期才上升」的形状，但比例只有 <b>6.5%</b>。两个数差这么远，本身就是警告：<b>结论和架构强绑定</b>。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">「视觉 token 编码了什么」这个问题，必须带层号才有意义。问「第几层」比问「是什么」有用得多。</div></div>
+
+  <h3>公理四：注意力高 ≠ 重要，因为有专门吃注意力的「水槽」</h3>
+  <p>文本模型里早有一个现象：少数几个 token（常常是第一个）会吸走大量注意力，但它们不携带多少有用内容——这叫注意力水槽（Attention Sink）。VLM 里有视觉版本：某些图像 token 无论你问什么都会拿到高注意力，而且它们带有数值特别大的隐藏维度。</p>
+  <p>最狠的一条证据是反过来的：<b>把这些高注意力 token 删掉，模型性能几乎不变</b>；而把物体自己对应的那几个补丁删掉，识别率掉 70% 以上。这说明热力图上的「亮」和「有用」是两件事。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">看到一张漂亮的注意力热力图，先做消融再相信它。热力图是「读了多少」，消融才是「影响多大」。这是全文重复最多次的一句警告。</div></div>
+
+  <h3>公理五：语言先验足够强，可以让「看图」变成可选动作</h3>
+  <p>最后一环最反直觉：很多时候图像对答案<b>根本不重要</b>。MMStar 把老问题（VQA 时代的语言先验）重新搬到现代 VLM 上，发现两件事：一是不少基准题不用图也能答（「内布拉斯加州首府是哪」配不配地图都能答）；二是有些模型已经把测试题<b>背下来了</b>——GeminiPro 完全不看图，MMMU 还能拿 42.9%；Sphinx-X-MoE 不看图 43.6%，而它的纯语言底座只有 17.9%。</p>
+  <p>于是有了两个指标：多模态增益（看图比不看图高多少）和多模态泄漏（不看图时比自家语言底座高多少）。后者高，就说明训练数据里可能漏了答案。这两个数一起报，才能把「真视觉能力」从「先验 + 背诵」里剥出来。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">一个模型在图像基准上的分数，是三种能力混在一起：视觉技能、语言先验、记住的题。而基准号称只测第一种。所以「不看图的分数」不是可选项，是必报项。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：一条从便宜到贵的工具阶梯，和一张六步排查单</h2>
+  <p>这篇综述最实用的部分是把工具按「因果性强弱 / 成本高低」排了序。顺序很重要：先用便宜的方法找嫌疑，再用贵的方法验因果。<b>直接拿注意力热力图去改模型，是这里最常见的事故</b>。</p>
+  <table>
+    <tr><th>工具</th><th>能回答什么</th><th>有因果性吗</th><th>典型陷阱</th></tr>
+    <tr><td>注意力图 / Rollout</td><td>这个位置从哪里读信息</td><td>否</td><td>水槽 token 与值向量范数会扭曲；不同头互相打架</td></tr>
+    <tr><td>梯度 / 积分梯度</td><td>输出对哪些像素敏感</td><td>局部一阶</td><td>基线选谁（黑图、模糊、均值）结论就变</td></tr>
+    <tr><td>线性探针</td><td>这个属性在这一层能不能线性解码</td><td>否</td><td>只能证明「信息在」，不能证明「被用了」</td></tr>
+    <tr><td>Logit Lens / Tuned Lens</td><td>第几层这一格看起来像哪个词</td><td>否</td><td>早期层解码差；镜头是在文本位置训的</td></tr>
+    <tr><td>激活替换（Patching）</td><td>这个激活是否携带了改变答案的事实</td><td><b>是</b></td><td>加噪声会偏离数据分布；图像的「最小对照」很难造</td></tr>
+    <tr><td>注意力阻断（Knockout）</td><td>这条路径在这几层是否必需</td><td><b>是</b></td><td>阻断改的不止一条路；结论依赖窗口大小</td></tr>
+    <tr><td>Token 消融</td><td>这几个 token 是不是必要的</td><td><b>是</b></td><td>置零会偏离分布，均值替换更安全</td></tr>
+  </table>
+
+  <h3>三个「已被证实」的信息流结论</h3>
+  <p><b>第一，对图像的注意力在最初两层之后就迅速掉下去。</b>LLaVA-1.5 里图像 token 占输入序列约 64%，前两层拿到很大份额，之后急剧下降；深层里位于序列开头的系统提示占了约 85% 的注意力，单个图像 token 拿到的只有系统提示 token 的一小部分。这条发现直接催生了 FastV 一类做法：第 2 层之后删掉注意力最低的一半图像 token，算力省约 45%，平均分不变。</p>
+  <p><b>第二，信息是分阶段走的。</b>在 LLaVA-1.5-13B 上阻断「图像 → 问题 token」这条边，第 0~4 层阻断会让正确率掉约 60%（这时整张图都重要，不只是问题提到的那个物体）；第 10 层附近还有一次约 21% 的二次下降（这时重要的才是被提及物体对应的补丁）。「问题 → 答案位」在中间层阻断最疼，约 30%。而「图像 → 答案位」直连在 GQA 上几乎没影响——但换到 SmolVLM-256M 上，阻断这条直连反而掉 58%，是它最重要的一条路。</p>
+  <p><b>第三，原生模型有一道窄门。</b>从头用图文混合训练的模型（Chameleon、Emu3 这一类），文本读图像时大部分注意力集中在一个 token 上——图像结束标记。堵住它，Chameleon-7B 的描述分掉 90% 以上；而同样的操作在 LLaVA 上几乎没影响，因为它的图像信息是摊在大量 token 上的。<b>所以适配器架构的结论不能直接搬到原生架构</b>，这是两种完全不同的路由方式。</p>
+
+  <h3>失败归因六步：从最便宜的一步开始</h3>
+  <div class="step"><div class="t">第 1 步 · 盲测基线</div><div class="d">用均值图或空白图换掉原图。答案如果没变，说明模型压根没用图像——后面所有阶段都不用查了。注意基线本身会给出相反结论：同一个模型问「图里有没有狗」，给灰色空白图准确率 100%，直接删掉图像反而 0%。所以两种基线都要试。</div></div>
+  <div class="step"><div class="t">第 2 步 · 探编码器</div><div class="d">对问题涉及的属性，在编码器补丁特征上训个线性探针。探针都做不出来，说明信息在编码阶段就没了——换编码器、提分辨率、调裁切才有意义。</div></div>
+  <div class="step"><div class="t">第 3 步 · 查连接器</div><div class="d">从投影后的特征重建编码器特征，或者比较投影前后的近邻结构。实测 40%~60% 的近邻关系在投影后变了；重建误差高的补丁，正好是模型在定位类问题上容易答错的地方。<b>这个损失是局部的</b>——整体画面保住了，但装着答案的那个补丁丢了。</div></div>
+  <div class="step"><div class="t">第 4 步 · 看它盯着哪</div><div class="d">在中间层读「答案位发出」的注意力，把水槽 token 剔掉。如果它已经盯对了区域，就裁那块再问一次（无需训练，就能涨分）；如果盯错了，问题在路由不在分辨率。</div></div>
+  <div class="step"><div class="t">第 5 步 · 干预验因果</div><div class="d">对可疑 token 做消融，或阻断可疑路径，看答案是否变化。这一步通过之前，不许改模型结构。</div></div>
+  <div class="step"><div class="t">第 6 步 · 试先验</div><div class="d">造一张打破预期的反事实图（比如四条杠的 Adidas 仿标）。准确率断崖式下跌，就说明先验在压证据。对应修法是对比解码，或者补能打破相关性的数据。</div></div>
+
+  <h3>这些结论怎么变成工程收益</h3>
+  <ul>
+    <li><b>剪枝</b>：既然深层图像注意力本来就低，就可以剪。但要注意位置偏差——在一维旋转位置编码里，图像底部离问题文本更近、注意力更高，朴素的「按注意力剪」会优先删掉图像顶部，定位精度崩掉，而很多以视觉为中心的基准<b>测不出这个问题</b>。补一个均匀采样（FEATHER 的做法），在省算力差不多的情况下定位指标能翻五倍。</li>
+    <li><b>免训练定位</b>：既然少数几个「本地化头」本来就在盯短语指向的区域，那么只用三个头的注意力图就能做有竞争力的定位；把模型关注的区域裁出来再问，也能直接涨分。</li>
+    <li><b>调试数据而不是改架构</b>：分类失败追到类别出现频率、基准泄漏追到被背下来的题、图文对质量用 SAE 特征匹配度打分再过滤——顺序都是先定位、再改数据。</li>
+    <li><b>安全</b>：文本模型里的「拒答」主要由激活空间里一个方向控制；但这个机制<b>不会自动迁移到图像输入</b>。当有害内容以图出现时，隐藏状态的语义偏移了，本该激活安全机制的那几层认不出来。这就是多模态安全对齐退化的机制解释。</li>
+  </ul>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>四个公式：三把尺子和一个诊断量</h2>
+  <p>这篇综述里的公式都不是它自己提的，而是各个工具的定义式。挑四个最能说明「量的是什么」的：注意力权重、Logit Lens、多模态增益/泄漏、对比解码。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 注意力权重与它真正的贡献（第 ℓ 层第 h 个头）</div>
+    <div>\[ a_{ij}=\operatorname{softmax}_{j}\!\left(\frac{q_i^{\top}k_j}{\sqrt{d}}\right),\qquad
+    \text{从 } j \text{ 读入的量}=a_{ij}\,v_j,\qquad
+    \text{对输出的影响}\propto a_{ij}\,\lVert v_j\rVert \]</div>
+    <div class="exp">说人话：注意力权重只是「读了多少」，真正搬进当前格子的东西还要乘上被读向量的长度。所以一个权重很小的位置，如果它的向量特别长，也可能对输出影响很大；反过来，权重很大的位置如果向量很短，可能什么也没搬过来。这就是「热力图不能直接当解释」的数学原因——也是为什么本文反复要求先消融再相信图。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · Logit Lens：逼模型在第 ℓ 层就交卷</div>
+    <div>\[ p_{\ell}(\text{word}\mid \text{pos } i)=\operatorname{softmax}\!\big(W_U\cdot \operatorname{LN}(h_{\ell,i})\big) \]</div>
+    <div class="exp">说人话：把最后那层「向量转词表分数」的矩阵，提前套到中间层上，看这一格<b>如果现在就要说一个词，会说什么</b>。文本模型用它看预测如何随深度成形；VLM 用它多了一个用途——套在图像位置上，看每个补丁在模型眼里最像哪个词。峰值出现在 33 层里的第 26 层、约四分之一的物体补丁能解出类别名，这就是「视觉 token 到中后期才像词」的量化依据。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 多模态增益与多模态泄漏（MMStar 的两个指标）</div>
+    <div>\[ \mathrm{MG}=S_{v}-S_{wv},\qquad \mathrm{ML}=\max\!\big(0,\;S_{wv}-S_{t}\big) \]</div>
+    <div class="exp">说人话：S_v 是给图时的分，S_wv 是不给图时的分，S_t 是它自家纯语言底座的分。MG 回答「图到底多给了多少能力」；ML 回答「不看图竟然比语言底座还高多少」——后者大于零，就说明模型很可能把测试题背下来了。举例：给图 62、不给图 44、底座 30，则增益 18 个点、泄漏 14 个点。两个数必须同时报，单报一个都会误判。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4 · 视觉对比解码：把「先验白送的分」扣掉</div>
+    <div>\[ \mathrm{score}(y)=(1+\alpha)\log p\big(y\mid v,x\big)-\alpha\log p\big(y\mid v',x\big) \]</div>
+    <div class="exp">说人话：v 是真图，v' 是被故意弄糊/失真的图，x 是已生成的文本。跑两遍，然后把「即使图糊了也照样高概率」的那些词扣掉——那些词本来就不是图给的，是先验给的。在 LLaVA-13B 上，这个改法让描述里凭空出现的物体少了约 25%，而且不用重训。它成立的前提很关键：<b>证据早就在模型里了，只是被压住了</b>。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一套会过期的地图，但方法不会过期</h2>
+  <p><b>真正的价值有三层。</b>第一层是省成本：错误可能出在编码器、连接器、路由、先验四个地方，修法完全不同，先探编码器是最便宜的一步，而现实里大家最爱做的「换更大编码器」经常正好是错的那一步—— BlindTest 里线条交点这类任务，编码器上的探针明明能解，问题出在语言模型读不出来。第二层是可操作性：每个结论都对应一个能落地的动作（剪枝、裁图、对比解码、过滤数据、修安全对齐）。第三层是它敢说「我不知道」：凡是只有一两个模型、一两个基准支撑的结论，它都标了稳健性。</p>
+  <p><b>局限也很实在，而且大多不是作者的问题，是领域的问题。</b></p>
+  <ul class="crit">
+    <li><b>标本太老。</b>大量证据来自 LLaVA-1.5：576 个 token、CLIP、一维位置编码、一补丁一 token。今天的主流是原生分辨率、几千 token、M-RoPE、切片。位置驱动的结论（比如剪枝偏好图像顶部）在新架构上可能整个消失，而很少有人回去复验。</li>
+    <li><b>交叉注意力架构几乎没覆盖。</b>用独立交叉注意力层读图的模型，路由结构不一样；阻断和替换的方法能搬过去，但没人在同样深度上复现过那些结论。</li>
+    <li><b>图像的「最小对照」很难造。</b>文本替换一个词就行；图像想只改一个事实、不动别的，非常难。加噪声会偏离分布，编辑图又会顺带改别的。这一条直接限制了最强工具（激活替换）的可靠性。</li>
+    <li><b>长推理几乎没测。</b>生成越长，对图像的依赖越低，幻觉同步上升；推理模型可能先写几千个 token 再回答，但「它到底还在看图，还是已经飘走了」几乎没有系统测量。计数准确率随思考 token 先升后降，只是现象。</li>
+    <li><b>闭源只能测行为。</b>最强的模型不给权重，只能靠盲测基线和反事实图从外部敲。</li>
+    <li><b>没有公认的「解释对不对」的基准。</b>一个看起来合理的解释可能就是错的；除了逐案做干预，没有通用评估标准——这是整个可解释性领域的软肋。</li>
+  </ul>
+  <p><b>对做具身的人，最值得带走的是三句话。</b>一，<b>先问「这条信息在哪一段丢的」，再问「换什么模型」</b>——顺序反了就是烧钱。二，<b>注意力是线索不是结论</b>，任何基于热力图的剪枝/裁剪，都要先在自己的提示格式上做消融验证：同一篇里两条路（图像直连答案位）在 GQA 上无效、在另一个提示格式下却是主路，这种分歧不是谁错了，是提示格式不同。三，<b>基准分数要拆开报</b>：不给图的分数、给图的分数、语言底座的分数，三个数才能说明你的模型到底「看见」了多少。放到具身场景里同理——VLA 在仿真里刷分，先测一遍「把相机遮住还能拿多少分」，往往比再刷两个点更有信息量。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ srini-anudh.github.io《What Happens Inside a VLM》· 公众号 human five（2026-12-10）</footer>
+</div></body>
+</html>

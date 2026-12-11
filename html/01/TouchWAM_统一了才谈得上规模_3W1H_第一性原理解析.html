@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>最强开源触觉灵巧操作模型来了，TouchWAM多榜单登顶，数据模型全开源</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>最强开源触觉灵巧操作模型来了，TouchWAM多榜单登顶，数据模型全开源<span class="sub">67 个触觉区域 · 24 个关节槽位 · 接触估计扩十倍 · 三分支流匹配 · 67 毫秒反射</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five（破晓智能 Phanes AI 官方发布）</div>
+    <div><b>公众号发布</b> 2026-12-10</div>
+    <div><b>关键词</b> 触觉灵巧操作 · 统一表征 · 跨本体 · 接触估计 · 世界动作模型</div>
+    <div><b>原文</b> 破晓智能 TouchWAM 发布稿 · 论文 arXiv 2612.09653 · 权重与数据全开源</div>
+    <div><b>类型</b> 厂商技术发布 · 有 arXiv 预印本 · 未经同行评审 · 自评自测</div>
+    <div><b>一句话</b> 触觉的瓶颈不是传感器不够好，是十三种手说的十三种方言</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>灵巧操作的死结看起来是「触觉数据太少」，其实是<b>「数据合不到一起」</b>：不同机械臂的原点朝向不同，不同灵巧手的 0 号关节长在不同手指上，不同触觉传感器一个输出形变图、一个输出压力值。TouchWAM 的全部工作量都花在「翻译」上——67 个解剖触觉区域、24 个统一关节槽位、一套法兰坐标系，把 29 个来源、8,048 小时数据并进同一张表；再用视频估接触，把 529 小时实测触觉扩到 5,029 小时。证据很硬：同样数据同样架构，统一表征比原始表征在十项真机任务上高 <b>9.8 个百分点</b>，而且数据越多差距越大。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组形式化</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一台把「方言」翻译成「普通话」的触觉数据工厂</h2>
+  <p>先把它的成分说清楚：这是一篇<b>厂商技术发布稿</b>（随附 arXiv 2612.09653 预印本），有方法、有大量自测数据，但<b>没有经过同行评审，也没有第三方复现</b>。所以读它的正确姿势是：把架构与表征方案当技术参考，把榜单数字当厂商口径看——后面的局限一节会专门拆它的对比口径。</p>
+  <p>它要解决的问题一句话就能说完：<b>多指灵巧手 + 触觉</b>是精细操作（裱花、打包汉堡、精密插拔）的物理基础，但真实交互数据稀缺，且跨硬件高度割裂，于是灵巧操作与触觉数据无法统一、无法跨本体复用，直接卡死了规模化训练。</p>
+  <table>
+    <tr><th>环节</th><th>做法</th><th>规模 / 数字</th></tr>
+    <tr><td>预训练语料</td><td>29 个数据来源，跨本体统一</td><td><b>8,048 小时</b>（机器人 3,425 h + 人类 4,623 h）</td></tr>
+    <tr><td>统一触觉表征</td><td>按解剖位置定义 <b>67 个标准触觉区域</b>；17 种传感器实测数据训练共享编码器</td><td>跨传感器迁移相关系数 <b>&gt;0.99</b></td></tr>
+    <tr><td>统一关节槽位</td><td>按解剖位置与运动方向定义 <b>24 个槽位</b>，已完成 18 款手映射</td><td>12 款手、<b>748 小时</b>进入统一训练</td></tr>
+    <tr><td>统一坐标系</td><td>以法兰为末端参考点，X 前 / Y 左 / Z 上，统一旋转约定</td><td>3,425 h 跨本体轨迹汇入同一动作空间</td></tr>
+    <tr><td>接触估计</td><td>TouchAnything-v2：视频 + 三维手形 → 404 个表面点的接触状态与强度</td><td>F1 <b>54.26%</b>（对照 HOPE 40.42%）；补标 4,500 h</td></tr>
+    <tr><td>模型</td><td>视频 / 动作 / 触觉三分支；30 层主干，触觉分支每 5 层交互一次</td><td>预测约 1 s 视频、32 步动作、8 帧触觉</td></tr>
+    <tr><td>仿真评测</td><td>HandsOn 43.0 / Bench2Dex 69.3 / UniVTAC 93.0 / DexJoCo 80.4</td><td>四项基准均第一（厂商口径）</td></tr>
+    <tr><td>真机评测</td><td>双臂 22 自由度灵巧手，十项任务，各 520 次试验</td><td>等权平均 <b>60.1%</b>，第二 OpenWAM 45.8%</td></tr>
+  </table>
+  <p>它开源的东西比一般「发布」实得多：权重、跨本体预训练语料（含审计规范与语言标注）、训练与推理基础设施、统一触觉编码器权重、67 区域注册表、18 款手的关节映射与转换工具，以及 TouchAnything-v2 的权重与在线演示。这一点值得单独记一笔——<b>它把「翻译层」本身开源了</b>，而不只是发一个权重。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这不是「又一个大模型」，是<b>一套让异构硬件能互相借数据的规定动作</b>：统一描述接触、统一描述关节、统一描述末端位姿，然后才谈得上 scale。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「方言不通」推到「触觉是验证器不是装饰」</h2>
+
+  <h3>公理一：数据不是不够多，是合不到一起</h3>
+  <p>原文把病灶写得很具体：同一个动作，不同机械臂的坐标系与旋转约定不同；不同灵巧手的关节编号与运动方向不同（XHand1 的 0 号关节在拇指，Inspire 的 0 号关节在小指）；即使同一次指尖按压，不同传感器记录的可能是形变图，也可能是压力值。于是「直接按关节编号合并数据」的结果是——不同手指的动作互相混淆。</p>
+  <p>打个比方：这就像<b>十个省各有一套方言写菜谱，你直接把十本菜谱装订成一本书</b>。字数变多了，但读者分不清「盐少许」在哪个省是几克。装订得再厚也没用，得先统一度量衡。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">判断一个跨本体数据集有没有用，别数小时数，先问：<b>它的关节、末端位姿、接触，各自用的是不是同一套坐标与语义</b>。没有统一，小时数只是噪音。</div></div>
+
+  <h3>公理二：统一表征的收益是「随规模放大」的，这才是它能叫 Scaling 的原因</h3>
+  <p>原文做了一个很干净的对照：同样的数据、同样的架构、同样的初始权重与微调策略，只改一件事——一组保留各设备原始表征，一组统一触觉、关节、机械臂运动的表征方式。结果：用全部 8,048 小时预训练后，两组在十项真机任务上的平均成功率是 <b>50.3% 对 60.1%</b>，差 9.8 个点，而且<b>数据越多，差距越大</b>。</p>
+  <p>这个「随规模放大」的性质比 9.8 这个数字本身重要。如果统一表征只在数据少的时候有用，那它只是个补丁；正因为收益随数据增长，它才是一条<b>定理式的结论</b>：想 scale，先统一。这也顺带解释了为什么这个领域过去「堆数据不见效」——不是堆得不够，是堆的是一堆方言。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">任何跨本体工作的第一笔预算，应该花在<b>对齐</b>上，而不是花在更大的模型或更多的采集上。对齐没做，后面每一步都在打折。</div></div>
+
+  <h3>公理三：实测触觉只有十分之一，剩下的靠「从视频里估接触」补</h3>
+  <p>8,048 小时示范里，真正带实测触觉的只有 <b>529 小时</b>。这是个结构性短缺：触觉手套、指尖传感器都贵，且只在少数采集场景里有。它的解法是 TouchAnything-v2——用视频画面 + 三维手部形态，逐帧估计手掌与手指内侧 <b>404 个表面点</b>的接触状态与相对强度。</p>
+  <p>训练里有个小技巧值得记：以 <b>50% 的概率把视频片段中的三维手部姿态替换成固定姿态</b>，逼模型靠「手和物体的空间关系与相对运动」判断接触，而不是靠手的绝对姿态抄近路。结果 F1 达到 <b>54.26%</b>，比对照方法 HOPE（40.42%）高 13.84 个点；用这套估计给 4,500 小时人类第一视角视频补上接触标签，可用数据从 529 小时扩到 <b>5,029 小时</b>。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">F1 54% 的接触估计器，严格说是个「弱标签生成器」。它能用的前提是：<b>训练目标对标签噪声有容忍度</b>（这里是掩码区分「未测量」与「无接触」）。这条对任何「用弱标签扩数据」的做法都成立——先想清楚模型怎么消化噪声，再扩。</div></div>
+
+  <h3>公理四：预测和反应必须分频，一个模型扛不了两个时间尺度</h3>
+  <p>原文举了个非常好的例子：机器人把罐子放稳在桌上后松手，指尖压力会自然下降；但罐子还在半空时，同样的压力变化意味着它在滑落。<b>同样的触觉信号，含义取决于当前的操作状态</b>——这决定了「看一眼再动」和「边动边纠」必须分开。</p>
+  <p>它的做法是：主模型低频规划（预测约 1 秒后的视频、32 步动作、8 帧触觉），另设一个轻量高频触觉反馈模块，把预测触觉与实时触觉比对，偏差超阈值就立刻修正手指动作，同时触发主模型提前规划。仿真里对抓握中的物体施加峰值达物体重量 4 倍的随机方向推力，引入反馈后平均成功率从 <b>53.1% 提到 62.0%</b>，九项任务里八项提升；触发动作修正的中位响应时间 <b>67 毫秒</b>。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">「大模型 + 高频小反射」这个结构，在触觉上不是可选项，是必然。因为接触事件的物理时间常数是毫秒级，而大模型的一次前向是几十到几百毫秒——频率对不上，再强的模型也只能事后知道东西掉了。</div></div>
+
+  <h3>公理五：触觉的价值是「提高上限」，不是「替代视觉」</h3>
+  <p>它做了一个很克制的实验：固定训练好的模型，只改执行时能不能读到触觉。四项对接触敏感的真机任务，各 20 次、共 80 次试验，结果总成功次数从 <b>30/80（37.5%）提到 39/80（48.8%）</b>；转移蛋糕多成功 3 次，按遥控器、拧药瓶盖、翻书各多 2 次。</p>
+  <p>而纯视觉版本（去掉触觉传感器）在 Bench2Dex 26 项任务上平均 <b>63.9%</b>，仍然是纯视觉组第一——只比完整版（69.3%）低 5.4 个点。这说明它的底座不依赖触觉，触觉是<b>加分项</b>。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">这决定了它的落地路径：<b>没有触觉硬件的机器人也能用</b>（拿纯视觉版），有触觉的能多拿几个点。反过来讲，触觉不是灵巧操作的门票，是把「快成了」变成「稳了」的那一下。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：三层翻译 + 一个三分支模型 + 一组对照实验</h2>
+  <p>它的工程结构可以拆成「三层翻译、一个模型、一套对照」。三层翻译解决数据能不能合；一个模型解决三个模态怎么协同；对照实验解决「增益到底从哪来」。</p>
+
+  <h3>第一层：统一触觉（67 个区域 + 共享编码器）</h3>
+  <p>先按解剖位置在手指、掌面、手腕、前臂、夹爪上定义 67 个标准触觉区域，用归一化表面坐标把不同设备的空间位置对起来；再基于 17 种传感器的实测数据，用<b>掩码预测 + 共享物理量监督</b>训练一个统一编码器，把「触觉图像 / 表面形变场 / 力与压力读数」三类异构信号映射到结构一致的隐空间。</p>
+  <p>验证方式值得抄：在指尖形变与压力手套之间做<b>跨传感器双向迁移</b>，接触力与接触位置的读出相关系数都超过 0.99；接入预训练没见过的新传感器，也能直接对齐进同一隐空间，不改模型结构。这等于说翻译层是「可插拔」的，不需要为新硬件重训主干。</p>
+
+  <h3>第二层：统一关节槽位（24 个）与统一坐标系（法兰原点）</h3>
+  <p>关节层按解剖位置与运动方向定义 24 个槽位——比如食指根部的弯曲与侧摆算两个独立槽位；某款手没有对应自由度，训练时直接跳过该槽位。这样接新硬件只需建映射表，不动模型。</p>
+  <p>末端层以「机械臂与灵巧手连接的法兰」为参考点，保留各机器人自己的基座原点，但统一坐标轴方向与旋转约定（X 前、Y 左、Z 上），状态描述位姿、动作描述相对位移与旋转。原文的例子很直观：某开源数据集里 G2A 的 Y 轴向下为正，机械臂往上抬 5 厘米，Y 坐标反而减少 5 厘米——不统一，这种数据就是毒药。</p>
+
+  <h3>第三层：从视频估接触（弱标签扩数据）</h3>
+  <p>TouchAnything-v2 逐帧输出 404 个表面点的接触状态与强度。这一步把「有传感器的昂贵数据」和「没有传感器的海量视频」接上了，是 529 小时变成 5,029 小时的全部原因。</p>
+
+  <h3>一个模型：三分支 + 每 5 层交互</h3>
+  <p>视频与动作构成 30 层主干，每层互交互；触觉是轻量独立分支，每 5 层进主干一次。这样设计的好处是<b>加传感器不用扩主干</b>，同时还能兼容没有触觉的数据。三路都用流匹配（Flow Matching）训练，按各样本实际具备的模态算损失，用掩码严格区分「未测量区域」与「无接触区域」；并以 10% 概率整段丢弃历史触觉，让模型在没有实时触觉时也能靠视觉与本体状态稳住。</p>
+
+  <h3>一套对照：把「增益来自哪」拆开</h3>
+  <table>
+    <tr><th>对照问题</th><th>怎么做的</th><th>结论</th></tr>
+    <tr><td>统一表征有没有用</td><td>同数据、同架构、同权重、同微调，只切表征方式</td><td>50.3% → <b>60.1%</b>，且随数据量放大</td></tr>
+    <tr><td>触觉实时读数有没有用</td><td>固定模型，只开关执行时能否读触觉</td><td>30/80 → <b>39/80</b>（37.5% → 48.8%）</td></tr>
+    <tr><td>高频反射有没有用</td><td>仿真施加 4 倍体重的随机推力</td><td>53.1% → <b>62.0%</b>，中位响应 67 ms</td></tr>
+    <tr><td>能不能适配新手</td><td>未见过的 Orca / RH5DG2，四项仿真任务</td><td>原始格式 50 条示范 51.0%；统一表示 <b>30 条</b>示范 57.5%</td></tr>
+    <tr><td>没有触觉还能不能用</td><td>纯视觉版本，Bench2Dex 26 项</td><td><b>63.9%</b>，纯视觉组第一</td></tr>
+  </table>
+  <p>这五组对照是这篇里最值得学的地方：它没有只报「我们第一」，而是把增益逐项归因到具体设计上——表征、实时触觉、反射频率、映射表、纯视觉兜底，一项一个实验。哪怕数字是厂商自测，这个实验设计本身是可复用的。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组形式化：翻译、协同、反射各写成一道题</h2>
+  <p><b>说明：原文是发布稿，正文没有给出显式公式（论文有方法描述但本稿未列式）。以下三组是按原文流程整理的形式化表达，非原文照抄</b>——目的是把「统一表征」「三路协同」「高频反射」三件事写成可以被检验的目标函数，而不是停在流程描述上。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 统一触觉编码器：掩码预测 + 共享物理量监督</div>
+    <div>\[ \theta^{\star}_{\text{tac}}=\arg\min_{\theta}\ \mathbb{E}_{(x,m)\sim\mathcal{D}_{\text{tac}}}\Big[\sum_{i\in\Omega_{\text{mask}}}\big\lVert f_{\theta}(x)_{i}-y^{\text{phys}}_{i}\big\rVert^{2}+\lambda\sum_{i\in\Omega_{\text{vis}}}\big\lVert f_{\theta}(x)_{i}-y^{\text{tac}}_{i}\big\rVert^{2}\Big] \]</div>
+    <div class="exp">说人话：f 是那个共享编码器，x 是任意一种触觉信号（形变图也行、压力阵列也行）。第一项在「故意遮住的区域」上要求它预测<b>共同的物理量</b>（接触力、接触位置）；第二项在「有真实传感器的地方」上要求它还原读数。这两项一夹，编码器就被迫把十三种方言翻译成同一套语义——这正是「20 种传感器共用一个编码器」能成立的原因。跨传感器相关系数 0.99，就是这道题解对了的证据。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 三分支联合训练：按模态可用性加权</div>
+    <div>\[ \mathcal{L}=\sum_{k\in\{\text{vid},\text{act},\text{tac}\}}\mathbb{1}\{k\in\mathcal{M}\}\,\lambda_{k}\,\mathcal{L}^{\text{FM}}_{k},
+    \qquad
+    \mathcal{L}^{\text{FM}}=\mathbb{E}\big\lVert v_{\theta}(z_{\sigma},\sigma)-(\epsilon-z_{0})\big\rVert^{2} \]</div>
+    <div class="exp">说人话：三个分支各用流匹配（把噪声一步步推回目标），但每条的损失只在<b>这条样本真的有这个模态</b>时才算——M 是这条样本具备的模态集合。这一条极其重要：正因为可以缺模态，纯视频、纯动作、带触觉的样本才能混在一个 batch 里训；也正因为掩码要区分「未测量」和「确认为无接触」，那个「没测」的区域才不会被当成「没接触」教坏模型。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 触觉反射：偏差超阈值就接管</div>
+    <div>\[ e_{t}=\big\lVert \hat{c}_{t}-c_{t}\big\rVert_{\text{w}},
+    \qquad
+    a_{t}\leftarrow a_{t}+\kappa\,J^{\dagger}\,\mathrm{sat}\!\big(e_{t}-\tau\big), \quad \text{当 } e_{t}>\tau \]</div>
+    <div class="exp">说人话：c 是实测接触，带帽的是主模型预测的接触，两者差多少用权重 w 加起来得到 e。差得超过阈值 τ，就按雅可比伪逆把手指动作往「把偏差拉回来」的方向推一下（sat 限幅，别推过头），同时通知主模型提前重规划。这一式解释了为什么它能在 67 毫秒内响应：反射不算规划，只算一次残差修正——<b>把「想」和「纠」拆开，才有两个数量级的时间差</b>。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：翻译层是真贡献，榜单要打折看</h2>
+  <p><b>真价值在「翻译层」，不在榜单。</b>67 区域注册表、24 关节槽位、法兰坐标系这三件东西，是任何跨本体团队都要自己踩一遍的坑，它把坑填平还开源了。更关键的是那个「统一 vs 原始」的对照实验：它把「为什么过去堆数据不见效」这件事量化了——不是数据少，是方言多。这条结论对做数据的人比对一个模型权重更有用。</p>
+  <p><b>局限必须点明，其中有两条是硬伤。</b></p>
+  <ul class="crit">
+    <li><b>厂商自评、无同行评审、无第三方复现。</b>四项仿真基准、十项真机任务、520 次试验全是自家跑自家，测试协议、任务难度、基线调参预算都不透明。这类数字的正确读法是「不比同类差」，而不是「第一」。</li>
+    <li><b>对比口径不对等。</b>原文自己括注了：Bench2Dex 上 GPT-6 Astra 的 61.5% 是「仅在单通道、10 倍执行步数预算、带上下文学习」下测的，其余方法是标准四通道均值；HandsOn 上拿 GPT-6.2 Astra 的 9.2% 来比也不公平——那是通用基座直接零样本跑灵巧操作，本来就不是同类系统。这种对比能说明「专用系统强于通用基座」，但撑不起「大幅超越前沿大模型」的说法。</li>
+    <li><b>60.1% 的绝对水平要看清。</b>十项任务等权平均 60.1%，意味着<b>四成的试验是失败的</b>。灵巧操作还没到能上产线的程度，这个数字不能被「第一」两个字盖过去。</li>
+    <li><b>接触估计器 F1 只有 54%。</b>用它扩出来的 4,500 小时是弱标签数据，误差会进模型。原文没有报告「仅用实测触觉 vs 混入估计触觉」的分离消融，所以「扩到 5,029 小时到底净赚多少」这件事，读者无法独立判断。</li>
+    <li><b>依赖特定硬件栈。</b>统一表征的前提是「能建映射表」——18 款手、17 种传感器之外的新硬件，仍要人工做映射与注册。这层人工成本被开源工具降低了，但没有消失。</li>
+  </ul>
+  <p><b>怎么用这篇。</b>要做跨本体数据：直接抄它的三层翻译（触觉区域 / 关节槽位 / 法兰坐标系），这是最省时间的一段。要做触觉模型：记住「三分支 + 每 5 层交互 + 10% 丢触觉」这套配比，以及「高频反射另开一路」的结构——后者是 67 毫秒的来源。要看结论：把榜单当营销，把 50.3%→60.1% 这个自控对照当证据。一句话收尾：<b>它证明的不是「触觉模型能赢」，而是「统一了才谈得上规模」</b>，而后者对整条具身数据链都成立。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 破晓智能 TouchWAM 发布稿 · arXiv 2612.09653 · 公众号 human five（2026-12-10）</footer>
+</div></body>
+</html>
