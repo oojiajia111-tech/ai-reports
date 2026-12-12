@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sim-to-Real Gap 究竟有多大？</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>Sim-to-Real Gap 究竟有多大？<span class="sub">不是一个数字，是四层抽象各自漏一点 · 为什么走路能迁移、抓握却不能 · 精度-速度-通用性不可能三角</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-12</div>
+    <div><b>关键词</b> 物理仿真 · 接触模型 · Lococmotion vs Manipulation · Sim-to-Real</div>
+    <div><b>原文</b> toruowo 技术博客（2026-11-29），作者用 Claude 辅助制图与校对</div>
+    <div><b>类型</b> 个人观点 · 技术随笔 · 无新实验数据 · 无同行评审</div>
+    <div><b>一句话</b> Gap 多大取决于你拿仿真做什么，而不是仿真本身标多少分</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这篇博客干的事，是把「Sim-to-Real Gap 有多大」这个含糊问题拆成一句可操作的话：<b>Gap 不是一个百分比，而是每一层抽象各自漏一点的累加</b>——资产模型、接触解算、渲染，任何一层都可能错位。所以正确答案永远是「看你拿仿真做什么」：走路主要靠本体感觉、接触精度要求低、不靠渲染，Gap 小到能直接用；抓握要靠视觉、要毫米级接触、还要碰可变形物体，每一层误差都被放大。文章最锋利的一刀是那个不可能三角——<b>精度、速度、通用性，你只能同时占两个</b>。制造业砸时间换精度，机器人学习反过来拿精度换速度和通用。看清这一点，「为什么走路能迁移、抓握却不能」就不再神秘。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组形式化</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：把「仿真差距」拆成四层会漏的抽象</h2>
+  <p>先把材料说清楚：这是一篇<b>个人技术博客</b>，不是论文，没有新实验、没有消融、没有基准表。它的价值在于把散落的工程共识整理成一张地图。作者的核心主张是——每一个物理仿真器，都是四层东西的组合，而<b>每一层都是 Gap 的潜在来源</b>：</p>
+  <table>
+    <tr><th>抽象层</th><th>它负责什么</th><th>这一层怎么漏</th></tr>
+    <tr><td><b>资产表示</b><br>Asset Representation</td><td>定义刚体的形状、外观与物理参数（质量、静摩擦等）</td><td>模型不准、质量参数错得离谱</td></tr>
+    <tr><td><b>接触物理</b><br>Contact Physics</td><td>怎么检测接触、产生什么力、允不允许轻微穿透，加接触求解器</td><td>接触分辨率有偏差、力算错</td></tr>
+    <tr><td><b>渲染</b><br>Rendering</td><td>把仿真状态变成相机能看到的 RGB、深度、触觉读数</td><td>视觉输入学习时，渲染不准直接误导策略</td></tr>
+    <tr><td><b>软件抽象</b><br>环境 API / GPU 并行 / RL API</td><td>把上面三层包成可批量训练的环境</td><td>本身不太产生物理 Gap，但常被误当成仿真器本身</td></tr>
+  </table>
+  <p>作者顺手给了一条仿真器发展时间线，帮人把熟知的名字归位：CPU 路线从 ODE（2001）、Gazebo、Bullet 到 MuJoCo（2012）、PyBullet、Drake；GPU 路线从 PhysX、Isaac Gym（2020）、Orbit 到 Isaac Lab（2024），另一支是 SAPIEN→ManiSkill；近年的新玩家是 MJX、Genesis、Newton、MuJoCo Warp、SuperDex，全都 GPU-first。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">Sim-to-Real Gap 不是一个能报出来的数，而是<b>四层抽象各自的不确定性之和</b>；说「Gap 大」之前，先说清是哪一层、在什么任务上大。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「两个方块」推到「走路能迁移、抓握不能」</h2>
+
+  <h3>公理一：物理仿真从根上就是近似解，不是精确解</h3>
+  <p>先从一个理想问题出发：一堆永不互相穿透、遵守教科书库仑摩擦的刚体，求它们在任意交互中的状态。这问题<b>很难精确解，有时甚至无解或多解</b>。所以仿真只能退而求其次做近似：把连续时间离散成固定步长，用接触模型规定「碰上了会怎样」，再用数值求解器算出实际的力。</p>
+  <p>光是两个方块落到地上，就能演出一堆怪象：软接触下底部方块会嵌进地面约 1 厘米，撞击时再嵌入 3 厘米以上；把接触刚度调太高，振动周期里步长太少，求解器会过冲，整个堆叠<b>凭空获得能量，上面的方块直接飞起约 2 米</b>；步长太大同理；20 公斤方块砸到 1 公斤方块上，会像橡胶一样一直弹——因为刚度参数本来是按 1 公斤调的。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">这些不是 bug，是<b>近似的必然代价</b>。从「两个方块」的尺度去看，你就明白复杂机器人手里那点偏差是从哪来的了——它们只是同类误差被放大了很多倍。</div></div>
+
+  <h3>公理二：Gap 来自每一层抽象，物体和交互越复杂，偏差只会更大</h3>
+  <p>一个不准确的方块模型、一个错得离谱的质量参数、一次有偏差的接触解算、一个不准的渲染——每一层都往 Gap 里添一份。现在把方块换成一只手：30 多个刚体、20 多个关节、柔软的指尖垫，同时抓多个物体，还会自己碰自己。偏差不是线性增加，而是随着接触点和自由度组合爆炸。</p>
+  <p>更关键的是——<b>真实世界本身就不重复</b>。同一个机器人沿同一条直线推同一个钢块 200 次，推到 15 厘米处，最终位置仍散落在 3.4 到 11.7 毫米之间（Yu et al. 2016）。这不是仿真不够好，是现实本来就带噪声。所以 Gap 里有一部分是<b>世界的随机性</b>，仿真再准也消不掉。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">把「仿真 vs 现实」想成两个确定值的差，是错的。现实是个分布，仿真也是个分布；差距是<b>两个分布对不对得上</b>，不是两条曲线重不重合。</div></div>
+
+  <h3>公理三：Locomotion 能迁移，是因为它恰好绕开了最难的几层</h3>
+  <p>文章正面回答了那个高频问题：为什么走路能 Sim-to-Real，抓握却不行？拆开看是三条具体原因：</p>
+  <ul>
+    <li><b>靠本体感知，不靠渲染。</b>走路主要用关节本体感觉，近期虽加了感知，精度要求远低于抓握，所以渲染这层基本不构成问题。</li>
+    <li><b>接触精度要求低。</b>SONIC 用 Unitree G1，足端跟踪误差约 54 毫米，但 124 个动作里 123 个照样成功。换成抓握，54 毫米的误差早就抓空了。</li>
+    <li><b>先把电机模型标定准。</b>在 ANYmal 上，用理想化电机模型训练的策略连一步都迈不出去、直接摔倒；换成学习到的电机模型才解决（Hwangbo et al. 2019）。也就是说，走路能做到，是因为有人<b>老老实实把那一层建模准了</b>。</li>
+  </ul>
+  <p>而这三条到 Manipulation 里几乎都不成立：要处理可变形物体、要用触觉和视觉、接触模式多到数不清。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">「走路成功」不是因为仿真更懂走路，而是因为<b>走路对仿真更宽容</b>。把这套宽容假设直接搬到抓握上，必然翻车。</div></div>
+
+  <h3>公理四：剩下的 Gap，集中在三类「仿真最怕」的任务上</h3>
+  <p>好消息是，大量刚性、准静态的夹爪任务已经被仿真建模得不错，并成功迁移到真机。作者判断<b>剩下的 Gap 集中在三种场景</b>：</p>
+  <ol>
+    <li><b>复杂材料</b>——他试过做削皮项目，发现水果根本没法建模；据他所知还没有任何策略能在仿真里模拟削皮本身并迁移到真机。</li>
+    <li><b>复杂传感输入或状态估计</b>——需要触觉或视觉的任务，传感器模型准不准极其关键，又极其难建。</li>
+    <li><b>大量不可预测接触</b>——多指灵巧手的接触模式太多，连抓握和交接这种「看起来简单」的动作都难可靠迁移。</li>
+  </ol>
+  <div class="step"><div class="t">推论 4</div><div class="d">判断一个机器人任务现在能不能靠仿真解决，先看它落不落在这三类里。<b>落在里面，就别指望立刻 Sim-to-Real</b>；落在外面，成功率通常已经不错。</div></div>
+
+  <h3>公理五：仿真器逃不掉精度-速度-通用性的不可能三角</h3>
+  <p>既然有 Gap，为什么不直接造个更准的仿真器？作者的观察是，仿真器必须在三者间取舍：<b>精度（Accuracy）、速度（Speed）、通用性（Generality）</b>。制造业仿真优先精度——领域窄、参数可拟合，单次跑几小时也能接受；机器人学习反过来，优先速度和通用性，能容忍较低精度。</p>
+  <p>这条公理把前面所有争论收了口：<b>没有「最好的仿真器」，只有「对某个用途最合适的取舍」</b>。为评估造一个慢而准的，为大规模训练造一个快而泛的，两者不该是同一个东西。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">看到「某仿真器比另一个更真实」的争论，先问一句：<b>拿它干嘛？</b>脱离用途比精度，等于脱离场景比 Gap 大小，都是无效比较。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：把「Gap 有多大」变成一个可回答的问题</h2>
+  <p>文章没有给出一套操作流程，但把决策逻辑讲得很清楚——落到具体使用上，就三条：</p>
+  <h3>1. 先按用途分，再谈 Gap</h3>
+  <p>如果你做的是仿真评估（Sim Benchmark）、Real-to-Sim / Sim-to-Real 的工具链，或者大规模合成数据集，那么 Gap 的大小直接决定生意成不成立——这也是作者点出的三个尚有商业机会的方向。如果你做的是策略训练，那要看任务是否落在公理四的三类里。</p>
+  <h3>2. 盯住那几个还没解的问题</h3>
+  <ul>
+    <li>不同任务对接触精度和仿真速度要求不同，能否<b>智能化、可扩展地动态调参</b>来省算力？</li>
+    <li>在仿真质量、感知和控制三者之间，怎么权衡？</li>
+    <li>怎么拿到一个包含海量资产、且物理属性都准确的语料库，造出类似互联网规模 LLM 数据那样的机器人数据资源？</li>
+  </ul>
+  <p>作者还提了一个诚实的开放问题：长期看，遥操作/手持设备采真机数据、视频世界模型、仿真这三条数据路线哪条最值得投入？他认为<b>最终可能是三者结合</b>，但哪条占主导，现在判断不了。</p>
+  <div class="box good"><b>最实用的一句话</b>：别问「Sim-to-Real Gap 有多大」，要问「在我要做的这个任务上、用我这档算力和速度、拿结果去干什么，Gap 够不够小」。同一个仿真器，换个用途，答案完全不同。</div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Fourth</span>三组形式化：把定性的 Gap 写成可分析的式子</h2>
+  <p>原文是博客，通篇没有公式。下面三组是<b>按原文论述整理的形式化表达，非原文照抄</b>——目的是把「四层漏一点」「现实是分布」「不可能三角」这三个定性判断写成能分析的形式。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · Gap 的分解：四层误差的累加</div>
+    <div>\[ G \;=\; G_{\text{asset}}+G_{\text{contact}}+G_{\text{render}}+G_{\text{solver}},
+    \qquad
+    G_{\text{contact}}=g(\mu,\ k,\ m,\ \Delta t)\Big|_{\text{模型}\ \ne\ \text{现实}} \]</div>
+    <div class="exp">说人话：总 Gap 是资产、接触、渲染、求解四层误差之和。第二行点出接触误差取决于摩擦系数、刚度、质量、步长——正好对应文章里「调刚度方块飞起来」「20kg 砸 1kg 一直弹」那几个例子。哪一层失真，就在哪一项上花力气。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 现实是分布：迁移看的是分布对齐，不是点对齐</div>
+    <div>\[ p_{\text{real}}(x),\ \ p_{\text{sim}}(x),
+    \qquad
+    G_{\text{true}}=\mathcal{D}\big(p_{\text{real}}\,\|\,p_{\text{sim}}\big),
+    \quad
+    x_{15\text{cm}}\in[3.4,\,11.7]\ \text{mm} \]</div>
+    <div class="exp">说人话：现实和仿真各自是个分布，真正的 Gap 是两者的距离，不是两串确定数字的差。那个「推 200 次、位置散在 3.4 到 11.7 毫米」就是证据：现实本身带方差。所以仿真要学的不是复刻某一次，而是覆盖整个分布。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 不可能三角：在约束下只能取两样</div>
+    <div>\[ \max\ \big\{\alpha\,\text{Acc}+\beta\,\text{Speed}+\gamma\,\text{Gen}\big\}
+    \quad \text{s.t.}\quad
+    \text{Acc}+\text{Speed}+\text{Gen}\ \le\ C,
+    \quad (\text{选其二}) \]</div>
+    <div class="exp">说人话：精度、速度、通用性三者加起来有个上限 C，你不可能全要。制造业把权重压在 Acc 上（慢也认），机器人学习把权重压在 Speed 和 Gen 上（忍一点精度）。这条解释了为什么「造个又快又准又通用的仿真器」在工程上一再落空——不是不想，是约束不允许。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一张好用的地图，但不是一张测量图</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>「四层抽象」这张分解图很实用</b>：出问题时能一层层排查，不用笼统地怪「仿真不真」。第二，<b>「走路宽容、抓握苛刻」的解释很到位</b>——本体感知 vs 视觉、54 毫米 vs 毫米级、ANYmal 电机模型，三个具体证据把一件模糊的事讲透了。第三，<b>不可能三角是个好框架</b>，它让「用哪个仿真器」从信仰之争变成用途匹配。</p>
+  <p><b>但局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>它是个人博客，观点为主，无新实验数据、无同行评审。</b>引用的数字（54 毫米、3.4–11.7 毫米）来自别人工作，本身可靠，但「商业机会在哪」这类判断靠的是交流观察，不可证伪。</li>
+    <li><b>「取决于具体情况」有时是回避定量。</b>这是全文最正确的判断，也最容易变成万能答案——读完你知道要看场景，却仍不知道某个具体任务 Gap 到底几个毫米。</li>
+    <li><b>没有给出 Gap 的统一度量。</b>四层误差之和是本文的思路（见式 1），但作者没定义怎么测、怎么加，落地时要自己造尺子。</li>
+    <li><b>对商业机会的乐观带保留。</b>作者自己说对几家朋友的公司做了天使投资，还调侃「不确定是否比赌场健康」——这段是可信的背景披露，也提示读者对机会判断打折。</li>
+    <li><b>数据战略没有结论。</b>遥操作、视频世界模型、仿真三条路，作者承认判断不了、倾向三者结合——这恰好也是当前整个领域的真实状态，不是本文的缺点，但别指望从这里拿到答案。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当一张<b>诊断地图</b>：下次有人说「仿真能解决问题」，先按四层问 Gap 在哪一层；再说清任务是走路还是抓握、落在不在那三类难任务里；最后用不可能三角确认对方为这个用途做了正确的取舍。三个问题过完，基本能分清「真能用」和「PPT 里能用」。至于 Gap 到底多大——那要靠具体任务的测量回答，而不是任何一篇随笔。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ toruowo 技术博客《Sim-to-Real Gap 究竟有多大？》· 公众号 human five（2026-12-12）</footer>
+</div></body>
+</html>

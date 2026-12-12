@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜先把接口对齐，再谈跨机器人零样本</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>先把接口对齐，再谈跨机器人零样本<span class="sub">CanonMimic: A Canonical Interface for Zero-Shot Motion Tracking on Unseen Humanoids · Gaoxiang Zhao 等 · arXiv 2612.17317</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-10 · arXiv 2612.17317</div>
+    <div><b>关键词</b> 全身动作跟踪 · 跨本体泛化 · 规范接口 · 程序化身体生成 · 可微世界模型</div>
+    <div><b>一句话</b> 跨机器人失败，很多时候不是物理不同，而是人为定义没对齐</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>人形机器人动作跟踪想「一个策略打天下」，主流做法是堆更多机器人身体让策略自己吸收差异。CanonMimic 指出这条路混淆了两类差异：<b>真实的物理属性差异</b>，和<b>纯属人为约定的接口差异</b>（动作缩放、关节角零点、基座坐标系、IMU 装在哪）。后者本可以对齐，却被当成物理差异让策略去硬背，白白吃掉泛化能力。于是它先立一套规范接口把约定全部钉死，让每个策略输出在所有机器人上有一致物理含义；再程序化生成 285 个身体填满形态空间；最后用可微世界模型训练一个身体条件化的共享策略。结果：16 个未见人形机器人上零样本成功率 <b>94.4%</b>，同样 300 个身体的基线只有 69.9%——<b>先对齐接口，再谈学习</b>，这一个纪律就值 24.5 个百分点。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 五个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一个能零样本迁移到人形机器人的动作跟踪策略</h2>
+  <p>任务设定很明确：给定一段参考人体动作，策略要控制一台从没训练过的机器人把它跟出来。CanonMimic 的输出是一个共享策略 π_θ，输入是过去观测、参考动作和机器人物理描述 d_b，输出规范化的动作。整套方法由三块组成：</p>
+  <table>
+    <tr><th>模块</th><th>作用</th><th>消融收益</th></tr>
+    <tr><td><b>规范接口 Rules 1–4</b></td><td>把动作缩放、关节零点、基座系、描述单位统一，消除约定差异</td><td>77.8% → 94.4%（+16.6）</td></tr>
+    <tr><td><b>程序化身体生成</b></td><td>从 15 个模板生成 285 个身体，填满训练形态空间</td><td>75.8% → 94.4%（+18.6）</td></tr>
+    <tr><td><b>可微世界模型训练</b></td><td>在想象 rollout 中通过世界模型反传梯度优化共享策略</td><td>支撑多本体联合训练</td></tr>
+  </table>
+  <p>训练规模：15 个模板机器人 + 285 个生成身体 = 300 个训练身体；动作数据 120,700 段、约 246 小时；3000 次策略更新、约 1 小时（1 张 L40S 训练 + 1 张 A40 在线重定向）。评估在 16 个未见机器人上，每个机器人 9,049 段 held-out 动作。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">CanonMimic = <b>统一语言（规范接口）+ 见过足够多体型（程序生成）+ 会想象的训练法（可微世界模型）</b>，三者合起来才换来零样本。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：三条公理，从「同一个输出差 25 倍」说起</h2>
+
+  <h3>公理一：同一个动作输出，在不同机器人上可能是完全不同的动作</h3>
+  <p>主流做法把关节目标写成 q_ref + α_j·a_j，其中 action scale α_j = 0.25·τ_max/k_p。这是按各机器人的扭矩和刚度算出来的，于是同一个策略输出 a_j，在模板机器人上让腕关节转 0.06 rad，在另一台上转 1.54 rad——<b>差 25 倍</b>。策略根本学不到统一含义，它得为每台机器人重新记一套映射。这就是约定差异伪装成物理差异的典型。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">跨本体泛化的前提，是<b>让同一个符号在所有本体上指向同一件事</b>。接口不统一，再多训练身体也只是让策略背下更多套「方言」。</div></div>
+
+  <h3>公理二：真正该让策略学的，只有物理差异</h3>
+  <p>CanonMimic 把 embodiment 拆成约定 c_b 和物理属性 p_b，然后把 c_b 全部钉死成统一规范：动作缩放改成「每个 joint role 在模板上的中位数值」（固定常数）；关节角统一相对 canonical zero；基座系原点取两髋中点、朝向取骨盆姿态；IMU 统一取骨盆_link；身体描述全部无量纲化（长度除以腿长 L，力矩除以 MgL）。这样策略只需读 d_b 这一份纯物理描述，学的是「腿长、质量、扭矩不同该怎么调」，而不是「这台机器的接口怎么定义」。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">把问题切干净之后，<b>需要学的东西变少了，泛化反而更容易</b>。这就是「先对齐、再学习」的力量——它减少的是本不该由学习承担的工作量。</div></div>
+
+  <h3>公理三：模板身体只是孤立点，要用生成填满它们之间的空间</h3>
+  <p>就算接口对齐了，如果训练身体只有 15 个模板，未见机器人（尤其有奇怪髋/踝关节结构的）仍落在训练分布之外。程序化生成器从模板拟合出尺寸、质量、扭矩、转子惯量、刚度、阻尼的高斯分布，把标准差放大 1.5 倍、相关性减半来采样；还枚举了 6 个身体部位、71 种关节排布，特意注入模板里没有的排布（比如单轴踝关节）。结果 N2 机器人的成功率从 3.1% 飙到 94.8%——<b>正是因为它多了训练里没有的关节结构</b>。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">泛化不是靠策略「脑补」，而是靠训练分布<b>真的覆盖</b>了未见形态。生成器要敢往模板之外采样——尤其是结构类型，不只是尺寸数字。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：三阶段可微世界模型训练 + 消融证据</h2>
+  <h3>训练循环：采样 → 拟合世界模型 → 想象更新</h3>
+  <ol>
+    <li>策略在模拟器里收集轨迹，写入回放缓冲 D；</li>
+    <li>拟合可微世界模型 f_ω 去拟合状态转移（策略用 27 维 per-joint 物理描述 d_b，世界模型和 critic 用 154 维形态向量 m_b）；</li>
+    <li>冻结世界模型，策略在「想象」的 rollout 里更新，梯度穿过世界模型反传到策略参数，critic 估计末端回报。</li>
+  </ol>
+  <p>策略架构上，每个 joint slot 的描述转成一个 token，用一层自注意力混合（注意力偏置按运动学树距离索引），再对总结历史的 memory token 做一次注意力，每个 token 输出对应关节动作。</p>
+  <h3>消融说了什么</h3>
+  <ul>
+    <li><b>只看未见机器人，模板机器人上都 96–99%</b>——差异全在泛化上，不在拟合上。</li>
+    <li><b>规范接口单独贡献大</b>：LUS2 从 1.8%→97.3%，IGRIS-C 13.4%→94.7%，T2 50.6%→98.4%。</li>
+    <li><b>生成身体单独贡献大</b>：N2 +91.7、H1 +67.1、TRON 2 +42.2 个百分点。</li>
+    <li><b>关节结构是关键</b>：只变尺寸/质量/电机、保留模板关节结构时只有 86.4%，低于完整 94.4%；单轴踝关节的 N2 因此只有 15.2%。</li>
+    <li><b>MorphMimic 加规则也能到 90.2%</b>，说明规范接口本身价值巨大；CanonMimic 的剩余优势来自 per-joint 描述和自身网络。</li>
+  </ul>
+  <div class="box good"><b>关键结论</b>：94.4% 不是某个炫技模块带来的，而是「接口对齐 + 形态覆盖 + 可微训练」三件事的叠加。缺任何一件，未见机器人成功率都会掉 15–20 个百分点以上。</div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>五个公式：把「对齐、生成、优化」写出来</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 规范动作：同一个输出，同一个物理含义</div>
+    <div>\[ q^{\mathrm{sp}}_j=q^{\mathrm{ref}}_j+\alpha_j a_j,
+    \qquad
+    \alpha_j^{\mathrm{canon}}=\mathrm{median}_{b\in\mathcal{B}_{\mathrm{template}}}\Big(0.25\frac{\tau_j^{\max}}{k_j^p}\Big) \]</div>
+    <div class="exp">说人话：主流做法的 α 每台机器人现算，导致同输出差 25 倍；CanonMimic 把 α 固定成「模板上该 joint role 的中位数」，于是 a_j 在所有机器人上都代表同样的关节角变化量。<b>一个常数，消灭了一类伪差异。</b></div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 无量纲物理描述：把带单位的量变成可共享的比例</div>
+    <div>\[ \tilde{l}=\frac{l}{L},
+    \qquad
+    \widetilde{\tau_j^{\max}}=\frac{\tau_j^{\max}}{MgL},
+    \qquad
+    \widetilde{I_j^r}=\frac{I_j^r}{I_j^r+I_j^{\ell}} \]</div>
+    <div class="exp">说人话：长度除以腿长 L、力矩除以 MgL、转子惯量写成占比——所有量变成无量纲比例。这样一台 1.6 米和一台 1.8 米的机器人，在策略眼里是「相对腿长多少、相对重量多大」，可以直接共享一个模型。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 多本体联合目标：平均所有训练身体的回报</div>
+    <div>\[ J(\theta)=\mathbb{E}_{b\sim\rho}\ \mathbb{E}\Big[\sum_{t\ge0}\gamma^{t} r_{t+1}\,\Big|\, b\Big],
+    \qquad
+    \rho:\ \mathcal{B}_{\mathrm{template}}\cup\mathcal{B}_{\mathrm{gen}} \]</div>
+    <div class="exp">说人话：目标不是把某一台机器人做到最好，而是在训练身体分布 ρ 上<b>平均回报</b>最高。分布里既有 15 个模板、也有 285 个生成身体，策略因此被逼着学「跨体型的共性」。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4 · 成功率：未见机器人的平均通过率</div>
+    <div>\[ \mathrm{SR}(b)=\frac{N_{\mathrm{pass}}(b)}{N},
+    \qquad
+    \overline{\mathrm{SR}}=\frac{1}{|\mathcal{B}_{\mathrm{unseen}}|}\sum_{b\in\mathcal{B}_{\mathrm{unseen}}}\mathrm{SR}(b) \]</div>
+    <div class="exp">说人话：单台成功率是通过数除以总片段数，最终指标是 16 台未见机器人的平均。失败判据很硬：骨盆高度偏离参考超 0.25 米、或倾角偏离超 0.8 就算失败。94.4% 是在这个严格口径下三次 seed 的均值。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 5 · 程序生成：把形态分布往模板外扩</div>
+    <div>\[ \mathcal{B}_{\mathrm{train}}=\mathcal{B}_{\mathrm{template}}\cup\mathcal{B}_{\mathrm{gen}},
+    \qquad |\mathcal{B}_{\mathrm{gen}}|=15\times19=285,
+    \quad \sigma\leftarrow1.5\sigma,\ \mathrm{corr}\leftarrow0.5\,\mathrm{corr} \]</div>
+    <div class="exp">说人话：每个模板生成 19 个身体，合起来 285 个；采样时把高斯分布的标准差放大 1.5 倍、相关性减半，还按 0.1 概率替换成更少的关节结构。<b>刻意把训练分布撑到模板之外</b>，未见机器人才落得进覆盖区。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：把「泛化」从玄学变成工程清单</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>「约定差异 vs 物理差异」的切分非常锋利</b>——它指出很多跨本体失败根本不是学习问题，而是接口没对齐，这个判断能直接省掉大量无效训练。第二，<b>规范接口的四条规则是可照搬的工程清单</b>：动作缩放、关节零点、基座系、无量纲描述，任何做跨本体的团队都能用。第三，<b>消融做得很扎实</b>，把 94.4% 拆成接口 +16.6、生成身体 +18.6、关节结构 +7.8，让人看清收益到底来自哪。</p>
+  <p><b>但局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>全部在仿真里评估。</b>16 个未见机器人都是仿真模型，没有真机零样本结果；仿真里的 94.4% 能否落到硬件上，是最大的未知数。</li>
+    <li><b>「未见」是相对模板库而言。</b>这些机器人仍在生成分布附近（尤其关节结构靠生成器特意覆盖），若出现完全全新的自由度或驱动方式，覆盖未必成立。</li>
+    <li><b>生成器依赖模板拟合的高斯。</b>若模板机器人本身有偏（比如都没有单轴踝），分布撑得再大也采不出那类结构——论文靠手工枚举关节排布补救，仍非全自动。</li>
+    <li><b>可微世界模型的保真度是瓶颈。</b>想象 rollout 的梯度质量取决于世界模型准不准；对接触丰富、长时任务，世界模型误差可能反噬策略。</li>
+    <li><b>训练成本不低。</b>需要两块 GPU（训练 + 在线重定向）、246 小时动作数据；「1 小时训练」不含数据准备和世界模型拟合。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当一份<b>跨本体泛化的排查清单</b>：策略迁移失败时，先别急着加大模型——按四条规则查接口是否对齐（同输出是否同含义）、训练形态是否覆盖新本体（尤其关节结构）、是否用了能反传的训练法。三关过完还不行，再去怀疑数据量和模型容量。至于 94.4% 的真机含金量——那要等硬件上的零样本实验来兑现。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ CanonMimic（arXiv 2612.17317）· Gaoxiang Zhao 等 · 公众号 human five（2026-12-12）</footer>
+</div></body>
+</html>

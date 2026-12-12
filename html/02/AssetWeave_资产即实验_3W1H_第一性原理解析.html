@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜把仿真资产当成一组可配置的物理实验</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>把仿真资产当成一组可配置的物理实验<span class="sub">AssetWeave: Closing the Asset-to-Data Loop for Contact-Rich Robot Learning · Zhifei Teng 等（华中科大等）· arXiv 2612.16464</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-10 · arXiv 2612.16464</div>
+    <div><b>关键词</b> 接触丰富操作 · 参数化资产 · 触觉可恢复性 · 特权世界模型 · 自适应实验设计</div>
+    <div><b>一句话</b> 别再固定资产单向产数据，让资产的物理响应和学习器的「不懂」一起决定下一步造什么数据</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>仿真产数据的主流玩法有个隐含假设：资产和传感器先固定好，然后单向地 rollout 喂给训练。AssetWeave 指出这个假设漏掉了最重要的一环——<b>数据该由学习器「缺什么」来决定，而不是由资产「有什么」来决定</b>。它把资产当成可配置的物理实验：用参数化资产激发任务相关的机械响应（比如手柄不动但指尖力从 11.2 N 涨到 17.4 N 的「过载」状态），再证明触觉能否恢复某个物理量，取决于「接触物理 × 传感读出」是否匹配那个变量，而不是模型越复杂、分辨率越高越好。最后让一个全知的世界模型和一个受限的学习器对同一实验各做预测，<b>用两者的预测差当「该学什么」的信号</b>，闭环地造下一批数据。同样预算下，金库开门任务成功率从随机的 40% 提到 65%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 四个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：三模块组成的「虚拟实验室」</h2>
+  <p>AssetWeave 不是单一算法，而是一套把「造数据」变成「做实验」的框架，三个模块各管一件事：</p>
+  <table>
+    <tr><th>模块</th><th>管什么</th><th>对应假设</th></tr>
+    <tr><td><b>AssetWeave</b></td><td>参数化资产 + 场景构建，构造能激发信息的物理实验</td><td>H1 信息激发</td></tr>
+    <tr><td><b>TacForge</b></td><td>把接触物理与触觉读出解耦，测「任务信息能否被恢复」</td><td>H2 信息可恢复性</td></tr>
+    <tr><td><b>WeaveLab</b></td><td>特权世界模型 + 目标学习器反馈，自适应选下一轮实验</td><td>H3 主动信息获取</td></tr>
+  </table>
+  <p>它维护一个方法库：9 个结构族、30 个机械子类，Agent 从中检索、组合，联合生成视觉几何、承载几何、本构模型、接触模型和机械约束。一个参数化物理实验最终写成五元组 e = (资产 a_θ, 场景 c, 机器人 r, 传感 s, 命令 u)——可控变量是物理属性、可行交互、传感配置和动作命令。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">传统流程是「资产→数据→训练」一条直线；AssetWeave 把它弯成闭环：<b>训练结果反过来决定下一批资产和实验怎么造</b>。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：三条假设背后的信息论逻辑</h2>
+
+  <h3>公理一：简化资产会混淆状态——同样的姿态，内部受力可能完全不同</h3>
+  <p>论文用一个带凸轮的弹簧锁扣说明。在 13 个手柄角度、9.6 N·m 拉力下，AssetWeave 能开 8/13 次，robosuite 只有 2/13、DoorGym 3/13；持续拉动时手柄几乎不动，但指尖法向总力从 11.2 N 涨到 17.4 N——这是一个「简化资产里根本不存在」的过载状态。把凸轮拆掉，锁舌就卡在 38° 不动。这说明：<b>耦合的内部负载路径会激发可被观测的机械特征，让潜在状态可区分</b>。只堆 rollout 数量、不换资产结构，这些状态永远看不到。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">接触丰富操作里，「看到的信息」由资产结构决定。想让模型区分两种状态，先得让<b>资产在这两种状态下产生不同的机械响应</b>。</div></div>
+
+  <h3>公理二：信息不能凭空增加——传感读出最多保留接触物理里已有的信息</h3>
+  <p>TacForge 把触觉仿真拆成两步：接触物理模型 P_m 先算出机械响应 h_t，传感读出模型 R_n 再把响应历史映射成观测 y_t。这里有一条铁律——如果 Z（目标物理量）→ H（机械响应）→ Y（观测）构成马尔可夫链，由数据处理不等式，<b>观测里的信息 I(Z;Y) 绝不可能超过响应里原本的 I(Z;H)</b>。读出模型再花哨，也变不出物理响应里没有的信息。</p>
+  <p>实验印证了这点：稠密读出把几何误差从约 6.5 mm 降到 3.3 mm、角度误差从 40° 降到 12°，但运动/滑移识别反而是最简单的刚体接触最好（Motion F1 0.796）；Hydroelastic 算得最慢（355 秒），SDF 和 Elastic Kernel 只要约 11–12 秒。<b>「更贵更复杂的模型」不等于「更能恢复你要的那个量」</b>。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">选传感方案前先问：我要恢复的是哪个物理量？然后选「对这个量信息保真度最高、成本最低」的物理×读出组合，别盲目上高分辨率。</div></div>
+
+  <h3>公理三：无引导采样会反复踩已覆盖的区域，反馈才能把预算花在刀刃上</h3>
+  <p>如果随机采样实验，预算大量浪费在模型早就会了的条件上。WeaveLab 的解法是让全知的世界模型（EWM，能用真实参数和特权状态）和受限的目标学习器（TL，只能用真实观测）对同一候选实验各做预测。<b>两者预测差异大的地方，就是 TL 还不懂、最值得采的地方</b>。这就把「主动学习」搬到了仿真实验设计上。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">数据的价值不在于「量」，在于「信息增量」。用模型分歧当标尺，才能把有限预算集中在临界状态和失败恢复这些高价值区域。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：从参数化资产到闭环反馈</h2>
+  <h3>1. 造资产：参数化 + 交互注释</h3>
+  <p>Agent 从方法库组合出资产后，把物理结构转成四类交互注释——力传递与机构耦合、机器人本体兼容性、状态转移、力-触觉可观测性——再配上操作区域、原语和参数范围。所有资产通过 loading test 验证力-触觉响应后才入库。</p>
+  <h3>2. 造场景：让基础模型也能搭仿真</h3>
+  <p>在冰箱场景实验里，给 Gemini、GPT、DeepSeek 六个模型同样的提示和 30 分钟预算：用 AssetWeave 文档接口时 6/6 都能完成资产合成、场景装配和任务执行；直接用 Isaac Sim 只有 2/6 完成，失败几乎都卡在仿真器 API 上。好的抽象接口本身就是生产力。</p>
+  <h3>3. 闭环：teaching 与 exploration 双通道打分</h3>
+  <p>每个候选实验先过两个非互斥通道：teaching 分只在「世界模型比学习器更准且足够自信」时才放行，让世界模型当老师；exploration 分则奖励「不确定性高、历史误差大、世界模型并不优于学习器」的候选，去探索未知。每轮按两类分数拆分配额，执行后把轨迹加入数据集，重训两个模型，更新历史误差——如此循环。</p>
+  <div class="box good"><b>金库开门任务（50 次预算 / 20 测试场景）</b>：WeaveLab 成功率 13/20（65%），随机采样 40%、Clean IL 只有 5%、无反馈采样 10%；世界模型反事实误差从随机的 23.44 降到 10.10。100 次预算下 WeaveLab 62% vs 随机 48%，且在滑移恢复这种难区做到 6/14、随机是 0/14——<b>数据更少但更关键</b>。</div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>四个公式：解耦、信息上限与双通道评分</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · TacForge：接触物理与传感读出解耦</div>
+    <div>\[ h_t=\mathcal{P}_m(x_t,u_t;\theta),
+    \qquad
+    y_t=\mathcal{R}_n(h_{\le t};s) \]</div>
+    <div class="exp">说人话：物理模型 P 根据状态 x、命令 u 和资产参数 θ 算出机械响应 h；读出模型 R 再把到 t 为止的响应历史变成传感器看到的 y。<b>拆成两步是为了分别问：物理里有没有这个信息？读出能不能保住它？</b></div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 数据处理不等式：读出不可能无中生有</div>
+    <div>\[ Z \to H \to Y
+    \quad\Longrightarrow\quad
+    I(Z;Y)\le I(Z;H) \]</div>
+    <div class="exp">说人话：目标物理量 Z、机械响应 H、观测 Y 串成一条马尔可夫链，那么观测里关于 Z 的信息，绝不会超过响应 H 里本来就有的。这条不等式是「复杂传感不一定更优」的理论根据——上限早在物理响应那一步就定死了。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · Teaching score：全知模型什么时候可以当老师</div>
+    <div>\[ S_{\mathrm{teach}}(e)=g_E(e)\,\big[G_T(e)-m_E(e)\big]_{+},
+    \qquad
+    g_E(e)=\mathbb{1}\big[E_f<T_f\ \land\ \sigma_E(e)\le Q_{0.75}(\sigma_E)\big] \]</div>
+    <div class="exp">说人话：教学分 = 学习器的差距 G_T 减去一个安全边际，再乘上门控 g_E。门控要求「世界模型历史误差 E_f 已经小于学习器 T_f、而且对这个实验足够自信（不确定性不超过 75 分位）」才允许教学。<b>翻译：老师只有自己先做对了、且有把握，才敢教学生。</b></div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4 · Exploration score：把预算投向未知</div>
+    <div>\[ S_{\mathrm{explore}}(e)=
+    \big[\sigma_E(e)-\tilde{\sigma}_E\big]_{+}
+    +\big[E_f-\tau_E\big]_{+}
+    +\big[E_f-T_f\big]_{+} \]</div>
+    <div class="exp">说人话：探索分奖励三类候选——不确定性高于中位数的、历史误差超容忍阈值的、世界模型并不比学习器强的。每一项都用 [x]_+ 截断为负则归零。<b>翻译：凡是「模型还没搞明白」的地方，就多去做几次实验。</b></div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：从静态数据工厂走向自适应虚拟实验室</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>「资产即实验」这个视角转换很有力</b>——它把数据数量的军备竞赛，换成「激发什么机械响应、恢复哪个物理量」的精确设计。第二，<b>数据处理不等式给了传感选型一把硬尺子</b>：先看物理响应里有没有、再看读出保不保得住，避免为高分辨率花冤枉钱。第三，<b>teaching/exploration 双通道是主动学习在仿真实验设计上的漂亮落地</b>，同样预算下把数据集中在临界和滑移恢复区，泛化明显更好。</p>
+  <p><b>但局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>三模块的端到端闭环验证有限。</b>论文自己承认，AssetWeave、TacForge、WeaveLab 大多是分开验证的，完整串起来的实验规模不大。</li>
+    <li><b>任务与场景偏简化。</b>金库开门、弹性系绳摆都是受控任务，用的是任务专用的模仿策略与世界模型，离真实复杂操作的开放度有距离。</li>
+    <li><b>硬件验证集中在触觉基准。</b>23 个仿真 trial 只配 30 个真实 trial，真机覆盖有限，触觉指纹能否跨本体迁移没有充分回答。</li>
+    <li><b>依赖一个「全知」世界模型。</b>teaching 通道的前提是 EWM 比 TL 准且有把握；若世界模型本身在关键区域就不准，门控会关闭，闭环退化为纯探索。</li>
+    <li><b>信息可恢复性用解码探测近似。</b>互信息 I(Z;Y) 难算，论文用 held-out 解码任务代替，这是可行的近似，但与严格互信息之间有落差。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当一份<b>数据生产的思路校准器</b>：下次有人靠「加 rollout、加分辨率、加传感器」来提升性能，先按三条假设追问——资产结构能不能激发那些关键状态？现有传感能不能保住你要恢复的物理量？采样是不是由学习器的短板驱动的？三问过完，很多「堆数据」的方案会现出原形。至于它押的「自适应虚拟实验室」能不能成为主流——那要看完整闭环在更复杂任务上还成不成立。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ AssetWeave（arXiv 2612.16464）· Zhifei Teng 等 · 公众号 human five（2026-12-12）</footer>
+</div></body>
+</html>

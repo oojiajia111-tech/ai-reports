@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulation Is Back：机器人操作的物理仿真与机器人学习</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>Simulation Is Back：机器人操作的物理仿真与机器人学习<span class="sub">10 万倍数据鸿沟 · 三大挑战 · Flash 接触仿真 · MPPI 推理优化 · Progress Model 密集奖励</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-12</div>
+    <div><b>关键词</b> 接触丰富操作 · 可变形物体仿真 · Teacher-Student · 域随机化 · 长时序奖励</div>
+    <div><b>报告人</b> 石凡（Fan Shi），新加坡国立大学助理教授，NUS Presidential Young Professor</div>
+    <div><b>类型</b> 学术报告整理 · 含方法与结果 · 未给完整实验表与消融数据</div>
+    <div><b>一句话</b> 把「操作为什么难规模化」拆成三道具体的坎，再用一套自研仿真逐个跨过去</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这场报告的价值不在喊「仿真又行了」，而在于把一句空话拆成三个能被逐项验证的关卡，并给出对应武器。它的出发点是那笔让人清醒的账：<b>真机采一年数据约 100 万美元，用仿真在普通显卡上跑一年只要约 1 美元，差 100 万倍</b>。走路早就把这笔钱赚到了，操作却还没有——因为操作卡在三个地方：没有足够准的接触丰富仿真、场景多样性扩不起来、长时序任务没有奖励信号。作者的做法是先造出又快又准的自研接触仿真 Flash，让它从「训练工具」升级成<b>母基础设施</b>——训练、推理时优化、评估、安全验证、逆向重建全都挂在它上面。最狠的一刀是最后那个 Progress Model：<b>不靠任务专用数据，只给一次人类演示、再用不确定性截断失败，就能给出稳定又密集的学习信号</b>。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组形式化</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一个用仿真补操作数据、并把三道坎逐个拆的报告</h2>
+  <p>材料来源是石凡博士（NUS，研究方向为机器人学习、物理仿真、接触丰富操作与可变形物体仿真）的一场学术报告整理。它要回答的问题很具体：<b>为什么走路那套成功经验，搬不到操作上？</b>报告自己给出三个答案，也就是三道坎：</p>
+  <table>
+    <tr><th>挑战</th><th>卡在哪</th><th>报告的应对</th></tr>
+    <tr><td><b>① 缺高质量接触丰富仿真</b></td><td>可变形物体、接触的求解又大又难，现有仿真器结果不真实</td><td>自研 Flash：GPU-Native、快速且准确的接触仿真</td></tr>
+    <tr><td><b>② 扩展任务与场景多样性</b></td><td>真实物体物理属性各异，人工建场景成本太高</td><td>3D Gaussian Splatting + 可微仿真 + Agent 闭环自动生成</td></tr>
+    <tr><td><b>③ 长时序任务的奖励设计</b></td><td>反馈稀疏、延迟，长过程写不出解析奖励方程</td><td>基于单次人类演示、与任务无关的 Progress Model</td></tr>
+  </table>
+  <p>报告的主线是：这三道坎不是并列，而是<b>层层递进</b>——先有好的接触仿真，才谈得上批量生成场景；有了仿真和场景，最后发现真正卡学习的是奖励信号。整场报告就是顺着这条链往下拆。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这不是「仿真比真机好」的宣传，而是一份工程路线图：<b>用有限且昂贵的真实数据当锚点，靠仿真把它放大成规模</b>，中间缺什么就补什么。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「100 万倍差价」推到「奖励是最后一关」</h2>
+
+  <h3>公理一：数据是本领域的根本瓶颈，而仿真是唯一算得过账的解法</h3>
+  <p>机器人系统的决策空间比语言、视觉模型庞大得多，数据规模差约 10 万倍。当下的解法是雇几百人遥操作采数据——直接、有效，但高质量独特数据单小时成本超 100 美元，采一整年约 100 万美元。而仿真的账是另一回事：ETH 用普通 RTX 4090、约 3 小时墙钟时间就能生成相当于一年真机运行的数据，云上租卡成本<b>甚至不到 1 美元</b>。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">当两条路的数据成本差到 100 万倍，问题就不再是「仿真好不好」，而是<b>「能不能把 Gap 压到可接受」</b>。只要压得住，仿真就是唯一能规模化的路。</div></div>
+
+  <h3>公理二：走路能把 Gap 压住，是因为它恰好避开了操作最难的东西</h3>
+  <p>走路能成功，靠三件事：接触是稀疏的（四个足端）、多处理刚体（甚至被叫「自我操作」）、速度跟踪这种密集奖励很好写。操作三样全反过来——接触模式无法预先定义、要处理高维可变形物体、奖励天然稀疏。</p>
+  <p>作者 2020 年读博时做过一个球旋转实验，本以为走路和操作「难度相近」，结果第一个发现就是<b>无法预先定义接触模式</b>，第二个发现是<b>生成不了密集奖励</b>——连旋转一个球这样「简单」的任务，人类都不会保持恒速，你真正关心的只是「最后到没到目标状态」。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">「走路和操作是互逆问题」在理论上成立，在工程上却误导人。<b>决定难度的是接触复杂度、物体维度、奖励密度</b>这三件事，不是机器人结构上下颠倒一下。</div></div>
+
+  <h3>公理三：接触丰富仿真本身是个没解好的硬问题，必须先把它做出来</h3>
+  <p>刚体接触的求解规模相对小，GPU 并行就能高效算；但可变形物体——哪怕只是一件衣服——背后是庞大的矩阵和约束，既要实时、又要精度、还要满足物理约束。用 NVIDIA Newton 官方参数折衣服，会看到不自然的褶皱和曲线形变；把袖子从一个位置挪到另一个位置这种简单任务，调参调到极限仍有方法结果失真。</p>
+  <p>所以作者的结论很直接：<b>真要把这件事做好，就得自己写一个更好的接触求解器</b>。这就是 Flash 的由来。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">没有高质量接触仿真，后面全是空中楼阁。它就是整条路线的地基——这也是为什么报告把它放在第一个挑战。</div></div>
+
+  <h3>公理四：一旦仿真又快又准，它就从「训练工具」变成「母基础设施」</h3>
+  <p>这是全场最本质的洞察。Flash 快到什么程度？训练 15 分钟就得到一个感知操作策略，纯仿真训练、 Zero-Shot 部署到真机，用朝下的 RGB-D 相机——选深度是因为比 RGB 更容易 Sim-to-Real。更关键的是，速度换来的是<b>一整串此前做不了的能力</b>：</p>
+  <ul>
+    <li><b>推理时优化</b>：仿真够快，才能在推理阶段跑 200 多条候选轨迹的 MPPI，把成功率从 60% 提到接近 85%；</li>
+    <li><b>安全与评估</b>：在仿真里验证摔倒、跌落等失败案例，甚至做软材料 Co-Design 的极端测试，不用真摔机器人；</li>
+    <li><b>逆向重建</b>：可微仿真把「真实视频」当目标，反解物理参数，实现 Deformable Real-to-Sim。</li>
+  </ul>
+  <div class="step"><div class="t">推论 4</div><div class="d">「为什么非要自己造仿真器」的答案在这里：<b>MPPI 这类推理时方法对仿真速度有硬要求</b>，慢一秒都不行。仿真速度不是锦上添花，而是决定你能不能在推理环里用它。</div></div>
+
+  <h3>公理五：长时序任务的最后一关是奖励——用「对齐 + 不确定性」造出稳定密集信号</h3>
+  <p>即使有了仿真和场景，长时序任务还是学不动，因为反馈太稀疏。三类现成方案各有硬伤：目标图像的距离度量在复杂过程里结果混乱；任务相关数据要大量昂贵标签；通用 Reward Model 会 Reward Hacking，任务都失败了预测进度还在猛涨。</p>
+  <p>报告的做法很巧：<b>与任务无关</b>——用随机视频片段预训练一个片段估计器，估计时只给一次人类演示，把机器人执行片段和演示片段比「匹配度」，对得上进度就涨、对不上就不涨；再叠一层<b>不确定性机制</b>，任务一失败不确定性飙升，就截断进度增长。结果既避免高估、又不剧烈波动，真机后训练 90 次 rollout 就把成功率推到接近完美。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">这个进度模型可复用的原因，恰恰在于它<b>不绑定具体任务</b>——那个预训练网络对任何任务都能拿来比片段距离。这是把「奖励设计」从手工艺变成通用件的关键一步。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：三个挑战对应的三套工程手法</h2>
+  <h3>1. Flash：用 Teacher-Student + 域随机化，几分钟训出可部署策略</h3>
+  <p>Teacher 用特权状态信息生成高质量轨迹，Student 只拿深度图加关节信息去模仿；训练时随机化衣物物理参数、质量、泡沫参数、绑定与拉伸关系，还随机注入抓滑等失败。系统从一开始就是 GPU-Native，并通过改矩阵结构让它更接近对角矩阵来加速。名字叫 Flash，就是因为它追求「几分钟出一个可用策略」。</p>
+  <h3>2. 扩展场景：3DGS 保渲染、可微仿真反参数、Agent 闭环补单图</h3>
+  <ul>
+    <li><b>3D Gaussian Splatting + LiDAR</b>：重建既好看又能交互的场景，推椅子时背后有真实物理引擎在算；</li>
+    <li><b>可微仿真</b>：输入一段真实视频，解逆问题反推物理参数（连线缆驱动的大象鼻子机器人也能优化）；</li>
+    <li><b>单张图像</b>：Agent 先给初始猜测，仿真当验证器给反馈，循环自我改进——尤其适合刚体加可变形物体混在一起、物理属性各异的厨房场景。</li>
+  </ul>
+  <h3>3. 评估与进度：从摩擦系数灵敏度到 Progress Model</h3>
+  <p>报告还给了一个很朴素的仿真器 Benchmark 思路：利用物理规律「摩擦系数 μ 小于 tan10° 物体该滑、大于则粘」，看仿真器能不能在 μ 只改 0.01 时准确区分——好的仿真器 0.01 就分辨得出，别的要改到 0.1 才有反应。进度模型则如上节所述，用单次演示对齐加不确定性截断。</p>
+  <div class="box good"><b>贯穿全场的一句话</b>：所有能力都建立在「有一个又快又准的接触仿真」之上——它既是数据来源，又是验证器，还是推理时的规划器。这就是为什么报告题目叫「Simulation Is Back」。</div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Fourth</span>三组形式化：把路线图写成可分析的式子</h2>
+  <p>报告以方法演示为主，没有给出完整公式表。下面三组是<b>按原文流程整理的形式化表达，非原文照抄</b>——目的是把 Teacher-Student 蒸馏、MPPI 推理优化、Progress Model 这三个核心机制写成能看清结构的形态。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · Teacher-Student 蒸馏：特权信息教、带随机化的学生学</div>
+    <div>\[ \mathcal{L}_{\text{stu}}=\mathbb{E}_{\xi\sim p(\xi)}
+    \Big[\big\lVert \pi_{\text{stu}}\big(d(o),\ q;\theta\big)-\pi_{\text{tea}}\big(s^{\text{priv}};\phi\big)\big\rVert^{2}\Big],
+    \qquad \xi:\ \text{质量/摩擦/拉伸/抓滑随机化} \]</div>
+    <div class="exp">说人话：先让老师拿着「作弊信息」（精确状态）走出高质量轨迹，再让学生只看深度图压缩特征和关节信息去模仿；模仿时把所有物理参数随机扰动一遍，学生才不会死记某一种情况。域随机化 ξ 就是泛化的来源。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · MPPI 推理时优化：快仿真撑起的轨迹海选</div>
+    <div>\[ u^{\star}=\sum_{k=1}^{K} w_k\,\delta u_k,
+    \qquad
+    w_k=\frac{\exp\!\big(-(S_k-\beta)/\lambda\big)}{\sum_{j}\exp\!\big(-(S_j-\beta)/\lambda\big)},
+    \quad K\approx 200\ \text{条} \]</div>
+    <div class="exp">说人话：在推理那一瞬间，用快仿真预先跑 200 多条候选动作轨迹，谁的表现分数 S 高谁的权重 w 就大，加权平均出最终动作。这条式子成立的前提只有一个——仿真必须快到能在控制间隔里跑完 200 次。这正是「必须自研仿真器」的硬理由。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · Progress Model：单次演示对齐 + 不确定性截断</div>
+    <div>\[ P_t=\sum_{i\le t}\mathbb{1}\big\{\text{match}(v_i,\,v^{\text{human}})\big\}\cdot
+    \big(1-u_i\big),
+    \qquad P_t\ \text{在}\ u_i\ \text{骤升时停止增长} \]</div>
+    <div class="exp">说人话：进度 P 是把每一步「机器人片段和人类演示像不像」的匹配结果累加起来；但每一步还乘一个不确定性因子 u，任务一旦跑偏、不确定性飙升，这一步就不计入、进度停止上涨。这一招同时治了老毛病——任务失败还在涨（高估）和 VLM 奖励忽上忽下（抖动）。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一条完整路线图，但证据密度不均匀</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>「三道坎」的拆解非常清晰</b>，把「操作为什么难规模化」从口号变成可逐项攻关的清单。第二，<b>「仿真是母基础设施」这个定位很有穿透力</b>——它解释了为什么仿真速度不是配角而是主角，也解释了 Flash、MPPI、可微仿真、评估这些看似分散的工作其实共用一根地基。第三，<b>Progress Model 的「任务无关 + 不确定性截断」是真洞察</b>，尤其「失败时进度该停」这个判据，直接命中了 Reward Hacking 的死穴。</p>
+  <p><b>但局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>报告整理稿，证据密度不均匀。</b>有演示、有定性对比，但没有完整的实验表格、基线数字和消融数据，「成功率 60%→85%」「90 rollout」等关键数字缺误差条与复现细节。</li>
+    <li><b>演示任务偏「干净」。</b>折衣服、摆椅子、旋转球、球交接都在受控环境，离真实世界的杂乱、长尾、多物体强交互还有距离——而这恰恰是报告自己在别处承认的难点。</li>
+    <li><b>「一年 1 美元 vs 100 万美元」是极端对比。</b>它省掉了仿真器研发、资产构建、域随机化调参和 Sim-to-Real 失败重试的巨大隐性成本，作为动机很有力，作为成本模型过于乐观。</li>
+    <li><b>Progress Model 的泛化边界没说透。</b>「任务无关」靠随机视频片段预训练，但面对与预训练分布差很远的新任务，匹配度是否仍可靠、不确定性阈值怎么定，报告没有给出判据。</li>
+    <li><b>仿真器 Benchmark 仍是开放问题。</b>报告自己承认这块还很不完善，摩擦系数灵敏度只是一个可信的小切口，不足以支撑「选哪个仿真器」的系统决策。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当一份<b>路线图而非结论</b>：下次评估一个「用仿真做操作」的方案，按那三道坎逐条问——接触仿真准不准（看可变形物体）、场景能不能自动扩（看 Real-to-Sim）、长时序奖励怎么给（看是否任务无关且抗失败）。三关都过了，再谈规模化的账。至于那 100 万倍差价能不能兑现——报告给的是方向，兑现要靠工程。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 石凡（NUS）报告《Simulation Is Back》· 公众号 human five（2026-12-12）</footer>
+</div></body>
+</html>
