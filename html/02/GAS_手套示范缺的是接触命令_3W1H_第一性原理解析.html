@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜手套示范缺的不是手势，是接触那一刻的命令</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>手套示范缺的不是手势，是接触那一刻的命令<span class="sub">Generative Action Synthesis (GAS): Inferring Robot Actions from Kinematic Demonstrations · Elvis Hsieh 等（Cornell / CMU / Genesis AI）· arXiv 2612.17334</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-10 · arXiv 2612.17334</div>
+    <div><b>关键词</b> 数据采集 · 运动学示范 · 命令-状态残差 · 条件流匹配 · 灵巧手</div>
+    <div><b>一句话</b> 手套示范采得快，但只记手势不记命令；用机器人数据学一个残差生成器，把缺失的命令补回来</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>动捕手套、UMI 这类人类中心采集接口为什么快？因为它们不用真的操控机器人。但代价是：它们只记下"手现在长什么样"，没记下"控制器发出了什么命令"。这两个东西在自由空间里几乎一样，一到接触就分家——手指被物体挡住，观测关节角停在那里，可控制器其实要继续加力、甚至发一个"穿透物体"的目标才维持得住抓取。GAS 的赌注是：这个被丢掉的差值（命令减状态）才是可迁移的接触语言。它拿多任务遥操作数据学一个生成模型，从视觉和关节上下文里反推这段残差，再贴回手套示范上。结果手套示范从"只能摆造型"变成"能训出会干活的策略"，平均成功率从 32% 拉到 86%，采集速度还快了三倍多。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：给没有动作标签的手套示范"补标"</h2>
+  <p>GAS 不是一个新的机器人策略，而是一条<b>把廉价人类示范变成可训练数据的流水线</b>。它面对两套采集系统：</p>
+  <table>
+    <tr><th>系统</th><th>记录了什么</th><th>缺什么</th></tr>
+    <tr><td>机器人遥操作</td><td>实际关节状态 s、发出的命令 a、RGB 观测</td><td>采集慢，需两人（操作+复位）</td></tr>
+    <tr><td>手套示范（Quest 3 + Wuji Glove）</td><td>手臂/指尖运动学、RGB 观测</td><td><b>没有关节命令 a</b>，接触时尤其致命</td></tr>
+  </table>
+  <p>做法分三步：① 用 11,564 段、77.1 小时、31 个任务的遥操作语料，训练一个"从观测推断命令-状态残差"的生成模型；② 冻住它，对每个手套示范采样残差、贴回运动学状态，合成关节命令标签；③ 用合成标签训练行为克隆策略。评测的 7 个任务全不在训练语料里，是真正的零样本。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">GAS = 用机器人数据学会"接触该发什么命令"这件通用本事，再把它当成一副眼镜，架到原本看不见命令的手套示范上。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：残差为什么是那条被丢掉的关键信息</h2>
+
+  <h3>公理一：自由空间里状态等于命令，接触时两者必然分家</h3>
+  <p>机器人手指在空中时，观测到的关节角和你发给它的目标角几乎一致，所以"拿状态当动作"（State-copy）看着很合理。可一旦碰到物体，手指关节被几何约束卡住：观测角停在物体表面，而控制器要维持接触、抵抗滑移，发出的目标角对应的是一个"如果没有障碍会继续穿透物体"的配置。<b>观测告诉你手在哪，命令告诉你要往里使多大劲</b>——后者才是完成操作的东西。State-copy 策略能摸到杯子却抬不起来，根子就在这。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">动作标签不该是"手摆成什么形状"，而该是"为了完成任务，控制器得发出什么偏离当前形状的目标"。差值里藏着力。</div></div>
+
+  <h3>公理二：要学的是差值，不是具体任务</h3>
+  <p>作者没有让模型去学"某个任务该怎么做"，而是问一个更本质的问题：能不能从遥操作数据里学出<b>观测运动学到机器人动作的通用映射</b>？答案就是把标签从绝对命令 a 换成残差 r = a − s。残差在没有接触时接近零，在接触时编码了力、执行器动力学和控制延迟；它和具体任务无关，因此能迁移到从没见过的杯子、试管、瓶盖上。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">把绝对量换成相对量，往往就是把"记答案"换成"学规律"。零附近的残差还天然稀疏、好学。</div></div>
+
+  <h3>公理三：判断接触，必须看得见"未来"和"手物关系"</h3>
+  <p>残差不是只看当前一帧就能定的。消融显示：去掉 RGB，USB 插拔这类任务明显变差——光看手关节判断不了手和物怎么互动；去掉未来观测，杯口抓取、叠毛巾、拧魔方掉得更多——因为"接下来要碰到什么"本身就在提供线索。于是 GAS 的观察窗口同时塞进过去 16 帧、当前、未来 4 帧的关节状态，加三个相机在 t−4、t、t+4 的图像。<b>它是在用整段动作的上下文，反推某一帧该补的命令。</b></p>
+  <div class="step"><div class="t">推论 3</div><div class="d">离线数据最大的红利就是"能看见未来"。在线策略没有的特权，补标签时尽管用——这是离线合成相对在线模仿的天然优势。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：从遥操作残差到合成标签再到策略</h2>
+  <h3>1. 学一个残差的条件生成器</h3>
+  <p>模型预测的是未来 4 帧的残差块（30 Hz 下约 0.13 秒）。DINOv3 ViT-S/16 把三个相机的图各编成 16 个 token，加上 20 帧关节状态 token，过一个 8 层 Transformer 得到 768 维条件向量，再喂给一个 3 层 MLP 速度场，用条件流匹配训练。整个模型 86.8M 参数，用 8 张 H100 训了约 15.4 小时。</p>
+  <h3>2. 给手套示范离线补标</h3>
+  <p>手套记录的五个指尖位姿先用 IK 重定位成 20 维关节状态，再用冻结的生成器采样 4 个残差块、25 步欧拉积分、逐元素取均值，重叠块再做一次集成，最后加回重定位状态得到关节命令。<b>关键是"集成取平均"——不是挑一个最炫的假设，而是要一条平滑可执行的轨迹。</b></p>
+  <h3>3. 用合成标签训练策略</h3>
+  <p>下游是 DiT 风格的流匹配策略，输入三视角 RGB、末端位姿、手关节和任务指令，输出 32 步动作块。手部关节的损失权重只给 0.15（末端位姿 1.0）——因为精细手型本来就不该被过度监督。</p>
+  <div class="box good"><b>效果</b>：5 个任务的平均策略成功率从 State-copy 的 32% 提到 GAS 的 86%（+54 个点）。在"匹配采集人力"的条件下，GAS 手套示范 87.5% 反超遥操作 65%——因为手套每人时能采到 3.1–7.2 倍的成功示范。</div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三个公式：把"补命令"写成可优化的目标</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 残差：真正要学的标签</div>
+    <div>\[ r_t = a_t - s_t, \qquad \mathbf{R}_t = r_{t:t+C-1}, \quad C=4 \]</div>
+    <div class="exp">说人话：r 是"控制器想发的命令"减去"手实际观测到的状态"。空中时它接近零，接触时它变大——这段差值就是把手势变成动作的那块拼图。模型不预测整段命令，只预测这一小段残差块。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 条件流匹配：学残差的分布而不是一个点</div>
+    <div>\[ x_\lambda = (1-\lambda)x_0+\lambda x_1,\quad x_0\sim\mathcal{N}(0,I),\lambda\sim\mathcal{U}[0,1] \]
+    \[ \mathcal{L}_{\mathrm{FM}}=\mathbb{E}_{x_0,x_1,\lambda}\Big[\big\| v_\theta(x_\lambda,\lambda,c_t)-(x_1-x_0)\big\|_2^2\Big] \]</div>
+    <div class="exp">说人话：把真实残差 x1 和噪声 x0 连成一条直线，让网络在路径上任意一点学会"往哪走才能到 x1"（也就是速度 x1−x0）。c_t 是视觉加关节的上下文。用流匹配而非均方回归，是为了保留"同一个手势可能有好几种合理命令"的多峰性。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 采样集成再贴回：合成命令</div>
+    <div>\[ \bar{\mathbf{R}}_t=\frac{1}{K}\sum_{k=1}^{K}\mathbf{R}_t^{(k)},\qquad
+    \tilde{r}_t=\frac{1}{|\mathcal{C}_t|}\sum_{\tau\in\mathcal{C}_t}\bar{\mathbf{R}}_\tau[t],\qquad
+    \tilde{a}_t=\tilde{s}_t+\tilde{r}_t \]</div>
+    <div class="exp">说人话：每个窗口采 K 个残差先求平均，覆盖同一帧的多个块再平均一次（C_t 是覆盖帧 t 的块起点集合），得到平滑残差 r̃，最后加回手套重定位的状态 s̃，就是给这一帧补出的关节命令 ã。多重平均图的是稳，不是炫。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：数据采得快，还得补得对</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>"残差才是可迁移的监督"这个视角很值钱</b>——绝对量绑定任务，相对量绑定物理规律，换任务还能用。第二，<b>离线补标可以放心用未来观测</b>，这是在线模仿拿不到的特权，用足它能补出更准的命令。第三，<b>它把采集瓶颈从"机器人台时"挪到"人的手"</b>：手套一人就能采、速度三倍，配合自动补标，数据规模有机会真正堆起来。</p>
+  <p><b>但局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>合成质量受限于源语料覆盖。</b>生成器只见过训练里的接触类型，遇到分布外的命令（新材质、新发力方式）可能补不出来，扩大语料是硬需求。</li>
+    <li><b>生成模型的多峰优势没真正用上。</b>虽然用了流匹配，推理时却把多个采样平均掉，等于又压回单条轨迹；flow head 相对确定性回归的优势在消融里并不显著，架构选择偏经验。</li>
+    <li><b>只补手部关节位置命令，不补显式力目标。</b>残差里混着控制延迟、执行器动力学和底层控制器特性，最终施加的力还取决于具体控制器；手臂级的接触力仍由重定位腕位决定。</li>
+    <li><b>和具体手、具体控制器绑定。</b>换一套硬件或控制器就要重采遥操作、重训生成器，跨本体复用没做。</li>
+    <li><b>仍依赖可穿戴设备。</b>手套示范要戴 Quest 3 和 glove；作者设想未来从纯第一人称视频估手姿，但那一步本文没做。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当一条<b>数据扩容范式</b>：当你手上有大量"便宜但缺标签"的示范（手套、UMI、外骨骼）时，别急着丢掉——只要能拿到少量带完整命令的高质量数据，就可以学一个"补标签"的映射，把便宜数据的价值释放出来。判断标准只有一条：你缺的那个字段，能不能从别的数据源里学出一个可迁移的映射来补？能，就值得做；不能，廉价数据就还是废数据。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ GAS（arXiv 2612.17334）· Elvis Hsieh 等 · 公众号 human five（2026-12-13）</footer>
+</div></body>
+</html>

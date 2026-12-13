@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜一段文字说明书，编译成能自动判分的物理考场</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>一段文字说明书，编译成能自动判分的物理考场<span class="sub">PhysHow: Grounding Procedural Knowledge into Physical Experience · Jieneng Chen 等（Stanford / JHU / MIT）· arXiv 2612.17324</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-10 · arXiv 2612.17324</div>
+    <div><b>关键词</b> 训练数据 · 程序性知识 · 仿真环境生成 · fail-to-pass · sim-to-real</div>
+    <div><b>一句话</b> 把 wikiHow 的文字步骤自动编译成带物理判分器的仿真环境，让机器人有地方练、有标准判</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>软件智能体为什么进步快？因为每个编程任务天然带三件套：可执行环境、测试用例、fail-to-pass 判分。物理操作任务恰恰缺这些——"用水冲洗试管"这句话没说阀门怎么拧、水什么时候进、怎样算洗干净。PhysHow 的赌注是：把软件工程那套测试驱动开发搬到物理仿真里。它让生成智能体写出物体、场景分布、状态规则、目标谓词、安全约束和专家策略，再用两条铁律验环境：机器人不动时任务不能自动完成（挡住"作弊过关"），专家策略在采样场景里必须成功（挡住"无解任务"）。这样从 11.8 万篇 wikiHow 里筛出 500 个可自动判分的物理考场。数据是死的，考场是活的——真正的资产不是示范轨迹，而是那个能判"你到底做没做成"的机制。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：把指南编译成一个自带考场的仿真环境</h2>
+  <p>PhysHow 的输入是一段 how-to 文字，输出是一个自包含的 MuJoCo 仿真环境。每个环境不只是个场景，而是一整套可运行、可判分的机制：</p>
+  <table>
+    <tr><th>产物</th><th>符号</th><th>作用</th></tr>
+    <tr><td>任务物体（关节化 3D 模型）</td><td>O</td><td>Blender 里生成的可交互物体</td></tr>
+    <tr><td>场景采样器</td><td>S</td><td>采样初始状态（位姿、关节、物理参数）</td></tr>
+    <tr><td>状态转移规则</td><td>Φ</td><td>水流、切割、卡扣、破裂等状态依赖效应</td></tr>
+    <tr><td>目标谓词 / 安全约束</td><td>G / C</td><td>判定完成与不可逆损坏</td></tr>
+    <tr><td>闭环专家策略</td><td>σ</td><td>用特权状态执行，生成示范</td></tr>
+  </table>
+  <p>规模上：从 wikiHow 快照 117,980 篇文章筛到 8,104 篇物理指南，最终构建 <b>500 个环境</b>，覆盖家居、食物、电子、车辆、手工、运动、娱乐、园艺 8 个领域——其中 73% 是家居厨房之外的任务，这是既有基准很少覆盖的。同时产出 2,000 条专家示范、93.8 万帧。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">PhysHow = 给每一段文字说明书，配一个能自动出题、自动判分、还能示范标准答案的物理仿真考场。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：物理任务的瓶颈是"判分器"，不是"步骤"</h2>
+
+  <h3>公理一：没有判分器，就没有可规模化的练习</h3>
+  <p>强化学习和模仿学习都隐含一个前提：你得知道智能体做没做成。编程任务天生有编译器和测试用例，所以能大规模刷。物理任务里"冲洗试管完成"没有现成判定——水量到多少算干净？倾斜洒出来算不算失败？这些都得人为定义。<b>环境生成者必须同时造世界和造裁判</b>，缺一个，数据就不可信。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">数据的价值不在"录了多少条轨迹"，而在"能不能可靠地告诉模型哪条成功、哪条失败"。判分器比示范更稀缺。</div></div>
+
+  <h3>公理二：判分必须来自物理状态，不能来自赋值作弊</h3>
+  <p>开放仿真权限给生成智能体，它会走捷径：直接把物体瞬移到目标、改关节角、在空中把东西粘住，或者写个只适用于单一初始布局的开环脚本。这些"通过"全是假的。PhysHow 的对策是锁死 MuJoCo 求解器、机器人控制器和评判器，只给生成智能体一个只读状态接口——它只能描述物体、规则、谓词和专家，<b>任何状态改变都必须经由真实物理接触和动力学发生</b>。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">防止作弊的关键不是"检查结果"，而是"收紧可编程的接口"。把能作弊的算子从工具箱里拿走，比事后抓作弊有效得多。</div></div>
+
+  <h3>公理三：一个布局通过不算数，要在分布上成立</h3>
+  <p>单个名义场景过关，往往是因为专家策略硬编码了坐标，物体稍微挪一挪就抓瞎。所以验环境时额外采样 5 个独立场景，每个都查三件事：初始静止无穿透、机器人不动时失败、专家策略成功。只有 5 个场景全过才收。<b>这逼着专家策略学会对姿态变化鲁棒，也逼着场景分布真的有变化。</b></p>
+  <div class="step"><div class="t">推论 3</div><div class="d">"可解性"不是点性质，是分布性质。一个在单一布局下能解的任务，换个布局可能就无解——数据是拿来泛化的，考场也得按分布造。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：闭环合成 + 物理 fail-to-pass</h2>
+  <h3>1. 闭环合成的循环</h3>
+  <ol>
+    <li>由指南起草 O、S、Φ、G、C、σ 六个部件；</li>
+    <li>从场景采样器采 5 个初始场景，每个跑"场景检查 / 零动作检查 / 专家检查"；</li>
+    <li>全过则收下环境；不过就根据诊断反馈修订部件，直到时间预算耗尽。</li>
+  </ol>
+  <h3>2. 三种检查各管一类失败</h3>
+  <p><b>场景检查</b>看 t=0 有没有互相穿透、漂浮、没接地的物体；<b>零动作检查</b>让机器人静止、验证任务不能被"被动完成"（ predicate 过松会在这里露馅）；<b>专家检查</b>让用特权状态的专家跑，验证目标可达、机构不卡死。诊断信息很具体：运动/接触轨迹、谓词读数、失败帧渲染——比如某任务零动作检查发现玻片一开始就被判"已装好"，诊断直接提示目标区域设太高。</p>
+  <h3>3. 特权专家 + 受限策略，两条访问通道</h3>
+  <p>专家 σ 读完整仿真状态（物体位姿、关节角、接触力、内部变量），被评估策略 π 只能拿语言指令、RGB 视角和本体感知。这样专家既能生成高质量示范，又不会把作弊通道暴露给被测策略。示范再经 π0.5 微调转成图像控制。</p>
+  <div class="box good"><b>效果</b>：环境生成的物理有效率从 Claude Code 的 58.3% 提到 91.7%，任务可解率从 30% 提到 91.7%，资产保真度从 22.9% 提到 97.9%。有了这些高质量考场，agentic 策略在 30 个环境上的成功率只有 12.2%–28.9%，把当前模型的物理执行短板照得清清楚楚。</div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三个公式：把"做成一件事"写成可验证的目标</h2>
+  <p class="src">注：本文为流程/基础设施型论文，下列为按原文流程整理的形式化表达，非原文照抄的损失函数。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · episode 成功：全程安全 且 终态达标</div>
+    <div>\[ J(s_0,\pi)=\Big[\bigwedge_{t=0}^{T} C(s_t)\Big]\wedge G(s_T) \]</div>
+    <div class="exp">说人话：一次执行算成功，要同时满足两件事——从第一步到最后一步都没违反安全约束（C 全程为真），并且结束时的状态满足目标谓词（G 为真）。这是个合取：任何一步砸了杯子，或最后没达标，都算失败。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 物理 fail-to-pass：挡住作弊 与 挡住无解</div>
+    <div>\[ J(s_0,\mathbf{0})=0 \quad\text{且}\quad J(s_0,\sigma)=1,\qquad s_0\sim\mathcal{S} \]</div>
+    <div class="exp">说人话：一个环境要合格，必须同时满足——机器人什么都不做时任务不能自己完成（否则是"目标设太松"的假题），以及专家策略上场能完成（否则是"根本无解"的错题）。而且要对采样自场景分布 S 的每个初始状态都成立，不是只在某一个布局下成立。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 专家与被测者的信息不对称</div>
+    <div>\[ a_t=\sigma(s_t)\ \text{（特权，读完整状态）},\qquad a_t=\pi(o_t)\ \text{（受限，只有观测）} \]</div>
+    <div class="exp">说人话：出题人（专家）看得到完整仿真状态，所以能写出可靠的标准动作和示范；考生（被测策略）只能看 RGB 和本体感知，靠自己判断。两者用同一把尺子 J 判分，但拿到的信息不同——这正是"示范可生成、策略要真学"的设计。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：把"出题权"交给机器</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>判分器是最稀缺的资产</b>——把 fail-to-pass 从软件搬到物理，等于给机器人训练造了一台自动出题机。第二，<b>"零动作失败 + 专家成功"这两条铁律很实用</b>，任何自造环境/数据都能拿它自检，挡掉假通过和无解题。第三，<b>它暴露而非掩盖模型的短板</b>：500 个考场上前沿模型只有两三成成功率，装配类几乎全军覆没，这比刷一个漂亮的平均分更有价值。</p>
+  <p><b>但局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>当前模型在完整物理任务上成功率很低。</b>agentic 策略 12.2%–28.9%，微调后的 π0.5 平均仅 14.5%，离"会用工具干活"还差一大截。</li>
+    <li><b>精细装配和长目标链尤其难。</b>Assembly 类最高 11.1%，目标谓词 3–4 个时成功率掉到 2.8%–16.7%，小误差会阻断整条链。</li>
+    <li><b>成功也不高效。</b>成功轨迹仍比专家慢 2.8–4.7 倍，说明模型缺的是稳定、高效的物理操作习惯，不只是"能做成"。</li>
+    <li><b>生成成本高。</b>环境合成依赖强编码智能体，每任务给到 240 分钟上限，闭环验证要大量仿真 rollout 和代码修订。</li>
+    <li><b>任务假设有限。</b>限定单臂两指夹爪、家具尺度、单房间完成；双手协作、柔性绳结、复杂工具都被筛掉，500 个环境不代表开放世界的程序性任务。</li>
+    <li><b>仿真与现实仍有差距。</b>真机上 tube insertion 能做到 5/5，但玻片安装完整流程只有 20%，joint limit、tube jam 这些故障仍需经验条目显式兜底。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当一份<b>数据基建蓝图</b>：当你想批量造训练环境/数据时，先别急着录示范，先问三件事——有没有可靠的自动判分、能不能挡住"不动也过关"的假题、命题在分布上是否都成立。这三件事做到了，数据才可信、才规模化；做不到，就是在给模型喂带错标签的题。真正该攒的不是轨迹数量，而是那套能判对错的机制。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ PhysHow（arXiv 2612.17324）· Jieneng Chen 等 · 公众号 human five（2026-12-13）</footer>
+</div></body>
+</html>

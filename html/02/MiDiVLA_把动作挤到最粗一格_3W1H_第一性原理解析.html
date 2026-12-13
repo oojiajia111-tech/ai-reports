@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜互联网视频没有动作标签，那就把动作挤到最粗的一格</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>互联网视频没有动作标签，那就把动作挤到最粗的一格<span class="sub">MiDiVLA: Pretraining VLA Models with Multi-Scale Decoupled Latent Actions from Internet Videos · Weiyu Zhao 等（哈工大 / NTU / 清华 等）· arXiv 2612.16918</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-10 · arXiv 2612.16918</div>
+    <div><b>关键词</b> 模型性能 · VLA 预训练 · 潜在动作 · 多尺度残差量化 · 互联网视频</div>
+    <div><b>一句话</b> 用退化约束把"动作"逼进最粗的那格 token，剩下的尺度只管外观，从而给 VLA 造出干净的伪动作标签</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>VLA 的视觉语言先验来自互联网，动作却只能靠昂贵的遥操作——数据规模差了几个数量级。能否从海量无标注视频里自己"悟"出动作？难点是视频里物体移动既有"动作"也有"外观变化"，模型爱走捷径记纹理而非规律。MiDiVLA 把帧间变化编码成多尺度 token，再用一条退化约束——<b>打坏最粗那格，预测就该退回"什么都没发生"——逼动作信息只住在最粗一格</b>，细尺度专心管外观。这一格就成了干净的伪动作标签，拿去预训练 VLA 全程不需要机器人动作标注。真实 Franka 四任务平均成功率 61.7%，比 LAPA 高 23 个点，动作 token 还砍掉 82%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：给视频造"动作标签"，再拿它预训练 VLA</h2>
+  <p>MiDiVLA 分两段。第一段是<b>动态模型</b>：从无标注视频里学一个多尺度残差向量量化器，把两帧之间的变化拆成一叠 token，只取最粗的那格当"潜在动作"。第二段是<b>VLA 预训练</b>：把这格 token 的离散编号当伪标签，和视觉 token、语言指令拼在一起，只监督动作位置做自回归预测。</p>
+  <table>
+    <tr><th>尺度配置</th><th>网格</th><th>token 数</th><th>用途</th></tr>
+    <tr><td>第 1 尺度（最粗）</td><td>3×3</td><td>9</td><td><b>潜在动作</b> a，作 VLA 伪标签</td></tr>
+    <tr><td>第 2 尺度</td><td>4×4</td><td>16</td><td>外观 / 纹理 / 空间细节</td></tr>
+    <tr><td>第 3 尺度</td><td>5×5</td><td>25</td><td>外观 / 纹理 / 空间细节</td></tr>
+    <tr><td>合计</td><td>—</td><td>50</td><td>其中动作只占 9</td></tr>
+  </table>
+  <p>训练视频来自 Something-Something V2、EgoDex（829 小时第一人称灵巧操作）和 BridgeData V2，全程只用 RGB、不用任何动作标签或手部关键点。评测横跨 LARY、SimplerEnv 和真实 Franka 四个任务。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">MiDiVLA = 从视频里学一个"变化编码器"，用退化约束把动作挤进 9 个最粗 token，再拿这 9 个 token 当免费动作标签去预训练 VLA。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：动作信息会乱跑，必须设一个瓶颈把它逼出来</h2>
+
+  <h3>公理一：重建目标不会自动把"动作"放到你想要的格子</h3>
+  <p>作者先做了个诊断实验：扰动多尺度模型的某一格 token，看预测退化多少。发现"敏感但不独占"——扰动中间尺度退化最明显，但动别的尺度也掉分，说明动作信息散落在多个尺度里。<b>光靠"预测下一帧准"这个目标，模型不会自觉地把动作规整到某个指定位置</b>。所以不能放任，必须加约束。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">多尺度表示天生"权责不清"。想要某一格专管某件事，就得显式地逼它——靠损失设计，不靠模型自觉。</div></div>
+
+  <h3>公理二：瓶颈要放在最粗那一格，放错地方就白设</h3>
+  <p>残差量化是从粗到细的：第 1 格先编码整体，后面的格只编码前面的残差。如果在较细的第 2、3 格施加退化约束，前面的粗格仍能偷偷绕过瓶颈保留动作信息；<b>只有第 1 格没有上游通道，是唯一不会泄漏的位置</b>。这是结构决定的，不是调参碰巧。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">设瓶颈要看信息流拓扑：越靠上游、没有旁路的位置，越能真正卡住信息。在下游设卡，信息早从上游绕过去了。</div></div>
+
+  <h3>公理三：怎么验证"这格真的装的是动作"？打坏它看预测</h3>
+  <p>作者定义动作敏感度：扰动某格后，预测帧和起始帧有多像（SSIM）。越像，说明这格越关键——把它打坏，模型就"动不了了"了。实验证实，加了退化约束在第 1 格的模型，扰动第 1 格时预测几乎退回起始帧，而扰动其他尺度影响很小。<b>这既是诊断工具，也是训练信号</b>：退化损失直接要求"打坏动作格 → 预测退回起点"。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">判断一个表示"是不是真的管用"，最硬的办法是干预它、看系统是否如预期崩溃。可解释性和可用性，用同一套因果检验搞定。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：退化约束 + 时间组合，把瓶颈练干净</h2>
+  <h3>1. 多尺度残差量化</h3>
+  <p>一个共享 codebook（128 个向量），transition 特征按 3×3→4×4→5×5 从粗到细逐层量化：每格把当前残差下采样、查最近邻、上采样、卷积修正、累加到重建，再从残差里减掉。用 straight-through 让梯度通得过。</p>
+  <h3>2. 退化分支（degeneration）</h3>
+  <p>给第 1 格注入 90% 强度的高斯噪声（在查 codebook 之前），把打坏后的动作 token 连同原始细尺度 token 一起喂给前向动力学，要求输出接近起始帧。<b>等于明确告诉模型：这一格是唯一的动作通道，弄坏它就不该有变化。</b>权重 0.05，codebook 在分支里 detach 防止塌缩。</p>
+  <h3>3. 时间组合分支（composition）</h3>
+  <p>把相邻两段的动作 token 直接相加，用结果一步预测两帧之后的画面。这逼着第 1 格编码的是<b>可复用的转移规律</b>，而不是这一帧专属的杂讯。单独用它会掉分，但和退化约束配合才生效——先有干净瓶颈，组合才有意义。</p>
+  <div class="box good"><b>效果</b>：LARY 动作分类准确率 51.08%，是次优具身方法 villa-X（23.85%）的两倍多；真实 Franka 四任务平均成功率 61.7%（LAPA 38.7%、UniVLA 49.3%）；SimplerEnv 用 EgoDex 预训练达 64.6%。而喂给 VLA 的动作 token 从 50 个降到 9 个，序列缩了 82%，性能反而更好。</div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三个公式：把"逼出动作"写成可优化的目标</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 退化扰动：打坏第一格</div>
+    <div>\[ \tilde{\mathbf{a}}_{x,t}=\mathrm{Q}_{\mathbf{Z}}\Big((1-\lambda)\mathbf{f}^{(1)}_{x,t}+\lambda\,\epsilon\Big),\quad \epsilon\sim\mathcal{N}(0,\sigma_1^2 I),\ \lambda=0.90 \]</div>
+    <div class="exp">说人话：把第一格对应的特征 f 和大强度噪声 ε 按 9:1 混合（λ=0.9 意味着九成是噪声），再量化成 token ã。噪声方差匹配该格特征的经验方差。这一格被"搅浑"后，如果它真是动作通道，模型就该预测不出变化。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 退化损失：打坏动作格，预测退回起点</div>
+    <div>\[ \mathcal{L}_{\mathrm{degen}}=\big\|\hat{\mathbf{S}}_{x+t}^{\mathrm{deg}}-\mathbf{S}_x\big\|^2,\qquad
+    \hat{\mathbf{S}}_{x+t}^{\mathrm{deg}}=\mathrm{F}_\theta\big(\mathbf{S}_x;\tilde{\mathbf{a}}_{x,t},\mathbf{c}_{x,t}\big) \]</div>
+    <div class="exp">说人话：把打坏的动作格 ã 和没动的细尺度 c 一起送进前向动力学，要求预测帧 Ŝ 尽量像起始帧 S_x。也就是"动作格一旦失效，画面就不该变"。这条约束逼着所有转移信息都往第一格挤，细尺度只配管外观。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 选择性自回归：只监督动作位置</div>
+    <div>\[ \mathcal{L}_{\mathrm{VLA}}=-\frac{1}{B}\sum_{b}\frac{1}{|\mathcal{P}_b|}\sum_{j\in\mathcal{P}_b}\log p_\psi\big(u_{b,j}\mid \mathbf{u}_{b,<j}\big),\quad \mathbf{u}=[\mathbf{v},\mathbf{w},\mathbf{a}] \]</div>
+    <div class="exp">说人话：把视觉 token v、指令 token w、动作 token a 拼成一条序列，但只在动作位置集合 P 上算交叉熵——视觉和语言只当条件，不当要重建的答案。这样 VLA 学的就是"看完画面和指令，该发出什么（伪）动作"，而不是去背画面长什么样。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：免费动作标签，但要付几笔账</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>"用退化约束逼出干净瓶颈"这个手法很通用</b>——任何多尺度/多通道表示想让某格专管某事，都可以"打坏它、看系统是否如预期崩"来训练加诊断。第二，<b>动作 token 砍 82% 反而涨点</b>，说明"少而干净的标签"胜过"多而杂的标签"，给 VLA 喂数据不是越多越好。第三，<b>它把预训练从遥操作数据里解放出来</b>，互联网视频几乎无限，规模化瓶颈被挪走了一大截。</p>
+  <p><b>但局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>量化层级写死。</b>用固定的 (3,4,5) 配置，消融显示它最好，但换了任务、换了数据域是否需要自适应尺度，没验证。</li>
+    <li><b>本体和任务范围有限。</b>只覆盖 LARY、SimplerEnv 和一台 Franka、四个真实任务；更多机器人本体、更长时程任务的泛化仍未证明。</li>
+    <li><b>视频分布仍窄。</b>SSv2、EgoDex、BridgeData V2 覆盖第三/第一人称和机器人视角，但离"开放互联网视频"还差得远，更大规模的普适性是未来工作。</li>
+    <li><b>精细接触任务受时间分辨率卡住。</b>Stack Cups 只有 36%，作者判断瓶颈在 tokenizer 的时间跨度，而非动作-外观纠缠——提高帧率可能比改表示更管用。</li>
+    <li><b>语义 grounding 依赖 backbone。</b>Pick Any Fruits 的残余失败主要是选错目标，这是视觉语言模型的语义问题，潜在动作空间解决不了。</li>
+    <li><b>并非真正零机器人标注。</b>预训练不要动作标签，但潜在动作不能直接在硬件执行，仍要采少量遥操作轨迹、离散化低层动作、微调并加可执行动作头。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当一份<b>表示设计范本</b>：当你想从弱标注数据里提炼某种干净信号时，先造一个多通道表示，再用"干预其中一格、要求系统按预期退化"的约束把它逼进去；验证时也用同一招——扰动它、看是不是真崩。别指望模型自己把职责分清，那需要你用损失去逼。数据便宜了，但"怎样从便宜数据里提炼出对的东西"，反而是更值钱的活。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ MiDiVLA（arXiv 2612.16918）· Weiyu Zhao 等 · 公众号 human five（2026-12-13）</footer>
+</div></body>
+</html>
