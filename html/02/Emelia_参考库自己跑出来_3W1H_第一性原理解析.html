@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜参考库不是采来的，是机器人自己跑出来的</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>参考库不是采来的，是机器人自己跑出来的<span class="sub">Emelia: An Exploration-Mastery-Distillation Loop for Generalizable Humanoid Locomanipulation · Tongye Xu、Yumeng Liu、Yue Wang 等 · arXiv 2612.16207</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-10 · arXiv 2612.16207</div>
+    <div><b>关键词</b> 模型性能 · 人形 locomanipulation · 参考库自举 · 过程检查 · DAgger 蒸馏</div>
+    <div><b>一句话</b> 机器人自己试目标，过关的轨迹进库，掌握策略闭环保 PPO 排练，再把经验蒸馏回探索器——库和策略一起长大</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>人形全身操作控制器本质是个"参考跟踪器"：给它一条参考动作，它跟得很好；没有参考，它什么都不会。所以能力上限根本不在网络结构上，而在参考库的覆盖面上。而参考从哪来？遥操作、动捕、生成模型——贵、要重定向、还可能机器人根本做不到。Emelia 把这条路反过来：让机器人在稀疏目标上自己试，通过结果检查与过程检查的轨迹进库；掌握策略在库里闭环保 PPO 排练，DAgger 再把排练经验蒸馏回探索器，下一轮探索更敢走。651 条种子演示，三轮把环面覆盖从 32% 推到 100%，分布外成功率 52.9% → 77.9%，Unitree G1 上六个任务 128 次试验成功 122 次、零跌倒。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：让参考库和策略互相喂养，三轮长满</h2>
+  <p>任务设定是"只给目的地的全身操作"：告诉机器人把大箱子推到环面上某个方位，不说怎么走、怎么转、什么时候放开。控制器（掌握策略）负责跟踪参考，探索器负责去没去过的地方试。</p>
+  <p>每一轮做四件事，然后循环：</p>
+  <ol>
+    <li><b>探索</b>：探索器在环面上采样稀疏目标，去试；</li>
+    <li><b>双闸门筛</b>：结果检查（物体到目标 20 厘米内且没跌倒）与过程检查（步态、接触、静止等硬约束）同时通过，轨迹才能进库；</li>
+    <li><b>排练</b>：掌握策略在新库上用闭环保 PPO 把这些参考反复练；</li>
+    <li><b>蒸馏</b>：用 DAgger 把掌握策略的纠正标签蒸回探索器，探索器下一轮更会挑能过的动作。</li>
+  </ol>
+  <table>
+    <tr><th>指标（五任务均值）</th><th>种子库 651 条</th><th>三轮后 8211 条</th></tr>
+    <tr><td>环面覆盖单元格（共 128 格）</td><td>40.8（32%）</td><td><b>128（100%）</b></td></tr>
+    <tr><td>分布外（OOD）成功率</td><td>52.85%</td><td><b>77.93%</b></td></tr>
+    <tr><td>分布内（ID）准确率</td><td>85.92%</td><td>87.74%</td></tr>
+    <tr><td>Unitree G1 真机（六任务 128 试）</td><td>—</td><td><b>122 成功 / 0 跌倒</b></td></tr>
+  </table>
+  <p>环面被切成 8 圈径向 × 16 个角度共 128 格；分布外评测在整环随机采未见目标，每任务 4096 个回合；真机用机载 50Hz 执行，靠动捕定位，零样本 sim-to-real。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">Emelia = 用"双闸门筛选"把机器人自己的成功经验变成参考库，再用"排练+蒸馏"让探索器学会主动去补空格子。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：库的空白才是能力的空白</h2>
+
+  <h3>公理一：跟踪器的能力上限 = 参考库的覆盖面</h3>
+  <p>全身控制器不做"从零规划"，它做"把参考变成关节指令"。所以遇到库里没有的目标，它不是做得差，而是<b>没有东西可跟</b>。论文的起点数据只有 651 条重定向过的片段，覆盖环面的 32%——剩下 68% 的环面，控制器在结构上就是无能的。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">想提升这类系统的泛化，别先动网络和损失，先数一数"参考库覆盖了多少目标空间"。覆盖是硬上限。</div></div>
+
+  <h3>公理二：外部参考的三种来源都贵，只有"自己试"是边际成本递减的</h3>
+  <p>遥操作要人、动捕要场地、生成模型要重定向且不保证可执行。而让机器人自己在仿真里试，成本随并行度下降、且产出的轨迹天然可执行。<b>代价是成功率低、需要筛选</b>——所以问题从"怎么采参考"变成"怎么可靠地筛自己的尝试"。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">自举路线的核心不是生成能力，而是验收标准。筛不干净，自举会把错误样本放大成能力。</div></div>
+
+  <h3>公理三：只看"到没到"，会筛出"歪着走也到了"的样本</h3>
+  <p>这是全文最关键的一刀。若只用结果检查（到达且未跌倒）筛轨迹，训练分布外成功率看着差不多（76.7% vs 77.9%），但<b>步态合格率从 40.5% 一路掉到 35.5%</b>，零样本迁到 MuJoCo 时卡在 40.7% 上不去。加入过程检查后，步态合格率升到 69.5%，MuJoCo 零样本从 13.9% 升到 74.1%。原因很直白：能到达不等于动作可复用，趔趄着撞过去也算到达，但这种轨迹教不出稳定步态。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">验收标准决定了自举产物的"可迁移性"。只验结果，你收获的是一堆刚好成功的巧合；验过程，才收获可复用的技能。</div></div>
+
+  <h3>公理四：探索要靠"会想象"，覆盖空白格子才快</h3>
+  <p>同样参数量的探索器，纯 MLP 的 OOD 只有 25.72%，纯动作扩散 38.66%，而带世界动作模型（同时去噪动作与未来状态）的达到 52.85%，合格产出是 MLP 的 2.06 倍。<b>能预演"这么做之后世界会怎样"，才敢朝没去过的方向下手</b>。这是覆盖扩张的加速器，而不是主要机制。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">在稀疏奖励的探索问题上，"想象后果"比"更多采样"更省。方向对了，样本效率才跟着上来。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：双闸门、排练、蒸馏，三轮闭环</h2>
+  <h3>1. 双闸门：结果看"到没到"，过程看"怎么到的"</h3>
+  <p>结果检查只有一条：物体中心进目标 20 厘米内且未跌倒。过程检查是逐轮收紧的硬约束集合：搬运要求物体抬升超过 8 厘米、推动要求抬升小于 12 厘米、末端静止；步态检查要求足部抬升超过 0.8 厘米、拒绝腾空时间小于 0.2 秒、累计滑移不超过 35 厘米。<b>只有两者同时通过的轨迹才进库</b>。作者每轮用 40~120 个人工标签校准这些检查，一致率 86~93%。</p>
+  <h3>2. 排练：掌握策略在库里闭环保 PPO</h3>
+  <p>掌握策略不是监督学习这些参考，而是在<b>闭环</b>里反复执行并接受评审：奖励是密集的模仿项（身体运动学、物体运动、相对几何、接触一致性）。闭环保 PPO 的意义是——参考本身可能不完美，闭环能让策略学会在偏离后自己纠回来，而不是照着错误参考一路错到底。</p>
+  <h3>3. 蒸馏：DAgger 把"会做的"教给"会找的"</h3>
+  <p>探索器决定"往哪试"，掌握策略决定"怎么做好"。DAgger 让探索器采任务与参考、自己出动作，掌握策略给纠正标签——于是探索器的成功率先被拉起来，下一轮才有更多合格轨迹进库。消融很干脆：直接行为克隆成功轨迹 57.67%，换成"PPO 排练 + DAgger 蒸馏"到 71.49%，涨 13.8 个点；掌握率超过 97.9%，蒸馏保留率 92~94%（说明探索器真的学到了，不是靠掌握策略代打）。</p>
+  <h3>4. 部署：蒸馏成一个小策略上真机</h3>
+  <p>最后把库和掌握策略蒸成部署策略：任务条件 Transformer → 两个 32 维 FSQ 潜在码 → 29 维关节目标，机载 50Hz 执行，零样本 sim-to-real。真机上六个任务 128 次试验成功 122 次，零跌倒，放置误差 0.09 米。</p>
+  <div class="box good"><b>结果</b>：三轮把覆盖从 32% 推到 100%，OOD 从 52.9% 到 77.9%；最稀疏的"板条箱推"（种子只覆盖 29/128 格）OOD 从 28.88% 涨到 71.46%，涨 42.6 个百分点。MuJoCo 里相比种子库跌倒减少 24 倍。</div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三个公式：把"自举"写成可执行的三行</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 探索—掌握—蒸馏循环（论文式 1）：库怎么长大、策略怎么跟上</div>
+    <div>\[ \begin{aligned}
+    \mathcal{T}_k &amp;= \textsc{Explore}\big(\pi_E^{k},\ \mathcal{B}_k\big),\\
+    \mathcal{A}_{k+1} &amp;= \big\{\tau\in\mathcal{T}_k:\ S(\tau,g_\tau)=1,\ \tau\in Q_{k+1}\big\},\\
+    \mathcal{B}_{k+1} &amp;= \mathcal{B}_k\cup\textsc{Select}\big(\mathcal{A}_{k+1}\big),\\
+    \pi_M^{k+1} &amp;= \textsc{Master}\big(\mathcal{B}_{k+1}\big),\\
+    \pi_E^{k+1} &amp;= \textsc{Distill}\big(\pi_M^{k+1},\ \mathcal{B}_{k+1}\big)
+    \end{aligned} \]</div>
+    <div class="exp">说人话：第一行，第 k 轮的探索器在现有库的起点上去试，得到一堆轨迹 T。第二行是<b>双闸门</b>——只有结果检查 S 为真、且满足当轮过程检查集合 Q 的轨迹才被接受。第三行按每格配额挑一部分加进库（不是全加，避免某格堆爆）。第四行用新库训练掌握策略，第五行把它蒸馏回探索器。五行连起来就是一个"库越全 → 策略越强 → 探索越准 → 库更全"的闭环，唯一的闸门在第二行。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 单元格覆盖概率（论文式 2）：为什么多试几次就能长满</div>
+    <div>\[ P_{\text{cell}}(c)=1-\prod_{g\in G_c}\bigl(1-p_k(c\mid g)\bigr)^{K} \]</div>
+    <div class="exp">说人话：对一个目标格 c，它有若干个可能的目标点 g，每个点单次尝试能进这一格的概率是 p，试 K 次。只要有一次成功，这格就算覆盖了——所以是"1 减去全都失败的概率"。这条式子解释了为什么覆盖能补满：<b>单点概率不必高，只要不为零、次数够，格子就会被填上</b>。它也解释了瓶颈在哪：如果某格里的所有目标 p 都接近 0（探索器根本不去那个方向），试多少次都是零——这正是 DAgger 蒸馏要解决的问题。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 掌握率与蒸馏保留率（论文式 3）：验证"蒸馏不是代打"</div>
+    <div>\[ M_k=\mathbb{P}_{\pi_M^{k+1}}\big[S=1\mid\Delta\mathcal{B}_k\big],\qquad R_k=\frac{\mathbb{P}_{\pi_E^{k+1}}\big[S=1\mid\mathcal{B}_{k+1}\big]}{\mathbb{P}_{\pi_M^{k+1}}\big[S=1\mid\mathcal{B}_{k+1}\big]} \]</div>
+    <div class="exp">说人话：M 是掌握策略在本轮新增参考上的成功率——它得真会做（实测超过 97.9%），否则新库就是废的。R 是探索器的成功率除以掌握策略的成功率：等于 1 说明探索器已经和掌握策略一样能过，蒸馏把本事真教过去了；远小于 1 就说明是掌握策略在代打、探索器没学会。实测 92~94%，接近满分。这两个量合起来堵住了自举方法最常见的作弊路径——"库变大了但能力没转移"。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：把"数据从哪来"变成"标准怎么定"</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>"验收标准即能力上限"这条判据非常硬</b>。同样的自举循环，只验结果就学会趔趄着到、验过程才学会稳着到；跨仿真器迁移的差别（40.7% vs 74.1%）全在这一条上。第二，<b>M 与 R 这对指标值得抄</b>。任何"强模型教弱模型"的流水线都可以用它们自查：老师会不会做、学生有没有真学到，两个数一起看，能挡掉大部分"看起来变强"的假象。第三，<b>它把参考生产的成本结构改掉了</b>。从"雇人遥操作"变成"开仿真并行试 + 严筛"，成本随算力下降，而质量由闸门保证——这对任何依赖参考库的控制器（不只是人形）都成立。</p>
+  <p><b>但局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>任务族窄，全是"搬/推/拉箱子"。</b>五个仿真任务加六个真机任务都是大箱、小箱、板条箱的搬运与推拉；没有铰接物体、没有工具使用、没有双手协同的精细装配。结论不能外推到"通用全身操作"。</li>
+    <li><b>过程检查靠人工校准。</b>每轮 40~120 个人工标签，一致率 86~93%，意味着有 7~14% 的判定本身是错的；这些错误会进入库，且论文没有分析它们的累积影响。这是整套方法最贵也最脆的一环。</li>
+    <li><b>结果检查只认"物体到目标附近且没跌倒"。</b>完成度高不高、物体姿态对不对、有没有碰坏别的东西，都不在闸门里。它筛的是"到达"，不是"做好"。</li>
+    <li><b>仿真里学，仿真里验，真机只验最终策略。</b>训练在 Isaac Gym（约 50 张 4090 小时），迁移评估在 MuJoCo，真机是零样本部署 128 次试验。中间环节的 sim-to-sim 表现不能直接当作真机鲁棒性证据。</li>
+    <li><b>三轮覆盖就满了，之后怎么办没说。</b>覆盖到 100% 后，OOD 仍在 77.9%，剩下的 22% 是"到了格子但没做对"——这类失败不是靠扩覆盖能解决的，论文的循环对此没有机制。</li>
+    <li><b>算力门槛不低。</b>每轮要训练探索器、掌握策略并做大规模闭环评测，4096 个 OOD 回合 × 五任务；对小团队来说，这套自举的固定成本可能高于直接买遥操作数据。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当一份"自举流水线"的模板：先数覆盖，找出能力真空在哪；再定双闸门——一个管"到没到"，一组管"怎么到的"，宁可严一点；然后用闭环排练把不完美的参考练成能纠错的技能，用 DAgger 把技能蒸回探索器；最后拿 M 和 R 两个数自查，别被"库变大了"骗过去。真正要抄的不是循环本身，而是那句判断：<b>你能验收什么，就只能长出什么。</b></p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ Emelia（arXiv 2612.16207）· Tongye Xu 等 · 公众号 human five（2026-12-14）</footer>
+</div></body>
+</html>

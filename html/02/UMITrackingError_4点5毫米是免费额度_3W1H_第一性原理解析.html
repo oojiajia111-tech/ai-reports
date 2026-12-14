@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜误差 4.5 毫米以内免费，越线之后堆数据是白费</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>误差 4.5 毫米以内免费，越线之后堆数据是白费<span class="sub">When Does Tracking Error Matter in UMI? An Empirical Study of Pose Noise and Manipulation Performance · Hong Li、Yue Xu、Yujun Shen 等 · arXiv 2612.16040</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-10 · arXiv 2612.16040</div>
+    <div><b>关键词</b> 数采 · UMI · 位姿跟踪误差 · 采集质量 · 两阶段训练</div>
+    <div><b>一句话</b> 五种跟踪器同录同一段动作，量出手持轨迹比机载脏 2~3 倍，并给出策略真正能忍的噪声阈值</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>UMI 的全部价值压在一个等号上：手持夹爪的轨迹等于机器人末端的轨迹。等号一歪，这批演示的标签就全歪了。作者把五种跟踪器同时装到机械臂和手上、录同一段动作，第一次把这个等号歪了多少量了出来：手持比机载脏 2 到 3 倍，动作越快越脏。更关键的是策略对噪声有容差区间——相对位姿误差在 4.5 毫米、0.7 度以内，性能掉不到 10%；一旦越线，任务进度直接跌到基线的 14%。所以采集质量不是"越准越好"，而是"过线才有意义"：线内不必换硬件，线外堆数据没用，得靠少量干净遥操作做两阶段训练把脏轨迹对冲掉。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：给数据采集的"内在传感质量"定一条线</h2>
+  <p>具身数据质量通常分三块：场景多样性、物体多样性、轨迹多样性。这篇论文盯的是被忽略的第四块——<b>采集本身的传感精度</b>。它不问"演示够不够多、够不够花"，只问：用来标注演示的那个位姿跟踪器，本身的误差有多大，多大开始伤害策略？</p>
+  <p>实验设计很直接：把同一批跟踪器分别装在<b>机器人末端</b>（以机械臂轨迹当真值）和<b>手持</b>（以融合后的伪轨迹当参照），两种配置同时录同一段运动，逐帧比位姿。</p>
+  <table>
+    <tr><th>对比的跟踪器</th><th>类型</th><th>实测整体精度</th></tr>
+    <tr><td>HTC VIVE Ultimate Tracker</td><td>基站/inside-out 混合</td><td><b>本评测最优</b></td></tr>
+    <tr><td>Meta Quest 3S</td><td>头显+手柄</td><td>接近 HTC，机载约 1 厘米级</td></tr>
+    <tr><td>iPhone 15 Pro</td><td>手机 VIO</td><td>机载约 10 毫米、1 度；延迟最高，P50 41.0 毫秒</td></tr>
+    <tr><td>Insta360 X5</td><td>离线 vSLAM</td><td>精度可用，需后处理</td></tr>
+    <tr><td>RoboBaton Mini</td><td>手持自研</td><td><b>最差</b>，约 80 毫米、6 度</td></tr>
+  </table>
+  <p>任务侧覆盖真实与仿真两条线：真实世界做 Moving Cup、Stack Cups、Toss 三个任务，每任务 400 条 UMI 演示加 200 条遥操作演示；仿真用 RoboTwin 六个任务、每任务 200 回合。策略分别是扩散策略（仿真，300 轮，每配置 40 次 rollout）和 π0.5（真实，微调 5 万步，每配置 20 次试验）。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它不提出新算法，只交一张标定表：哪种跟踪器多准、手持比机载脏几倍、噪声到多少毫米开始吃掉成功率。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：误差不是均匀的，策略也不是线性的</h2>
+
+  <h3>公理一：UMI 把"手持"当"机手"，误差会直接变成标签错误</h3>
+  <p>UMI 的整套逻辑是"人拿着夹爪做，机器人照着复现"。所以手持轨迹必须是机器人末端的代理真值。但手持设备的运动速度、加速度、遮挡条件都和机载不同，跟踪器在手上的误差天然更大。这不是"设备不好"，而是<b>代理真值这个假设本身有代价</b>。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">凡是用"便宜设备代替真值"的采集方案，第一件该做的事不是扩大规模，而是量出替代误差有多大。</div></div>
+
+  <h3>公理二：误差随速度增长，所以脏数据集中在快动作段</h3>
+  <p>实测结论很干脆：运动速度越高，跟踪误差越大。手持配置误差约为机载的 2 到 3 倍，主要原因就是手持时动作更快、更抖。这意味着<b>数据集的噪声不是白噪声，而是和任务阶段强相关</b>——抓取接近段可能很干净，快速搬运段最脏。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">"平均误差"是骗人的指标。要判一批数据能不能用，得看最脏的那一段（高速段）是否越线。</div></div>
+
+  <h3>公理三：策略有容差平台，越线是断崖不是斜坡</h3>
+  <p>作者把噪声按尺度插值注入，扫出一整条曲线：相对位姿噪声在 4.5 毫米、0.7 度以下时，性能下降不到 10%；绝对位姿噪声在 17 毫米、3 度以下也类似。但越过某个档位后，平均任务进度从接近基线直接掉到约 0.14（基线记为 1）。<b>这不是"慢慢变差"，而是"突然不会做"</b>。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">采集硬件的钱要花在"过线"上。线内换更好的设备，收益接近零；线外不换设备，堆多少数据都救不回来。</div></div>
+
+  <h3>公理四：脏数据不能靠数量补，只能靠干净数据对冲</h3>
+  <p>最反直觉的一条：在最高噪声档，<b>200 条脏演示不如 50 条干净演示</b>。而两阶段训练（先用含噪数据、再用干净数据）在高噪声段增益最大，到最高档能到 59.8 个点；混合训练虽然普遍有小幅改善，但救不了断崖。噪声越大，两阶段越值钱。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">数据配比的原则不是"多多益善"，而是"干净数据当锚"。哪怕只有几十条干净轨迹，也能把上千条脏轨迹拉回可用区间。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：先造一把尺，再扫一条曲线</h2>
+  <h3>1. 造尺：三种误差指标覆盖三种"歪法"</h3>
+  <p>回到原点误差（ROE）看闭环一致性——理想情况下回到起点，位姿该是单位矩阵；成对刚体一致性误差（PRCE）看两个跟踪器之间的相对位姿是否稳定，专门抓"各自都在漂但相对关系变了"；UMI 最关心的是<b>相对位姿误差（UMI-TRPE）</b>：以当前帧为锚，往后看 h 帧，预测的相对位姿和参照差多少，h 取 16 与 50 两档。三种指标分别回答"漂不漂""稳不稳""够不够用"。 </p>
+  <h3>2. 扫曲线：沿动作链累积地注入噪声</h3>
+  <p>关键设计是噪声<b>注入在相对位姿上，并沿动作序列累积</b>：每一帧的位姿由上一帧位姿乘以"当前相对变换 × 噪声"得到，所以误差会像真实漂移一样越滚越大，而不是每帧独立抖动。噪声半径用几何插值扫档，从很小到很大，覆盖"完全无感"到"彻底失效"。</p>
+  <h3>3. 判收益：把"无噪声基线"当 1 看</h3>
+  <p>性能用归一化任务进度度量——当前进度除以该配置在无噪声下的进度。这样跨任务、跨策略可比。真实世界还分了 UMI 演示与遥操作演示两条线：遥操作数据对噪声更敏感，从较低档位就开始急剧下降，因为它本身动作更快。</p>
+  <div class="box good"><b>结果</b>：UMI 数据在低档位以下平均任务进度下降不到 15%，越过中档后断崖；遥操作数据更早失效。两阶段训练在最高噪声档把性能拉回 59.8，而"200 条脏演示"不如"50 条干净演示"。</div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三个公式：把"歪了多少"写成可算的量</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · UMI 相对位姿误差（论文式 4）：以当前帧为锚往后看 h 帧</div>
+    <div>\[ \mathbf{E}_{i}^{\mathrm{UMI\text{-}TRPE}}(t,h)=\widetilde{\mathbf{T}}_{r}(t+h\mid t)^{-1}\,\widetilde{\mathbf{T}}_{i}(t+h\mid t),\qquad \widetilde{\mathbf{T}}_{i}(\tau\mid t)=\mathbf{T}_{i}(t)^{-1}\mathbf{T}_{i}(\tau) \]</div>
+    <div class="exp">说人话：把第 t 帧当成"现在"，往后第 t+h 帧的位置相对于现在是多少，这个相对量由跟踪器和参照各算一遍，再比两者差多少。之所以只看相对量，是因为 UMI 真正要喂给策略的就是"接下来这段动作的相对位移"，绝对坐标漂了不致命，相对关系错了才致命。h 取 16 帧和 50 帧，分别对应短程精度和长程漂移。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 累积式噪声注入（论文式 5）：让误差像真漂移一样滚起来</div>
+    <div>\[ \mathbf{T}'(t+1)=\mathbf{T}'(t)\bigl[\Delta\mathbf{T}(t)\,\mathbf{N}_{\delta}(t)\bigr],\qquad r_{\alpha}=r_{\mathrm{lo}}^{1-\alpha}r_{\mathrm{hi}}^{\alpha} \]</div>
+    <div class="exp">说人话：下一帧的位姿等于这一帧的位姿，乘上"真实相对变换 ΔT 再叠加一个噪声 N"。注意噪声是在<b>相对变换内部</b>乘的，所以它会一直带到后面每一帧，越滚越大——这正是真实跟踪器漂移的样子。噪声半径 r 用几何插值在上下界之间扫，α 从 0 到 1 就是一条从"几乎无噪"到"完全崩掉"的曲线。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 归一化任务进度（论文式 6）：把不同任务拉到同一把尺上</div>
+    <div>\[ \mathrm{NTP}_{k}=\frac{\mathrm{TP}_{k}}{\mathrm{TP}_{k}^{(0)}} \]</div>
+    <div class="exp">说人话：第 k 档噪声下的任务进度，除以这一组配置在无噪声时的进度。等于 1 就是没受影响，等于 0.14 就是只剩一成四。不同任务、不同策略的绝对进度差别很大，归一化之后才能把"摇杯子"和"叠杯子"画在同一条曲线上比较。阈值之所以能报成一个具体毫米数，靠的就是这条曲线在哪个档位开始掉。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：一张能直接用来做采购与配比决策的表</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>它把"数据质量"从形容词变成了毫米数</b>。此后讨论采集方案，不必再说"这个跟踪器准不准"，而可以说"它在高速段是否超过 4.5 毫米"。第二，<b>阈值是分档的、非线性的</b>，这直接改写采集投入的边际收益：线内加钱买精度几乎无用，线外不加钱就是全损。第三，<b>"200 条脏不如 50 条干净"是个能立刻用的配比原则</b>——少量高质量遥操作数据不是锦上添花，而是让整批脏数据可用的锚点。</p>
+  <p><b>但局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>只测了位姿跟踪噪声，没测别的脏法。</b>时间戳对齐、夹爪开合标定、力的缺失、遮挡导致的丢帧，都会伤害演示质量，本文一律没碰。结论不能外推到"数据质量 = 位姿精度"。</li>
+    <li><b>阈值绑定具体策略与任务。</b>4.5 毫米 / 0.7 度是在扩散策略与 π0.5、三个真实任务加六个仿真任务上量出来的。换成更大的模型、更强的动作分块、或接触更精细的任务，容差区间很可能变窄。</li>
+    <li><b>实时闭环里的噪声与离线演示的噪声不同。</b>论文注入的是沿轨迹累积的位姿误差，但真机部署时误差还会进入策略观测、形成闭环反馈，这部分动态没有单独拆开。</li>
+    <li><b>五个跟踪器的结论有时效。</b>硬件迭代很快，"HTC 最优"只是一次快照；但"手持比机载脏 2 到 3 倍"这个结构性差距更可能长期成立。</li>
+    <li><b>两阶段训练需要"干净数据从哪来"这个前提。</b>论文用无噪声数据当第二阶段输入，现实里干净数据要么靠贵设备采、要么靠遥操作，这笔成本没有被计入结论。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当采集方案的验收清单：先量你手上设备的相对位姿误差，看高速段是否越过 4.5 毫米；没越线，别再升级硬件，把钱花在场景与物体多样性上；越线了，优先补几十条干净遥操作做两阶段训练，而不是继续扩量。数据工程的胜负手，往往不在"采多少"，而在"哪一段最脏、有没有锚"。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ UMI Tracking Error（arXiv 2612.16040）· Hong Li 等 · 公众号 human five（2026-12-14）</footer>
+</div></body>
+</html>

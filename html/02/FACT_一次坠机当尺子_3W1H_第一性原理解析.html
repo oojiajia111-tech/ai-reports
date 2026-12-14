@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜日志大半是错的，那就拿一次坠机当尺子</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>日志大半是错的，那就拿一次坠机当尺子<span class="sub">FACT: Curating Learned Dynamics for MPPI When Most Logs Are Wrong · Apurba Bose、Soovadeep Bakshi 等 · arXiv 2612.17272</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-10 · arXiv 2612.17272</div>
+    <div><b>关键词</b> 训练数据 · 数据策展 · 梯度归因 · MPPI · 故障日志</div>
+    <div><b>一句话</b> 不修日志也不加权，只用一条真实失败轨迹给每条日志打"是否和我们对着干"的分，反对的全删掉重训</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>当训练日志里过半是错的，日志本身就失去了自证能力：两个互相竞争的假设，各自在你数据上的误差之和，不可能小于它们彼此之间的差距——这是信息论意义上的死结，再聪明的正则也解不开。FACT 的办法是不去修、也不去加权，而是借一次真实失败当"尺子"：看每条日志的梯度是否与这次失败的修正方向相反，反对的直接删掉重训。四旋翼 67% 的下降数据是坏的时候，一次坠机俯冲把崩溃率从 98.9% 打到 3.1%；同样这条轨迹当训练数据加进去，崩溃率还有 94.7%。失败的价值不是数据，是标尺。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：把"失败的轨迹"当参考样本，用来筛日志</h2>
+  <p>场景很具体：你有一个学出来的动力学模型，喂给 MPPI 做规划。模型是从一批飞行日志拟合的，而这批日志里<b>大部分在某个工况下是错的</b>（比如换过螺旋桨、推力模型没标定）。日志错了，模型就会自信地预测错误，MPPI 于是自信地撞上去。</p>
+  <p>FACT 做的事只有一件：拿部署机器人上的一小段<b>可信轨迹</b>——通常就是一次失败——作为归因目标，给每条训练日志算一个"梯度对齐分"，凡是对齐方向与参考相反的日志整条删除，然后从头重训。它没有需要调的删除条数，也没有给数据加权。</p>
+  <table>
+    <tr><th>方法类别</th><th>代表做法</th><th>Propeller 故障崩溃率</th></tr>
+    <tr><td>不修复</td><td>全部日志直接训</td><td>98.9%</td></tr>
+    <tr><td>稳健损失</td><td>Huber / L1</td><td>97.8% / 98.3%</td></tr>
+    <tr><td>盲删</td><td>删 k=40 条最差拟合</td><td>97.2%</td></tr>
+    <tr><td>加数据</td><td>把失败轨迹当样本加进去</td><td>94.7%（加 24 条仍 9~21%）</td></tr>
+    <tr><td>重加权</td><td>Learning to reweight</td><td>7.2~11.1%（跨惩罚档）</td></tr>
+    <tr><td><b>FACT</b></td><td>失败当参考 + 梯度对齐删除</td><td><b>3.1%</b>（Oracle 1.9%）</td></tr>
+  </table>
+  <p>实验平台是四旋翼：用 NeuroBEM 全部 95 条真实飞行日志（75 分钟）拟合一个神经网络"被控对象"，再人为注入三类故障——螺旋桨老化、推力增益、相似日志。规划器是 512 采样、0.8 秒时域、60 毫秒延迟的 MPPI。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">FACT = 用一次失败当"哪边是对的"的外部参照，按梯度方向把反对的日志整条删除，再重训。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：多数派作恶时，数据自己指不出真相</h2>
+
+  <h3>公理一：坏日志占多数时，任何"看拟合好坏"的判据都失效</h3>
+  <p>论文用一条不等式把这个死结说清楚了：两个候选模型 g1、g2 的误差之和，下界是它们彼此之差的范数。也就是说，只要你不知道该靠近哪一个，<b>数据再多也无法把两者分开</b>。稳健损失、删最差拟合、集成 disagreement，全都属于"从数据内部找异常"，而异常恰恰是多数派时，它们必然失效——实测 Huber 与 L1 的崩溃率仍在 94% 以上。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">当错误是系统性的（而不是离群点），清洗数据的思路要从"找异常"改成"引入外部参照"。</div></div>
+
+  <h3>公理二：最便宜的外部参照，是一次已经发生的失败</h3>
+  <p>参照可以来自人工标注的真值、专家接管、或者一场真实事故。<b>失败是这里最便宜的一种</b>：它不需要标注正确答案，只声明"这个方向是错的"。论文验证了这一点——用监督者的接管轨迹代替真实坠机，崩溃率同为 3.1%。所以它的门槛不是"必须有事故"，而是"必须有一次可信的反例"。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">系统里每一次被人工接管、每一次急停、每一次报警，都是免费的清洗参照，前提是你把那段轨迹存下来了。</div></div>
+
+  <h3>公理三：失败当"尺子"有用，当"数据"没用</h3>
+  <p>这是全文最硬的一条对照：同一条坠机轨迹，作为参考去筛日志 → 崩溃率 3.1%；作为样本加进训练集（哪怕加权重 20）→ 94.7%。原因在于<b>一条轨迹的修正力是全局的</b>：梯度对齐分能对全部 32 条坏日志逐一判符号，一次失败改判整库；而把它当样本，只是在一个已经被污染的损失面上多加了一个点。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">少量高价值信号应该用在"选择与删除"上，而不是"平均与拟合"上。前者能改变整个数据集的构成，后者只会被多数派淹没。</div></div>
+
+  <h3>公理四：尺子必须量到出错的工况，否则量不出东西</h3>
+  <p>作者做了一个很诚实的反例：用悬停（hover）轨迹当参考，因为悬停里没有向下的俯冲，它找不到任何坏日志，崩溃率仍是 92~95%。<b>参考必须覆盖"模型出错的那一工况"</b>——这条限制比算法本身更重要，也解释了为什么"多采点正常数据"救不了特定工况的故障。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">做数据策展前先问：我的参照轨迹，是否落在出问题的那段分布里？不在，就别指望它能筛出坏样本。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：算分、判符号、整条删除、从头重训</h2>
+  <h3>1. 参考集：一段短的可信轨迹</h3>
+  <p>参考通常是一次坠机俯冲，长度只有一两秒。作者也测了不完美参考：加噪声、只取前 75%、提前接管、0.3 秒反应时间——崩溃率仍在 1.4~5.8%；但只取前半段会失效（63% 崩溃），说明参考必须包含"出错发生"的那一段。</p>
+  <h3>2. 打分：每条日志一个梯度对齐分</h3>
+  <p>在参考集上算损失对参数的梯度，再算每条训练日志损失对参数的梯度，两者做内积并归一化。分数为负表示"这条日志的修正方向与参考一致"，为正表示"它把你往反方向推"。<b>符号就是判据，不需要阈值、不需要知道坏日志有几条</b>——这是它比"删 k 条最差"更省事的地方。</p>
+  <h3>3. 聚合到"日志级"再删除</h3>
+  <p>单条样本的分数噪声大，所以按日志聚合成平均分，整条日志一起删——因为一条飞行日志的工况是整体的，半条留着没意义。也可以换成"只看对数聚合的符号"，结果相当。删完从零重训（用原始训练计划），一次只花 7 秒，而逐样本梯度的重加权要 443 秒。</p>
+  <div class="box good"><b>结果</b>：螺旋桨故障 98.9% → 3.1%，推力增益 91.1% → 1.9%，相似日志 94.4% → 1.4%，都逼近"精确知道哪些是坏日志"的 Oracle。3240 次俯冲的控制器成本敏感性实验里，重加权跨 0.5~16 倍惩罚档崩溃率始终 7.2~11.1%，FACT 稳在 1.4~1.9%。</div>
+  <div class="box bad"><b>失效场景也写清楚了</b>：真实 Crazyflie 电池跌落故障，单靠策展无效，三次坠机主要是"当数据"起作用；小车过冰面这种"模型根本表示不了的工况"，策展退化成"工况过滤器"；故障从飞行中途才开始的场景，一条坠机不够，需要两条（5.3%）。</div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三个公式：死结、尺子、判据</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 为什么日志自己指不出真相（论文命题 1 的下界）</div>
+    <div>\[ \mathbb{E}_{1}\big\|\hat{f}(x)-g_{2}(x)\big\|+\mathbb{E}_{2}\big\|\hat{f}(x)-g_{1}(x)\big\|\ \ge\ \big\|g_{1}(x)-g_{2}(x)\big\| \]</div>
+    <div class="exp">说人话：假设真值只可能是 g1 或 g2 之一。如果数据其实来自 g1，你拟合出的模型在 g1 分布上的误差，加上它在 g2 分布上的误差，两者之和至少等于 g1 与 g2 本身的差距。所以只要两个假设差得够远，<b>无论你怎么拟合，总有一边的误差小不下去</b>——单看数据永远分不清哪边对。这就是必须引入外部参照的数学理由。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 梯度对齐分（论文式 2）：一条日志到底在帮你还是在拽你</div>
+    <div>\[ \phi_{i}=-\frac{\big\langle \nabla_{\theta}L_{\tau}(\theta),\ \nabla_{\theta}l_{i}(\theta)\big\rangle}{\big\|\nabla_{\theta}l_{i}(\theta)\big\|+10^{-12}} \]</div>
+    <div class="exp">说人话：分子是"参考轨迹希望参数往哪走"和"第 i 条日志希望参数往哪走"的内积。内积为正说明两者同向（这条日志在帮忙），为负说明反向（它在拽你）。前面加负号、下面除以自身梯度长度，是为了把这个量变成"纯粹的方向投票"，不受日志本身梯度大小的影响——否则一条梯度巨大的坏日志可以靠体量压倒别人。分母那个极小常数只是防止除零。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 符号判据（论文的 sign rule）：整条日志取平均，正的就删</div>
+    <div>\[ s_{\ell}=\operatorname{mean}_{i\in\ell}\,\phi_{i},\qquad \text{remove log } \ell \iff s_{\ell}\ &gt;\ 0 \]</div>
+    <div class="exp">说人话：一条飞行日志里有成百上千个样本，把它们的分数取平均，就得到这条日志的"总投票"。平均分为正，说明这条日志整体在把模型往错误方向推，整条删掉，然后从零重训。注意这里<b>没有阈值、没有超参、也不用事先知道坏日志占几成</b>：判据就是符号。这也是它在"67% 数据都是坏的"这种极端设定下仍然稳的原因。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：一条能改判整库的少量信号</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>"失败当标尺、不当数据"是可迁移的范式</b>。机器人学习里到处是"采了一堆数据但不确定哪批对"的局面，只要有一次可信反例，就能用它给全库打方向分，而不必标注真值。第二，<b>无需调参的判据在工程上极值钱</b>：符号规则没有阈值要扫，删多少条由数据自己决定，避免了"删 40 条最好"这种过拟合到本实验的超参。第三，<b>它把安全约束前置到了数据层</b>：不是让规划器更保守，而是让它脚下的模型不再系统性说谎；成本只有 7 秒，比在线安全过滤便宜得多。</p>
+  <p><b>但局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>所有闭环实验都是仿真。</b>四旋翼的 plant 拟合自真实日志，但"飞起来撞不撞"是仿真里判的；Crazyflie 只用真实日志做了离线验证，没有真飞闭环。真机上的传感器延迟、风扰、模型失配都没进这条曲线。</li>
+    <li><b>它只处理"一致性的、占多数的"故障。</b>作者自己把范围收得很窄：错误必须是系统性的、且集中在某个工况。若是零星离群点，传统清洗更合适；若是随机噪声，这套方法没有优势。</li>
+    <li><b>参考必须覆盖出错工况，这个前提经常不成立。</b>悬停参照直接失效（92~95%），故障中途才开始时一条失败不够（需两条，5.3%）。这意味着它在"未知工况"上的可用性依赖运气与人工判断。</li>
+    <li><b>真实日志上的边界很清楚。</b>Crazyflie 电池跌落时策展无效，失败主要作为数据起作用；小车过冰面时策展退化为"工况过滤器"，模型表示不了的物理，删数据也变不出来。</li>
+    <li><b>安全与完成率之间存在明确权衡。</b>重加权方案在多数档位上"完成得更多"，只是崩溃率停在 7~11%；FACT 把崩溃压到 1.4~1.9%，安全完成率却更低（60% 量级 vs 80% 量级）。论文没有回避这一点：这不是全面占优，而是把权衡点挪到了安全侧。</li>
+    <li><b>落地依赖"轨迹被存下来"。</b>整套方法的前提是失败那几秒的完整状态-动作日志存在且时间对齐。多数机器人栈里，这恰恰是最容易被忽略的工程细节。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当成一条数据治理流程：每次人工接管、每次报警、每次碰撞，都把那段轨迹连同当时的状态完整存下来；模型置信度崩掉时，别急着加数据、也别急着调损失，先拿这段失败给全库打一次方向分，把反对的日志整批删掉重训。真要记住的只有一句：<b>当错的是多数，你要找的不是更多数据，而是一把尺子。</b></p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ FACT（arXiv 2612.17272）· Apurba Bose 等 · 公众号 human five（2026-12-14）</footer>
+</div></body>
+</html>
