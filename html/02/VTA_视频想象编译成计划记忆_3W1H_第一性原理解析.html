@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜把视频模型的想象编译成计划记忆，再交给高频控制</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>把视频模型的想象编译成计划记忆，再交给高频控制<span class="sub">Visual Thought Action Model: Grounding Video Foundation Models for Generalizable Robot Manipulation · Juncheng Mu、Chengyu Bai、Longfei Li 等（ByteDance Seed / 清华大学 / 北京大学 / 香港中文大学）· arXiv 2612.19032</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-11 · arXiv 2612.19032</div>
+    <div><b>关键词</b> 模型性能 · 视频基础模型 · 视觉思维 Visual Thought · 逆动力学模型 IDM · 计划记忆 · VLA · 密集视频奖励</div>
+    <div><b>一句话</b> 让视频基础模型按「语义子任务」想象一段完整视觉事件，再由 IDM 编译成紧凑的只读计划记忆供 VLA 高频反馈复用——20 小时本体适配数据下真实任务 81% 成功率、比云端旗舰直控快约 36 倍</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>强大的通用视频模型可能比昂贵机器人演示更接近通用操作知识，但「能照着指令生成视频」不等于「能闭环控制机器人」：视频是秒级语义规划，物理执行要高频更新动作。VTA 的解法是把两者拆开又接上：智能体把任务拆成语义子任务，视频专家把每个子任务想象成一个完整视觉事件（visual thought）；逆动力学模型把它一次性编译成紧凑、动作落地的层对齐 KV 计划记忆，VLA 专家带着这份记忆看实时观测输出动作块。记忆由逆动力学重建与下游动作损失联合塑造，推理时密集视频缓存即释放，语义跨度与执行频率解耦。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：把通用视频先验编译成机器人闭环控制的三专家框架</h2>
+  <p>VTA（Visual Thought Action）是一个智能体式框架，目标是把预训练通用视频基础模型的行为知识落到机器人操作上。它由三个角色串联：<b>智能体规划器</b>把复杂指令拆成语义完整的子任务；<b>视频专家</b>（以 MiniMax H3 为底座的通用视频基础模型，经目标本体演示做 LoRA 适配）在当前第一视角下把每个子任务想象成一个连贯视觉事件，即「visual thought」——一种同时编码「做什么」与「怎么做」的稠密时空表示（含选哪只臂、抓哪、怎么移动、放置朝向）；<b>逆动力学模型（IDM）</b>把视频生成上下文的层对齐 KV 压缩成只读的「动作落地计划记忆」，并解码出动作序列；<b>VLA 专家</b>以该记忆 + 子任务指令 + 当前第一视角/腕部观测 + 机器人状态 + 因果执行历史为条件，预测动作块。执行完一个子任务的动作跨度后，规划器再依据更新后的场景给下一个子任务。</p>
+  <table>
+    <tr><th>能力/评测</th><th>关键结果（论文数据）</th></tr>
+    <tr><td>视频指令跟随（RoboDojo-Open 8 任务）</td><td>VTA 88.13%；通用 BAGEL 0.75%、继续用约 7 万小时具身数据预训练的 BAGEL 5.38%（同一约 20 小时本体适配预算）；VLA-only 0.88%、开环 WAM 3.88%</td></tr>
+    <tr><td>仿真执行（RoboDojo-Open 8 任务均值）</td><td>监督适配后 7.00% → PPO 仅任务奖励 25.88% → 加密集视频奖励 31.50%；强公开基线 InternW0-Δ 10.17%</td></tr>
+    <tr><td>场景随机化鲁棒性（RoboTwin 2.0，50 任务）</td><td>Clean-to-Random 83.80%、干净场景 86.36%，仅掉 2.56 点；PatchWAM 91.56→66.72，Qwen-RobotManip-Context C2R 69.40</td></tr>
+    <tr><td>真机未见 5 任务（AgileX NERO，零任务微调）</td><td>VTA 81%（Cube2Cup 90、Cover Cube 60、Cup2Basket 65、General PnP 95、Obstacle 95）；π0.5 14%、Fast-WAM 4%；GPT-6 Astra 直控 84%，但 VTA 平均 25 秒 vs 约 15 分钟（约 36×）</td></tr>
+    <tr><td>效率（同一 VLA 专家）</td><td>计划记忆把 KV 缓存从 10.510 GB 降到 0.118 GB（约 89×），前向延迟 105.0→27.0 ms（3.89×）；执行期完整反馈环 15 Hz，视频生成约 6 s、IDM 编译约 200 ms，只在语义边界发生</td></tr>
+    <tr><td>作为可复用接口</td><td>无 ICL 专门训练的多模态上下文学习（图/视频/音频参考）；合成 760 条视频-动作示范微调独立策略，五任务均值 8.0%→76.0%</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">VTA = <b>「慢的视觉规划」只在语义边界跑一次，编译成只读记忆；「快的反馈控制」每一帧复用这份记忆</b>——像 System 2 想清楚一个完整动作事件，System 1 按记忆实时执行并随时修正。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「会想象≠会控制」推到「记忆要由下游损失塑形」</h2>
+
+  <h3>公理一：视频指令跟随不直接等于闭环控制，行为知识与运动熟练度是两类问题</h3>
+  <p>论文先做了一个关键对照：通用 BAGEL 即便继续用约 70,000 小时异构具身数据预训练，在 RoboDojo-Open 的视频指令跟随也只有 5.38%；而通用视频基础模型 MiniMax H3 在同样约 20 小时目标本体适配、无额外具身预训练下做到 88.13%。但把强视觉想象力接到执行上后，监督适配的三视频骨干执行成功率仅 0.38% / 1.00% / 7.00%——H3 在 Pour 任务上视频指令跟随 100%，机器人执行却是 0%。定性例子还显示两类失败：预测模糊导致抓握配置不清，或预测语义错误（该倒液体却把碗拿起来）。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">通用视频模型能提供「行为该长什么样」的先验，但<b>把视觉计划变成物理动作需要单独的执行器学习</b>；论文明确区分「获得行为知识」与「发展实现它的运动能力」两个学习问题。</div></div>
+
+  <h3>公理二：事件完整的想象比固定窗口强，过度切分也会破坏物理耦合</h3>
+  <p>在 General Pickup 上，把固定长度规划窗口换成完整的拾取事件，视频指令跟随从 38% 升到 93%，任务成功从 12% 升到 27%。但并非越细越好：把拾取拆成 pre-grasp→grasp→lift 三个语义事件，IF 仍是 93%，执行成功率却掉到 17%；拆成 grasp→lift 为 25%。失败常发生在夹爪闭合附近——重新规划导致反复闭合、扰动物体。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">视觉规划的单元应取<b>「物理上耦合的完整交互事件」</b>，而不是固定时长窗口、也不是最细语义单元；规划粒度本身是性能变量，不能交给架构默认值。</div></div>
+
+  <h3>公理三：视觉规划与实时反馈不可互相替代，缺一个都显著掉分</h3>
+  <p>RoboDojo-Open 消融：纯 VLA 0.88%；开环执行 IDM 解码动作 3.88%；让 VLA 只看 IDM 记忆、不看实时观测 5.75%；记忆 + 实时观测 7.00%。另一方面，直接把稠密视频 KV 喂给 VLA 得到 6.88%，与紧凑记忆相当，但缓存大 89 倍、延迟高 3.9 倍。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">视觉思维负责「打算怎么做」，实时观测负责「现在实际怎样」——<b>两者是互补条件而非冗余</b>；同时，表示方式可以高度压缩而不损失执行效用，前提是压缩按层对齐、让 VLA 能读。</div></div>
+
+  <h3>公理四：计划记忆必须由下游动作损失塑形，而不只是重建动作</h3>
+  <p>比较不同视觉条件：把解码出的 IDM 动作当输入 4.25%，gist tokens 5.25%，稠密视频 KV 6.88%，IDM KV 7.00%；层对齐 IDM 记忆的 General Pickup 成功 27%（gist 23%、解码动作 18%）。更关键的是，如果把 VLA 动作损失在 IDM–VLA 接口处截断（stop-gradient），仅保留 IDM 动作重建目标，平均从 7.00% 掉到 4.88%，General Pickup 从 27% 降到 22%——说明反馈监督确实在把记忆往「对执行有用」的方向塑形。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">压缩接口不能只优化「能不能还原动作」，还要让<b>下游控制的梯度流回压缩器</b>；否则记忆保留的是重建友好信息，而不是执行关键信息。</div></div>
+
+  <h3>公理五：执行差距能靠执行器自身学习补，视觉思维还能当密集奖励与数据工厂</h3>
+  <p>监督适配后 7.00%，冻结视频专家与 IDM、只对 VLA 做 PPO：仅任务完成二值奖励到 25.88%；加上「执行帧与视觉思维帧逐像素 MSE」的密集视频奖励到 31.50%（同训练预算 +5.62 点），且前者有非零成功的五个任务全部提升。视频相似度能在任务奖励为 0 时区分「偏心夹空」与「居中对齐」的差异。此外，用视频专家 + IDM 合成 760 条带动作标签的示范微调独立策略（约 1000 条候选经 VLM 筛掉模糊/不一致），五任务均值从 8.0% 升到 76.0%，部署时不再需要视频专家与 IDM。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">视频先验有三种用法且互不冲突：<b>当计划（记忆条件）、当奖励（密集相似度）、当数据（合成示范）</b>；一个视觉思维接口同时支撑三者，意味着视频模型的价值不止一种变现方式。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：三专家架构、两阶段训练、PPO 精修与合成数据</h2>
+  <h3>1. 智能体执行接口</h3>
+  <p>区分三个时间索引：语义子任务 k、物理动作 t、反馈决策 n。规划器在边界 b<sub>k</sub> 依据任务指令、当前观测与历史输出子任务指令 l<sub>k</sub> 与执行时间预算 H̃<sub>k</sub>（式 1）；视频专家以第一视角 o<sup>ego</sup>、l<sub>k</sub>、可选视觉历史与参考 R<sub>k</sub> 为条件生成完整事件视频 v̂<sup>k</sup>（式 2）；IDM 读取视频生成上下文 V<sub>k</sub>，输出解码动作 â<sup>k</sup> 与层对齐记忆 M<sub>k</sub>（式 3）；VLA 以式 4 的条件输出动作块，执行前 p<sub>n</sub> 步后再出新块，同一份 M<sub>k</sub> 在整个动作跨度内只读复用。当动作跨度耗尽，运行时重新调用规划器。</p>
+  <h3>2. 两阶段训练</h3>
+  <ul>
+    <li><b>Stage I：本体感知的视频规划</b>——对视频基础模型的注意力投影加 LoRA，用条件流匹配损失（式 7）在按语义边界切分的机器人演示片段上适配；基座视频模型、视觉 VAE、文本编码器冻结。训练单位是语义事件段，不是固定长度控制对齐片段。</li>
+    <li><b>Stage II：联合计划落地与反馈学习</b>——冻结适配后的视频专家，联合优化 IDM 参数 φ 与 VLA 参数 ψ（式 8）：L<sub>IDM</sub> 用逆动力学重建把 IDM 绑到目标本体动作；L<sub>act</sub> 训 VLA 在实时观测 + 记忆下预测动作。允许 L<sub>act</sub> 梯度经可微记忆回传（式 9），梯度到冻结的视频上下文为止。有限演示下还做了运动与外观增广：反转片段、RGB 扰动。</li>
+  </ul>
+  <h3>3. 学习视觉思维：RL 精修与合成示范</h3>
+  <p>PPO 只更新 VLA actor，视频专家/IDM/观测编码器冻结；奖励 r<sub>n</sub> = r<sup>task</sup> + α·r<sup>video</sup>，其中视频奖励是执行帧与时间对齐的视觉思维帧在同一相机视角下的逐像素 MSE 取负，并对已执行前缀求平均以稳定量级（式 10–12）。另一条路是离线合成：从测试场景采 200 初始帧，VLM 每帧提 5 条指令得 1000 条候选视频，第二个 VLM 过滤后保留 760 条视频-动作轨迹，微调独立策略 π<sub>ξ</sub>（部署时只需该策略）。</p>
+  <h3>4. 结果与机制验证</h3>
+  <table>
+    <tr><th>实验</th><th>结果</th></tr>
+    <tr><td>规划粒度（General Pickup）</td><td>固定窗口 IF 38 / SR 12；pre-grasp→grasp→lift 93 / 17；grasp→lift 93 / 25；完整拾取 93 / 27</td></tr>
+    <tr><td>视觉条件消融（RoboDojo 均值 / Pickup）</td><td>VLA-only 0.88 / 5；IDM 开环 3.88 / 16；只记忆无实时观测 5.75；稠密视频 KV 6.88 / 25；gist token 5.25 / 23；解码动作作输入 4.25 / 18；IDM KV stop-grad 4.88 / 22；联合训练 7.00 / 27</td></tr>
+    <tr><td>RL（RoboDojo 8 任务）</td><td>RL 前 7.00%；仅任务奖励 25.88%；任务 + 视频奖励 31.50%（Align Blocks 67、Solve Equation 54、Stack 23、Pickup 77、Classify 31；Conveyor/Store Tools/Pour 仍 0）</td></tr>
+    <tr><td>真机 5 任务</td><td>VTA 81%（Obstacle 19/20）、Astra 84%（每任务 5 次试验；失败多为反复尝试、关节限位违规、超时）、π0.5 14%、Fast-WAM 4%</td></tr>
+    <tr><td>合成示范离线学习（5 任务，各 25 次）</td><td>均值 8.0%→76.0%（Cardboard disposal 4→100、Cup beside coaster 4→100、Lay bottle horizontally 0→76、Toast insertion 0→32、Seasonings into basket 32→72）</td></tr>
+  </table>
+  <div class="box good"><b>推理时预算</b>：事件级视频生成约 6 s、IDM 编译约 200 ms，只在语义边界支出；事件执行期间反馈回路（含观测编码）以 15 Hz 运行，KV 仅 0.118 GB。这使 VTA 能用约 25 s 完成 Astra 直控约 15 min 的任务，而成功率仅差 3 个点（81% vs 84%）。</div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三个公式：联合训练、可微记忆与密集视频奖励（均为原文编号式）</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 两阶段联合目标与经记忆回传的梯度（原文 Eq. 8–9）</div>
+    <div>\[ \mathcal{L}_{\mathrm{joint}}(\phi,\psi)=\lambda_{\mathrm{IDM}}\mathcal{L}_{\mathrm{IDM}}(\phi)+\lambda_{\mathrm{VLA}}\mathcal{L}_{\mathrm{act}}(\phi,\psi),\qquad \nabla_{\phi}\mathcal{L}_{\mathrm{act}}=\left(\frac{\partial M_{k}}{\partial\phi}\right)^{\!\top}\nabla_{M_{k}}\mathcal{L}_{\mathrm{act}} \]</div>
+    <div class="exp">说人话：φ 是 IDM 参数、ψ 是 VLA 参数；第一项让 IDM 从视觉运动重建机器人动作（动作落地），第二项让 VLA 在实时观测 + 计划记忆 M<sub>k</sub> 下预测动作。右式是本文的关键：VLA 的动作损失梯度可以沿着可微的 M<sub>k</sub> 流回 IDM，让压缩器学会保留「对执行有用」的信息；梯度到冻结的视频上下文处停止。消融显示截断这条梯度会让平均成功从 7.00% 掉到 4.88%。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 视觉思维作为密集视频奖励（原文 Eq. 10–12）</div>
+    <div>\[ r_{n}=r_{n}^{\mathrm{task}}+\alpha\,r_{n}^{\mathrm{video}},\qquad D_{i}=\frac{1}{P}\sum_{p=1}^{P}\left(y_{i,p}^{k}-\hat{v}_{i,p}^{k}\right)^{2},\qquad r_{n}^{\mathrm{video}}=\frac{1}{|\mathcal{I}_{n}|}\sum_{i\in\mathcal{I}_{n}}\left(-D_{i}\right) \]</div>
+    <div class="exp">说人话：r<sup>task</sup>∈{0,1} 是任务是否完成的稀疏奖励；r<sup>video</sup> 把执行图像 y 与同一相机视角、时间对齐的视觉思维帧 v̂ 做逐像素 MSE（P 为像素×通道数），取负作为奖励，并对当前决策已执行动作前缀对应的帧集合 I<sub>n</sub> 求平均，避免前缀越长惩罚越大的尺度漂移；α&gt;0 控制视频引导权重。它能让「都还没完成任务」的两条轨迹分出高下（例如夹爪偏心没夹住 vs 居中夹住）。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 事件完整视觉思维与计划编译（原文 Eq. 2–3）</div>
+    <div>\[ \hat{v}^{k}=G_{\theta}\big(o_{b_{k}}^{\mathrm{ego}},l_{k},h_{k}^{\mathrm{vis}},\mathcal{R}_{k};\widetilde{H}_{k}\big),\qquad \mathcal{V}_{k}=\big\{K_{\mathrm{vid},k}^{(j)},V_{\mathrm{vid},k}^{(j)}\big\}_{j=1}^{L},\qquad \hat{a}^{k}=D_{\phi}(\mathcal{V}_{k},l_{k}),\ M_{k}=\big\{K_{\mathrm{idm},k}^{(j)},V_{\mathrm{idm},k}^{(j)}\big\}_{j=1}^{L} \]</div>
+    <div class="exp">说人话：G<sub>θ</sub> 是视频采样器，条件为子任务起点的第一视角、子任务指令 l<sub>k</sub>、可选视觉历史与参考 R<sub>k</sub>（图像/视频/音频）、以及分配的时间预算 H̃<sub>k</sub>；输出一个完整事件的视频帧序列。编译时不只取视频，而是保留 L 层生成注意力的 K/V 记为 V<sub>k</sub>；IDM 解码器 D<sub>φ</sub> 读出动作序列 â<sup>k</sup>（同时定义执行跨度 N<sub>k</sub>=|â<sup>k</sup>|），并产出由 IDM 动作查询中间状态导出的层对齐 K/V 即计划记忆 M<sub>k</sub>。VLA 执行时只带 M<sub>k</sub> 与实时观测，稠密视频缓存 V<sub>k</sub> 可释放。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：把视频先验「接进闭环」的范式很完整，但执行绝对水平仍不高</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>「语义事件级规划 + 只读计划记忆」是可以迁移的架构原则</b>：视频生成慢而重、控制快而轻，把重计算摊到语义边界、把结果编译成紧凑 KV 供反馈复用，延迟与精度不再互相绑死（KV 缩小约 89×、延迟降 3.89×、真实任务快约 36×）。第二，<b>「视频先验三用」把一种表示变成三种监督</b>：作为条件（plan memory）、作为密集奖励（逐像素 MSE，在稀疏奖励为 0 时也能区分好坏尝试，+5.62 点）、作为合成数据（760 条示范把独立策略从 8.0% 拉到 76.0%）。第三，<b>消融做得细且指向明确</b>：规划粒度、实时观测、stop-gradient、记忆形式、视频奖励逐项对照，读者能清楚看到每个设计值多少分。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>RoboDojo-Open 上绝对执行成功率仍低。</b>即使加视频奖励 RL 也只有 31.50%，Conveyor、Store Tools、Pour 三个任务为 0；监督后 7.00% 说明「视频能想对」到「机器人能做到」仍有巨大缺口（Pour：IF 100%、执行 0%）。论文自身也承认这是两个不同学习问题。</li>
+    <li><b>关键对照非受控，作者自己声明无法归因。</b>MiniMax H3 88.13% vs BAGEL 5.38% 的差距同时混杂架构、规模与预训练数据（70,000 小时具身继续预训练也只是参照），论文明确写「differences in architecture, scale, and pretraining preclude a controlled comparison」；因此「通用视频模型优于具身预训练」只能当观察，不是因果结论。</li>
+    <li><b>真机样本小、单一平台、对比基线试验次数不一。</b>只有 AgileX NERO 一个机器人、5 个任务；VTA 等每任务 20 次，而 GPT-6 Astra 因耗时长每任务只跑 5 次（如 Obstacle 19/20 vs 3/5），84% vs 81% 的「相当」在统计上不能当精确比较；也缺少跨本体、跨相机、杂乱环境真机验证。</li>
+    <li><b>依赖重型视频基础模型与多模型栈。</b>系统耦合视频专家 G<sub>θ</sub>、IDM、VLA 三个大模型，每语义事件要付出约 6 s 视频生成与约 200 ms 编译；执行反馈环 15 Hz 低于真机 30 Hz 动作频率；视频专家是外部通用模型（MiniMax H3），其许可、可获取性与版本变化会直接影响复现与部署成本，论文未报告完整训练/推理算力账。</li>
+    <li><b>视觉思维不指定力、摩擦与被遮挡物理状态。</b>论文在讨论中明确：视频联合表示运动、交互与状态变化，但不完全指定接触力、摩擦或遮挡状态，执行器需保留指令相关约束而灵活调整细节而非僵硬复刻；向需要精细触觉反馈的灵巧操作扩展仍是开放挑战。合成示范也只筛了视觉质量与指令一致性（1000→760），动作标签正确性与下游安全未独立校验。</li>
+  </ul>
+  <p><b>怎么用它。</b>做 VLA/WAM 的团队可以把 VTA 当<b>「让通用视频模型服务闭环控制」的参考实现</b>：先确认你的视频先验强到能按事件想出完整策略（IF 与视觉保真双达标），再照「语义边界规划—IDM 编译记忆—下游梯度塑形—执行器 RL」四步接上控制；如果拿不到强视频底座，退一步用它的视频相似度密集奖励或合成示范路线，也可能单独带来收益。但要清楚：它证明的是「视频先验可以被廉价地接进控制闭环、并让系统大幅变快」，而不是「通用视频模型已经解决了机器人操作」——31.50% 与三个零分任务就是这条路上还没跨过的坎。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Visual Thought Action Model: Grounding Video Foundation Models for Generalizable Robot Manipulation》· arXiv 2612.19032v1（2026-12-11）· ByteDance Seed / 清华大学 / 北京大学 / 香港中文大学</footer>
+</div></body>
+</html>

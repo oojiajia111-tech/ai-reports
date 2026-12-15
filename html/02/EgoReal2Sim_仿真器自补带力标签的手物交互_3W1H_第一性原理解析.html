@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜仿真器自己补出带力标签的第一视角手物交互</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>仿真器自己补出带力标签的第一视角手物交互<span class="sub">EgoReal2Sim: Generating Physically Grounded Egocentric Interactions via Self-Improving Agentic Simulation · Zhiyi Jiang、Yang-Yang Li、Lin Wang 等（东南大学 / Bosch / Monash University）· arXiv 2612.18100</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-11 · arXiv 2612.18100</div>
+    <div><b>关键词</b> 训练数据 · 第一视角手物交互 · 逐顶点力标签 · 牛顿-欧拉一致性 · 自我改进智能体 · 强化/仿真增广</div>
+    <div><b>一句话</b> 用仿真智能体把真实第一视角捕获编辑成新交互、并从文本生成新交互，再按「物体动力学定合力 + 接触先验分分布」给每只手 778 个 MANO 顶点标出以牛顿计的法向力，实验证明这些数据能显著提升手部力估计</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>第一视角视频能拍到自然的手与物体，却拍不到力：空杯与满杯看起来一样，抓握强度却不同。压垫只能测仪器化平面、手套遮住手并改变外观，而无标记捕获完全没有力标签。EgoReal2Sim 把物体动力学与接触先验显式分开：动力学（牛顿-欧拉）约束净力与力矩，握持安全裕度与接触几何决定力在各接触点如何分配，从而在每帧、每个 MANO 顶点上给出牛顿级法向力。为突破录制覆盖，它用 Simulation Agent 编辑/生成交互，独立 Verifier 验收，经验库沉淀修复方案，Meta-Agent 修共享工具，把生成成功率从 21.1% 推到 60.2%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一个给第一视角手物交互自动标「力」并自我扩增数据的智能体框架</h2>
+  <p>EgoReal2Sim 从两类输入产生物理落地（physics-grounded）的手物交互数据：一是真实第一视角捕获（ARCTIC、H2O 等，含 MANO 手部拟合、物体几何与轨迹），二是纯文本提示（指定物体与交互）。输出是「图像 + 每帧每顶点的接触标签与法向力（牛顿）」：手用 778 个 MANO 顶点表示，逐顶点给出二值接触指示与法向力，另附摩擦力、接触压强、深度、分割掩码与相机参数等辅助字段。真实捕获的图像直接配标签；仿真生成的交互则渲染后配渲染图。</p>
+  <p>系统有两条生成路径，共用同一个自我改进闭环：<b>真实到仿真（replay &amp; editing）</b>——把捕获交互在仿真中重建，修正接触与握持后重放，并改变动作时序、关节/接触配置生成新变体；<b>生成式仿真（generative simulation）</b>——没有示范时，按文本提示检索/生成资产、搭场景，由智能体选运动原语并调参数，靠力反馈控制器完成交互。</p>
+  <table>
+    <tr><th>组成</th><th>职责</th></tr>
+    <tr><td>Simulation Agent</td><td>在有限工具参数内配置场景与手部动作，每个提案都提交仿真；按 Verifier 返回的测量与失败帧范围改动作或控制参数</td></tr>
+    <tr><td>Verifier（独立）</td><td>检查捕获一致性或任务完成，核验接触有效性、载荷有效性与可见性；筛选可导出的帧；<b>两个智能体均不能修改它</b>，保证验收独立于工具改进</td></tr>
+    <tr><td>经验库</td><td>记录诊断与成功修复（连带支撑运行），跨任务复用；重放经验需审核，生成经验需在当前资产上复现才可用于指导；评测时冻结</td></tr>
+    <tr><td>Meta-Agent</td><td>当反复失败源于共享规划器/控制器/仿真配置时，按运行轨迹与物理测量修改对应工具（含提示）；通过开发任务回归检查后才共享</td></tr>
+    <tr><td>力标签管线</td><td>用真实或仿真的手-物网格、物体位姿与质量、支撑面，结合动力学与接触先验算出逐顶点牛顿力；未通过力校验的帧保留接触标签但屏蔽力监督</td></tr>
+  </table>
+  <p>论文规模：标注全部 267 条真实 ARCTIC 训练序列；生成 1,154 条仿真回合（1,088 条 ARCTIC 训练捕获的重放 + 66 条无演示生成）。力标签在未见被试携带帧上的牛顿-欧拉一致率为 98.4%，与标定压垫实测同量级（接触区内峰值压强中位 5.71 vs 5.06 N）。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它把「没有力传感器怎么得到力监督」拆成两步：<b>动力学说总共要出多大力，接触先验说这些力怎么分到每根手指的每个顶点</b>；再用会自我改进的仿真智能体把交互覆盖扩到录制之外。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「看得见≠知道力」推到「真实教接触、仿真教力」</h2>
+
+  <h3>公理一：外观不唯一决定力，第一视角数据天然缺力监督，而直接测力都有代价</h3>
+  <p>理解第一视角人手操作，不仅要知道手在哪、碰了什么，还要知道使了多大劲——这对从人类示范学机器人学习至关重要。但相似交互可能负载完全不同（拿空杯与满杯外观相近、所需握力不同），仅凭视频无法唯一确定接触力。直接测力则改变交互本身：压垫只能测仪器化平面，触觉手套能自由操作但遮住手、改变外观；无标记捕获保留自然外观与动作，却没有力标签。已有工作或用合成手视频迁移手套测量，或用几何与物理反推力，但都受限于「真实录过哪些交互」。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">要让第一视角视频可作力监督，必须<b>把力当成「由物理规则推断出来的隐变量」而非「可直接观测的量」</b>；这就要求标注规则把自己的物理假设写清楚，并能被独立测量检验。</div></div>
+
+  <h3>公理二：物体动力学只约束合力与合力矩，剩下的分布必须靠显式先验补</h3>
+  <p>对携带中的刚体，手的总接触力与力矩由物体运动唯一决定（式 3 牛顿-欧拉）；但同一合力矩可由无穷多种抓握分布实现。于是作者把问题分成两层：先用「人手抓握安全裕度」把摩擦系数 μ 除以 γ&gt;1，并求总法向力最小（式 6），得到一个总载荷 Λ；再用接触几何的邻近度把 Λ 按比例分给各接触点，同时求解法向与切向力使总力/力矩闭合（式 7）。对放置在有支撑面上的物体，运动不决定手压力，改用面积加权邻近律（式 8），并用「提起/放下」事件处携带段与支撑段的力比中位数（式 9）把绝对硬度标定出来，使一套单位贯穿全程。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">「力标注」的可信度取决于<b>先验假设是否被单独声明并验证</b>（μ=0.5、γ=1.667、附近核宽度、硬度来源）。把不能由物理运动决定的部分老实说清楚，比假装能精确反推更有价值。</div></div>
+
+  <h3>公理三：看起来合理的仿真动作不等于物理有效，验收必须独立且能定位到帧</h3>
+  <p>生成的动作可能穿模、打滑或握力过大，而逐条人工修复无法扩展。论文的 Verifier 要求：仿真接触力必须能解释物体运动（刚体用式 3，固定基座铰接件用式 4 的功-能比≈1，布料用式 5 的节点动量平衡）；检查失败时把测量值与受影响帧范围返回给智能体，指导改动作或控制。作者还专门定义了「squeeze」指标：单帧某只手压出超过物体重量十倍的力即视为不物理抓握。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">自我改进系统的瓶颈不是生成能力而是<b>验收能力</b>：Verifier 既要独立于被改工具，又要给出可执行的定位反馈（哪段帧、什么量超了），否则「智能体改工具」会把错误规则化。</div></div>
+
+  <h3>公理四：失败要分三层消化——任务内修、跨任务抄、共享工具改</h3>
+  <p>作者把改进拆成互补三层：①任务内，Verifier 反馈让智能体修复当前问题；②跨任务，经验库把成功修复带到新资产（例如为一个瓶盖学到的对捏抓法可迁移到新瓶盖）；③共享工具层，反复出现的失败由 Meta-Agent 修改规划器/控制器/仿真配置，通过回归检查后全体受益（例：手掌搬运持续打滑 → 修正规划器去调平支撑皮肤表面而非关节平面；握持控制修改把提起帧保留率从 17% 提到 41%）。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">智能体数据引擎要同时有<b>快记忆（当前任务诊断）与慢记忆（跨任务经验/工具升级）</b>；只加经验库不改工具，同类失败会在每个新资产上重演；只改工具不沉淀经验，又浪费已验证的个别解法。</div></div>
+
+  <h3>公理五：真实数据教「哪里接触」，仿真数据教「需要多大力」，两者互补</h3>
+  <p>真实捕获里重物少、帧数有限，只用真实数据训练力估计会系统性低估大力；仿真合成补充了大量「力由物体重量与运动定」的携带帧。实验显示：仅加压垫数据时，在未见 H2O 帧上预测手力达到物体重力的比例只有 14.9%、ARCTIC 携带帧总手力误差 10.75 N；加入仿真监督后分别升到 65.2%、误差降到 8.46 N（−21.3%），接触 F1 也由 0.173 升到 0.406。即便用全部真实数据，仿真监督仍把重物恢复率从 54% 提到 66%、总手力误差从 7.36 N 降到 6.97 N。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">扩大力监督的有效方式是<b>补「物理上力可定」的交互帧</b>，而不是只堆真实视频；但仿真数据的价值依赖标签尺度与真实压垫同源——论文用一整套过渡关系锁住牛顿单位，正是为了让两种数据能一起训同一个输出头。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：双层物理建模 + 力标注 + 智能体自我改进</h2>
+  <h3>1. 物理落地仿真</h3>
+  <p>场景建在 SuperDex 中（手、仿真就绪物体、支撑面、相机），资产提供碰撞几何与物理属性（质量、惯量、接触材料；铰接/可变形物另有关节或弹性参数）。手部运动由运动原语的几何规划器生成：抓握时把拟合到 ARCTIC 训练被试的姿态优化向表面接触目标，或让手指闭合至接触；关节限位保证解剖可行，净空与支撑约束防冲突；规划器输出腕与手指目标 q*(t)，先做可达性与净空检查，违规反馈给智能体。控制用隐式 PD 跟踪姿态与速度（式 1），接触为法向罚函数、切向受库仑摩擦约束（式 2）：携带重放时手根外力偶跟踪式 6 的平衡力目标；生成抓取时用接触载荷反馈调手指闭合；铰接运动用关节角反馈适应阻力。</p>
+  <h3>2. 力标签怎么做</h3>
+  <ul>
+    <li><b>携带物体</b>：式 6 求最小总法向力 Λ（摩擦锥边权重 β≥0，摩擦系数降为 μ/γ，μ=0.5、γ=1.667）；式 7 用非负最小二乘同时解法向与切向力：让各接触点法向力贴合几何分配先验 Λπ<sub>c</sub>（由手顶点到物体表面距离 d<sub>i</sub> 与皮肤面积 σ<sub>i</sub> 的核 σ<sub>i</sub>max(0, b′−d<sub>i</sub>)² 决定，b′=2 mm），对切向力加小惩罚 ε=10<sup>−2</sup>，并以大权重 w=10<sup>4</sup> 强制力/力矩平衡；再把接触力映射到附近顶点得到稠密标签。</li>
+    <li><b>有支撑物体</b>：用面积加权邻近律（式 8，接触带 b=5 mm）算手法向力；在提起/放下事件附近取携带帧与支撑帧的力比值中位数定硬度 s（式 9），并在着陆前后最多 0.5 s 线性过渡；核（式 10）把总力分配到顶点。</li>
+    <li><b>不同物体类型</b>：刚体用全摩擦锥分配 + 支撑帧邻近标签；固定基座铰接件只在仿真接触通过功-能检查时用邻近标签；布料用求解器法向力并以节点动量平衡校验；未过力校验的帧保留接触、屏蔽力监督。</li>
+  </ul>
+  <h3>3. 验证与智能体自改进</h3>
+  <p>标注 267 条 ARCTIC 训练序列：携带帧 99.4% 在摩擦锥内平衡牛顿-欧拉力偶，握力中位 2.51× 物体重量（在人手抓握范围内）；支撑帧手力与 EgoPHI（经物理板验证的 SOFA 罚弹簧）在 340 条手轨迹上中位 Pearson r=0.86，且力随重量缩放正确（SOFA 几何力跟不上载荷）；把规则用于未参与拟合的 EgoPressure 被试 p_011–p_015，与压垫总力/接触区峰值压强同量级（中位 5.71 vs 5.06 N），仿真帧的净手力为运动载荷 m(a−g) 的 0.987 倍，三种标签共享同一单位。生成侧：在 18 个留出刚体/铰接/可变形资产上，从空经验库到自我改进，平均成功率 ASR 从 21.1% 升到 60.2%（解出资产 5→12 个），冻结计划在新放置上成功率 90.3%；消融显示 Agent 反馈让重放保留帧 25.7%→40.4%、squeeze 13.3%→3.8%，经验库让 ASR 21.1%→32.4%，工具修改再推到 60.2%。</p>
+  <h3>4. 数据到底有没有用</h3>
+  <p>微调密集手接触估计器 HACO（加一个预测逐顶点牛顿力的头）：加入仿真数据后 ARCTIC s05、H2O、EgoPressure 三个测试集的接触与力指标均改善；压垫数据单独训练时携带帧总力误差 10.75→8.46 N（−21.3%，95% CI 不含零），H2O 接触 F1 0.173→0.406，ARCTIC 顶点 MAE 65.8→59.4 mN；即便在全部真实数据上再加仿真，仍能把 H2O 携带帧力「达到物体重量」比例从 64.5% 提到 67.3%、重物恢复率从 54% 提到 66%。</p>
+  <div class="box good"><b>一句话记住方法</b>：力 = 动力学合力 × 接触先验分配；数据覆盖 = 真实捕获 + 智能体在仿真里改/生成的经验；验收 = 独立 Verifier 的物理一致性检查。</div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三个公式：牛顿-欧拉合力、携带力分配与支撑邻近律（均为原文编号式）</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 携带刚体的净力与力矩（原文 Eq. 3）</div>
+    <div>\[ \mathbf{F}=m(\mathbf{a}-\mathbf{g}),\qquad \mathbf{M}=\mathbf{I}\boldsymbol{\alpha}+\boldsymbol{\omega}\times(\mathbf{I}\boldsymbol{\omega}) \]</div>
+    <div class="exp">说人话：F、M 是作用在物体质心上的净接触力与力矩；m 为质量、I 为质心惯量张量、a 为质心加速度、g 为重力加速度、ω 与 α 为角速度与角加速度，全在世界坐标。它决定了「手总共必须出多少力、给多少力矩」——这是力的总量，但没有告诉你这些力怎么分配到各手指。论文还用功-能比 ψ≈1 检查固定基座铰接件（式 4），用节点动量平衡检查布料（式 5）。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 携带物体的接触力分配（原文 Eq. 6–7）</div>
+    <div>\[ \min_{\boldsymbol{\beta}\ge 0}\ \sum_{c}\big(\lambda_{c}(\boldsymbol{\beta})-\Lambda\pi_{c}\big)^{2}+\epsilon\sum_{c}\|\mathbf{f}_{\mathrm{t},c}(\boldsymbol{\beta})\|^{2}+w^{2}\big\|\mathbf{A}\boldsymbol{\beta}-[\mathbf{F};\mathbf{M}]\big\|^{2} \]</div>
+    <div class="exp">说人话：β 是各接触点 c、摩擦锥边 r 的非负权重，接触力 f<sub>c</sub>=Σβ<sub>cr</sub>(n<sub>c</sub>+(μ/γ)u<sub>cr</sub>)，即把摩擦系数按人手安全裕度降为 μ/γ；先由式 6 在满足合力/合力矩的前提下最小化总法向力 Λ，再解上式：让各接触点法向力 λ<sub>c</sub> 贴近几何先验分配的 Λπ<sub>c</sub>（π<sub>c</sub> 由手顶点邻近度核给出），同时以小惩罚 ε 偏好小切向力、以大权重 w 强制 〈F, M〉 闭合。论文取 μ=0.5、γ=1.667、ε=10<sup>−2</sup>、w=10<sup>4</sup>，用非负最小二乘求解。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 有支撑物体的手力邻近律与硬度标定（原文 Eq. 8–9）</div>
+    <div>\[ F_{h}=\sum_{i}s\,\sigma_{i}\max(0,b-d_{i}),\qquad s=\operatorname*{median}_{e\in\mathcal{E}}\frac{\sum_{t\in\mathcal{T}_{e}^{\mathrm{car}}}\Lambda_{t}}{\sum_{t\in\mathcal{T}_{e}^{\mathrm{sup}}}\sum_{h}\bar{F}_{h,t}} \]</div>
+    <div class="exp">说人话：物体放在桌上时，运动不决定手压多大力；用面积加权邻近律——手 h 的总法向力等于各顶点皮肤面积 σ<sub>i</sub> 乘以其到物体表面距离在接触带 b=5 mm 内的线性衰减，s 为硬度。硬度 s 用「提起/放下」事件 e 前后各 5 帧的携带段总力 Λ<sub>t</sub> 与支撑段邻近力 F̄<sub>h,t</sub> 的比值取中位数标定，使提起前后力尺度连续；随后用式 10 的平方核把总力分到各顶点。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：把「力从哪来」讲得很诚实，但验证仍围着平面接触转</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>「动力学定合力 + 先验分分布」是非常清晰的力标注范式</b>：它不假装从视频直接回归力，而是把物理能决定的部分与需要假设的部分显式切开，并逐段用外部测量（压垫）与相邻规则（EgoPHI、SOFA）交叉验证，牛顿单位在三类数据间闭合。第二，<b>「真实教接触位置、仿真教力量大小」的互补结论有实证</b>：仅压垫数据训练时 H2O 携带帧力达到重量的比例只有 14.9%，加仿真后 65.2%，重物恢复率 54%→66%，说明数据增广的价值落在物理量而非外观多样性上。第三，<b>自改进智能体的三层拆分（任务内/经验库/工具修改）与独立 Verifier 设计可复用</b>：重放保留帧 25.7%→40.4%、squeeze 13.3%→3.8%、生成 ASR 21.1%→60.2%，且验收与工具改进解耦，避免了「自己改卷子自己打分」。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>力标签本质是「规则 + 先验」，不是测量。</b>作者自己列的首要局限：超过最小持握阈值的握力依赖人手抓握安全裕度假设（μ/γ、最小化总法向力）而非直接测量；压垫验证只能测总力与接触区峰值，<b>不能验证抓握内部的力分布</b>；资产质量来自实测、规格或材料先验估计，质量误差会直接缩放所有力标签。</li>
+    <li><b>先验参数是为 ARCTIC 这类被抓物体调的，跨场景稳健性未知。</b>μ=0.5、γ=1.667、接触带 b=5 mm、核宽 b′=2 mm、ε、w 都是固定值；对滑腻、柔软、多接触面或高速冲击交互是否成立没有做敏感性分析。</li>
+    <li><b>物理一致性检查有近似。</b>自由铰接物体用「等效刚体近似」（惯量由部件拼出、角运动取基座部件），布料用求解器法向力做动量校验；这些检查能排除明显错误，但无法保证与真实接触力一致。</li>
+    <li><b>实验规模与统计口径有限。</b>智能体生成评测只用了 18 个留出资产、12 条重放序列；部分结果基于单随机种子（表 3 注明 one seed、最佳验证 checkpoint、WiLoR 手部裁剪）；下游力估计只微调了一个 HACO 架构，H2O/ARCTIC 的切片也有限（如 H2O 主要看携带帧）。</li>
+    <li><b>成本与可复现性只报了一部分。</b>重放成本写成每条序列 $0.05（应为 LLM 调用成本），但未含仿真机时、资产获取/建模与人力；智能体依赖具体大模型与提示，Meta-Agent 的工具修改经过回归检查但修改后可复现性与跨实验室可迁移性未讨论；生成交互的视觉质量/物理精细度也缺少人工评辨。</li>
+  </ul>
+  <p><b>怎么用它。</b>做第一视角/人手数据的研究者，可以直接把<b>力标签公式与三条验证（动力学一致性、相邻规则相关性、外部压垫尺度）</b>搬进自己的标注管线，并优先采用「真实帧标力 + 仿真补重载帧」的混合训练策略；做数据引擎的团队可以借鉴独立 Verifier + 经验库 + Meta-Agent 的三层结构。但若你的任务依赖抓握内部力分布、滑移前兆或柔性/高速接触，先别把它的力标签当真值——它给的是「满足牛顿定律且在合理人体抓握先验下的一个自洽解」，不是唯一物理真值。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《EgoReal2Sim: Generating Physically Grounded Egocentric Interactions via Self-Improving Agentic Simulation》· arXiv 2612.18100v1（2026-12-11）· 东南大学 / Bosch / Monash University</footer>
+</div></body>
+</html>

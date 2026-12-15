@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>45B Mochi 2：下一帧预测的通用机器人基础模型</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>45B Mochi 2：下一帧预测的通用机器人基础模型<span class="sub">450 亿稀疏 MoE · 70+ 形态 · 分布匹配自蒸馏 · 零样本控制 YAM 与 Unitree G1</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-15</div>
+    <div><b>关键词</b> 世界模型 · 因果下一帧预测 · 稀疏 MoE · 逆动力学动作头 · DMSD 自蒸馏</div>
+    <div><b>类型</b> 厂商技术报告 · 含方法、基准与真机演示 · 无 arXiv 编号、无同行评审</div>
+    <div><b>一句话</b> 把视频生成从「画得好看」改成「按因果下一帧猜对物理」，同一个冻结主干既能当仿真器、又能靠动作头直接控机器人</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>机器人数据不够，最省事的补法不是继续遥操作，而是让模型在视频里学会「动作之后世界会变成什么样」。Mochi 2 的全部赌注压在一件事上：用纯因果下一帧预测训练一个 450 亿参数的稀疏 MoE，吃下 70 多种人类与机器人形态的视频，学到的物理直觉同时支持两种用法——给动作轨迹就能当仿真器（Simulate），给观测和指令就能从冻结特征里解码动作（Act）。再配一个分布匹配自蒸馏把 40 步去噪压到 3~8 步，单张 B200 就能跑进实时队列。零样本 59.6% 的基准成功率和跨形态控制是卖点，但动作提示、内部基准与厂商自评是必须打问号的地方。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组形式化</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一个主干、两个接口的通用世界模型</h2>
+  <p>材料来源是 Genmo 发布的技术报告博客（genmo.ai/blog/mochi2，文末标注 Technical report，无 arXiv 编号、未经同行评审）。<b>原文未给出编号公式，下文第四节的公式均为「按原文流程整理的形式化表达，非原文照抄」</b>，只用于看清其训练与接口结构。</p>
+  <p>Mochi 2 最大的配置是 450 亿参数稀疏混合专家模型，训练数据覆盖 70 多种人类与机器人形态，包括无动作标注视频与带动作/本体感知的同步机器人轨迹。同一套冻结主干对外提供两个模式：</p>
+  <table>
+    <tr><th>模式</th><th>输入</th><th>输出</th><th>用途</th></tr>
+    <tr><td><b>Mochi 2 Act</b></td><td>观测 + 任务/阶段/策略语言指令</td><td>预测后续视频特征，再由轻量逆动力学动作头直接解码机器人指令（不渲染 RGB）</td><td>零样本闭环控制</td></tr>
+    <tr><td><b>Mochi 2 Simulate</b></td><td>观测 + 一段机器人动作轨迹</td><td>由此产生的多视角同步视频与本体感知状态</td><td>策略评估、反事实分析、想象空间中训练</td></tr>
+  </table>
+  <p>关键成绩单：WorldJudge 九模型盲测 Elo <b>1154.2</b>，比第二名 Seedance 2.0 高 82.7 分、十项标准中七项第一；MolmoSpaces 零样本成功率 <b>59.6%</b>（比榜上最强学习型策略高 10.1 个点）；两分钟自强制仿真后对未见 YAM 轨迹末端中位误差 <b>1.2 厘米</b>（无动作条件时 22.7 厘米）；单张 B200 上 GPU 推理+传输 p50 延迟 <b>1194 ms</b>，四张 B200 降到 <b>443 ms</b>。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它不是「视频生成模型改造成策略」，而是把<b>因果预测当成唯一训练目标</b>：预测对了下一帧，物理一致性就有了；动作头只是在冻结特征上读答案，值函数头只是读任务进度。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「视频模型不懂物理」推到「预测对了就顺带会控制」</h2>
+
+  <h3>公理一：现有视频生成模型是为「好看」训练的，搬来做机器人必然违反物理</h3>
+  <p>报告开篇点名：当前前沿视频生成模型在陌生机器人形态上会失真、多同步视角对不齐、缺少动作与状态接口、速度也不够实时；更要命的是它们按视觉质量优化，适配到机器人后仍大量违反质量/能量守恒，动量、接触、摩擦、重量都建模不准。多数世界动作模型靠单任务过拟合换成功率，泛化自然差。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">要把视频模型变成机器人模型，训练目标必须是<b>因果的、动作条件的下一帧预测</b>，且从预训练第一刻就贯彻因果性，而不是先训双向大模型再硬改成因果。</div></div>
+
+  <h3>公理二：预测「动作之后会发生什么」本身就是最强的监督，不需要动作标签也能学</h3>
+  <p>无动作视频提供密集的预测目标（下一帧就是标签）；带机器人轨迹的片段再加同步动作和本体状态做条件。失败尝试同样有价值：物体掉落、抓空都在告诉模型世界如何响应动作。所以同一个共享主干既学到了物理，又能支持视频预测、动作条件仿真和跨视角一致性。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">冻结主干后，动作头只是从<b>预测特征</b>里线性读出机器人动作，不必解码 RGB 再重编码；同一份特征还能训练值函数头评估进度——一个模型三件事共用。</div></div>
+
+  <h3>公理三：参数与预训练算力越大，物理预测和策略泛化都跟着涨</h3>
+  <p>报告做了两组规模对照：14 亿稠密因果模型 vs 45B 稀疏模型，在 140 组配对自强制轨迹中 45B 有 85% 概率拿到更高 WorldJudge 评分，优势集中在形状保持、物体持续性、接触力学；另一组看视频预训练步数——动作头监督方式与预算不变，七个检查点动作误差随预训练规模持续下降。更值得注意的是，用 Mochi 2 特征训动作头，只需 <b>4.1 倍更少</b>的遥操作数据就能达到 DINOv3 特征动作头的最终精度。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">视频预训练买到的不是像素画质，而是<b>可迁移的物理表征</b>；这也解释了为什么把动作头挂在冻结特征上就能少量数据适配新形态。</div></div>
+
+  <h3>公理四：仿真器若只吃成功演示，就会给策略灌迷魂汤；必须能吃「错误动作」</h3>
+  <p>报告明确指出：如果策略在模拟里做了错动作，模型却生成「任务成功」的视频，就会提供误导性训练经验。Mochi 2 用给定动作对预测做条件约束，并让结果继续作为下一步条件（完全自强制）；反事实测试里，提前命令夹爪打开，模拟的瓶子会掉地上、碗掉桌上；改提示词会改变结果，编辑初始帧可加雾、眩光、水滴、低照度。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">只有能<b>如实预测失败</b>的模型才配当训练环境。实测物理精度也支撑这一点：119 个接触事件复现 94 个、接触时刻中位误差 0.125 秒。</div></div>
+
+  <h3>公理五：世界模型要能闭环控机器人，必须又快又稳地反复重规划</h3>
+  <p>实时性的死结在去噪步数：原始 40 步扩散根本赶不上动作队列。报告用分布匹配自蒸馏（DMSD）把特权条件教师的知识蒸进只需 3~8 次评估的学生，且把无分类器引导并进学生（每步只调一次模型）；再叠编译、CUDA Graph、特征复用、算子融合、MXFP8 部分精度，单卡 B200 累计 p50 加速 24.5 倍。执行时动作分块排队，预测与执行重叠，以已提交动作为条件继续预测。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">「实时」不是单点指标，而是<b>蒸馏少步数 + 系统级推理优化 + 动作队列</b>三件事的乘积；缺任何一样，1194 ms 就落不进控制间隔。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：因果主干、双预测头、自蒸馏与三个证据链</h2>
+  <h3>1. 架构：块内双向、块间因果的潜在视频预测</h3>
+  <p>与「先训双向视频模型再转因果」不同，Mochi 2 从预训练起就是因果预测：每个潜在视频块内部 token 双向注意力，块与块之间严格因果；目标 token 能看历史和此前预测，但绝不看未来目标。控制时每执行一段动作就用最新相机帧更新缓存历史；自强制仿真中，每次预测都以模型自己生成的历史为条件。</p>
+
+  <h3>2. 两个冻结接口：动作头解码指令、值函数头估进度</h3>
+  <p>训练轻量动作头和值函数头时主干冻结。动作头可直接预测原生关节目标，或统一末端执行器/手指目标；需要时用固定逆运动学解码器转成关节指令——这让同一检查点能零样本切到 Unitree G1 + BrainCo 灵巧手。跨形态的视频数据经过统一的末端表示对齐，同时保留各机器人自己的控制方式。</p>
+
+  <h3>3. 真机与基准：所有演示共享同一个冻结权重</h3>
+  <ul>
+    <li><b>真机零样本</b>：两套双臂 YAM（56 种任务/物体组合）与一台 Unitree G1（21 项任务），每项最多试两次，操作员只给阶段提示词、不遥操作不纠正。报告同时承认：高度可变形、对接触条件极敏感的物体可靠性仍低。</li>
+    <li><b>世界模型基准</b>：内部 WorldJudge，9 个模型做 20 个多视角操作样例的匿名两两盲评，十项标准中含机器人形态保真、多视角一致性、接触物理；Mochi 2 以 1154.2 Elo 居首，Seedance 2.0 在指令遵循与运动真实性领先，Runway Gen-4.5 视觉质量领先。</li>
+    <li><b>策略基准</b>：MolmoSpaces 九个任务套件全 Combined 视图，Mochi 2 59.6% 居学习型策略第一（ZoeInside-VLA 49.5%，Cosmos3-Nano-Policy 39.0%，π0.5-DROID 17.8%）；报告注明结果由自己跑出，可能尚未出现在公开榜。</li>
+    <li><b>想象空间学习</b>：用 MolmoAct2 在 40 项双臂任务上生成 160 条想象轨迹，Gemini 3.5 Flash 排序，100 步优势条件微调后，在学习到的模拟器中成功率 45%→55%，全程无额外真机交互。</li>
+  </ul>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Fourth</span>三组形式化：按原文流程整理，非原文照抄</h2>
+  <p><b>说明：Mochi 2 的技术报告博客没有给出编号公式，下面三组是按原文描述的流程整理的形式化表达，非原文照抄</b>，用来把「因果预测→动作解码→少步蒸馏」的结构看清。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 因果下一帧预测：按潜在视频块自回归（整理式）</div>
+    <div>\[ \mathcal{L}_{\text{video}}=-\sum_{m}\log p_{\theta}\big(z^{(m)}\mid z^{(<m)},a^{(<m)},q^{(<m)},y\big) \]</div>
+    <div class="exp">说人话：把视频压成一段段潜在块 z，第 m 块要在看过之前所有块、之前的动作 a、本体状态 q 和语言指令 y 的条件下预测出来。块内可以双向看（保留画面整体一致性），块间严格因果（不能偷看未来）。没有动作标签的视频令动作项为空，照样提供密集预测监督——这就是它能用 70 多种形态海量视频的原因。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 冻结主干上的动作头与值函数头（整理式）</div>
+    <div>\[ \hat{a}_{t:t+H}=g_{\phi}\big(s_{\theta},y\big),\qquad \hat{V}\big(s_{\theta},y\big)\ \text{估计进度/完成度},\qquad \theta\ \text{冻结} \]</div>
+    <div class="exp">说人话：主干输出特征 s，动作头 g 直接读出未来一段动作，不必先把预测渲染成 RGB 图再编码——既省算力又避开像素噪声。同一个特征再挂一个值函数头，预测任务进度与成败，供「想象空间里的强化学习」和轨迹排序使用。训练只更新 φ，θ 不动，所以换机器人形态时主干和动作头权重都能保持同一套。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · DMSD 分布匹配自蒸馏：把教师在特权条件下的分布蒸进少步学生（整理式）</div>
+    <div>\[ \mathcal{L}_{\text{DMSD}}=\mathbb{E}_{t}\Big[\mathrm{KL}\big(p_{\text{tea}}(\cdot\mid z_t,c^{\text{priv}})\ \big\|\ p_{\text{stu}}(\cdot\mid z_t,c)\big)\Big]+\gamma\,\mathcal{L}_{\text{align}} \]</div>
+    <div class="exp">说人话：教师模型能看到更全的条件（特权信息）且用很多步去噪，学生只能看普通条件但只走 3~8 步；让学生每一步的输出去对齐教师在相同噪声状态下的概率分布，而不是只模仿最终样本。这样单次生成从 40 次评估压到 3~8 次，且无分类器引导并进了学生模型（每步一次调用）。需要说明：原文只给了 DMSD 的名称、作用与效果（24.5 倍累计 p50 加速），上式是按其文字描述整理的一般形式，不是原文公式。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：方向漂亮，但这是一份厂商自评报告</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>「一个因果视频主干 = 仿真器 + 策略 + 评估器」的统一接口很干净</b>：动作头从预测特征读指令、值函数头读进度，避免了「世界模型一套、策略一套、奖励模型又一套」的重复建设；零样本跨 YAM/G1 两种形态也证明统一末端表示 + 固定 IK 解码可行。第二，<b>「能从失败动作中学习」被当成硬指标</b>：给定错误指令必须生成失败后果（夹爪早开→瓶子掉落），这比只展示成功 rollout 的世界模型诚实得多，也是它敢用来做想象空间训练的底气。第三，<b>DMSD + 系统优化把世界模型拉进实时区间</b>：1194 ms（单 B200）→443 ms（4×B200），配合动作队列与预测重叠，给出了「世界模型当控制器」的现实工程路径。</p>
+  <p><b>但局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>厂商自评、无同行评审、无第三方复现。</b>WorldJudge 是 Genmo 内部基准（自定十项标准、自聘评审）；MolmoSpaces 结果也是自己跑出并注明可能未上公开榜；所有真机演示来自厂商自己的两套 YAM 与一台 G1，没有外部实验室复测。</li>
+    <li><b>试错次数与提示依赖没有隐藏。</b>真机每项任务「最多尝试两次」，成功率口径是任务级零样本完成，不是一次通过率；每个阶段需要操作员输入结构化提示词（任务/阶段/策略），对完全自主长程任务的支持尚未证明。</li>
+    <li><b>可变形物体与精细接触仍是短板。</b>报告自己写明「高度可变形且对接触条件十分敏感的物体，可靠性仍然较低」；119 个接触事件只复现 94 个（约 79%），0.125 秒时间误差在高速接触任务里可能直接决定成败。</li>
+    <li><b>想象空间里的提升幅度有限，且是自评闭环。</b>160 条想象轨迹微调后，在学习到的模拟器内成功率只从 45% 升到 55%，并没有在真实机器人上验证这套「想象训练」的迁移收益；排序还依赖外部 VLM（Gemini 3.5 Flash）。</li>
+    <li><b>推理延迟离「原始频率控制」仍有距离。</b>1194 ms 是 GPU 推理+网络传输，不含相机采集与其余控制器开销；4 卡才到 443 ms。与高频 VLA（数十 Hz）相比，它更依赖动作分块与队列续命，突发扰动下的恢复能力未量化。</li>
+    <li><b>规模对照无法排除数据/架构混杂。</b>14 亿稠密 vs 45B 稀疏用了相同数据与潜在空间，但参数量差 30 多倍，结论只能说明「更大更好」，不能拆出稀疏 MoE、数据配比、训练步数各自贡献多少。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当<b>「视频世界模型路线」目前最完整的一份公开样例</b>：看架构学它如何把因果性贯彻到预训练、如何用两个冻结头复用一份特征、如何诚实模拟失败；看数字则要打折——把「厂商自评 + 内部基准 + 至多两次尝试」当作前提，等第三方复现与真实长程自主任务数据出来，再判断它是否真的跨过零样本机器人控制的门槛。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《45B Mochi 2：下一帧预测的通用机器人基础模型》· Genmo 技术报告 · 公众号 human five（2026-12-15）</footer>
+</div></body>
+</html>

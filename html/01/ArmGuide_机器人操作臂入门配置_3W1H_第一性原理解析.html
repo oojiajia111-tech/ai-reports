@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机器人操作臂入门配置指南：新手指南</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>机器人操作臂入门配置指南：新手指南<span class="sub">4 类用户档位 · 硬件 $300–600 到 $60k–150k+ · 10 个组件逐项拆解 · 10 步 Bring-up 清单 · 第一个 Dataset / Policy / Evaluation · Wilson 区间与统计功效</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-13</div>
+    <div><b>关键词</b> 固定基座操作 · 机械臂选型 · 遥操作 · LeRobot · ACT · 手眼标定 · 安全护栏</div>
+    <div><b>类型</b> 个人技术博客配置指南 · 无 arXiv 编号、非同行评审 · 经验清单与公开报价</div>
+    <div><b>一句话</b> 一份 vendor-neutral 的固定基座机器人操作入门指南：从预算档位、十类组件、接口核对，到标定、首个数据集、首个策略与正确做评测，全链路给出可执行的清单与坑</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>搭一套能做有意义操作的机械臂实验台，不是「买最贵的臂」而是<b>按任务误差容忍度反推配置</b>：Block Pick-and-Place 允许厘米级误差，布折允许毫米级形变，插销需要亚毫米级间隙，不同精度要求直接决定臂的档次、传感器与遥操作方式。指南把系统拆成臂、夹爪、相机、力触觉、安装台、遥操作、算力、软件栈、仿真、安全十块，并强调「组件单独能跑≠组合能跑」——下单前逐项核对接口，到货后按 Bring-up 清单固定版本，再用统计上站得住脚的试验次数做评测，否则第一个实验大概率白做。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组形式化</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一份 vendor-neutral 的 2026 版固定基座机械臂入门实操手册</h2>
+  <p>作者是博士期间转向 Robot Manipulation 的研究者（2023 年写过旧版笔记，2026 年 10 月更新到个人博客）。指南只讨论 <b>Fixed-base Manipulation</b>（一台或两台臂固定在桌面上），不含人形、无人机、移动机器人，目标是覆盖范围而非单项深度，面向家庭、初创公司、研究实验室里希望跑通「采演示—训策略—做评测」最小闭环的人。</p>
+  <p>开头直接给四档「照抄即可」的配置（TLDR 表）：</p>
+  <table>
+    <tr><th>用户类型</th><th>典型配置</th><th>硬件成本 / 首年总成本</th><th>首个 Learned Policy 周期</th></tr>
+    <tr><td>桌面折腾型 Desk tinkerer</td><td>SO-101 Leader/Follower Kit + 两台 Webcam + LeRobot</td><td>约 $300–600 / $0.5k–1.5k</td><td>需 1 个周末实操，日历 1–3 周</td></tr>
+    <tr><td>深度爱好者 Serious hobbyist</td><td>$2k–10k 的 6-DoF 臂（多为 I2RT YAM）+ Wrist D405 + Leader 臂或 SpaceMouse + RTX 5090 Workstation</td><td>约 $4k–20k / $6k–25k</td><td>2–6 周</td></tr>
+    <tr><td>通用研究型 General research</td><td>Franka FR3 或 UR + Robotiq 2F-85 + 2–3 相机 + 实时控制 PC + GPU Box（基本就是 DROID 配置）+ ROS 2/libfranka</td><td>约 $45k–75k / $55k–100k</td><td>从下 PO 起 2–3 个月以上</td></tr>
+    <tr><td>专项研究型 Specialized research</td><td>关节力矩传感 + ~1 kHz 开放接口（Flexiv Rizon 4s / KUKA LBR iiwa 14）+ 外置 F/T + 触觉 + 刚性固定</td><td>约 $60k–150k+ / $80k–200k+</td><td>2–4 个月以上</td></tr>
+  </table>
+  <p>正文按五步展开：Step 1 明确目标 → Step 2 十类组件选型与陷阱 → Step 3 接口检查 → Step 4 采购（关税/交期/保修/二手）→ Step 5 首个实验（Bring-up、标定、Dataset、Policy、Evaluation），末尾附维护清单与常见事故。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它把「买机器人」翻译成<b>一张按精度与预算画出的系统决策树</b>：每一档配置都能追到任务需求，每一个组件都附了 2026 年 10 月的价格与踩坑记录。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「误差容忍度决定硬件」推到「统计功效决定评测规模」</h2>
+
+  <h3>公理一：任务误差容忍度是选型的第一自变量，预算只是约束</h3>
+  <p>指南先问五个问题：要完成什么任务、能容忍多大误差、数据从哪来、是否要用外部数据/预训练模型、空间电力噪声如何。误差容忍度从厘米级（Block Pick-and-Place）到亚毫米级（Peg Insertion），直接决定是否需要力矩传感、外置 F/T、高精度标定与刚性固定台。先复刻一套已有配置（如 DROID）的原因也很实在：能直接复用现成数据集与预训练策略，避免从零造轮子。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">选型顺序应是<b>任务 → 精度/接触需求 → 配置档位 → 品牌型号</b>。反过来「先看谁便宜/谁 pretrained model 多」再找任务，往往买完才发现精度或接口不够。</div></div>
+
+  <h3>公理二：十类组件里短板效应明显，接口比单个参数更容易出事</h3>
+  <p>指南逐项列了组件，但反复强调的不是峰值参数而是兼容性：夹爪的 flange pattern 与适配板、工具口供电与通信、相机与 PC 的线缆、遥操作的逐关节符号与偏置、libfranka 与系统镜像版本、仿真与真机是否同一 TCP、数据与预训练模型是否同构。同类陷阱包括：摇晃的桌子破坏精度、未固定的臂会倾倒、Feetech 舵机接错电源直接烧、PiPER 的 CAN 链路静默失效、xArm servo 模式偶尔阻塞约 190 ms、低成本舵机臂没有安全级急停且断电会因重力掉落。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">机械臂系统的可靠性由<b>最弱的接口与固定件</b>决定，而不是最贵的那件。下单前逐项过接口表，比研究机械臂参数表更能省钱省时间。</div></div>
+
+  <h3>公理三：遥操作方式决定数据质量与采集速度，Leader Arm 的证据最强</h3>
+  <p>指南引用数据：Leader Arm 相关设置 92%，Quest 2 VR 手柄 72%，SpaceMouse 63%。Leader Arm 成本约 $50–300（特定机械臂），VR 头显如 Quest 3/3S 兼容任何支持 IK 的臂，UMI 类手持夹爪采集最快（采集时不需要机器人）但需要匹配夹爪与腕部相机。对新手，最简单的是 SO-101 Leader；对 DROID 兼容配置，Quest + GELLO 是现成组合；高精度力反馈 Leader/Haptic 设备约 $40k 级。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">数据集的上限在遥操作阶段就被定死：<b>选遥操作等于选数据的动作空间、延迟与可达精度</b>。先用便宜 Leader 把任务跑通，再升级到力反馈，是更稳的路径。</div></div>
+
+  <h3>公理四：软件栈现在比机械臂更影响上手速度，「钉死版本」比「追新」重要</h3>
+  <p>指南断言：对初学者，软件栈选择可能比机械臂本身更重要。LeRobot 原生支持 SO-101，PiPER/ARX/YAM/Trossen 靠插件，Franka 只支持 fork 且需 Python ≥3.12；ROS 2 选 Jazzy（Ubuntu 24.04，支持到 2029），不要选 2026 年 12 月就 EOL 的 Kilted；新项目应避开 deoxys 与 Octo 等过时项目。维护清单第一条就是 Pin Everything：第一次运动前把固件与 SDK 版本写进实验记录本，因为版本漂移会让复现失败且很隐蔽。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">机器人实验的复现性问题大量来自<b>软件版本、标定参数与 TCP 约定漂移</b>；备份相机标定、数据集与 checkpoint，并在维修后重新标定、重录参考 episode，是低成本高回报的纪律。</div></div>
+
+  <h3>公理五：小样本评测几乎测不出差异，必须按统计功效设计试验次数</h3>
+  <p>指南称这是多数初次实验最容易失败的地方。95% Wilson 区间：10/10 对应 72%–100%，8/10 对应 49%–94%，18/20 对应 70%–97%，45/50 对应 79%–96%；两个策略即使真实差 40 个百分点，用 10 次 vs 10 次这类规模也通常检测不出来（如 10/10 对 8/10，Fisher 精确检验约 p=0.35）。建议按目标做 20–50 次 trials，并报告区间而非单点，验证集 loss 也常常反映不了真实成功率。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">「我的策略 9/10 比基线 7/10 好」在统计上几乎什么也没说。评测设计应先算最小可检测效应与所需 N，再决定录多少题、跑多少轮。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：从下 PO 到第一个可信评测的完整流程</h2>
+  <h3>Step 1–2：定需求、配组件</h3>
+  <p>先回答任务/精度/数据来源/空间电力/预算经验/维护人六问；再按十类组件逐项选：Arm（预算档 SO-101、中档 I2RT YAM $2,999 / Trossen WidowX Core、研究档 Franka FR3 / UR 仅报价）、End Effector（Robotiq 2F-85 约 $5–6k；指尖材料比夹爪品牌更影响性能）、Sensors（D405 $325 是默认腕部深度相机；腕部相机应 ≤70 g、视场 ≥85°、近距可对焦、优先全局快门）、力触觉（内置力矩传感可做碰撞检测/导纳示教，亚牛顿级插销或力输入策略需要外置 F/T，6 轴低于 $1k 基本没有）、Mount/Table（用重型桌 + 夹具，DROID 移动方案零件约 $250–300）、Teleop、Compute（训练 GPU 与推理 GPU 可分离；ACT 仅需 2–6 GB 显存，4090 上 30–60 分钟）、Software（LeRobot / 厂商 SDK / ROS 2 Jazzy）、Simulation（买前确认有持续维护的模型，Menagerie 已覆盖多种臂与夹爪）、Safety、其他（供电约 1 kW/5090 工作站、光照与线缆管理、标定板、测试物、保留包装箱）。</p>
+  <h3>Step 3–4：接口核对与采购</h3>
+  <ul>
+    <li><b>七类接口逐条核对</b>：臂↔夹爪（机械法兰/适配板、电气工具口）、臂↔PC、相机↔PC、遥操作↔臂（逐关节符号/偏置）、软件↔硬件（驱动与版本，libfranka 必须匹配系统镜像）、仿真↔真机（模型与统一 TCP）、数据↔预训练模型（同构才能复用）。</li>
+    <li><b>采购现实</b>：低价比价公开；注意出口/转售限制（截至 2026 年 10 月）、交期（I2RT YAM 约 2 天、Robotiq 2F-85 约 2 周、Trossen WidowX AI 生产 2–3 周、Franka 欧盟经销商约 8 周、低成本 Kits 常缺货）、保修多为 12 个月且跨境维修要寄回原产国；二手臂要查固件-SDK 兼容、许可转让、碰撞史；隐藏成本含 restocking fee、云 GPU $1–4/GPU-hour、保修运费，以及最大的成本——自己的时间。</li>
+  </ul>
+  <h3>Step 5：首个实验五件事</h3>
+  <ol>
+    <li><b>Bring-up 清单 10 步</b>：组装（仅 Kits，2–3 h）→ 安装 → 供电与网络 → 钉死固件 SDK 版本 → Hello World → 测试急停与限位 → 夹爪 → 相机 → 遥操作 → Replay。从开箱到可用遥操作：折腾型一个周末、爱好者半天到两天（自写栈再加 1–3 周）、通用研究型 1–2 周。</li>
+    <li><b>标定</b>：内参自拍标定板 10–20 个视角、倾斜 ±45°、覆盖四角、关自动对焦；外参用手眼标定采多姿态大旋转角；点云策略、多视角融合、发布数据集时必须做外参；做 5 分钟 sanity test（夹爪 1 是开还是关、回放一条已录 episode）。</li>
+    <li><b>第一个 Dataset</b>：从把物体抓进篮子开始（厘米级误差、易重置、成功判据明确）；用胶带/打印网格做起始位标记，每个任务统一操作策略，失败 take 立即重录，目标至少 50 次演示。</li>
+    <li><b>第一个 Policy</b>：用 LeRobot 训 ACT（RTX 3090/4090 30–60 分钟，Mac 6–14 小时，租云 GPU 一两美元）；通用研究型可直接用 π0.5-DROID 零样本，FR3 上不做微调实测：Bread→Plate 10/10、All Objects→Basket 10/10、两段式 8/10、Pen→Red Cup 3/10、Bread→ outstretched Hand 0/10。</li>
+    <li><b>正确 Evaluation</b>：报告 95% Wilson 区间，按功效选次数（建议 20–50 次），别拿 validation loss 当成功率，也别用 10 次对 10 次下结论。</li>
+  </ol>
+  <h3>安全与维护</h3>
+  <p>安全不是可选项：ISO 10218-1/-2 于 2025 年修订、美国对应 ANSI/A3 R15.06-2025；「协作」描述的是应用方式而非机器人。了解 E-stop 的真实作用（低成本舵机臂无安全级急停，断舵机电会因重力掉落）；学到的策略必须加软件护栏：工作空间盒、单步限幅、启动检查、碰撞阈值、柔顺控制、看门狗、夹爪限位；先在仿真/回放里 dry-run，记录每次人工干预与停止，逐步放宽限制；教学时限速 250 mm/s、地面胶带标机器人区域、到货前先联系安全办公室。维护包括每次 session 测急停/清场/查舵机温度，每周紧固接头与夹具、抽查标定、备份，维修后重标定并重录参考 episode、更新数据集版本。</p>
+  <div class="box good"><b>最常见的翻车清单</b>：舵机套件用错电压电源、装配时舵机盘装偏中心、重启后串口名变化、用摇晃的桌子与相机支架、不固定软件版本、跳过硬件急停或软件限位——五条全都在低频操作里反复出现。</div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Fourth</span>三组形式化：按原文流程整理，非原文照抄</h2>
+  <p>原文是配置指南，没有编号公式。以下三组按文中清单与数据整理为形式化表达，便于把经验规则变成可核对的判据；结构均据原文，符号为本文所加。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 首年总拥有成本的构成（按原文成本表整理）</div>
+    <div>\[ C_{\text{year1}} = C_{\text{hw}} + C_{\text{freight}} + C_{\text{duty}} + C_{\text{spare}} + C_{\text{soft}} + C_{\text{cloud}} + C_{\text{labor}} \]</div>
+    <div class="exp">说人话：首年成本远不止硬件面板价。四档硬件的面板价约 $300–600 / $4k–20k / $45k–75k / $60k–150k+，首年总成本却升到 $0.5k–1.5k / $6k–25k / $55k–100k / $80k–200k+，多出来的正是运费关税、备件、软件、云算力，以及通常最大的那项——工资（原表注明总成本不含工资）。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 误差容忍度对配置档位的约束（按原文任务示例整理）</div>
+    <div>\[ \text{Tier} = f\big(\epsilon_{\text{tol}},\ \text{contact},\ \text{dexterity}\big),\qquad \epsilon_{\text{block}} \sim \text{cm} \;\gg\; \epsilon_{\text{peg}} \sim \text{sub-mm} \]</div>
+    <div class="exp">说人话：配置档位由任务可容忍误差 ε、是否富接触、是否需要精细灵巧共同决定。抓块允许厘米级、折布是毫米级形变、插销要求亚毫米级间隙；到亚毫米级就必须上力矩传感、外置 F/T、触觉与刚性安装，预算随之跳档——这是判断「该买哪一档」的第一依据。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 评测的 Wilson 区间与最小试验数（按原文统计口径整理）</div>
+    <div>\[ \hat{p}=\frac{k}{n},\qquad \text{CI}_{95\%}=\frac{\hat{p}+\frac{z^2}{2n}\pm z\sqrt{\frac{\hat{p}(1-\hat{p})}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}},\quad z=1.96 \]</div>
+    <div class="exp">说人话：k 次成功 / n 次试验的点估计很不可靠，尤其 n 小的时候。原文给的四组区间：10/10 → 72%–100%、8/10 → 49%–94%、18/20 → 70%–97%、45/50 → 79%–96%；10/10 对 8/10 的差异（Fisher 精确检验 p≈0.35）在统计上不显著，所以建议做到 20–50 次 trials 并报区间。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一份能省几万元学费的实操清单，但不是选型圣经</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>把「按任务反推配置」讲透了</b>：四档配置表把预算、周期、技能要求、首年总成本并排列出，新手能立刻判断自己该停在哪一档，避免「先买再想」。第二，<b>接口核对表与 Bring-up 清单极具可操作性</b>：七类接口、十步清单、5 分钟 sanity test、十项常见事故，基本覆盖了第一次搭台会踩的坑。第三，<b>把评测当作统计问题</b>：Wilson 区间与「10 次对 10 次测不出 40 点差异」的提醒，正好治「我 9/10 你 7/10 所以我的策略更好」的通病。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>个人经验博客，非同行评审、非系统评测。</b>价格、交期、限制均为作者 2026 年 10 月的观察，随地区/关税/库存快速变化；「遥操作 92%/72%/63%」等数字未给出来源与统计口径，只能当参考而非结论。</li>
+    <li><b>只覆盖固定基座、双指夹爪、平行桌面任务。</b>人形、移动操作、多指灵巧手、柔软物体、工业规模仓配都被明确排除；作者也承认只求覆盖面不求深度，仿真、触觉等会是后续单独文章。</li>
+    <li><b>选型推荐带有个人偏好与可用性偏差。</b>「Serious hobbyist 推荐 I2RT YAM」「Specialized 推荐 Flexiv Rizon 4s / KUKA iiwa」属作者判断；部分推荐基于「现在 pretrained model 多」「文档好」等软因素，换了研究社区或地区可能不同。</li>
+    <li><b>时间与成本估算偏乐观且未含人力。</b>「一个周末训出第一个策略」依赖用现成 LeRobot 与简单抓取任务；首年总成本明确不含工资，但维护、调试、重录数据的真实工时往往是最大开销，文中只有定性提醒。</li>
+    <li><b>安全部分只给原则与清单。</b>ISO 修订年份与 E-stop 局限点得很准，但具体风险评估方法、护栏参数怎么定、学习策略上线前的验证标准没有展开，不能替代机构的安全评审。</li>
+  </ul>
+  <p><b>怎么用它。</b>买之前先照 Step 1 六问写清任务与误差要求，再用四档表定档、用接口表核对兼容性、用 Bring-up 清单验货；真正开始实验时直接把「钉死版本、先重放后真跑、标定后 sanity test、按 Wilson 区间设计试验数」四条抄进实验记录本。它不是告诉你「哪个品牌最好」，而是告诉你<b>怎么用最低成本搭出一台能产出可信实验数据的操作臂工作台</b>——这一点对刚入门的研究者比任何型号推荐都值钱。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《机器人操作臂入门配置指南：新手指南》· 个人技术博客（2026-10-17）· 公众号 human five（2026-12-13）</footer>
+</div></body>
+</html>

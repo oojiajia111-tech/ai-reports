@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic Robot 这一年：从规则拼接到后训练与编排闭环</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>Agentic Robot 这一年：从规则拼接到后训练与编排闭环<span class="sub">Opus 4.6 分水岭 · Skill 粒度困境 · GPT-6 Astra 引爆 · Rollout Context 与 RUA 后训练 · 四层合流架构</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-14</div>
+    <div><b>关键词</b> Agentic Robot · Robot-Use Agent · Skill Graph · ICL · PEAR · Fast-RUA · 四层闭环</div>
+    <div><b>类型</b> 个人技术博客年度复盘 · 含示意公式与公开数据表 · 观点属作者、非同行评审</div>
+    <div><b>一句话</b> 按真实时间线复盘 Agentic Robot 一年：为什么旧范式撞墙、通用模型跨过哪两道坎、后训练小模型如何把延迟压进亚秒，最后给出四层闭环架构</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>2026 年初几乎没人碰 Agentic Robot，年底 RUA 却突然爆火。这篇复盘把原因归成一条因果链：规则拼接和 Skill Graph 都撞上「粒度墙」——技能切细了没省推理、切粗了换场景就断；Opus 4.6 让模型能自己读模糊指令并在技能间组合，但链条一长成功率按乘法衰减；GPT-6 Astra 证明通用模型直接操作机器人的上限最高，却慢到一秒推进一步。于是年底两条线合流：用原始 rollout 做上下文学习绕开写死脚本，用纯仿真 RL 后训练开源小模型把延迟压进亚秒，再让 Agent 站在编排层统筹 VLA、经典控制与快策略。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组形式化</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一份按时间线展开的 Agentic Robot 年度复盘</h2>
+  <p>材料来源是个人技术博客（yusenthebot.github.io，作者 Yusen，自述 2025 年底起做分层 Agentic Robot 系统）。文章把 2025 年底到 2026 年底拆成五个阶段，每个阶段都对应一类工程困境与代表工作：</p>
+  <table>
+    <tr><th>时间</th><th>阶段</th><th>代表进展 / 关键判断</th></tr>
+    <tr><td>2025 底~2026.2</td><td>规则拼接与 Opus 4.6 分水岭</td><td>VLM + 规则调度原子技能，物体偏一点/光照变一点就断；Opus 4.6 后可自己读模糊 prompt + 技能描述做组合，但长链仍掉分</td></tr>
+    <tr><td>2026.4~5</td><td>运行时 Skill Graph 与粒度困境</td><td>语义顺序与物理可执行性拆开：SubGoal/Skill Graph → Contract 前后置校验 → 执行器绑定；还是脆、封装费人、跨场景套不上</td></tr>
+    <tr><td>2026.6~7</td><td>后训练小模型思路</td><td>Gemma/Gemini Robotics On-Device、RynnBrain 1.0/1.1（2B/9B/122B-A10B，原生 3D 定位与接触点）、RoboBrain 2.0（7B/32B）</td></tr>
+    <tr><td>2026 秋</td><td>GPT-6 Astra 引爆</td><td>通用模型直接看画面输出末端位姿/关节角；Astra 很慢（自测简单 Push-T 跑了一小时），但能力上限捅穿</td></tr>
+    <tr><td>2026 秋末~年底</td><td>ICL 兴起 + RUA 后训练爆发</td><td>Waddle Labs 的 Rollout Context；OpenRUA、PEAR（27B 纯仿真 RURL）、Fast-RUA（工具调用 &lt;1 秒）、FlashRUA（1-token Spotter + 动作队列）、FastOPD（流映射在策略蒸馏 VLA）</td></tr>
+  </table>
+  <p>文章末尾给出作者看好的终局架构：<b>顶层 RUA 与 ICL → 蒸馏/后训练小模型中枢 → 精简 Skill Library/Graph + 稳健 Runtime → 真机执行与双向持续进化</b>四层合流，Agent 站在编排层而非替代 VLA/经典控制。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这不是一篇论文解读，而是一张<b>「打不通 → 加模型 → 还是慢 → 拆职责再后训练」的工程问题演化图</b>：每一次范式切换都对应一个具体瓶颈（脆、粒度墙、慢、不可复用）。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「链式成功率是乘法」推到「四层合流」</h2>
+
+  <h3>公理一：显式技能库越细越脆，越粗越难迁移——粒度是结构性两难</h3>
+  <p>文章把 Skill 粒度困境说得很白：Skill 切得简单，Coding Agent 现场重写一遍同样快，省不了推理；切得复杂、把细节写死，就严重依赖旧场景的物体几何与动作顺序，换个环境套不上；库一臃肿，prompt 里就得塞极长附录教 Agent 怎么查怎么加。所以无论按 Primitives→Skills→Program 还是图结构组织，走「预先写死成显式代码库」的路，维护成本与跨场景脆断都躲不掉。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">问题不在「技能库怎么写」，而在<b>抽象层级必须提前猜死</b>。只要把决定权提前到写脚本时，就必然在「太脆」与「太贵」之间二选一。</div></div>
+
+  <h3>公理二：多步链条的成功率是乘出来的，闭环验证与恢复把乘法拉回可接受</h3>
+  <p>文章用乘法模型解释 Opus 4.6 的天花板：任务串 H 步，第 k 步单步成功率 p<sub>k</sub>、失败后靠闭环验证恢复的概率 r<sub>k</sub>，整条链成功率是连乘。开环拼接（r=0）时，哪怕每步 0.90，连 10 步也只剩约 35%；有验证且失败能恢复（例如 r=0.70），10 步才能稳在 74% 附近。实测也印证：Opus 4.6 做短链抓放/推动还行，链条一拉长把细粒度技能一节节串起来，成功率立刻掉。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">提升长程能力有两条路：要么抬 p<sub>k</sub>（更强基座/更细工具），要么抬 r<sub>k</sub>（在线验证与恢复）。<b>后训练小模型与 Runtime 的检查点、超时、成功验证，本质上都是在买 r<sub>k</sub>。</b></div></div>
+
+  <h3>公理三：现场写代码太慢且试错太贵，结构化编排也挡不住长程失配</h3>
+  <p>Code as Policies 式「让模型现场写控制代码」在物理世界有两个硬伤：太慢；写错一行机械臂可能直接撞上去。改用 Skill Graph 把语义顺序（上层 SubGoal）、物理校验（中层 Contract 前置/后置条件）、执行绑定（底层）拆开，2026 年 4~5 月确实跑出过不错效果，但整体仍脆弱，长程里一个环节没对齐就卡住，而且传统抓取/导航 skill 与 VLA/WAM 通路没打通。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">机器人侧的编排层必须同时具备<b>语义规划</b>与<b>物理契约校验</b>，但光有图谱不够——执行层要能被快策略接管，否则每一环都靠 Agent 硬算，延迟与可靠性双输。</div></div>
+
+  <h3>公理四：通用大模型跨过「会推理地看」与「能当执行器」两道坎，但速度成为新瓶颈</h3>
+  <p>2026 秋 GPT-6 Astra（同期 Claude Fable 5.2）出来后，直接让通用 VLM 看画面输出末端位姿/关节角就能把各种 WAM/VLA 刷下去——文章认为这是 Agentic Robot 真正的大爆点。但 Astra 极慢：作者自测简单 Push-T 跑了一个小时；NVIDIA Astranomy 的对照数据更有意思——在 RoboDojo 10 项双臂复杂任务上，先用 π0.5 出候选轨迹、Astra 只审查或局部修正的 Hybrid 模式拿 48%（平均分 62.60），显著高于 Direct 的 26%（37.81），且 Hybrid 全程 Astra 只改 14.4% 的步数；可换到 RoboLab 10 项单臂任务，Direct 反以 49/50（98%）胜过 Hybrid 的 46/50（92%）。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">通用模型不是「什么都能直接干」，也不是「只能当高层规划」——<b>Direct / Hybrid 的优劣取决于任务复杂度与底层策略强弱</b>；但无论哪种用法，慢是硬伤：观测过期会把正确判断变成错误动作。</div></div>
+
+  <h3>公理五：经验复用的正确抽象层级在运行时，延迟要靠「后训练小模型 + 旁路兜底」拆</h3>
+  <p>文章给两条解法。其一是 ICL/Rollout Context：不逼 Agent 提前总结写死脚本，而是把之前试错成功的原始 rollout 丢进下一个 Agent 的上下文窗口，让它运行时自己决定抄代码、抄局部动作，还是只借用高层思路（Waddle Labs 例：仿真学会「先倾斜夹爪再侧夹」，真机抓蓝笔也主动倾斜去侧夹）。其二是把「慢」撬开：OpenRUA 拆脚手架用原生 ROS 2 终端；PEAR 纯仿真 Robot-Use RL 把 27B 开源推理模型从 1.6% 拉到 LIBERO 74.4%、真机零样本 60%；Fast-RUA 给 Qwen 挂专用 3D 感知工具 + 精简轨迹 SFT + RL，工具调用压到 1 秒内、LIBERO 30 轮 RL 达 88.76%；FlashRUA 用 1-token 三态 Spotter（GO/PASS/ABORT）+ 动作队列 + 队列级 RL，免训练把实物汉诺塔唤醒大模型次数从 82 次压到 5 次。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">未来快慢不是二选一，而是<b>让快策略跑常规路、轻量 OOD 监测在旁路盯着、一旦告警热交接给慢大模型兜底</b>；绝不能让慢模型逐帧盯快策略，否则闭环频率被最慢的模型锁死。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：四层合流架构与各层代表工作</h2>
+  <h3>第一层：顶层 RUA 与 ICL</h3>
+  <p>负责最难的长程拆解、陌生场景探索与异常接管；把历史跑通或踩坑的 rollout 沉淀进上下文库 C，运行时按需检索复用，而不是提前写死脆弱脚本。开放问题变成<b>上下文库怎么检索</b>：向量检索、独立检索 Agent、还是执行任务的机器人 Agent 自己翻库（参考 Recursive Language Models 思路）。</p>
+  <h3>第二层：蒸馏 + 后训练小模型中枢（核心发力点）</h3>
+  <p>把 frontier 的推理与 robot-use 能力蒸/后训练进开源小模型，挂专用 3D 感知工具，并让小模型可直接调用底层 VLA 与快策略，把常规决策压进亚秒。代表工作与公开数字：</p>
+  <table>
+    <tr><th>工作</th><th>做法</th><th>公开结果</th></tr>
+    <tr><td>OpenRUA</td><td>零抽象：只给编码 Agent ROS 2 终端与文档</td><td>配 Opus 5：CaP-Bench 零样本 99.0%、LIBERO-PRO 87.0%；96.8% 回合自写读传感器代码、50.13% 自写闭环控制</td></tr>
+    <tr><td>PEAR</td><td>纯仿真 Robot-Use RL 后训练 27B，零人类演示</td><td>LIBERO 1.6%→74.4%；LIBERO-Pro 57.4%（π0.5 微调 0.75%）；真机双臂零样本 60%</td></tr>
+    <tr><td>Fast-RUA</td><td>Qwen + 3D 感知工具 + 精简轨迹 SFT + 仿真 RL</td><td>工具调用 &lt;1 秒；LIBERO 30 轮 RL 88.76%（超 GPT-6 Astra 80.6%）；RoboLab 零样本 20.0%→SFT 42.1%→RL 50.8%</td></tr>
+    <tr><td>FlashRUA</td><td>1-token Spotter + 0ms 接触反射 + 多阶段动作队列 + 队列级 RL（本地 7B）</td><td>免训练汉诺塔唤醒 82→5 次（5.60×）；7B 未见布局零违规成功率 0%→50.0%（贪婪）/66.7%（采样）</td></tr>
+    <tr><td>FastOPD</td><td>流映射在策略蒸馏 VLA</td><td>2 步保留 π0.5 约 84%，推理延迟降 78.1%；真机部署 MolmoAct2 学生</td></tr>
+  </table>
+  <h3>第三层：精巧 Skill Library / Graph + 稳健 Runtime</h3>
+  <p>不再穷举海量手工规则，只沉淀真正高复用、边界清晰的技能契约（Contract），用稳健 Runtime 同时打通底层 VLA 与经典机器人学（SLAM、导航、避障、逆运动学），把坐标系对齐、有界末端位姿、执行 ACK、超时判定、环境原生成功验证管住。</p>
+  <h3>第四层：真机执行与双向持续进化</h3>
+  <p>常规高频任务由小模型、VLA、经典控制器跑低延迟快通路，好轨迹持续回流做策略蒸馏（ACT / FastOPD）与后训练；旁路轻量 OOD 监测（预测编码或 Quick Spotter）一告警就热交接回顶层 RUA，并把异常与恢复记进上下文库。OOD 监测代表：FIPER、FAIL-Detect、Waddle Labs 的预测编码特征误差——拿快策略第 l 层 t 时刻内部特征与预测的 t+k 步特征做差，跨层平均成惊奇度 S，越过阈值 τ 就告警。</p>
+  <div class="box good"><b>架构判断</b>：不是「Agentic Robotics 取代 VLA/WAM/经典机器人学」，而是 Agent 站在编排层，把三者按延迟与能力分工统筹；真正的工程主线是「快通路 + 慢兜底」的双向闭环。</div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Fourth</span>三组形式化：原文示意式照录，帮助看清三个核心机制</h2>
+  <p>原文把三处公式都标为「示意形式 / 示意目标」，本节照录并略作符号说明；它们不是严格定理，而是文章用来解释工程取舍的骨架。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 链条成功率乘法模型（原文示意式）：为什么必须闭环验证</div>
+    <div>\[ P_{\text{succ}}(H)=\prod_{k=1}^{H}\left(p_k+(1-p_k)\,r_k\right) \]</div>
+    <div class="exp">说人话：第 k 步要么一次做对（概率 p），要么做错但被闭环验证发现并救回来（概率 1−p 再乘恢复率 r）。开环拼接 r=0 时就是纯粹的连乘：每步 0.90 连 10 步约 35%；加上 r=0.70 的验证恢复，10 步可回到约 74%。这条式子说明了 Runtime 检查点、成功验证与超时重试为什么值钱——它们不在抬单步上限，而是在给每一步买一次补救机会。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 向下蒸馏：让专用快策略拟合 Agent 轨迹（原文式）</div>
+    <div>\[ \mathcal{L}_{\text{distill}}(\phi)=\mathbb{E}_{(o_t,q_t,a_{t:t+h})\sim\mathcal{D}_{\text{agent}}}\big[\ell\big(\pi_{\phi}(o_t,q_t),\ a_{t:t+h}\big)\big] \]</div>
+    <div class="exp">说人话：让参数为 φ 的快策略 π 看观测 o、指令 q，预测未来 h 步动作块，去拟合 Agent 产生的轨迹库 D 里的动作块。ACT、FastOPD 都属于这条「向下蒸馏提速」的路：常规高频任务用快策略扛，遇到分布外异常再向上交给慢 Agent。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 预测编码的 OOD 告警（原文示意式）：1-token 级别就能知道「不对劲」</div>
+    <div>\[ S_t=\text{Agg}_{l}\big\|z_t^{(l)}-\hat{z}_{t+k}^{(l)}\big\|,\qquad \mathrm{Alarm}_t=\mathbb{I}\big[S_t&gt;\tau\big] \]</div>
+    <div class="exp">说人话：拿快策略第 l 层在 t 时刻的内部特征，与它之前对 t+k 步特征的预测做差，跨层汇总成「惊奇度」S；S 超过阈值 τ 就报警，系统立刻热交接给顶层大模型把状态救回来，再交还快策略。本质是用预测误差当不需要失败数据的运行时检测器——误报多会退化回慢模型，漏报一次可能撞坏工位，所以阈值校准是关键。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一份清醒的工程史，但结论是作者视角</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>「乘法模型」把长程 Agent 的瓶颈讲成了可算的账</b>：p<sub>k</sub> 和 r<sub>k</sub> 分开看，立刻知道该投资基座、工具还是 Runtime 验证——比笼统说「长程难」有用得多。第二，<b>「Skill 粒度困境」是所有代码型 Agent 的通病</b>：提前写死抽象层级必在脆弱与臃肿间二选一，而 Rollout Context 把选择推迟到运行时的思路，对非机器人 Agent 同样成立。第三，<b>四层架构里的「快通路 + 旁路 OOD + 热交接」很务实</b>：承认大模型慢、承认小模型会错，用架构把两者拼成可用的闭环，而不是赌单一模型。</p>
+  <p><b>但局限必须点明，而且不只一条。</b></p>
+  <ul class="crit">
+    <li><b>个人博客观点，非同行评审。</b>时间线叙事、路线优劣判断（如「WAM 根本不 work」「VLA 今年没有实质突破」）是作者个人判断，缺少受控对比；四层架构是作者主张，没有端到端实验证明它整体优于其他架构。</li>
+    <li><b>引用的数字来自不同论文、不同基准，不可直接横向相加。</b>PEAR 用 LIBERO、Fast-RUA 用 LIBERO+RoboLab、FlashRUA 用汉诺塔，任务难度、基线、评测协议都不同；「88.76% 超 Astra 80.6%」是特定基准参考线，不代表通用能力反超。</li>
+    <li><b>Astra/Hybrid 对照来自 NVIDIA Astranomy 单篇研究，且样本有限。</b>RoboDojo 10 项双臂任务上 Hybrid 48% vs Direct 26%，RoboLab 10 项单臂上 Direct 98% vs Hybrid 92%——两个基准差别很大，既有结论可能随任务类型与底层 VLA 强弱翻转，不能当普适规律。</li>
+    <li><b>四个硬骨头作者自己也没解。</b>①上下文库上万条轨迹后怎么在亚秒内检索、怎么忘；②后训练小模型何时调 VLA、何时走经典控制；③OOD 告警的误报/漏报与交接安全缺大规模实机统计；④物理世界无人值守复位仍靠人。这意味着「2027 跑稳四层闭环」目前只是目标而非已验证路线。</li>
+    <li><b>成本与安全讨论偏少。</b>仿真 RL 需要大量算力（PEAR/Fast-RUA 的 30 轮约 10 小时级别训练），数据飞轮与模型维护成本未量化；动作队列、热交接在真实工位的安全边界（比如交接期间碰撞风险）也没有展开。</li>
+    <li><b>「ICL 取代写死技能」可能被高估。</b>Rollout Context 在小规模演示里惊艳，但上下文窗口成本、过时失败轨迹的干扰、不同任务间迁移的可靠性都没有定量数据；作者也把它列为开放问题。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当一份<b>「Agentic Robot 工程地图」</b>：如果你在做机器人 Agent，先照乘法模型算清自己的 p<sub>k</sub> 与 r<sub>k</sub> 短板，再决定是加验证闭环、换更强基座还是后训练小模型；要从里面找可直接复用的设计，优先抄三条——运行时 rollout 上下文、旁路 OOD 热交接、以及「按延迟与能力分层而非二选一」的系统观。至于「哪个范式会赢」，文章给的是有说服力的框架，但最终裁决要靠 2027 年的真实部署数据。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Agentic Robot 这一年：从规则拼接到后训练与编排闭环》· 个人博客（2026）· 公众号 human five（2026-12-14）</footer>
+</div></body>
+</html>

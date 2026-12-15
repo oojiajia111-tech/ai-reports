@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>删掉CoT与RL之后：拆解正行创新具身开源模型 Lento 1.0</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>删掉CoT与RL之后：拆解正行创新具身开源模型 Lento 1.0<span class="sub">5 个核心原语 · 零显式 CoT · 零在线 RL · 6,584 条仿真闭环轨迹 SFT · Franka 单步 0.89 秒 · LIBERO 29.46%→51.00%</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-14</div>
+    <div><b>关键词</b> Robot-Use Agent · Agent-Robot Interface · 最小完备接口 · 闭环纠错轨迹 · RUAInfer · RLark</div>
+    <div><b>类型</b> 技术报告解读 · 正行创新 Striding AI × 清华大学 × 无问芯穹 · 无 arXiv 编号、未经同行评审</div>
+    <div><b>一句话</b> 把接口收窄到五个原语、关掉思维链与在线 RL，只用 6,584 条带失败恢复的仿真闭环轨迹做 SFT，27B 模型就能在亚秒闭环里追近云端旗舰</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>云端旗舰接机械臂每步要等十来秒，本地开源方案又大多在堆工具箱、加显式 CoT 与多轮 RL。Lento 1.0 反过来做减法：用五原语的最小完备接口（ARI）收窄表达空间，把像素定位拆给冻结的 MolmoPoint，历史图像换成文本语义地图；训练数据不用离线专家演示，而用带报错回执的仿真闭环轨迹。它证明了接口宽度存在倒 U 型——紧凑模型在有限样本下必须收窄语法变体，再配合短代码闭环推理栈，才能同时拿到跨形态泛化与亚秒级响应。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组形式化</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一个「窄接口 + 短代码闭环」的 27B 机器人使用智能体</h2>
+  <p>正行创新（Striding AI）联合清华大学、无问芯穹开源 Lento 1.0，包含 27B 模型权重、推理栈 RUAInfer 与云边通信组件 RLark（均已开源在 RLinf 组织下），并发布完整技术报告。它属于 Robot-Use Agent（RUA）路线：不只输出文字子目标做高层规划，而是通过结构化工具与原语直接输出末端位姿、三维相对位移与夹爪控制，独立闭环驱动实体机器人。</p>
+  <p>关键决定是：<b>不用真机遥操作数据、关闭显式思维链（CoT）、不做在线强化学习</b>，仅用 6,584 条在仿真中交互采集并经校验的闭环轨迹，对开源基座 Qwen3.8-27B 做监督微调（SFT）。</p>
+  <table>
+    <tr><th>维度</th><th>Lento 1.0 的做法</th><th>公开结果</th></tr>
+    <tr><td>接口</td><td>五个共享核心原语：ground / move_pose / move_delta / set_gripper / finish</td><td>双臂复用 arm 与 parallel 参数；轮式平台映射到底盘与躯干接口，不新增同义函数</td></tr>
+    <tr><td>推理形态</td><td>零显式 CoT，直接输出规范化短代码</td><td>训练集单步代码长度中位数 80 token（离散操控 54~97 token）</td></tr>
+    <tr><td>训练数据</td><td>纯仿真闭环交互轨迹 SFT</td><td>6,584 条，含真实失败与恢复过程</td></tr>
+    <tr><td>仿真评测</td><td>4 类形态、8 项基准、10 个划分</td><td>总均分 7.04→52.44（GPT-6 Astra 54.40）；四项已见 56.90 高于其 53.78；六项未见 49.47</td></tr>
+    <tr><td>真机部署</td><td>纯仿真权重零样本上 Franka / ARX X5 / YAM ABC Box</td><td>Franka 单步均值 0.89 秒；11 项开放世界定性任务（画《戴珍珠耳环的少女》、解 4x−3=25、弹琴打字）</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这不是又一个大而全的机器人 Agent，而是一次<b>受控的「做减法」实验</b>：接口、像素定位、数据范式三处同时收窄，再用系统级推理优化把延迟压进亚秒。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「延迟即错误」推到「窄接口 + 闭环数据」</h2>
+
+  <h3>公理一：决策时滞直接转化为物理错误，云端方案撞上延迟、成本、合规三堵墙</h3>
+  <p>把 2026 年 9 月发布的闭源旗舰 GPT-6 Astra 直接接机械臂，远程 API 往返、冗长显式 CoT 与不断拉长的视觉历史叠加，Franka 真机稳态单步决策延迟均值高达 11.10 秒。等待期间桌面物体稍一移动，下发的就是过时指令；再加上持续 API 成本与工业现场视频不出内网的合规要求，公有云方案很难进真实工位。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">在物理世界，<b>「慢」不是体验问题而是正确性问题</b>：反馈回路里过长的时滞会诱发动作过冲乃至失控。要让机器人 Agent 进工位，延迟必须从秒级压到亚秒级，且推理栈必须能本地部署。</div></div>
+
+  <h3>公理二：接口宽度存在倒 U 型——过窄卡上限，过宽稀释有限监督信号</h3>
+  <p>团队在 LIBERO-Pro、RoboTwin、RoboCasa 上由窄到宽评测四档接口。零样本 GPT-6 Astra 在最小完备接口 I* 上取得 61.3% 加权成功率，删去 move_pose 降到 41.2%，关闭多轮反馈改单轮开环骤降到 18.1%；但继续放宽到自由编程，即便是旗舰也只再涨 2.2 个百分点，已近饱和。换到 Qwen3.8-27B 同源微调，趋势反转：自由编程下四项均分仅 24.45%，收束回 I 后跃升到 51.00%。</p>
+  <p>本质是偏差-方差权衡：接口过窄引入不可消除的近似偏差，接口过宽推高策略类复杂度。抓同一个杯子若允许十几种等价写法，几千条监督信号就被摊薄到无关物理成败的语法变体上——和语言建模里的「表面形式竞争」如出一辙。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">接口最优宽度随模型规模、数据量与 RL 预算增长而右移；<b>在数千条样本的微调阶段，收束同义写法远比堆砌工具更有效</b>。通用大模型能靠自由编程吃下的表达空间，紧凑模型吃不下。</div></div>
+
+  <h3>公理三：二维像素回归该从语言主干上拆走，语义查询才是 VLM 的强项</h3>
+  <p>端到端方案常让主 VLM 直接从图像回归像素坐标 (u, v)，但语义意图跨机位与光照不变，像素坐标却高度绑定相机视角与内参；几千条样本让 27B 主模型硬背几何映射只会引发梯度冲突。Lento 1.0 让主模型只输出自然语言语义目标（如「黄白杯子的开口上沿」），由冻结的专精定位模型 MolmoPoint（Molmo2-8B）找像素，再结合标定深度图与相机内外参做确定性三维反投影，换算成世界坐标位姿。同源 LIBERO 消融中，这一职责切分把四项均分从 29.46% 拉到 51.00%（+21.54 个百分点）。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">通用 VLM 应只做<b>语义决策</b>，几何测量交给专用冻结模块 + 确定性计算。把「不可学的相机几何」从梯度里拿掉，小样本微调才学得到可迁移的操控策略。</div></div>
+
+  <h3>公理四：纠错能力不会从报错里凭空涌现，必须由带回执的闭环轨迹示范</h3>
+  <p>LIBERO-130 同源对照：把官方标准演示编译成同套五原语序列、经物理仿真回放筛选出 5,139 条走通的离线轨迹（体量三倍于对照组），训后四项均分跌到 14.08%（未见仿真器 RoboLab、VLABench 均仅 2.50%）；而仅用 1,649 条闭环交互轨迹的对照组拿到 51.00%。AST 审计揭示根源：离线组 64.8% 的轨迹触发过底层报错、超 75% 的代码块打印了日志，但标准输出不回传模型，真正读取回执并写条件恢复分支的比例是 0.00%；同源闭环组为 22.1%，四源全量 42.7%。</p>
+  <p>这正是维纳在《控制论》里「伸手拾起铅笔」讲的闭环原理：动作不是一次算准全部指令，而是持续回报「离目标还差多少」并逐步缩小误差。全量 Lento 1.0 在 7 项离散仿真基准上，一次零失误走通的回合只占 15.57%，遇错后救回并最终成功的回合占 46.55%（基本追平 GPT-6 Astra 的 47.31%），贡献了约四分之三的成功回合。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">训 RUA 的关键不是「给专家演示」，而是<b>给带结构化回执的试错过程</b>。只暴露报错却不示范恢复（如离线日志），模型学不到纠错；单在上下文里放报错也不会涌现自我纠错。</div></div>
+
+  <h3>公理五：短代码 + 历史帧压缩让系统级加速成为可能，「快」是架构问题不只是模型问题</h3>
+  <p>接口收窄后，绝大多数常规操控步 27B 模型可跳过数百至数千 token 的 CoT，直接吐出约 80 token 的规范短代码；历史图像换成滚动更新的文本语义地图后，KV Cache 可以「仅追加前缀 + 替换实时尾帧」，典型命中率 68%~79%，多卡集群平均预填充耗时缩短近半。再叠加结构化推测解码、角色共驻，机房本地单节点仿真动作间隔中位数降到 0.57 秒（比原生 vLLM 快 10.3 倍，比 GPT-6 Astra 快 18.1 倍）。云边侧 RLark 趁机械臂减速时预传预览帧，把观测到策略启动的等待从 1,380 毫秒压到 97 毫秒（提速 14.2 倍）。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">模型输出形态决定推理栈能怎么优化：<b>长 CoT 让缓存与推测解码都难做，短规范代码天然适配 KV 复用与草稿接受</b>。延迟优化必须从接口设计第一天就一起算。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：ARI 三步分工 + 推理栈 + 实测成绩单</h2>
+  <h3>第一层：Agent-Robot Interface 的三步分工</h3>
+  <ol>
+    <li><b>压缩视觉上下文</b>：每轮丢弃冗余历史图像，只把最新相机画面、深度图维护的紧凑文本语义地图、上一步结构化执行回执送给主模型。</li>
+    <li><b>语义与像素解耦</b>：主模型输出自然语言目标，MolmoPoint 定位像素，深度图 + 内外参反投影成世界坐标位姿。</li>
+    <li><b>五个共享核心原语</b>：ground、move_pose、move_delta、set_gripper、finish；双臂用 arm 与 parallel 复用，轮式平台把定点到达/相对运动分别映射到 navigate_to、move_base、move_torso。</li>
+  </ol>
+  <h3>第二层：数据与训练</h3>
+  <p>数据覆盖单臂、双臂、轮式移动厨房与三维执笔四类仿真环境，全部来自闭源 VLM 的仿真闭环交互并保留失败恢复。微调时冻结视觉编码器、FFN、词嵌入与输出层，只对语言模型注意力投影层做 LoRA，以保住通用能力。跨形态四源合训把四相机未见基准 VLABench 从单源微调的 16.00% 拉升至 65.50%。</p>
+  <h3>第三层：RUAInfer + RLark 推理栈</h3>
+  <table>
+    <tr><th>优化</th><th>做法</th><th>效果</th></tr>
+    <tr><td>KV Cache 布局</td><td>仅追加前缀 + 替换实时尾帧，复用历史文本缓存、只重算最新画面</td><td>命中率 68%~79%，多卡集群预填充耗时缩短近半</td></tr>
+    <tr><td>视觉保真量化 + 推测解码</td><td>视觉编码器保持高精度，只对语言解码低比特混合量化；短代码提高草稿接受率</td><td>本地单节点仿真动作间隔中位 0.57 秒；跨代集群 0.93~1.92 秒</td></tr>
+    <tr><td>RLark 流式预传</td><td>机械臂减速时提前上传预览帧，云端后台解码、预编码、预热</td><td>等待 1,380 毫秒→97 毫秒（14.2×）</td></tr>
+    <tr><td>Observer 运动期监测</td><td>与主模型共享权重，不携带历史上下文，只做成对视觉比对；确认位移即停臂重规划</td><td>LIBERO-Dynamic 关 Observer 44.2%（超 Astra 41.3%），开 49.2%；单回合总耗时约 1/7</td></tr>
+  </table>
+  <h3>第四层：成绩单与短板</h3>
+  <p>仿真总均分 7.04→52.44，追近 GPT-6 Astra 的 54.40；四项已见均分 56.90 高于其 53.78。短板清晰：RoboCasa-Seen 39.21% 对 55.88%、双臂人形未见基准 RoboColiseum 59.00 对 76.10%、超长程 RoboCasa-Unseen 双方均个位数（8.33% 对 4.17%）；目标定位抓取准确率 60.31%，比 Astra 低 18.5 个百分点；禁用 move_pose 后纯三维相对运动均分低 11.9 个百分点（但仍达 46.35%，远高于离线组 14.08%）。</p>
+  <p>真机零样本：Franka 静态 40 轮 + 现场干扰 10 轮。单步均值快 12.5 倍，但单回合总时长只快 2.3 倍（旗舰单步更准、重试更少）；干扰轮里 Observer 单次核验约 0.4 秒，超过 98% 的计算藏在机械臂移动期间。三个延迟数字要分清：0.57 秒是本地仿真去掉物理移动的动作间隔；0.89 秒是 Franka 扣图像上传与首步预热的稳态均值；计入公网传输后现场端到端中位数 1.74 秒。</p>
+  <div class="box good"><b>关闭 CoT 的代价</b>：合并 LoRA 并重新开思考后，RealWorldQA 与 ERQA 降幅 &lt;0.5 点、MMMU-Pro 约 −2.1 点；IFBench、AIME 2026、LiveCodeBench v6 回落 3~4.6 点，AIME 2026 仍 93.96%。常规操控走短代码、复杂推演切回思考的双模式保留了。</div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Fourth</span>三组形式化：按原文机制整理，非原文照抄</h2>
+  <p>原文没有给出编号公式，以下三组是为看清机制所做的形式化整理，符号含义均按原文流程设定，不等式结论与原文数据一致。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 零失误 vs 遇错恢复：成功率拆成两条路径（按原文统计口径整理）</div>
+    <div>\[ P_{\text{succ}} = P_{\text{clean}} + (1-P_{\text{clean}})\cdot r_{\text{recover}} \]</div>
+    <div class="exp">说人话：总成功率 = 一次走通的比例 + 出错但被回执与实时画面救回的比例。Lento 1.0 的 P<sub>clean</sub> 仅 15.57%，但恢复率 r 足够高（遇错救回回合占 46.55%），撑起了约四分之三的成功回合。这说明窄接口 + 闭环反馈不是提高单步准确率，而是买恢复率。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 接口宽度的偏差-方差权衡（按原文消融整理）</div>
+    <div>\[ \mathcal{R}(w) = \underbrace{B(w)^2}_{\text{接口过窄的近似偏差}} + \underbrace{\frac{\sigma^2}{N}\cdot C(w)}_{\text{语法变体摊薄样本}} \]</div>
+    <div class="exp">说人话：w 是接口宽度，B(w) 随 w 增大而减小，C(w) 是等价写法带来的类复杂度、随 w 增大而增大，N 是微调样本量。N 小时最优 w 偏窄（27B 在 I 上 51.00% vs 自由编程 24.45%）；N 与模型规模上来后最优 w 右移（GPT-6 Astra 在 I* 已达 61.3%，放宽只再涨 2.2 点）。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 闭环延迟分解（按原文推理栈整理）</div>
+    <div>\[ T_{\text{loop}} = T_{\text{upload}} + T_{\text{prefill}}\cdot(1-h) + T_{\text{decode}} + T_{\text{act}},\qquad T_{\text{obs}\to\text{start}}: 1380\,\text{ms}\rightarrow 97\,\text{ms} \]</div>
+    <div class="exp">说人话：一轮闭环时间由上传、预填充（按 KV 命中率 h 打折）、解码与执行组成；观测到策略启动的等待 T<sub>obs→start</sub> 经流式预传从 1380 毫秒降到 97 毫秒。短代码降低解码项，语义地图与尾帧替换提高 h，流式预传把上传与预热藏进机械臂减速/移动期间——三项叠加才能把稳态单步压到 0.89 秒。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一份方法学很硬的减法报告，但天花板也写在数据里</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>「接口宽度倒 U 型」是可迁移的工程定律</b>：不管做 VLA、RUA 还是工具型 Agent，有限样本微调阶段都应先收束等价写法再谈加工具；同源消融（接口、像素定位、数据范式三组对照）做得相当干净。第二，<b>「闭环纠错轨迹胜过三倍离线专家演示」给出了数据采集的明确方向</b>：带结构化回执的失败恢复过程本身就是监督信号，AST 审计（0.00% vs 42.7% 的恢复分支）是很有力的证据。第三，<b>把延迟当一等公民</b>：短输出、语义地图、KV 布局、流式预传、Observer 旁路快检，每一层都对应可测的延迟账，而不是只报一个「加速 N 倍」。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>厂商技术报告、无 arXiv 编号、未经同行评审。</b>全部数字出自团队自测，闭源对照只有低推理强度模式的 GPT-6 Astra 一个；LoRA 只训注意力投影层虽保住通用能力，但「关闭 CoT 后推理掉 3~4.6 点」的代价只在小规模通用基准上验过。</li>
+    <li><b>精度天花板明确存在。</b>抓取精细位姿对齐准确率 60.31% 比旗舰低 18.5 点，纯三维相对运动低 11.9 点，RoboCasa-Seen 与双臂人形 RoboColiseum 分别落后 16.7 与 17.1 点，超长程两个模型都只有个位数成功率——五原语运动学接口对精细接触与超长程规划力不从心。</li>
+    <li><b>「零 RL」≠「不需要搜索」。</b>训练数据来自闭源 VLM 的仿真闭环交互，教师模型的上限与数据分布被继承；文中也承认要突破教师上限，后续必须在低方差动作空间里加基于任务结果的在线 RL，并补三维空间预训练。</li>
+    <li><b>真机样本与延迟口径有限。</b>Franka 静态 40 轮 + 干扰 10 轮，三款真机上只有 11 项定性任务；0.89 秒是扣除图像上传与首步预热的稳态均值，计入公网后是 1.74 秒，弱网/户外/纯机载离线仍待端侧压缩。Observer 0.4 秒核验与「两次确认急停」在高速碰撞风险下的安全性没有定量评估。</li>
+    <li><b>时效与基线为特定时点。</b>对标的 GPT-6 Astra 是 2026 年 9 月版本；文中「RUA 与 System 1 分工」仍是设计主张，RUAInfer 按 SLO 抢占的跨模型调度属「计划」，尚无常驻实机数据。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当<b>「小样本微调机器人 Agent 的接口设计手册」</b>：先数自己任务里等价写法有多少、监督信号会不会被摊薄；数据采集要保留回执与成功/失败标签而非只留成功演示；部署前把延迟按上传、预填充、解码、执行四段拆账。它最有价值的不是 52.44 这个分数，而是证明了「做减法 + 闭环数据 + 系统优化」能在亚秒延迟下把 27B 模型推到可用水平——同时也把这条路的天花板用消融表标了出来。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《删掉CoT与RL之后：拆解正行创新具身开源模型 Lento 1.0》· 正行创新 Striding AI 等（2026）· 公众号 human five（2026-12-14）</footer>
+</div></body>
+</html>

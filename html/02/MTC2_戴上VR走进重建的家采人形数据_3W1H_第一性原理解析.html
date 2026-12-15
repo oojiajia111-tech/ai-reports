@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜戴上 VR 走进真实重建的家，采出人形机器人的全身与手物演示</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body><div class="wrap">
+<div class="head">
+  <h1>戴上 VR 走进真实重建的家，采出人形机器人的全身与手物演示<span class="sub">MTC 2.0: An Immersive Data Collection System for Humanoid Tasks in Cluttered Spaces · Beichen Wang、Malek Swilam、Xuesu Xiao（George Mason University）· arXiv 2612.19352</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-11 · arXiv 2612.19352</div>
+    <div><b>关键词</b> 数采 · 人形机器人 · VR 遥操作采集 · 动作捕捉 · 6D 物体位姿 · 运动重定向 · 3DGS 渲染</div>
+    <div><b>一句话</b> 让演示者戴着 VR 头显和动捕手套，走进由真实家居重建、并按人形身高缩放的虚拟场景里做家务，再把示范重定向成带 6D 物体轨迹的全身策略与任意机载视角观测</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>人形机器人要在堆满杂物的真实家里干活，必须把全身避障与手物交互同时学会；而现存采集方式各缺一块：野外第一视角视频几何噪声大、全身与手部位姿稀疏，高精度动捕要么与场景无关、要么得花大钱搭实景，已有 VR 系统又不含可交互物体。MTC 2.0 把真实重建的家（ScanNet++ + 家具资产）搬进 VR，用光学动捕同时记录全身与手指，按人形身高比例缩放场景，并以逐帧真值 6D 物体位姿与手掌抓取配置完成到 Unitree G1 的重定向；随后在仿真里用 RL 训出同时追全身参考与物体轨迹的专项策略，再从任意机载相机渲出视觉观测。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一套面向杂乱家居的人形任务 VR 示教采集管线</h2>
+  <p>论文提出 MTC 2.0：一个基于 VR 的数据采集系统，让人类演示者沉浸到由真实世界三维重建合成出的家居环境里，同时由高精度光学动捕记录全身与手指运动，并逐帧记录任务物体的真值 6D 位姿。系统围绕四个目标设计：<b>可扩展</b>（加载数字场景即可换布局，无需搭实景）、<b>真实</b>（场景来自 ScanNet++ 真实家居重建，并沿路径程序化放置 ABO 家具作为障碍）、<b>精确</b>（场景几何、全身与手指运动、物体位姿在同一坐标系精确对齐）、<b>可适配</b>（采集时按目标人形的身高比缩放场景，事后可渲染任意机载相机视角）。</p>
+  <table>
+    <tr><th>环节</th><th>做法</th></tr>
+    <tr><td>场景与任务</td><td>任务由自然语言指令定义（如「把桌下的杯子拿起来放到架子上」）：场景 = ScanNet++ 真实重建（抽取 VR 显示网格、碰撞网格、支撑面、3DGS 表示）+ 路径上程序化摆放的 ABO 家具；任务物体取自 GSO / ABO，初始与目标位置从架面、地面、桌下等支撑面采样；布局渲成鸟瞰图交由 VLM 智能体审查合理性，不过审就按反馈重生成</td></tr>
+    <tr><td>采集硬件</td><td>VR 头显（PICO 4 Ultra / Meta Quest 3）+ 标记服 + 标记手套；光学动捕拟合带关节手指的参数化人体模型；头显上的刚性标记簇用于对齐动捕与场景坐标系、同步时钟；主机 PC 实时合成画面流回头显</td></tr>
+    <tr><td>物体交互</td><td>指尖距离启发式判定抓取：拇指与至少另一指尖靠近物体表面并闭合时，物体刚性附着到手并随动，直到手指张开；抓取起点锁定掌-物相对位姿，之后由追踪到的掌心位姿实时更新虚拟物体——全程记录真值 6D 轨迹，无需物理标记或位姿估计</td></tr>
+    <tr><td>无触觉补偿</td><td>三类视觉提示：靠近/抓住时物体轮廓变色；按目标人形体型（而非演示者体型）做碰撞代理，与之相交或抓取物与场景相交时弹警告</td></tr>
+    <tr><td>动作对齐</td><td>采集时按「演示者身高 / 目标人形身高」缩放场景与物体（以 Unitree G1 为例）；事后先解机器人抓取配置，再做带持物碰撞体的场景感知全身重定向，最后用 RL 训专项策略</td></tr>
+    <tr><td>视角对齐</td><td>在仿真中 rollout 策略并沿轨迹渲染：3DGS 家庭（用重建网格渲深度做监督）+ 网格渲染的家具与任务物体 + 机器人自身身体按仿真姿态渲染；输出 RGB、深度与逐像素有效性掩码，相机外参/内参/投影模型（针孔、鱼眼、360° 等距柱状）可指定</td></tr>
+  </table>
+  <p>作者称这是首个在真实重建家居中同时采集全身运动与手物交互的 VR 人形示教采集系统。当前结果以仿真中的初步验证为主，完整评测计划见论文第 IV 节（见「局限」）。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">MTC 2.0 用一个判据串起整条管线：<b>数据必须同时精确回答「人在哪、手怎么抓、物体怎么动、相机看到什么」</b>——因此用带标记动捕 + 真值 6D 位姿 + 3DGS 渲染把四件事绑进同一坐标系。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「全身与手必须联合采」推到「必须按人形尺度采」</h2>
+
+  <h3>公理一：人形任务的核心难点在全身与手物交互的耦合，单采其中一半都不够</h3>
+  <p>真实家居里动作天然耦合：端着水杯跨过地面障碍，既要靠全身运动保证抬脚净空，又要稳住手部姿态让杯子不洒。大型人体动作数据集能教出敏捷的全身控制，但因为与场景、物体无关，策略只能停在「无 clutter」环境；反过来只采手物交互，机器人又走不到物体面前。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">面向杂居家务的示教数据必须<b>成对给出精确场景几何 + 耦合的全身运动 + 手物交互</b>；缺几何就学不会避障，缺手物就学不会拿放，缺耦合就学不会边走边拿。</div></div>
+
+  <h3>公理二：现有采集路线各缺一块，没有一条能同时满足几何精度、物体交互与场景多样性</h3>
+  <p>野外第一视角视频加可穿戴设备便宜，但全身运动要么缺失、要么由稀疏传感器/视频估计，场景几何带噪，拿不到 6D 物体位姿；实景光学动捕精确，但每个新环境都要物理搭建或加标记，ACE-Data-0 只覆盖两个场景；用 VR 遥操作仿真人形虽能直接记录无需重定向的机器人轨迹，但所有动作都受底层全身控制器能力限制——例如「边爬进家具底下边拿东西」这种控制器本身做不到的动作就采不到；已有 VR 人类示范系统里，CIRCLE/LocoVR 无可交互物体，LINGO 需在美术场景里人工标注抓握事件，MTC/PASSAGE 用程序化障碍但不含物体交互。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">有吸引力的方案是<b>「VR 人类示范 + 真实重建场景 + 动捕手指 + 真值物体位姿」</b>：既保留 VR 免搭实景、几何精确、不受机器人控制器上限约束的优点，又补上物体交互与真实家居布局。代价是 VR 里手指运动没有真实接触，不能直接运动学重定向。</div></div>
+
+  <h3>公理三：VR 里手指轨迹不可直接重定向，但「掌心位姿 + 抓握意图」可以</h3>
+  <p>VR 无触觉、人手机械结构不同，直接拷手指关节角会造成穿模或悬空接触。但系统手里有两样狠货：每帧真值 6D 物体位姿，以及由指尖距离判据给出的抓握/释放时刻与参与手指集合。于是手部重定向不复制指节，而是复制人类意图——在抓握事件内解一个时不变的机器人抓取配置：机器人掌心位姿尽量贴近人类抓取起点时的掌心位姿，同时满足外表面不穿模、指定指尖落在物体表面容差内，再经物理仿真做持握检查。抓握期间的机器人掌心参考，直接由物体真值轨迹左乘解出的抓取配置得到。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">跨形态重定向的关键不是「像人一样弯手指」，而是<b>保留任务相关的接触意图（抓哪、多久、何时松）</b>，把执行细节交给机器人在物理约束下自己解。</div></div>
+
+  <h3>公理四：机器人比人矮，示范必须按目标人形尺度采，否则障碍净空全错</h3>
+  <p>同一张桌子对人形机器人来说可能高到必须绕行，同一个缝隙可能钻不过去。MTC 2.0 在采集阶段就把显示场景与任务物体按演示者/目标人形身高比缩放，让演示者在目标人形的尺度下完成任务；碰撞警告代理也按目标人形体型构造，而不是演示者体型——作者指出统一缩放在身高之外并不能保证目标人形的几何一致。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">人形数据采集里<b>尺度匹配是采集时的事，不是后处理能补的</b>：采时的净空判断、步幅、伸手范围都会因尺度错位而系统性出错；事后变换身体轨迹无法恢复「本来能否通过」的信息。</div></div>
+
+  <h3>公理五：策略要同时会避障和拿稳物体，奖励必须同时盯全身参考与物体轨迹</h3>
+  <p>只追人体动作，物体可能被手穿过去或掉下；只追物体轨迹，机器人可能撞翻柜子。MTC 2.0 沿用场景感知重定向（SAMR）并扩展：握持期间把任务物体当作机器人碰撞体的一部分，同时跟踪掌心参考；专项策略的每步奖励 = 全身跟踪奖励 + 物体位姿跟踪项（位置误差与朝向误差的高斯核）+ 抓握接触项（拇指与至少一对侧手指有接触给正分，手与物体有任何接触给负分）。策略输出全身动作，并在手指参考上叠加残差动作。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">每个示范训练一个专项策略，再用它 rollout 的动作配对渲染观测——<b>视觉监督来自「机器人真能执行的动作」而不是人体姿态</b>，天然对齐具身与视角，避免了「人照片配机器人动作」的错配。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：从 VR 示教到机器人观测的四段流水线</h2>
+  <h3>1. 场景构建与示教采集</h3>
+  <p>从 ScanNet++ 重建抽取四套表示（VR 显示网格、碰撞网格、放置支撑面、3DGS）；ABO 家具沿起终点路径摆放，VLM 审查鸟瞰布局；演示者戴头显、标记服、标记手套在缩放后的场景中按语言指令完成任务，动捕以同一坐标系记录全身 + 手指轨迹、任务物体 6D 轨迹、逐帧抓握标志与本次使用的缩放系数。</p>
+  <h3>2. 动作对齐（重定向）</h3>
+  <p>先对每个抓握事件解机器人专属抓取 (X*, q*)（式 1），仿真持握校验；再在握持窗口内用物体位姿推掌心参考（式 2）；全身部分扩展 MTC 的 SAMR：跟踪人体运动并满足场景净空，同时跟踪掌心参考，握持期间把物体并入机器人碰撞体；接近与释放段的手部动作围绕抓取配置重新生成。</p>
+  <h3>3. 专项策略强化学习</h3>
+  <p>在物理仿真里以式 3 的奖励（全身跟踪 + 物体位姿跟踪 + 抓握接触）训策略，全身跟踪奖励沿用 BeyondMimic 形式，策略输出全身指令与手指残差动作。训练完成后 rollout 得到机器人动作序列。</p>
+  <h3>4. 机载视角渲染</h3>
+  <p>按指定的相机外参、内参、投影模型沿 rollout 逐帧深度合成：3DGS 重建家居（训练时用重建网格渲的深度监督）、仿真姿态下的网格家具与任务物体、机器人自身身体；同时输出深度与有效性掩码（标出无 3DGS 训练视角覆盖或 3DGS 深度与网格深度不一致的像素）。</p>
+  <h3>论文的评测计划（当前为初步结果）</h3>
+  <ul>
+    <li><b>Q1 能否转成完成同一任务的专项策略</b>：将在多套重建家居与任务上采数据、转成不同人形本体策略，报成功率并做两个消融——去掉采集时的体型缩放、关闭视觉穿透警告。</li>
+    <li><b>Q2 渲染观测能否训出视运动策略</b>：初步测试中，用重建网格深度监督 3DGS 训练后，无纹理区域几何误差从约 10 cm 降至约 1 cm；计划对比针孔、鱼眼、等距柱状三种机载投影训练的策略与「演示者头显视角」基线。</li>
+    <li><b>Q3 数据规模能否带来未见家居泛化</b>：固定任务，用越来越多家居与物体实例的示范训单一策略，在留出家居与留出物体上测成功率。</li>
+  </ul>
+  <div class="box good"><b>为什么先渲染后训练</b>：人体示范无法直接当机器人观测（体型、相机位置都不对），而专项策略在仿真里跑出来的动作与姿态才是机器人真正会发生的；用它来渲观测，视觉与动作天然一致，还能按需换相机模型做视角增广。</div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三个公式：抓取求解、掌心参考与 RL 奖励（均为原文编号式）</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 机器人抓取配置求解（原文 Eq. 1）</div>
+    <div>\[ (\mathbf{X}^{\star},\mathbf{q}^{\star})=\arg\min_{\mathbf{X},\,\mathbf{q}}\ d(\mathbf{X},\mathbf{X}_{h})\quad\text{s.t.}\ \ \phi\big(\mathbf{X}\mathcal{H}(\mathbf{q})\big)\ge 0,\ \ \phi\big(\mathbf{X}\mathbf{c}_{k}(\mathbf{q})\big)\le \epsilon,\ \forall k\in\mathcal{K} \]</div>
+    <div class="exp">说人话：X 是机器人掌心相对物体的位姿、q 是手指关节角；目标函数让机器人掌心尽量贴近人类抓取起点时的掌心位姿 X<sub>h</sub>（位置误差平方 + 加权朝向误差平方）。约束两条：手掌表面点集 H(q) 变换到物体坐标系后，物体有符号距离 φ 必须非负（不穿模）；被使用的每根手指 k∈K 的接触点必须落在表面容差 ε 内（真的碰到）。解出的是每个抓握事件一个时不变配置，还要过物理仿真持握检查。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 握持期间的掌心参考由物体真值位姿推出（原文 Eq. 2）</div>
+    <div>\[ \hat{\mathbf{T}}^{\mathrm{palm}}_{t}=\hat{\mathbf{T}}^{\mathrm{obj}}_{t}\,\mathbf{X}^{\star},\qquad t\in\mathcal{G} \]</div>
+    <div class="exp">说人话：G = {t<sub>on</sub>,…,t<sub>off</sub>} 是抓握窗口（抓握标志 g<sub>t</sub>=1 且物体随手动的那段连续时间）。帽子表示参考量：把逐帧记录的物体真值位姿 T<sup>obj</sup> 左乘解出的抓取配置 X*，就得到机器人掌心应该在哪；手指保持 q* 不动。这样机器人复刻的是「物体怎么动」，而不是「人手指怎么弯」。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 专项策略的 RL 目标与三项奖励（原文 Eq. 3）</div>
+    <div>\[ \pi^{\star}=\arg\max_{\pi}\ \mathbb{E}_{\pi}\Big[\sum_{t}\gamma^{t}r_{t}\Big],\qquad r_{t}=r^{\mathrm{robot}}_{t}+r^{\mathrm{obj}}_{t}+r^{\mathrm{grasp}}_{t} \]</div>
+    <div>\[ r^{\mathrm{obj}}_{t}=w_{p}e^{-\|\Delta\mathbf{p}_{t}\|^{2}/\sigma_{p}^{2}}+w_{R}e^{-\Delta\theta_{t}^{2}/\sigma_{R}^{2}},\qquad r^{\mathrm{grasp}}_{t}=w_{c}\big(g_{t}c^{+}_{t}-(1-g_{t})c^{-}_{t}\big) \]</div>
+    <div class="exp">说人话：r<sup>robot</sup> 是沿用 BeyondMimic 的全身跟踪奖励；r<sup>obj</sup> 用高斯核奖励仿真物体相对参考轨迹的位置误差 Δp 与朝向误差 Δθ，越贴近参考得分越高；r<sup>grasp</sup> 在应抓握时（g<sub>t</sub>=1）奖励拇指与至少一根对侧手指有接触（c<sup>+</sup>），在不应抓握时（g<sub>t</sub>=0）惩罚手与物体任何接触（c<sup>−</sup>）。w<sub>p</sub>、w<sub>R</sub>、w<sub>c</sub> 与 σ<sub>p</sub>、σ<sub>R</sub> 为权重与尺度超参。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：系统设计很完整，但实验还没跑完</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>「四个精度」清单可以作为数据采集系统的验收表</b>：场景几何、全身+手指运动、物体 6D 位姿、相机视角都在同一坐标系精确对齐，任何一项靠估计（野外视频、稀疏追踪）都会成为下游策略的隐性上限。第二，<b>手部重定向的思路很聪明</b>：VR 里没有真实接触，复制指节必错；改复制「掌心位姿 + 抓握时序 + 参与手指」，在物理约束下解机器人抓取，把跨形态问题拆成意图保持与接触可行性两半，可迁移到其他灵巧手。第三，<b>「按人形身高缩放采集 + 按目标体型做碰撞代理」说明尺度匹配必须前置</b>，且事后用专项策略 rollout 渲染观测，保证了视觉-动作对齐与相机可配置。</p>
+  <p><b>但局限必须点明，而且第一条最关键。</b></p>
+  <ul class="crit">
+    <li><b>这是一篇系统 + 评测计划论文，尚无端到端实验结果。</b>第 IV 节明确写「plan to evaluate」，Q1–Q3 全部是待做实验；当前唯一给出的定量初步结果是深度监督让 3DGS 在无纹理区域的几何误差从约 10 cm 降到约 1 cm。没有采集数据集规模、没有任务成功率、没有专项策略 rollout 成功率、也没有 3DGS 渲染观测训出视运动策略的结果——「能训出可用策略」仍是假设。</li>
+    <li><b>采集成本与可扩展性未量化。</b>需要光学动捕棚、标记服/手套、VR 头显与主机 PC，每位演示者都要穿戴标定；论文主张「降低搭建成本」，但与野外视频采集相比的人力/场地成本、每任务采集耗时、有效示范比例均未报告。</li>
+    <li><b>VR 无触觉与视觉提示的偏差风险。</b>抓取靠指尖距离启发式触发、物体刚性附着，力学上并不真实（可能穿模抓取、无滑动/掉落）；视觉穿透警告只提醒不阻止，作者把「关闭警告」列为消融而非已测结果。演示者按错误力学形成的习惯可能进入数据。</li>
+    <li><b>单物体、单任务、已知物体库假设。</b>每条指令围绕一个刚性任务物体（GSO/ABO），场景是静态重建 + 程序化家具；衣物、铰接柜门、可变形物、多物体协同均未涉及；物体质量/惯量等物理参数与仿真成功率的关系未分析。</li>
+    <li><b>渲染与真机之间的差距未评估。</b>3DGS 合成观测存在无视角覆盖区域与深度不一致像素（靠有效性掩码遮掉），训练时遮掉多少比例、策略在真实相机上是否迁移，都没有实验；同时 3DGS 需为每个场景重建，换一个家庭就要重扫。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做人形或移动操作的数据采集，把 MTC 2.0 当作<b>一份可照抄的系统架构参考</b>：先用「几何 / 全身 / 手指 / 物体位姿 / 视角」五项精度清单审计自己的管线缺口，再考虑 VR + 动捕 + 真值 6D 位姿的组合；若你关心的是「能不能训出策略」，请等它的 Q1–Q3 结果出来再下结论。论文眼下最有价值的贡献是把「真实家居尺度下耦合全身与手物的高质量示教」这件事的定义、难点和工程解法讲清楚了——证明有效性则是下一篇论文的任务。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《MTC 2.0: An Immersive Data Collection System for Humanoid Tasks in Cluttered Spaces》· arXiv 2612.19352v1（2026-12-11）· George Mason University</footer>
+</div></body>
+</html>
