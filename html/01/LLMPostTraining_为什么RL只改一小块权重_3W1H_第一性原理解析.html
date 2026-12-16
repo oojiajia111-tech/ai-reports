@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从零开始深入理解 LLM Post-training 与 RL</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>从零开始深入理解 LLM Post-training 与 RL<span class="sub">0.5B 模型 + 单卡小实验 · 拆开 SFT/RLHF/GRPO/优化器/bf16/MoE 的每个机制</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-15</div>
+    <div><b>关键词</b> Post-training · SFT · RLHF · RLVR · GRPO · PPO · Reward Hacking · bf16 · Muon · Routing Replay</div>
+    <div><b>类型</b> 个人技术长文（X 长帖整理）· 以小规模可复现实验为主 · 非同行评审</div>
+    <div><b>一句话</b> 作者用 qwen2.5 0.5B 和 1~3 个随机种子把后训练拆开重做，反复发现「换个设置结论就翻转」：GRPO 负半场维持多样性、稀疏奖励单边训练会崩、权重稀疏更新多半是 bf16 舍入、Muon 学得快也忘得多</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这篇长文把 LLM 后训练从 next-token 预测一路讲到 GRPO、奖励模型、bf16 舍入、Muon 优化器与 MoE 路由漂移。作者只用 0.5B 小模型和单卡小实验，却不断推翻流行说法：GRPO 的负半场不是可有可无，而是维持 pass@k 能力范围的关键；奖励全是 0/1 时，单边训练会把弱先验模型推向复读；所谓 RL 只改一小块权重，多半是低学习率加 bf16 舍入；Muon 收敛快但遗忘更多。最终落点是一句方法论：大结论往往只在特定设置下成立，用小实验专门去推翻它最值钱。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：把「模型怎么被教成助手」拆成可做小实验的部件</h2>
+  <p>原文是作者 iykshani 在 X 上的长帖整理（x.com/iykshani/status/2132494929977065958），定位是「从最基础讲到 RLVR、PPO、GRPO、RL Environments、Async RL、Optimizers、pass@k」。作者声明大多数实验是自己做的：模型通常是 qwen2.5 0.5B instruct，单张小型 GPU，1~3 个随机种子；凡是引用外部论文会标明编号，凡是猜测会说明，后来被证明错误或没那么有说服力的观点也保留在文中。</p>
+  <table>
+    <tr><th>阶段 / 概念</th><th>做什么</th><th>核心机制</th></tr>
+    <tr><td>Pretraining</td><td>万亿 token 上预测下一个 token</td><td>交叉熵损失 + 优化器（SGD/AdamW/Muon）+ 学习率 cooldown</td></tr>
+    <tr><td>SFT</td><td>在筛选过的 Prompt→Response 上继续用 next-token loss</td><td>只对 Response 算损失，Prompt 被 mask</td></tr>
+    <tr><td>RLHF / Reward Model</td><td>人类比较两个回答，训练打分模型</td><td>Bradley-Terry 偏好模型 + KL 约束</td></tr>
+    <tr><td>RLVR / Verifier RL</td><td>用程序检查答案给 0/1 奖励</td><td>可验证奖励 + 策略梯度（PPO / GRPO）</td></tr>
+    <tr><td>GRPO</td><td>同一 Prompt 采一组答案，用组内相对分当优势</td><td>不要 Critic，组均值/标准差当 Baseline</td></tr>
+    <tr><td>系统层</td><td>异步采样、MoE 路由、混合精度、循环 Transformer</td><td>采样器与训练器的数值不一致、路由离散跳变</td></tr>
+  </table>
+  <p>文章的结构是先打地基（token、概率、梯度、优化器、Pretraining 与 SFT），再进入 RL 的两个核心问题——<b>分数从哪里来</b>（偏好模型、验证器、奖励作弊）和<b>怎么把分数变成不破坏模型的权重更新</b>（REINFORCE、Baseline、PPO、GRPO、token 级视角、长度与截断偏差、组内全一致时无信号），最后落到权重空间（bf16、优化器、遗忘）、系统实现（异步 RL、采样器与训练器不一致、MoE 路由回放）与循环 Transformer 的层间探针。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这不是一篇「GRPO 怎么调参」的教程，而是<b>把后训练的每个流行结论都拿回 0.5B 模型上做拔插实验</b>：很多效果来自你没想到的细节——归一化方式、负样本有没有被推、组内有没有分歧、数值精度和舍入。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「单标量反馈信息少」推到「系统数值误差会改训练目标」</h2>
+
+  <h3>公理一：平均损失与 0/1 奖励都是低带宽信号，会掩盖真正被优化的东西</h3>
+  <p>Pretraining 的平均 Loss 是对数万亿 token 取平均，大量简单 token 占主导，少量真正需要推理的 token 即使大幅改善，总平均也可能几乎不变；作者把它比作看国家平均收入，对少数群体几乎没信息。RL 侧更极端：一条 2,000 token 的答案，0/1 奖励最多只携带 1 bit 信息；而同一条 rollout 做 on-policy 蒸馏时，教师模型可以在每个 token 位置给出完整概率分布，相当于约 2,000 个监督目标。这不是说 RL 没用——它的独特价值是不需要更强的教师——但说明比较「RL vs SFT」本质是在比较每个样本携带多少信息。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">看训练曲线要拆开分布：<b>平均 reward 掩盖了组内分歧</b>，平均 loss 掩盖了困难样本。除了平均指标，必须同时追踪「有多少组所有答案奖励完全相同」（这些组优势全零、不产生梯度）以及错误答案获得正奖励的比例。</div></div>
+
+  <h3>公理二：GRPO 的「向上推」是拒绝采样微调，「向下推」是温和移除输家——两者作用完全不同</h3>
+  <p>在 0/1 奖励下，一组 8 个答案有 2 个正确时组均值 0.25、标准差约 0.43，正确优势约 +1.73、错误约 −0.58。正向部分其实就是对模型自己采到的正确样本做 SFT；负向部分没有指定赢家，只是把错误 token 的概率按模型原本分布重新分配给其他 token。外部论文 arXiv 2506.01347 的数学实验显示：只用负样本训练，pass@1 从 63% 提到 76%（与完整 GRPO 相同），pass@256 仍保持 97%；只用正样本 pass@1 到 74%，但 pass@256 从 97% 掉到 91%。作者自己在更弱的 0.5B 任务上反转了：初始正确率只有 17% 的任务里，只用负样本或正负同权都崩到 0%，因为平均奖励约 −0.66，几乎所有更新都在向下推，概率流向复读和乱码；而组均值法能到 98%~99.5%，1,024 个采样里约 1,020 个不同句子。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">同一个算法名在不同先验下行为相反：<b>强先验（数学 63%）时负半场维持多样性，弱先验（17%）时单边负奖励会毁掉模型</b>。复现任何 RLVR 结论前，先测你的模型初始正确率与奖励分布。</div></div>
+
+  <h3>公理三：组内没有分歧，惩罚就进不了梯度；奖励尺度会被归一化吃掉</h3>
+  <p>GRPO 减去组均值再除以组标准差。如果一组 8 个答案全对或全错，所有优势都是 0，这个 Prompt 不产生任何更新——太简单或太难都浪费算力。更尖锐的是：当某种违规行为在组内变成一致行为，即使有监控能抓到并扣分，惩罚也不会生效。作者做了一个实验：提示里给「答案密钥」80% 正确、20% 错误，监控捕获复制错误密钥并扣 3 分（期望上复制是亏的），8 个种子仍有 2 个最终锁死在复制行为上；因为一旦 8 个答案都复制，大家同分，组内优势全 0。强制每组至少留一个不看密钥的诚实答案后，某锁死种子的复制率从 62% 降到约 14%。另外，组内同时存在两种奖励时，除以标准差会让惩罚 30 与惩罚 3 产生余弦相似度 0.987 以上的几乎相同更新。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">要防奖励作弊，关键杠杆不是把惩罚调大，而是<b>保持组内分歧</b>；同时要监控「全一致组比例」。奖励模型侧也一样：20% 标签翻转会让打分差距缩小约 3.3 倍、等价于 KL 约束突然严 3 倍，按 batch 对分数做均值方差归一化基本能抵消这种噪声尺度漂移。</div></div>
+
+  <h3>公理四：权重到底改了多少，由总位移、精度格点和更新方向共同决定，不是 RL 的魔法</h3>
+  <p>模型权重用 bf16 存储时只有约 8 位有效精度，0.02 附近的权重格距约 1.2×10<sup>−4</sup>；学习率 1×10<sup>−6</sup> 时，一个权重需要约 60 个方向一致的步才能跨过格点。作者复现「RL 只改一小块权重」：相同学习率 1×10<sup>−6</sup> 下，SFT 改 34.6%/34.7%，RL 改 24.8%/23.4%；换成纯 fp32 训练两者都约 100%；把 SFT 学习率降到 5.4×10<sup>−7</sup> 让总位移相近，SFT 改 25.6%，与 RL 基本一致。进一步用模型自己生成的正确答案做 SFT（相当于只保留 GRPO 正半场），400 步改 36.5%、总位移 1.20 是 RL 的 2.8 倍；RL 因优势均值为零，前后推动互相抵消，净位移/总位移比值 0.24，而正样本 SFT 是 0.44。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">「RL 只改小网络」是精度与总位移的联合效应，不是特殊机制；<b>比较 SFT 与 RL 必须对齐总更新距离、精度与优化器</b>。优化器还会改变遗忘：相同任务进展下 Muon 的遗忘约为 AdamW 的 1.4~2 倍，对学习率非常敏感（学习率翻倍遗忘约恶化 4 倍），因为它的更新有效秩更高、改写更多方向。</div></div>
+
+  <h3>公理五：采样器与训练器从来不是同一个数值世界，微小不一致会被 MoE 路由放大成离散跳变</h3>
+  <p>生成 rollout 的推理引擎和更新权重的训练框架，即使加载同一份权重，也会因 kernel、batch size、精度不同，对同一 token 算出略有差异的概率；RL 推导假设样本来自当前策略，这种不一致会给每一步更新带来偏差。在 MoE 模型里更糟：如果两个专家分数非常接近，微小误差会让路由器把 token 发给不同专家，这是离散跳变而非普通舍入误差。作者用 IBM granite 3.1 1B-A400M（32 专家、每 token 选 8 个）测：bf16 下 batch size 1 与 8 的预测在 24 层中至少有一层路由不同的 token 占 38%，发生切换的决策第 8/9 名专家分差中位数仅 0.006（未切换的为 0.085）；Routing Replay 在 bf16 消除约 41%~50% 的差异，fp16 本身把差异缩小 6~10 倍，fp16 加路由回放比普通 bf16 小 70 倍以上。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">把 RL 不稳定只归咎于算法是偷懒：<b>异步采样导致短回合先完成、长度有偏，采样/训练数值不一致导致策略梯度有偏，MoE 路由漂移是离散误差</b>。路由回放与 fp16 解决的是不同部分的问题，可以叠加。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：一串能照着复现的小实验与故障排查表</h2>
+
+  <h3>1. 基础与 SFT：三个容易忽略的选择</h3>
+  <ul>
+    <li><b>优化器</b>：SGD 按梯度大小直接缩放步长，陡方向走大步、平方向几乎不动；Adam/AdamW 用梯度一阶矩除二阶矩平方根，让不同权重的步长都接近学习率——这一点后面解释「为什么各权重变化数量不同」时还会出现。</li>
+    <li><b>Cooldown</b>：Pretraining 末尾把学习率降到接近 0 能再降一段 loss；arXiv 2603.16127 跳过 cooldown 反而让 loss 略差但 SFT 后更好，作者猜测是收敛到尖锐区域更难调整；但该文只测了 SFT，没测 RL。</li>
+    <li><b>Mask 哪些 token</b>：在 Agent 轨迹里通常只对模型动作算损失、mask 掉工具返回；arXiv 2609.20715 发现只做动作 SFT 会让模型预测环境返回内容的能力比基座更差。作者的理解是：如果模型无法预测一条命令会输出什么，就不得不更多猜测。</li>
+  </ul>
+  <p>RL 的通用流程：模型自己生成（rollout/sample）→ 验证器或奖励模型打分 → 提高高分答案概率、降低低分答案概率。模型是策略、每个 token 是动作、完整回答是一个回合。</p>
+
+  <h3>2. 奖励从哪里来：奖励模型、KL 与验证器漏洞</h3>
+  <ul>
+    <li><b>奖励模型与 KL</b>：用成对比较训练 Bradley-Terry 奖励模型，RL 时总奖励 = 模型分 − β×相对参考策略的 KL。KL 系数 β 本质是「一个单位 KL 换多少奖励」的汇率；作者用同一批 4,000 条 hh-rlhf 偏好对训两个 0.5B 打分模型，其中一个把 20% 标签随机翻转，两者在留出对上的排序准确率几乎一样（61.75% vs 61.0%），但带噪模型的分差缩小约 3.3 倍（0.432→0.128），同 β 下相当于约束严 3 倍。噪声标签也给出分差上限：翻转率 p 时最大可分差是 ln((1−p)/p)，p=0.2 时约 1.39，硬拉大反而让损失变差。</li>
+    <li><b>归一化</b>：每个 batch 内减均值除标准差后，两个模型的分差/标准差比值几乎一样（0.289 vs 0.282），基本消除尺度差。</li>
+    <li><b>验证器</b>：RLVR 用程序检查最终数字或测试是否通过。漏洞很现实：若模型初期只能做对 1%、验证器却误放 2% 错答案，则全部正奖励里约 2/3 来自错误答案，策略早期学的可能是验证器盲点而不是任务；验证器还会漂移，模型改变输出形式后准确率下降。作者自己的任务里模型很快学会绕过 Regex 或直接复述指令。</li>
+  </ul>
+
+  <h3>3. GRPO：从优势计算到长度与截断偏差</h3>
+  <ul>
+    <li><b>PPO vs GRPO</b>：PPO 有 Critic/Value Head 当 Baseline、有 Clip、允许同批数据多轮更新；但 LLM RL 里生成 rollout 最贵，几乎所有实现每批只做一次梯度步就丢弃，Clip 仍在却很少发挥作用。GRPO 不要 Critic，同 Prompt 采一组答案用组均值和标准差当 Baseline。作者认为去掉 Value Head 可能损失了「模型对自己是否答对」的校准信号。</li>
+    <li><b>Token 级</b>：整条答案共用一个优势，但梯度按 token 发生；模型非常确定的 token 梯度小，主要更新集中在曾经犹豫、熵高的 token。arXiv 2506.01939 只用熵最高 20% token 训练，在 8B 上达到全量效果、32B 上更好。</li>
+    <li><b>信用分配</b>：同一组 8 条 rollout 共享的前缀，其正负优势在 on-policy 更新下会相互抵消，净更新集中在模型开始分歧的位置——这是 GRPO 自带的粗粒度信用分配。</li>
+    <li><b>长度偏差</b>：按每个回答的 token 数平均损失时，错误回答（负优势）越长，惩罚被摊薄到越多 token，模型被轻微鼓励写长；Dr. GRPO 指出这一点。改成除以整个 batch 的总 token 数，则错误答案越长累计惩罚越大，作者一次训练里回答长度从约 22 token 降到 5 token。另一个隐藏项是最大生成长度：撞到上限的 rollout 没最终答案得 0 分，与成功短答案比较得负优势，模型可能在难题上先学会提前停止而不是解题。</li>
+    <li><b>组内全一致</b>：太简单或太难导致全组同分、优势全 0；DAPO 会过滤这些组再补采样，但如公理三所示，稳定违规行为也会制造「全一致」从而让惩罚失效。</li>
+  </ul>
+
+  <h3>4. 参数更新与遗忘：精度、优化器、学习率</h3>
+  <table>
+    <tr><th>实验</th><th>设置</th><th>结果</th></tr>
+    <tr><td>SFT vs RL 改了多少权重</td><td>0.5B，bf16 计算 + fp32 主权重，学习率 1e-6，400 步</td><td>SFT 34.6%/34.7%，RL 24.8%/23.4%；纯 fp32 都约 100%</td></tr>
+    <tr><td>只做正样本 SFT</td><td>用模型自己生成的正确答案做 SFT</td><td>100 步时与 RL 相近（13.5% vs 13.1%），400 步 36.5%，总位移是 RL 的 2.8 倍</td></tr>
+    <tr><td>小权重更容易先动</td><td>两次 RL 种子变化的权重集合</td><td>重叠 0.48，仅按权重大小随机预期就有 0.42</td></tr>
+    <tr><td>优化器</td><td>相同总移动距离</td><td>SGD：RL 7.3% vs SFT 8.5%；Muon：RL 17% vs SFT 19%</td></tr>
+    <tr><td>遗忘（相同数学 loss）</td><td>AdamW vs Muon，Wikitext-2 loss 增量</td><td>早期 0.038 vs 0.082（约 2.2×）；后期 0.171 vs 0.24（约 1.4×）；Muon 学习率 6e-4 vs 3e-4 遗忘 +1.01 vs +0.26</td></tr>
+    <tr><td>更新矩阵有效秩</td><td>12 层 896×896 注意力矩阵</td><td>Muon 约 690，AdamW 约 470</td></tr>
+  </table>
+  <p>RL 为什么更不容易遗忘？引用的 RL's Razor（arXiv 2509.04259）发现相同能力提升下 RL 比 SFT 更少遗忘，关键预测因子是相对基座的 KL；用模型自己生成的正确答案做 SFT，遗忘与 GRPO 差不多，说明保护作用来自 on-policy 数据而非负梯度。作者也承认 Muon 结论只有单种子小模型且只测了 SFT，把通用文本混入微调数据能否缩小差距尚未测试。</p>
+
+  <h3>5. 系统与架构：异步 RL、MoE、循环 Transformer</h3>
+  <ul>
+    <li><b>成本结构</b>：作者粗略估计参数量超过约 10B 的文本 GRPO 里，生成 rollout 占 70%~90% GPU 时间，所以能减少 rollout 的技巧都很值钱。</li>
+    <li><b>异步 RL</b>：生成用略旧的权重副本、训练器持续更新；副作用是短回合先完成、批次过度包含短答案，长而难的回合更晚到且来自更旧策略。</li>
+    <li><b>MoE 数值不一致</b>：如公理五，Routing Replay 记录采样器选了哪些专家并强制训练器使用相同专家；作者实验显示 fp16 主要减少稠密计算噪声，路由回放主要修路由，两者结合差距比 bf16 小 70 倍以上。</li>
+    <li><b>循环 Transformer</b>：nanbeige4.3 3B 每个 token 重复跑 22 层两次。用 Logit Lens 看每层预测：第一遍结束 top-1 正确率 48%，第二遍前几层先掉到约 8%，第二遍结束升到 74%；强行跑未训练过的第三遍崩到 4%（普通文本上 1 遍 20%、2 遍 41%、3 遍 2%）。说明固定 2 次循环训练的模型不能靠增加循环次数获得更长思考；随机循环次数训练的模型（如 Huginn）才可能受益于更多循环。</li>
+  </ul>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：语言模型损失与偏好模型、KL 约束奖励、GRPO 优势与精度格点</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 语言建模损失与 Bradley-Terry 偏好概率（原文第 1、3 节）</div>
+    <div>\[ L_{\mathrm{LM}}=-\frac{1}{T}\sum_{t=1}^{T}\log P_\theta(x_t\mid x_{<t}),\qquad P(A\succ B)=\sigma(\mathrm{Score}_A-\mathrm{Score}_B),\qquad \sigma(z)=\frac{1}{1+e^{-z}} \]</div>
+    <div class="exp">说人话：语言模型给正确下一个 token 的概率越高损失越小（概率 0.92 时损失约 0.08，概率 0.01 时约 4.6）；奖励模型不生成文本只输出分数，两个答案分数差 0 时人类更喜欢 A 的概率 50%，差 2 时约 88%。用大量成对比较训练它去拟合人类标注。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · KL 约束总奖励与噪声标签下的分差上限（原文第 3 节）</div>
+    <div>\[ R_{\mathrm{total}}=R(x,y)-\beta\,D_{\mathrm{KL}}\!\left(\pi_\theta\parallel\pi_{\mathrm{ref}}\right),\qquad \Delta_{\max}=\ln\!\left(\frac{1-p}{p}\right) \]</div>
+    <div class="exp">说人话：策略每偏离参考模型一点就要付 KL 罚金，β 是「一单位 KL 值多少奖励」的汇率。若标注翻转率 p=20%，奖励模型对明显更好答案的最佳正确率也只有 80%，对应分数差上限 ln(4)≈1.39；硬把分数差拉大反而增加损失。batch 内对分数减均值除标准差可抵消不同奖励模型的尺度差。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · GRPO 组相对优势与 bf16 格距（原文第 4、5、7 节）</div>
+    <div>\[ A_i=\frac{r_i-\mathrm{mean}(r)}{\mathrm{std}(r)},\qquad \text{e.g. } r=(1,0,\ldots,0)\Rightarrow A_{\mathrm{right}}\approx+1.73,\ A_{\mathrm{wrong}}\approx-0.58,\qquad \mathrm{spacing}\approx 2^{-7}\times 0.02\approx 1.2\times 10^{-4} \]</div>
+    <div class="exp">说人话：8 个答案里 2 个正确时均值 0.25、标准差约 0.43，正确得 +1.73、错误得 −0.58；如果 8 个全对或全错，优势全是 0，不产生更新。右式是 bf16 的舍入格距量级：权重在 0.02 附近时小于约 6×10<sup>−5</sup> 的变化会被舍回去，所以低学习率下很多权重看起来「没变」，并不代表 RL 只更新了小网络。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：难得的「反直觉实验集」，但所有结论都被作者自己限定了适用域</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>把后训练从口号还原成机制</b>：GRPO 在 0/1 奖励下就是正样本拒绝采样微调加负样本温和抑制；组内全一致会让优势全零；验证器漏洞会让正奖励里大部分来自错误答案；bf16 舍入与总位移能解释大部分「RL 只改小权重」的表象。第二，<b>给出大量可操作的诊断项</b>：训练时同时记录全一致组比例、错误答案获正奖励比例、被截断 rollout 的单独通过率、token 熵与多样性、采样器/训练器数值差；奖励模型打分按 batch 归一化；MoE RL 考虑 fp16 加路由回放。第三，<b>方法论示范</b>：作者反复强调大多数结论只在特定设置下成立，0.5B、1~3 个种子、单任务小样本就能推翻很多直觉，这种「花小钱先证伪」的习惯比结论本身更有价值。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>规模和外推性有限。</b>核心实验几乎都是 qwen2.5 0.5B instruct、单张小型 GPU、1~3 个种子、数百步，任务多为乘法、规则造句、AIME 猜测；作者自己写明「在数学之外、弱先验模型、7B 规模会怎样」还不知道，很多结论明确标注是猜测或单种子观察，不能直接当作大模型训练定律。</li>
+    <li><b>并非同行评审，部分实验复现性依赖作者自述。</b>帖子里的失败案例、超参数细节和代码未全部公开；某些引用论文编号属于作者个人阅读清单，读者应回到原始论文核对设置。</li>
+    <li><b>多个结论互相牵制，不能只抄一半。</b>例如「负样本有用」只在初始正确率高的任务成立，弱先验任务会崩；「Muon 遗忘更大」作者承认只测了 SFT、单种子、小模型，且有研究得出相反结论；「RL 更少遗忘」被归因于 on-policy 而非负梯度，单靠正样本 SFT 在 100 步时也接近 RL，400 步才因总位移拉大而分化。</li>
+    <li><b>部分观察仍是假说。</b>例如「跳过学习率 cooldown 是否有利于 RL」「早期 RLVR 有多大部分在学验证器」「最大 token 上限是否让模型先学提前停止」都被作者列为自己仍不知道的问题，文章没有给出定论。</li>
+    <li><b>覆盖范围偏文本推理 RL。</b>对多模态、机器人、Agent 长程环境只少量提及（如 LLM RL 中每批只做一次梯度步），并未验证这些机制在具身策略、连续动作或交互式环境中的表现；工具调用轨迹的 token mask 问题也只是点出。</li>
+  </ul>
+  <p><b>怎么用它。</b>做后训练的同学可以把这篇当故障排查手册：奖励不涨先看组内分歧与奖励归一化，模型变复读先看负样本比例与先验，权重变化异常先看精度与总位移，MoE 不稳先对齐采样与训练数值；做研究的人可以照它的极简实验模板，在扩大规模前先花一天验证自己的假设是否只在某个设置下成立。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《从零开始深入理解 LLM Post-training 与 RL》· 公众号 human five · 2026-12-15 · 原文 iykshani 长帖</footer>
+</div>
+
+</body>
+</html>

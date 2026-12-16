@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skydive 来了，紧急补课Computer Use</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>Skydive 来了，紧急补课Computer Use<span class="sub">从「看图答题」到「看屏点击」 · 观察/定位/动作空间/轨迹/BC/RL/Harness 一条闭环讲透</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-15</div>
+    <div><b>关键词</b> Computer Use · GUI Agent · Visual Grounding · Behavioral Cloning · RLVR · Prompt Injection · Harness</div>
+    <div><b>类型</b> 技术博客译文 · 从 VLM 到 Visual Policy 的系统长文 · 含公式与可运行实验复盘</div>
+    <div><b>一句话</b> 模型一旦能点屏幕，它就从函数变成策略：每一下都会改写下一张截图，所以观测、定位、动作层级、训练、评测与安全都得按闭环重写</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>让 VLM 回答一张图里的问题，一次前向就结束；让它操作电脑，每次点击都会改变下一张屏幕截图，它就从函数变成了策略。文章把 Computer Use 拆成一条完整闭环：先决定读什么（像素、无障碍树、DOM、标记图），再把指令落成坐标（定位本身就是动作），然后选择动作层级（像素、元素、API），用轨迹数据训练、靠真实结果做强化学习、在能检查系统状态的交互环境里评测，最后把权限与确认闸门放进模型外围的 Harness。主线只有一句：屏幕截图不等于真实状态，规划已经领先于指向，安全不能只靠提示词。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：把「静态看图」改成「屏幕闭环里选动作」</h2>
+  <p>原文是 Anirudh Srinivasan 的技术博客《VLMs That Act》（srini-anirudh.github.io/blogs/vlms-that-act/），公众号做了中文整理。它从一个最小对比开始：静态 VLM 是条件概率分布，给一张图 I、提示词 x，输出答案 y；Computer Use Agent 则是策略，输入当前屏幕截图、任务和历史，输出一个动作，动作改变隐藏状态，环境再渲染出下一张截图。</p>
+  <div class="step"><div class="t">一个例子走通全程</div><div class="d">任务：「提交一笔金额 42.50 的差旅报销」。策略先决定点哪个输入框、输入什么、最后点 Submit；点错坐标可能点到 Cancel；服务器里可能已经新增了一条记录，但屏幕上的确认文案和提交两次看起来一模一样。</div></div>
+  <table>
+    <tr><th>维度</th><th>静态 VLM / 文本 Agent</th><th>Computer-Use Agent</th></tr>
+    <tr><td>输出</td><td>一段文本，任务结束</td><td>可执行动作（点击/输入/滚动/调用）</td></tr>
+    <tr><td>输入</td><td>固定图像 + 问题</td><td>下一张截图取决于自己刚做的动作</td></tr>
+    <tr><td>成功判据</td><td>答案匹配</td><td>现实状态是否真的改变（数据库、文件、页面状态）</td></tr>
+    <tr><td>错误后果</td><td>答错一题</td><td>进入训练没见过的界面状态，错误沿步骤累积</td></tr>
+    <tr><td>数据单位</td><td>图文对</td><td>轨迹：截图与动作交替的序列</td></tr>
+  </table>
+  <p>文章用六层拆解任何 Computer-Use System：<b>Observation（读什么）→ Action Level（能做什么粒度的动作）→ Grounding Data（位置标签从哪来）→ Training（只模仿还是从结果学）→ Evaluation（静态比对还是交互式验证）→ Harness（如何阻止屏幕上的指令变成不可逆操作）</b>。它同时把失败归到七类原因：感知读错、定位点偏、规划选错步骤、记忆重复、动作执行时机错、环境在截图后变化、失败后不会恢复；每条轨迹归因到第一个出错步骤，就能把单一成功率变成待改进清单。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这篇不是「又一个 GUI Agent 综述」，而是把<b>屏幕操作当成一个部分可观测决策过程</b>来拆：看得见的不等于状态，答得对的不等于做得到，做得到的不等于能安全收尾。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「屏幕不是状态」推到「防线必须在模型外」</h2>
+
+  <h3>公理一：屏幕截图只是真实状态的一个渲染结果，不包含状态本身</h3>
+  <p>提交一次报销和提交两次，界面可能都显示「提交成功」；网页表单背后有服务器记录、文件系统、后台标签页、滚动到屏外的内容。只比对截图或文本输出，无法知道任务是否真的完成。OSWorld、AndroidWorld 这类交互式 Benchmark 因此用检查脚本去查文件、数据库或系统状态；实际 Agent 也要保留动作日志。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">评测必须检查<b>保存后的真实状态</b>，并把动作日志当作权威记录；仅凭模型「说完成了」或最后一帧画面漂亮，都会把失败误判成成功。</div></div>
+
+  <h3>公理二：输出一旦可执行，小误差会按任务长度复利放大</h3>
+  <p>Behavioral Cloning 是在专家演示的每个状态上提高专家动作的概率，但训练状态来自专家、测试状态来自模型。专家不犯错，数据里没有「点错菜单后怎么回到正轨」的样本；模型一旦偏出演示分布，就会进入从未见过的界面状态，第二步错误概率随之上升。Ross 等人证明最坏情况下错误随任务长度平方增长；更朴素的独立模型里，每步成功率 1−ε，T 步无恢复的成功率就是 (1−ε)<sup>T</sup>：ε=2%、T=30 只有约 55%，ε=5% 只剩约 21%。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">要么给数据补上<b>错误—修正对</b>（UI-TARS 的 Reflective Pairs + DPO），要么在模型自己会到达的状态上重新标注（DAgger），要么直接在真实结果上做强化学习；只堆正确演示不能解决分布外状态。</div></div>
+
+  <h3>公理三：观测表示在「信息保真」和「随处可得」之间做交换，分辨率本身就是定位问题</h3>
+  <p>屏幕可以以五种方式喂给模型：原始截图、无障碍树、DOM/HTML、Set-of-Mark 标记图、混合表示，另外 Harness 还能直接暴露 API/文件系统/数据库这类最精确但覆盖面最窄的状态。结构化信息精确、单个元素 token 成本低，但 Canvas、游戏、远程桌面根本没有无障碍树，DOM 只存在于 Web；像素哪里都有。更硬的是几何约束：若屏幕宽 W 高 H、视觉 token 预算 N，每个 token 平均覆盖的屏幕边长是 √(W·H/N)。3840×2160 屏幕、1024 个 token 时每格约 90 像素，一个 24 像素图标只有约四分之一格，三四个工具栏图标共享同一个 token，模型根本分不清。ScreenSpot-Pro 上当时最好的定位模型只有 18.9%，而加一个「先放大可能区域」的 Zoom-In Search，不训练就把分数拉到 48.1%。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">大屏、专业软件上的大量失败其实是<b>分辨率问题而非知识问题</b>；应该给 Agent 提供 Zoom/Crop 动作，而不是一味加定位训练数据。选哪种观测表示也要用自己的模型实测：经过 grounding 训练的纯视觉模型，反而能超过依赖结构化信息的通用模型。</div></div>
+
+  <h3>公理四：动作层级越高越省步骤、越安全，但通用性越低</h3>
+  <p>像素级动作（click(x,y)、type、drag）适用于任何界面，但每次指向都要精确 grounding；元素级动作需要 Harness 提供元素 ID（来自 DOM、无障碍树或标记图），只需选对元素；API 级动作直接调函数，完全不需要视觉，但前提是有人为这个任务写了接口。层级越高，决策链条越短：示例里像素级要 5 次决策、4 次带坐标，元素级 4 次决策不用坐标，API 级 1 次调用。若每步指向成功率 0.98，四次操作全部成功只有约 0.92。在 Web 上，WebRL 用只读简化 HTML、按元素 ID 操作的小模型，在 WebArena-Lite 上从 4.8% 提到 42.4%，完全不需要像素。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">合理系统应该<b>分层混用</b>：有 API 用 API，元素树可靠时用元素，其余才用像素。减少需要精确坐标的步骤，就是减少误差累积的乘法因子。</div></div>
+
+  <h3>公理五：评测方式决定你能看到什么；安全防线必须放在 Harness 而不是提示词里</h3>
+  <p>静态 Benchmark 拿记录好的单步专家动作做比对，成本低可复现，但无法认可不同但有效的路径、无法测试错误恢复、无法衡量长任务最终成功率。交互式 Benchmark 把虚拟机重置到快照，让 Agent 自己跑，包括处理弹窗和犯错恢复，最后检查保存状态。安全侧更尖锐：屏幕上的所有文本，包括陌生人写的网页内容，都会进入模型上下文，模型可能把它当指令执行（Indirect Prompt Injection）。实测里 Agent 点击恶意弹窗的平均概率 86%，任务成功率下降约 47%，在提示词里写「忽略弹窗」基本无效；在 Harness 层用允许列表、可逆性分级与人工确认闸门，才能真正挡住向外部地址导出数据这类不可逆动作。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d"><b>评测必须交互式、安全必须外置</b>：让模型在真实可重置环境里跑、查最终状态、同时记录动作与确认记录；防御上把屏幕文本当数据而非指令，读操作放行、写/删/支付/发布必须走确认闸门与最小权限。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：观测、动作、数据、训练、评测、安全六层落地</h2>
+
+  <h3>1. 观测与定位：先决定看什么，再把指令变成坐标</h3>
+  <ul>
+    <li><b>五种观测</b>：截图（最普适，无元素名）、无障碍树（Role/Name/State，质量取决于应用实现）、DOM（Web 精确但含大量脚本和不可见元素）、Set-of-Mark（在截图上打编号让模型选数字）、混合（截图 + 精简元素表，如 OmniParser 用检测器、图标描述模型和 OCR 从纯像素构建元素）。</li>
+    <li><b>OSWorld 早期实测</b>：GPT-4 只读无障碍树 12.24%，截图 + 树 12.17%，只用截图 5.26%~5.80%，人类超过 72%；后来纯视觉的 UI-TARS 50 步预算 OSWorld 24.6%、UI-TARS-2 47.5%。</li>
+    <li><b>坐标输出格式</b>：SeeClick 输出 0~1 小数坐标，CogAgent 输出 0~999 归一化框，UGround 输出原始像素坐标，UI-TARS 输出相对屏幕比例，GUI-Actor 干脆不输出数字，用可学习的动作头让特殊 token 去 Attend 匹配的图像 patch。屏幕定位的难点是目标小、文字密、图标靠约定含义、必须在元素框内才算对、以及缩放后坐标要映射回原屏。</li>
+  </ul>
+
+  <h3>2. 轨迹数据：六种来源，各有各的偏差</h3>
+  <table>
+    <tr><th>来源</th><th>典型规模/做法</th><th>代价与偏差</th></tr>
+    <tr><td>人类演示</td><td>Android in the Wild 71.5 万 episode、3 万任务；AndroidControl 1.5 万演示、833 个应用；Mind2Web 2,000+ 任务；OpenCUA AgentNet 22,625 条人工标注</td><td>动作正确、成本高，<b>几乎不含错误恢复</b></td></tr>
+    <tr><td>教程与日志</td><td>UI-TARS 使用约 600 万条 GUI Tutorials</td><td>能学推理模式，缺精确坐标</td></tr>
+    <tr><td>无障碍树 / DOM 轨迹</td><td>把元素文本与边界框配对，低成本大规模造 grounding 数据</td><td>有元素标签，但看不出规划</td></tr>
+    <tr><td>教师 Agent</td><td>Aguvis 用 GPT-4o 生成内心独白；OS-Atlas 生成 grounding 指令；UI-TARS 在数百台虚拟机跑自己的 Agent</td><td>会复制教师的错误</td></tr>
+    <tr><td>合成界面</td><td>Jedi 渲染 React 组件生成 400 万 grounding 样本及 OSWorld-G</td><td>可能与真实应用有差距</td></tr>
+    <tr><td>探索 + 反推任务</td><td>OS-Genesis 先操作探索，再从状态变化反推任务描述，并用奖励模型筛选</td><td>任务可能不自然</td></tr>
+  </table>
+  <p>所有来源的共同缺口是「犯错后再修正」：UI-TARS 让标注员专门标记被修正的动作及下一步动作，形成 Reflective Pairs，用 DPO 训练，这是把恢复能力显式写进数据。</p>
+
+  <h3>3. 训练：从克隆到按结果学习</h3>
+  <ul>
+    <li><b>Behavioral Cloning</b>：只在动作 token 和思考 token 上算监督损失，本质是对专家动作做 SFT。缺陷是分布偏移（见公理二）。</li>
+    <li><b>DAgger 思路</b>：让当前策略跑，请专家标注它实际到达的状态，再训练；人工贵时可用强模型作为标注者。</li>
+    <li><b>强化学习</b>：用检查器验证最终状态给 0/1 奖励。GUI RL 的难处是虚拟机重置贵、奖励有时只能靠模型裁判、奖励稀疏延迟、线上网站会变。代表结果：DigiRL 用 1.3B 模型先离线再在线 RL，在 Android in the Wild 上从 17.7% 提到 67.2%，超过过滤后的行为克隆 57.8% 和 GPT-4V 的 AppAgent 8.3%；ARPO 用 256 个并行环境做多轮 RL；UI-TARS-2 报告 OSWorld 47.5、WindowsAgentArena 50.6、AndroidWorld 73.3，并称其长回合设置里 PPO 稳定优于 GRPO（原因是学习到的价值函数帮助跨多步分配信用）。</li>
+  </ul>
+
+  <h3>4. 评测：静态看单步，交互看终态</h3>
+  <table>
+    <tr><th>Benchmark</th><th>环境与规模</th><th>代表性数字</th></tr>
+    <tr><td>WebArena</td><td>自托管网站，812 个长任务</td><td>最佳 GPT-4 Agent 14.41%，人类 78.24%</td></tr>
+    <tr><td>VisualWebArena</td><td>910 个需要看图的任务（分类广告、购物、论坛）</td><td>多模态网页任务</td></tr>
+    <tr><td>OSWorld</td><td>虚拟机里的真实桌面应用，369 个任务，每个带检查脚本</td><td>早期 GPT-4V 类 Agent 5%~12%</td></tr>
+    <tr><td>AndroidWorld</td><td>20 个真实 Android 应用，116 个可参数化任务</td><td>每次运行参数可不同</td></tr>
+    <tr><td>Windows Agent Arena</td><td>150+ 个 Windows 任务</td><td>Navi Agent 19.5%，无辅助人类 74.5%</td></tr>
+    <tr><td>Online-Mind2Web</td><td>136 个真实在线网站，300 个任务</td><td>指出静态榜单成绩「过度乐观」</td></tr>
+  </table>
+  <p>同一模型换步数预算排名会变：UI-TARS 在 OSWorld 上 50 步 24.6、15 步 22.7；Claude 基线 50 步 14.9、15 步 22.0。比较交互分数必须对齐步数预算。</p>
+
+  <h3>5. 记忆、Harness 与失败归因</h3>
+  <ul>
+    <li><b>记忆五类</b>：任务与计划、既往动作（防止重复提交）、屏外或后台隐藏状态、应用结构/工作流、跨会话用户偏好。做法通常是保留最近几张截图原图，把更早步骤压成文本摘要。</li>
+    <li><b>Harness 职责</b>：截图与缩放、注入点击键盘、沙箱、权限、动作合法性校验、等待页面稳定、保存日志与验证结果、决定历史压缩比例。</li>
+    <li><b>注入防御</b>：允许域名列表、按可逆性给动作分级、不可逆动作人工确认、最小权限；把屏幕文本视作数据而不是命令。</li>
+    <li><b>失败七类</b>：感知、定位、规划、记忆、动作执行、环境变化、恢复失败；可用 Oracle 替换（把定位换成真值看差距）和快照回放（回到出错前一步试别的动作）提高归因可信度。</li>
+  </ul>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：策略闭环、分辨率上界、克隆损失</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 从静态函数到可视策略（原文第 01 节）</div>
+    <div>\[ a_t \sim \pi_\theta(a_t \mid I_t, x, h_t),\qquad s_{t+1}=T(s_t, a_t),\qquad I_{t+1}=\mathrm{render}(s_{t+1}) \]</div>
+    <div class="exp">说人话：静态 VLM 是 y 服从 p(y|I,x)，一次就完；这里的 π 是策略，每一步看当前截图 I<sub>t</sub>、任务 x、历史 h<sub>t</sub> 选动作 a<sub>t</sub>，动作通过环境转移 T 改变真实状态 s，再渲染出下一张图。关键是 s 里包含截图看不到的服务器记录等信息，所以只看最后一张图判断成败会错。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 一个视觉 token 在屏幕上覆盖多少像素（原文第 04 节）</div>
+    <div>\[ p=\sqrt{\frac{W\cdot H}{N}} \]</div>
+    <div class="exp">说人话：屏幕宽 W 高 H，模型视觉 token 预算 N，缩放后每个 token 平均覆盖边长 p 的屏幕方块。3840×2160、N=1024 时 p≈90 像素，一个 24 像素图标只占约四分之一格，相邻工具栏图标会挤进同一个 token，定位当然分不清——这时降分辨率采样不如先裁剪放大目标区域。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 行为克隆目标与无恢复时的成功率（原文第 08 节）</div>
+    <div>\[ \mathcal{L}_{\mathrm{BC}}(\theta)=-\sum_{\tau}\sum_{t}\log \pi_\theta\!\left(a_t^{*}\mid s_t\right),\qquad s_t=(I_t,x,h_t),\qquad P(\text{success})=(1-\varepsilon)^{T} \]</div>
+    <div class="exp">说人话：克隆损失就是让专家动作 a* 在专家访问过的状态 s 上概率更高。但测试时状态由模型自己走：每步独立成功率 1−ε，T 步连乘；ε=2%、30 步约 0.55，ε=5% 只剩约 0.21。这就是为什么需要错误恢复数据、DAgger 或在真实结果上做 RL。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一张能照着搭系统的地图，但仍是二手综述加小规模玩具实验</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>把 Computer Use 统一成一个可拆解的决策系统</b>：观测、动作层级、数据、训练、评测、Harness 六层彼此牵制，比单看某个模型榜单更能解释为什么「会答题的 VLM」到了真实软件里就掉链子。第二，<b>给出了大量可执行的工程判据</b>：大屏先放大再点、优先用元素/API 减少坐标步骤、训练数据必须显式加入错误修正对、评测要查终态并固定步数预算、安全闸门放 Harness。第三，<b>把机器人与 GUI Agent 接在同一套框架下</b>：动作只是从移动光标换成移动机械臂，部分可观测、误差累积、真实状态验证与外部安全控制完全同构。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>不是新的大规模实证，而是文献整合。</b>文中绝大多数数字来自不同团队、不同模型、不同年份的论文，环境、步数预算、是否给 Oracle 定位、输入表示都不一样（例如 UI-TARS 与 Claude 基线、OSWorld 各时期的分数），只能横向感受趋势，不能当严格受控对比。</li>
+    <li><b>配套小实验自己也承认 RL 是负面结果。</b>作者在笔记本 CPU 的报销表单环境里用普通 REINFORCE 按最终结果训练像素策略，模型始终没学会关掉弹窗；不加 KL 惩罚成功率 0.295，加 KL 惩罚 0.475，仍与克隆策略 0.480 相当，且作者声明这没有测试 DigiRL 的完整训练方案。这提醒读者：小环境里 RL 不一定跑得起来。</li>
+    <li><b>评测与安全结论有前提。</b>交互式 Benchmark 依赖可靠的检查脚本与可重置虚拟机；静态结论不能外推到长任务；注入攻击的 86% 弹窗点击率来自特定实验设置，真实产品中的风险随权限面变化很大，允许列表与确认闸门也会增加操作摩擦和人工成本。</li>
+    <li><b>覆盖面偏 Web/桌面 GUI。</b>对移动端、专业 CAD、多屏、跨应用长流程只零星提及；对机器人形态只做了概念类比，没有展开机械臂的连续控制、接触与实时性约束（那是该系列后续文章的主题）。</li>
+    <li><b>时效与来源性质。</b>这是个人技术博客的中文译文整理，非同行评审论文，部分表述（如某模型分数「约为最初最佳结果的两倍」）依赖当时快照；线上 Benchmark 还会随时间漂移，复现时应当以自己环境实测为准。</li>
+  </ul>
+  <p><b>怎么用它。</b>做 Agent 产品的团队可以把六层拆解当设计检查表：先定动作层级和允许列表，再决定观测方式，最后按任务长度和错误恢复需求选数据与训练方案；研究团队可以把「Oracle 定位 vs 自动定位」「静态 vs 交互」「有无注入防御」当作标准消融，别把单步 grounding 分数当成端到端能力。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Skydive 来了，紧急补课Computer Use》· 公众号 human five · 2026-12-15 · 原文 Anirudh Srinivasan《VLMs That Act》</footer>
+</div>
+
+</body>
+</html>

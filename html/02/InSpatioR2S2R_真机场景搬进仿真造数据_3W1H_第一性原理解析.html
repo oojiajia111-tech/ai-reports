@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜只拍几张照片，把真机桌面搬进仿真批量造数据：InSpatio-R2S2R</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>只拍几张照片，把真机桌面搬进仿真批量造数据：InSpatio-R2S2R<span class="sub">Open-Source Real-to-Sim-to-Real · 双 AgileX PiPER + 3×D435 · 1,000+ 物理校验资产 · 4,400 条并行演示 2.8 小时 · 真实机器人零真机演示 92%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-14 · arXiv 2612.21930</div>
+    <div><b>关键词</b> 训练数据 · Real-to-Sim-to-Real · 工作单元数字孪生 · 特权专家 · 域随机化 · 仿真资产 · π0.5 · 世界动作模型 INTACT</div>
+    <div><b>一句话</b> 先标定工作单元孪生、再用照片把物体变成经物理校验的仿真资产，让特权专家在仿真里并行生成演示并解耦渲染；4,400 条演示训出的 π0.5 在真实双机械臂上零真机演示达 92%，光照扰动 88.6%、留出物体 80.0%</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>机器人操作数据贵在人工遥操作，而仿真能用算力并行造数据，前提是仿真世界足够像真机。InSpatio-R2S2R 把这条链路做成开源系统：自动标定臂基座、相机外参与关节阻尼，从几张照片生成通过碰撞、跌落、抓握检查的仿真资产，让能读特权状态与接触力的专家在 Isaac Sim 里每小时批量产出演示，再把物理 rollout 与渲染分离，让外观随机化不污染成功标签。4,400 条仿真轨迹约 2.8 小时生成，训出的 π0.5 在真实双机械臂上不用任何真机演示达到 92% 成功率，并在光照扰动与留出物体上保持 88.6% 与 80.0%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 两个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一条开源 Real-to-Sim-to-Real 数据流水线，把真机工作单元复制成可并行采样的仿真世界</h2>
+  <p>论文《InSpatio-R2S2R: An Open-Source Real-to-Sim-to-Real System for Learning Robot Manipulation from Simulation》（InSpatio 团队技术报告，31 页、14 张表）研究的问题是：能否不给真实机器人做任何遥操作演示，只在仿真里造数据、训策略，再零样本部署到真机？系统把整个过程形式化成一条链条：真实工作单元 W 经标定与照片资产建成经物理校验的仿真世界 Ŵ；特权专家 π<sub>E</sub> 在无渲染物理引擎中并行 rollout 得到演示数据集 D；用 D 训练或编写三类策略 π；最后零样本部署回真实工作单元 W。</p>
+  <table>
+    <tr><th>模块</th><th>做法</th><th>关键数字</th></tr>
+    <tr><td>真机平台</td><td>双 AgileX PiPER 机械臂、3 台 Intel RealSense D435（头部 + 左右腕）、4 条 SocketCAN 总线</td><td>任务：单物体桌面抓取放入浅篮（内腔 239×159 mm、篮沿高 95 mm）</td></tr>
+    <tr><td>工作单元标定</td><td>ChArUco 板估头部相机位姿；每条臂留出停靠点做碰撞检查标定轨迹，拟合基座位姿与手眼变换；关节阻尼由轨迹拟合</td><td>头部重投影 0.39 px；腕链误差中位数 5.9 / 6.2 mm；关节跟踪 RMS 0.48–0.61° → 0.06°</td></tr>
+    <tr><td>仿真资产库</td><td>1,000+ 个超市商品资产，每个做碰撞保真、三倾角跌落稳定、任务抓握保持三项检查</td><td>由专有引擎 Topos 生成；另附 coding-agent 照片建资产流水线</td></tr>
+    <tr><td>数据引擎</td><td>Isaac Sim 6.2 + Isaac Lab 3.0；特权专家读取物体/篮子位姿、凸形状、夹爪接触力；22 个物体 × 200 条</td><td>4,400 条轨迹在 8×RTX PRO 5000 上约 <b>2.8 小时</b>；20 Hz、三路 640×480 RGB、14 维关节状态/目标</td></tr>
+    <tr><td>策略</td><td>π0.5（3.3B VLA 微调）、INTACT（约 18M 参数世界动作模型，从零训练）、Code as Policies（Qwen4-Max 编写免训练 Python 控制器）</td><td>两学习式策略共用同一 4,400 条演示</td></tr>
+  </table>
+  <p><b>核心结果（成功率 %，Table 3）</b>：</p>
+  <table>
+    <tr><th>策略</th><th>Sim ID</th><th>Sim OOD(Env)</th><th>Sim OOD(Obj)</th><th>Real ID</th><th>Real OOD(Env)</th><th>Real OOD(Obj)</th></tr>
+    <tr><td>π0.5</td><td>96.0</td><td>95.0</td><td>67.0</td><td><b>92.0</b></td><td><b>88.6</b></td><td><b>80.0</b></td></tr>
+    <tr><td>INTACT（18M）</td><td>91.7</td><td>61.0</td><td>45.7</td><td>80.7</td><td>43.2</td><td>50.0</td></tr>
+    <tr><td>Code as Policies*</td><td>75.7</td><td>73.0</td><td>51.0</td><td>81.8</td><td>59.1</td><td>52.5</td></tr>
+  </table>
+  <p class="src">*Code as Policies 允许用受限的有监督硬件测量做 MuJoCo 标定，并走三阶段放行，与两学习式策略的零样本口径不完全同质。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它把「真机采集」拆成<b>一次性标定 + 照片建资产 + 并行仿真采样 + 物理与外观解耦渲染</b>：边际数据成本从操作者小时变成 GPU 小时（180 条遥操作约 4 操作者小时，1,200 条仿真演示约 45 分钟）。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「遥操作是瓶颈」推到「标定与专家质量决定数据上限」</h2>
+
+  <h3>公理一：真机演示的瓶颈是人工与串行，仿真能用算力并行换数据</h3>
+  <p>BC 或 VLA 的演示必须覆盖足够多物体、位置、光照与物理属性，而遥操作一次只能采一条、每条要人操作。仿真里物理 rollouts 可并行，且特权专家直接读取物体与篮子位姿、夹爪接触力，不受人类视觉与反应速度限制，失败尝试不消耗渲染时间。论文对照：6 个物体、180 条真实遥操作演示约 4 操作者小时；仿真 1,200 条约 45 分钟（8 卡），微调同一个 π0.5 后真实表现接近，仿真数据策略的 60 次 ID 试验只少成功 1 次、光照偏移 44 次少 2 次、留出物体 40 次多 1 次，且成功轨迹的平均周期时间 12.0 秒 vs 遥操作数据策略 19.5 秒。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">只要仿真世界里物体、位姿、物理与外观足够丰富，<b>数据规模的上限就由标定质量和专家质量决定，而不是操作者工时</b>；但「足够像」是硬前提，不是自动成立。</div></div>
+
+  <h3>公理二：sim-to-real 的前提是几何与动力学标定，而不是把测量值调成让策略好看</h3>
+  <p>论文强调一条原则：保留厂商机器人模型与出厂相机内参，绝不为了提升策略成功率去改测量值；只拟合确实未知的少量参数（基座位姿、手眼、关节阻尼），并用独立实现交叉核对解算器。标定后头部相机重投影 0.39 像素，腕链误差中位数 5.9 / 6.2 毫米，拟合关节阻尼让臂跟踪误差 RMS 从 0.48–0.61° 降到 0.06°；夹爪闭合时间仿真实测接近真机（0.32 秒 vs 0.35 秒）。同时论文也暴露了误差来源：同一个位姿沿不同路径接近会让腕相机偏移 3–3.5 毫米，说明重复性与标定误差仍在。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">把仿真当作「可审计的孪生」：每个组件标明来源（厂商/出厂/标定/拟合/先验）与残余误差，<b>策略失败时才能分清是世界错、数据不够还是策略不行</b>；掩盖误差只会让零样本部署在真机上爆雷。</div></div>
+
+  <h3>公理三：泛化来自覆盖训练分布，域随机化与专家质量各自贡献一大截</h3>
+  <p>光有 4,400 条布局有限的演示，真实世界一换光照或物体就掉分。论文消融把这点量化得很清楚：只对布局与静止面随机化时，真实 ID 只有 56.8%、真实光照偏移 40.9%、仿真环境偏移 55.3%；把物体质量/质心/摩擦/恢复系数、篮子质量、桌面 161 种与墙面 116 种材质、5 种光照预设与强度色温、曝光增益噪声都纳入随机化（施加于 70% episode），同一 π0.5 的真实 ID 升到 92.0%（+35.2 个百分点）、真实光照偏移 88.6%、仿真环境偏移 95.0%（+39.7 个百分点）。另一条轴是专家质量：早期专家只会水平侧抓、无碰撞检查与手内重规划，换成精炼专家后真实留出物体从 47.5% 升到 80.0%（+32.5 个百分点），真实 ID 72.7%→92.0%。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">对操作任务，<b>物理与外观随机化的边际收益远大于堆同质演示</b>；而专家本身要能覆盖多种抓取、会做碰撞检查与抓取后重规划，否则数据再多也只教出一种脆弱的侧面抓法。</div></div>
+
+  <h3>公理四：把物理生成与外观渲染解耦，成功标签才不会被外观随机化污染</h3>
+  <p>论文的数据生成式强调顺序：先在物理引擎里跑特权专家，记录状态与动作序列，不渲染；成功判据（双夹爪释放、物体静止在篮内、不搁篮沿、凸出内壁不超过 2 mm）只依赖状态。然后逐帧重放记录的机器人与物体位姿，不步进物理，只做相机渲染，并在此阶段施加材质、光照、曝光等视觉随机化。这样状态、动作、成功标签在渲染前就已固定，渲染器可以替换成未来生成式渲染器而不改变任何标签；物理失败也不浪费渲染时间。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">数据引擎的<b>标签只能依赖物理状态</b>、不能依赖像素；渲染只是给同一份轨迹换皮肤。这既提高生成效率，也为以后接生成式渲染（InSpatio-World）留出接口。</div></div>
+
+  <h3>公理五：零样本部署不只需要好数据，还需要部署侧的时序与安全工程</h3>
+  <p>论文把部署细节写得很硬：GPU 策略服务器、station 运行时、ROS 2 硬件适配层三层隔离，运行时与硬件层不依赖 PyTorch；学习式策略共用一套 msgpack-over-WebSocket 协议；π0.5 用 30 步动作块只执行前 15 步、3 Hz 异步推理加线性重叠混合，可选 CUDA Graph 把稳态延迟从 115.3 ms 降到 79.0 ms 且输出逐位一致；INTACT 预测 32 步 latent 动作只执行 16 步。安全方面无关策略地限制关节目标与速度斜率，跟踪误差超过 10° 或心跳丢失立即停机，停止后需运维重新上电；新策略还要经过影子验证、降速执行、正常速度三阶段放行。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">仿真里成功率 96% 不等于上线可用；<b>控制周期、动作块调度、初始夹爪对齐、速度裕量与安全停机</b>这些工程细节直接决定 sim 到 real 的落差（π0.5 仿真 96.0%→真机 92.0%，只掉 4 个点，很大程度靠这些对齐）。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：标定 → 资产 → 四阶段采样 → 三类策略 → 隔离部署</h2>
+
+  <h3>1. 工作单元孪生与标定（Real-to-Sim）</h3>
+  <ul>
+    <li><b>桌面与相机标定</b>：桌面 4 块 ChArUco 板估计头部相机位姿；每条臂预留 held-out 停靠点，其余停靠点生成带碰撞检查的标定轨迹，拟合臂基座位姿与手眼变换；另一套独立实现交叉验证误差。</li>
+    <li><b>动力学参数</b>：不改厂商运动学与网格，只拟合臂关节阻尼；夹爪加补丁使闭合时间接近真机；物体质量/质心/摩擦/恢复系数与篮子质量标为未辨识项，靠随机化覆盖；篮子质量单独称重。</li>
+    <li><b>仿真资产</b>：1,000+ 商品资产（饮料、零食、调味品、家居用品），逐个做碰撞保真、三种倾角跌落稳定、任务抓握保持检查；照片建资产流水线用 coding agent 从少量未标定手机照片组装部件并烘焙纹理；实验性流程可从照片重建整个工作单元，但真实机器人迁移尚未验证。</li>
+  </ul>
+
+  <h3>2. 四阶段数据生成管线</h3>
+  <table>
+    <tr><th>阶段</th><th>做什么</th><th>要点</th></tr>
+    <tr><td>1. Plan</td><td>为每个 episode 分配 seed、目标物体、视觉模式（clean/randomized）</td><td>默认数据集 22 个训练物体，每物 200 条</td></tr>
+    <tr><td>2. Physics</td><td>摆放场景（物体位姿/朝向/静止面、篮子位姿独立采样），特权专家不渲染运行，只保留满足采集判据的轨迹</td><td>专家按两臂邻近度选臂、完整规划、碰撞检查、抬起后按实测手内物体位姿重规划放置；物体滑移或篮子被推动则中止</td></tr>
+    <tr><td>3. Render</td><td>逐帧重放关节位置与物体/篮子位姿，不步进物理，渲染三路相机；外观与成像随机化只在此阶段施加</td><td>约 70% episode 做外观随机化（161 种桌面材质、116 种墙面、5 种光照预设、强侧光、曝光/增益/噪声），30% 保持标定外观</td></tr>
+    <tr><td>4. Finalize</td><td>导出为 LeRobot v2.1 格式</td><td>成功标签在渲染前已确定</td></tr>
+  </table>
+  <p>观测与格式：三路 640×480 RGB、14 维关节状态与 14 维绝对关节目标，20 Hz 记录、仿真物理 200 Hz、关节目标插值到 100 Hz；统一语言指令“Pick up the object and place it in the basket.”。成功判据：双夹爪均释放物体、物体静止在篮内、凸出内壁不超过 2 mm、不搁在篮沿。</p>
+
+  <h3>3. 三类策略与部署配置</h3>
+  <ul>
+    <li><b>π0.5</b>：3.3B 参数，从公开 checkpoint 用 StarVLA 以版本化 patch 微调，6 epochs、全局 batch 400；输入三路 RGB（resize+pad 到 224×224）、14 维关节状态与指令；输出 30 步动作块，执行比例 15，q01–q99 归一化。</li>
+    <li><b>INTACT（世界动作模型）</b>：约 18M 参数从零训练，编码器/预测器/解码器联合训练；输入三路 RGB latent 与上一关节指令，预测 32 步 latent 状态并一次前向解出 32 步关节目标，执行前 16 步。</li>
+    <li><b>Code as Policies</b>：由 Qwen4-Max 在确定性开发用例上编写并迭代 Python 控制器，运行时只读对齐的 RGB-D，不调用 LLM、不访问仿真内部；通过独立封存测试集后冻结版本。</li>
+    <li><b>三层隔离与安全</b>：GPU 策略服务器 / station 运行时 / ROS 2 适配层；关节目标限幅与速度斜坡；10° 跟踪误差或心跳丢失停机；新策略影子验证→降速→正常三阶段放行；所有 rollout 与遥操作存为 LeRobot v2.1。</li>
+  </ul>
+
+  <h3>4. 实验与消融</h3>
+  <table>
+    <tr><th>实验</th><th>设置</th><th>结果</th></tr>
+    <tr><td>仿真 vs 遥操作微调 π0.5（Table 4）</td><td>6 物体；180 条遥操作 vs 1,200 条仿真</td><td>Real ID 98.3 vs 96.7；Real Env OOD 95.5 vs 90.9；Real Obj OOD 90.0 vs 92.5；成功周期 19.5 s vs 12.0 s</td></tr>
+    <tr><td>域随机化消融（Table 5）</td><td>同一 π0.5、4,400 条；仅布局随机化 vs 全随机化</td><td>Real ID 56.8→92.0；Real Env OOD 40.9→88.6；Sim Env OOD 55.3→95.0；Sim Obj OOD 37.0→67.0</td></tr>
+    <tr><td>专家精炼消融（Table 5）</td><td>早期专家（无碰撞检查与手内重规划）vs 精炼专家</td><td>Real ID 72.7→92.0；Real Obj OOD 47.5→80.0；Real Env OOD 75.0→88.6</td></tr>
+    <tr><td>真机试验量（Table 3 各策略）</td><td>88 个 ID、44 个环境 OOD、40 个物体 OOD trial</td><td>真实 OOD 物体为 20 个留出物体（包装食品、水果、家居物品）；仿真物体 OOD 为 10 个，集合不同限制直接横比</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>两个公式：任务成功率定义与「先物理后外观」生成式（原文编号 Eq. 1–2）</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 任务成功率（原文 Eq. 1）</div>
+    <div>\[ \mathrm{SR}_{W}(\pi)=\mathbb{E}_{x_{0}\sim\mu_{0},\ \tau\sim\mathrm{Rollout}(\pi,W,x_{0})}\bigl[s_{W}(\tau)\bigr] \]</div>
+    <div class="exp">说人话：在世界 W（仿真或真机）里评测策略 π 的成功率，就是从初始场景分布 μ<sub>0</sub> 采一个初始状态 x<sub>0</sub>，让策略实际跑完整条轨迹 τ，再用世界自己的成功函数 s<sub>W</sub> 判定 0/1 后取期望。真机上 s<sub>W</sub> 是结束时目标物体是否在篮内；仿真里还要求双夹爪释放、物体静止、不凸出内壁超 2 mm。它强调成功必须由环境状态检查，而不是模型自评。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 物理生成与外观渲染解耦（原文 Eq. 2）</div>
+    <div>\[ \bigl(x_{0:T},\,a_{0:T}\bigr)\sim\mathrm{Rollout}\bigl(\pi_{E},\,\hat{W}_{\xi_{\mathrm{dyn}}},\,x_{0}\bigr),\qquad I_{t}=R\bigl(x_{t};\,\xi_{\mathrm{vis}}\bigr) \]</div>
+    <div class="exp">说人话：第一式是特权专家 π<sub>E</sub> 在带动力学随机化 ξ<sub>dyn</sub> 的仿真世界 Ŵ 里跑出状态与动作轨迹；第二式是渲染器 R 只在第 t 帧状态 x<sub>t</sub> 上加视觉随机化 ξ<sub>vis</sub> 生成图像 I<sub>t</sub>。因为 x、a 与成功标签都在调用 R 之前已经固定，换渲染器（例如未来的生成式 InSpatio-World）不会改变任何监督标签；外观随机化只影响图像，不影响物理成败。</div>
+  </div>
+  <p class="src">注：论文正文只给出上述两个编号公式；系统链条 W→Ŵ→D→π→W 与各模块关系以图示与文字表述，未另编号。</p>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：开源全链路证据很硬，但仍是单任务单工作单元的原理验证</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>把 Real-to-Sim-to-Real 做成了可复现的开源全栈</b>：标定程序、1,000+ 物理校验资产、仿真评测套件、四阶段数据引擎与部署配置一起放出，别人可以换自己的工作单元复刻整条链路，而不是只读一篇结果论文。第二，<b>消融把数据质量的两根杠杆量化了</b>：域随机化让真实 ID 涨 35.2 个百分点、光照偏移从 40.9% 到 88.6%；专家精炼让留出物体从 47.5% 到 80.0%。这告诉做数据的人：先提升物理/外观覆盖与专家多样性，比单纯堆同质轨迹更值钱。第三，<b>零真机演示的真实结果有说服力</b>：π0.5 真实 ID 92.0%、光照扰动 88.6%、留出物体 80.0%，且成功周期时间更短；同时论文如实报告了标定残余误差、专家缺陷与部署安全细节。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>任务与平台范围很窄。</b>v1.0 只覆盖<b>单物体桌面抓取—放置</b>到浅篮，只有一台双机械臂工作单元；多物体杂乱堆叠、双臂协调、接触丰富技能（拧、插、装配、可变形物精细操作）均未系统测试，泛化到其他机器人也未验证。</li>
+    <li><b>物理模型仍有大量未辨识项。</b>接触刚度、表面摩擦、关节惯量、回差靠先验或随机化而非硬件辨识；物体质量用资产估计值、摩擦与恢复系数取先验，腕链标定仍有约 6 mm 中位误差与 3–3.5 mm 路径相关漂移。仿真里 96.0% 到真机 92.0% 的 4 个点落差说明模型仍不完美。</li>
+    <li><b>资产生产链不完全开放。</b>1,000+ 资产由专有引擎 Topos 生成，Topos 未公开发布；虽然资产库已开源、另附 coding-agent 照片建资产管线，但想大规模自制新品类资产仍受限；照片重建整个工作单元的真实机器人迁移尚未验证，孪生中重放真实 episode 在当前标定下也尚未运行。</li>
+    <li><b>对比不完全同质。</b>Code as Policies 允许有监督硬件测量做标定并走三阶段放行，不是严格零样本；学习式策略间 π0.5 与 INTACT 的差距混合了预训练、模型规模（3.3B vs 18M）与架构差异，论文自己声明无法归因单一因素；仿真与真实留出物体集合不同（10 个 vs 20 个），不能直接横比；消融只在 π0.5 上做，未验证其他策略。</li>
+    <li><b>运行时安全护栏未完全落地。</b>论文承认臂间碰撞检查、工作空间保护与三阶段放行的软件强制尚未进入运行时，目前新策略必须在运维监督下运行；从真实失败中重放并生成恢复轨迹、生成式渲染 InSpatio-World 都还是未来工作；长期运行漂移、多任务切换亦未涉及。</li>
+  </ul>
+  <p><b>怎么用它。</b>有真实工作单元的团队可以把它当<b>「先造数字孪生再采数据」的工程清单</b>：先按它的表逐项标定并记录残余误差，再评估自己的任务是否真的能被物理仿真覆盖（刚体、单物体、接触简单）；若是杂乱、柔性、精密接触任务，目前这套系统只能作为起点，别把单物体 92% 直接外推。做基础模型的团队可以直接用它的开源资产与评测套件做 VLA/WAM 的训练与零样本评测基线。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《InSpatio-R2S2R: An Open-Source Real-to-Sim-to-Real System for Learning Robot Manipulation from Simulation》· arXiv 2612.21930v1（2026-12-14）· InSpatio Team</footer>
+</div>
+
+</body>
+</html>

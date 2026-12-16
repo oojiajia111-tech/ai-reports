@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜权重一点不改，换个坐标就能泛化：冻结 VLA 的运动学重锚定</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>权重一点不改，换个坐标就能泛化：冻结 VLA 的运动学重锚定<span class="sub">Don't Retrain, Re-Frame · 几何接口只传一次偏移 · LIBERO-PRO 纯位移 750 场景 335→713 · 可部署感知无 LLM 706 · SmolVLA 26→235/256 · 每步延迟增加不到 1%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-14 · arXiv 2612.22954</div>
+    <div><b>关键词</b> 模型性能 · 冻结 VLA · 运动学重锚定 · 几何接口 · 空间泛化 · 锚点交接 · π0.5 · SmolVLA</div>
+    <div><b>一句话</b> 物体挪了位置，冻结 VLA 不是不会做，而是在错误坐标系里照抄训练位置；System 2 每回合只传一次「抓取物与放置目标各偏移多少」，测试时包装层把状态与图像重锚定回训练帧、再把动作映射回真实机器人，π0.5 在 7–28 cm 纯位移 750 场景从 335 升到 713（可部署感知无 LLM 达 706），零训练、模型无关</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>用几十条演示微调的 VLA 在物体离开示教位置后常常抓空，多数人以为它没学会技能，但论文指出很多失败只是坐标系错误：策略学会了「去训练时那个绝对位置 c0」，而不是「去物体那里」。既然技能还在，就不必重新训练。作者提出几何接口：System 2 每回合只告诉 System 1 抓取物与放置目标相对示教锚点的偏移；System 1 是冻结 VLA 加一层测试时运动学重锚定包装，把状态与图像映射回训练帧、把策略输出经运动学映射回真实机器人，并在搬运途中把锚点从物体平滑交接给目标。零训练、模型无关，每步延迟只增加 0.68 ms，在 LIBERO-PRO 与仿真机械臂上把成功率提高一倍以上。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三个公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一个不训练策略、只改坐标系的 System 2→System 1 几何接口</h2>
+  <p>论文《Don't Retrain, Re-Frame: Kinematic Re-Anchoring as a Geometric Interface for Spatial Generalization of Frozen VLAs》（Wenxuan Hu、Zhiguo Zeng，巴黎-萨克雷大学 / CentraleSupélec）关注双系统架构里的接口问题：慢的规划器 System 2 知道「操作什么、现在在哪」，快的 VLA 策略 System 1 知道「怎么做到」。现有接口要么是语言指令、要么 latent token（不带坐标），要么是像素坐标/3D 点/2D 路径（需要重新训练策略去消费），要么让规划器重新摆位并接管搬运（夺走 VLA 的技能且每回合花几分钟）。</p>
+  <p><b>论文的接口</b>：每回合只传一次消息 m，包含抓取物体和放置目标的身份，以及它们相对示教时锚点的偏移量。System 1 侧是一个测试时运动学重锚定包装层（wrapper）：它把机器人真实本体状态与图像映射进策略的训练坐标系，查询冻结 VLA，再把策略输出的动作经机器人运动学映射回真实执行；抓稳之后，活动锚点随搬运进度从物体偏移平滑移到目标偏移。整个接口<b>免训练、模型无关、零偏移时是恒等映射</b>。</p>
+  <table>
+    <tr><th>实验设置</th><th>冻结策略</th><th>未包装基线</th><th>重锚定后</th></tr>
+    <tr><td>LIBERO-PRO 纯位置偏移 7–28 cm（750 场景）</td><td>π0.5（读本体状态）</td><td>335 / 750</td><td>真掩码 + 真偏移 + 合成一致视角 <b>713</b>（95%）；可部署感知、无 LLM 的实例选择 <b>706</b>（新初态复测 704）</td></tr>
+    <tr><td>LIBERO-PRO 官方位置协议（2,000 episodes，换物体）</td><td>π0.5</td><td>269 / 2,000</td><td>真偏移 + 仿真渲染训练帧视角 <b>≥1,151</b> / 2,000</td></tr>
+    <tr><td>同上（state-free π0.5，不读本体状态）</td><td>π0.5</td><td>692 / 2,000</td><td>真偏移 + 真实图像 <b>1,133</b> / 2,000</td></tr>
+    <tr><td>仿真 5-DoF SO-100 单点训练，256 场景</td><td>SmolVLA F50</td><td>26 / 256</td><td>真实视角约束下 <b>235</b> / 256（网格 18 策略 246，上界 255/256 来自重放）</td></tr>
+    <tr><td>纯位移成功率（7/14/21/28 cm）</td><td>π0.5 可部署方案 S+SYN-I</td><td>整体 41.9%（U）</td><td><b>88.3%</b>（官方 π0.5 47.4%，重训 132,610 条生成轨迹的 RageVLA 86.2%）</td></tr>
+    <tr><td>偏移误差鲁棒性与额外延迟</td><td>—</td><td>—</td><td>5 mm 偏移误差无可测损失（96 场景 87 vs 无误差 86）；真实图像每步开销 0.68 ms（策略 74.85 ms，<b>&lt;1%</b>）</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">把「物体挪位后的失败」重新定义为<b>坐标系错误而不是技能缺失</b>：System 2 负责语义与测量（谁、在哪、偏多少），System 1 的包装层负责把这一切翻译回 VLA 熟悉的训练帧；VLA 权重一个都不动。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「它学会了绝对位置」推到「几何消息是免训练第一层」</h2>
+
+  <h3>公理一：物体位置单一时，演示里「去 c0」和「去物体」同样成立，策略很容易学成前者</h3>
+  <p>这不是猜测而是可测的诊断。作者在仿真 5-DoF SO-100 上用 SmolVLA（F50）只教一个位置的方块：方块在示教位置 c0 时 96 个场景成功 90 个；把方块挪走立刻掉到 3/96，且在 91 个失败回合里夹爪第一次闭合并没有靠近方块，而是闭在 c0 附近（图 2 例子里离方块 6.2 cm）。说明抓取、搬运、释放的技能都还在，只是被放进错误坐标架执行。进一步对照：官方 π0.5 在 LIBERO 测试初态离最近训练演示中位仅 0.4–3.3 mm；一旦 LIBERO-PRO 交换物体区域，官方成功率掉到每套件 8–38%。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">零样本空间泛化失败的两类原因要分开：<b>技能是否学会看「位置挪动后的成功率是否接近零且动作落在旧位置」</b>；如果是坐标系问题，就无需新数据、只需改坐标。</div></div>
+
+  <h3>公理二：几何接口要同时满足「带坐标系、不训练 System 1、不夺走技能」，现有四条路各缺一项</h3>
+  <p>论文对比了现有接口：语言指令（Hi Robot）不带坐标系；latent token（GR00T N1）不带坐标且需联合训练；像素坐标/2D 路径/3D 点注入（Steerable Policies、HAMSTER、Tsai 等）需要训练低层策略去消费；规划器重摆位 + 解析原语（Harness VLA / RPent 等）让 VLA 只做接触段，规划器每回合还要花 1–9 分钟且丢掉了 VLA 的搬运技能。几何消息把「带参考系」和「不需要训练」同时满足，且 VLA 仍执行完整技能。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">接口只穿过策略的输入输出，不改网络：<b>状态映射、动作反映射、观测一致化</b>三件事都在包装层完成，所以对任何动作空间的冻结 VLA 都能套（论文覆盖末端增量与绝对关节目标两种动作空间）。</div></div>
+
+  <h3>公理三：抓取前锚点在物体，抓取后锚点必须随搬运移到目标——固定偏移不够</h3>
+  <p>如果整个回合都用同一个偏移 Δ<sub>g</sub>，策略确实能在挪位后抓中物体，但示教里的搬运终点是按原物体位置到原目标的相对路径学的；物体和目标各自偏移不同，到放置阶段就会放偏。论文用「进度耦合交接」：抓稳前活动偏移是物体偏移 Δ<sub>g</sub>；抓稳后按虚拟末端的搬运进度 s 在 Δ<sub>g</sub> 与目标偏移 Δ<sub>to</sub> 之间线性插值，使虚拟末端在策略眼里走回示教轨迹、真实末端却从新物体走向新目标。实测：固定偏移只有 36/96，带交接 76/96；LIBERO-PRO 上不做交接只剩 2/60。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">跨位置泛化需要<b>至少两个锚点（物体、目标）与一个可逆的进度调度</b>；锚点交接写成了闭式可逆形式，包装层能从真实末端位置反解虚拟位置与进度，不需要额外状态跟踪。</div></div>
+
+  <h3>公理四：状态重锚定了，图像不一致会成为新的上限；可部署感知的瓶颈主要在认物体</h3>
+  <p>包装层让策略「以为」物体在训练锚点，但真实图像里物体仍在挪走的位置，状态与画面互相矛盾。论文比较四种图像模式：真实图像直接给（可部署但不一致）、固定相机合成（去掉机器人和位移物体、修补背景、按深度把物体贴回锚点、在虚拟位姿重绘机器人）、只重绘腕部背景、仿真里直接渲染训练帧视角（特权上界）。在 750 个纯位移场景上，π0.5 未包装 335；带偏移但用真图 396；用合成一致视角 713；可部署流程里模板检测器 + 合成 + 几何检查 589，改用 SAM 3 实例选择则到 706（新初始状态 704），已接近真值上界。另一方面，偏移精度不需要无限高：人为制造 5 mm 误差在 96 场景中 87 成功（无误差 86），LIBERO-PRO 12 个变体里 95/120 相同。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">接口的字段需求取决于策略是否读本体状态：<b>读状态的策略必须同时重锚定状态与一致化图像；不读状态的策略对真实图像也能受益（官方协议 692→1133）</b>；而可部署系统损失最大的一环是物体实例识别，不是几何本身——所以几何检查失败时应回退到未包装策略而不是硬套。</div></div>
+
+  <h3>公理五：几何消息是免训练的第一层，但仍打不过逐步 LLM 规划；它省的是成本不是上限</h3>
+  <p>论文在 agentic harness 的 120 个 RPent 场景上比较三层：不包装的策略 51/120、零 LLM 的包装 S 70/120、两调用 harness H1 62（零 LLM 选择器 H0 58，单次 LLM 调用 H0 变体 62，成本约 0.010–0.027 美元）、逐步工具调用规划器 B0 在 17 个场景子集里解 17 个而 H1 只解 10 个，但成本 0.57 美元、约 20 次工具调用。也就是说，几何消息用约二十分之一的 LLM 成本拿到接近的上限，但复杂任务上会规划器仍可能更强。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">合理分层是：<b>先用几何消息做便宜的坐标对齐（零训练、每步 &lt;1% 开销）</b>，把「挪个位置就不会」的问题消掉；当任务需要常识推理、多物体选择、失败诊断时再上 LLM 规划或逐步工具调用，别把重规划当成默认第一选择。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：包装层三件套 + System 2 一次测量 + 一致视角与实验矩阵</h2>
+
+  <h3>1. 状态重锚定与预对齐</h3>
+  <ul>
+    <li><b>状态映射</b>：设真实末端参考点位置 r<sub>t</sub>、当前活动偏移 Δ(t)，包装层向策略暴露虚拟末端位置 v<sub>t</sub> = r<sub>t</sub> − Δ(t)；关节状态则替换为把真实位姿平移 −Δ(t) 后的逆运动学解。首次调用策略前，用限速脚本运动把真实末端平移 Δ<sub>g</sub> 做预对齐（不可达则缩短或跳过）；对不读本体状态、输出末端增量的策略，常值偏移不进动作补偿，预对齐就是抓取前的全部重锚定。</li>
+    <li><b>动作反映射</b>：末端增量策略把补偿项加到动作上（见式 1），偏移恒定时补偿为 0、动作原样通过；绝对关节目标策略把策略输出的关节目标做正向运动学加偏移再做执行层（论文附录给出面向欠驱动 5-DoF 臂的严格优先级执行层）；夹爪指令保持不动。</li>
+  </ul>
+
+  <h3>2. 进度耦合锚点交接</h3>
+  <ul>
+    <li><b>抓取前</b>：活动偏移 Δ<sub>g</sub>（物体相对示教锚点的偏移），策略在虚拟训练帧里完成接近与抓取。</li>
+    <li><b>抓稳判断</b>：只用夹爪信号与本体感知判断稳定抓取，随后活动偏移进入交接（见式 2）。</li>
+    <li><b>抓取后</b>：虚拟末端位置沿示教平均搬运方向 u 的投影定义进度 s∈[0,1]，Δ(s)=(1−s)Δ<sub>g</sub>+sΔ<sub>to</sub>；虚拟末端走回演示搬运路径，真实末端从新物体运向新目标，到 s=1 时锚在目标偏移 Δ<sub>to</sub> 上完成放置。包装层用真实末端位置 r 按式 3 闭式反解 s 与 v；若搬运途中物体掉落需重新测量 Δ<sub>g</sub>。</li>
+  </ul>
+
+  <h3>3. 图像一致化与 System 2 消息</h3>
+  <ul>
+    <li><b>图像模式</b>：real 直接用真实图像；syn 固定相机合成——遮掉机器人与位移物体、修补背景、按深度把物体贴回锚点、在虚拟位姿下渲染机器人；bg 只重渲染腕部背景；cf 仿真中直接渲染训练帧视角（特权上界，用于分离几何与感知损失）。</li>
+    <li><b>System 2 语义字段</b>：LLM（Claude Sonnet 5.5）根据指令、物体名表和 Agent 视角返回技能类型、抓取物体与目标；闭环第 0 步从检测器 top-3 里选实例，首次失败后再诊断是否重试。</li>
+    <li><b>几何测量</b>：固定 640 像素感知相机在第 0 步测偏移——模板匹配定位物体、SAM 2 精修掩码、掩码深度点云配准到锚点处物体点云；纯位移实验可用 SAM 3 实例选择，并加几何检查，检查不过则回退到未包装策略。</li>
+  </ul>
+
+  <h3>4. 实验矩阵与关键结果</h3>
+  <table>
+    <tr><th>实验</th><th>设置</th><th>结果</th></tr>
+    <tr><td>Q1 几何消息是否足够</td><td>SO-100/SmolVLA 256 场景；LIBERO-PRO O40/π0.5 与 state-free π<sub>RLinf</sub> 各 2,000；Census 900；RPent 场景</td><td>SmolVLA 26→235（重放上界 255/256）；π0.5 269→793（合成视角 1,198）；state-free 692→1,133（合成 1,175）；RPent π<sub>RLinf</sub> 51→70</td></tr>
+    <tr><td>Q4 纯位移 7–28 cm（750 场景）</td><td>π0.5；真偏移/检测器偏移 + 真图/合成 + 实例选择/几何检查</td><td>U 335；S-D 323；S+SYN-D 510；+G 589；S+SYN-I 706（新初态 704）；S+CF 706；S+SYN（真掩码真偏移）713</td></tr>
+    <tr><td>分段成功率（7/14/21/28 cm）</td><td>S+SYN-I 可部署方案</td><td>99.0 / 97.5 / 87.5 / 69.0（x 偏移 93.3、y 83.3）；未包装 91.0 / 51.0 / 20.0 / 5.5</td></tr>
+    <tr><td>Q8 与 agentic harness 组合</td><td>120 个 RPent 场景，π<sub>RLinf</sub></td><td>U 51；S 70；零 LLM 选择 H0 58；单次 LLM H0 62（约 $0.010）；两调用 H1 62（$0.027）；逐步规划器 B0 约 $0.57，17 个场景全中，H1 该子集 10/17</td></tr>
+    <tr><td>延迟分解</td><td>真实图像 / 合成 / 实例选择 / 模板检测 / 预对齐</td><td>+0.68 ms（相对策略 74.85 ms 不到 1%）；合成约 25 ms；实例选择 0.64 s；模板检测 4.2 s；预对齐约 2.2 s</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三组公式：虚拟状态与动作反映射、进度耦合锚点交接、观测侧闭式反解（原文 Eq. 2–3 编号，映射式为 Sec IV-A 定义）</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 状态重锚定与末端增量动作映射（原文 Sec IV-A 定义，按原文整理）</div>
+    <div>\[ v_t = r_t - \Delta(t),\qquad a_t = \tilde{a}_t + \frac{\Delta(t+1)-\Delta(t)}{\sigma} \]</div>
+    <div class="exp">说人话：r<sub>t</sub> 是真实末端位置，Δ(t) 是当前锚点偏移，包装层告诉策略的虚拟位置是 v<sub>t</sub>（等于把真实位置平移回训练帧）。策略输出动作 ã<sub>t</sub>，真实执行动作要加上偏移变化量的补偿再除以控制器平移尺度 σ；当偏移不变（Δ(t+1)=Δ(t)）补偿为 0，策略动作原样执行。关节空间策略则把策略输出的关节目标做正向运动学、加偏移后再交给执行层。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 搬运进度与锚点插值（原文 Eq. 2）</div>
+    <div>\[ \Delta(s)=(1-s)\,\Delta_g+s\,\Delta_{to},\qquad s(v)=\mathrm{clip}\!\left(\frac{(v-p_0)\cdot u}{L},\ 0,\ 1\right) \]</div>
+    <div class="exp">说人话：Δ<sub>g</sub> 是抓取物体相对示教位置的偏移，Δ<sub>to</sub> 是放置目标相对示教位置的偏移；p<sub>0</sub> 是示教里的起吊点，u 是示教平均搬运方向，L 是示教搬运长度。s 是虚拟末端 v 在搬运方向上的投影进度，被夹在 0 到 1 之间。抓稳前 s=0 锚在物体；搬运中 s 从 0 到 1，偏移线性从物体偏移过渡到目标偏移；到终点 s=1 锚在目标，放置落点才正确。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 从真实末端反解进度与虚拟位置（原文 Eq. 3）</div>
+    <div>\[ s=\mathrm{clip}\!\left(\frac{(r-p_0)\cdot u-\Delta_g\cdot u}{L+(\Delta_{to}-\Delta_g)\cdot u},\ 0,\ 1\right),\qquad v=r-\Delta(s) \]</div>
+    <div class="exp">说人话：包装层每步只看到真实末端位置 r，要倒推策略应看到的虚拟位置 v 和当前进度 s。分母 L+(Δ<sub>to</sub>−Δ<sub>g</sub>)·u 大于 0 时映射单调可逆；分子先扣掉物体偏移在搬运方向上的投影，再除以交接后的有效搬运长度。得到 s 后代入式 2 得 Δ(s)，再用 v=r−Δ(s) 回填给策略。这保证真实机器人走的是新物体到新目标的路径，而策略始终以为自己走在示教轨迹上。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：零训练几何接口很漂亮，但证据集中在仿真，规划上限仍更高</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>把空间泛化失败重新框成 frame error 并给出可检验诊断</b>：先看未包装策略是否把动作落在旧锚点；若是，几何接口就能以近零成本恢复大部分技能，不必先花大力气收集新位置数据重训。第二，<b>接口设计干净且可复现</b>：只传物体/目标身份与偏移，状态与动作映射分末端增量与绝对关节两类，锚点交接有闭式可逆解，真实图像每步只加 0.68 ms（&lt;1%），还给出无 LLM 的实例选择可部署方案（706/750）与完整失败回退。第三，<b>消融把每一分收益说清楚</b>：真图 396 vs 一致合成 713 说明图像一致性是大头；检测器方案 510→加几何检查 589→换实例选择 706 说明可部署感知瓶颈主要在认物体；5 mm 误差无损失说明精度要求可工程实现；与重训 132,610 条轨迹的 RageVLA（86.2%）相比，可部署方案 88.3% 还略高。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>证据几乎全部来自仿真。</b>论文超过 5 万个回合实验集中在 LIBERO-PRO 与仿真 SO-100 桌面单臂抓取放置，没有真实机器人部署；图像合成依赖固定相机、深度与已知背景修补，真实场景的遮挡、反光、杂乱桌面、可变形物体都未验证。仿真里的特权规范帧视角（cf）只能作为上界，不可直接部署。</li>
+    <li><b>仍需 System 2 精确测量偏移与对象身份。</b>可部署流程需要模板匹配/SAM2/SAM3 与点云配准；实例选择耗时 0.64 s、模板检测 4.2 s、预对齐约 2.2 s、合成约 25 ms，虽然比 LLM 规划便宜，但每回合一次性开销不小；认错物体时几何接口会把错误坐标一致地强加给策略，所以必须靠几何检查或回退兜底。</li>
+    <li><b>不是所有任务都适用。</b>它解决的是「单点示教、物体整体平移」的位置偏移；对旋转变化、不同物体形状/可变形、多物体遮挡、需要改变抓取姿态或工具使用的场景没有验证。假设 VLA 在示教锚点已学会完整技能且搬运轨迹在训练帧内合理；若目标与物体相对方位变化大、需要不同放置策略，单一线性交接可能不够。</li>
+    <li><b>仍打不过逐步规划器，且依赖策略接口。</b>RPent 场景上逐步工具规划器 17/17，而两调用 harness 在子集上只有 10/17；几何消息是更便宜的第一层而非更强的大脑。状态-free 与 state-reading 策略收益不同，说明效果依赖策略是否读本体状态，换其他架构需重新验证。论文附录还如实报告了预注册预测失败与「与规划器组合没带来收益」的负面结果。</li>
+    <li><b>脚本化预对齐与执行层的工程假设。</b>预对齐用限速脚本运动把真实末端平移 Δ<sub>g</sub>，需要目标可达且不碰障碍；欠驱动 5-DoF 臂需要专门优先级执行层处理不可达关节目标；抓稳判断只用夹爪信号；搬运途中掉落要重测偏移。真实高速、力控、柔顺场景的鲁棒性尚未检验。</li>
+  </ul>
+  <p><b>怎么用它。</b>做 VLA 落地的团队可以先把这篇的包装层当<b>「零成本空间泛化补丁」</b>：检查你的失败是否集中在物体离开示教位置后的抓空；如果是，先实现状态重锚定 + 进度耦合交接 + 观测一致性三件套，再决定要不要为位置泛化收集数据重训。但要清楚它的边界：单物体、近似平移、固定相机、仿真验证；真实杂乱场景下先把感知与回退做稳，再谈去掉重训。研究上它给了一条清晰基线：比较任何「空间泛化新方法」，应该同时报告未包装、冻结 + 几何接口、以及重训三类结果。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Don't Retrain, Re-Frame: Kinematic Re-Anchoring as a Geometric Interface for Spatial Generalization of Frozen VLAs》· arXiv 2612.22954v1（2026-12-14）· Université Paris-Saclay / CentraleSupélec</footer>
+</div>
+
+</body>
+</html>
