@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>π1：长时程推理与灵巧控制的动作原生预训练</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>π1：长时程推理与灵巧控制的动作原生预训练<span class="sub">Physical Intelligence 技术报告 · 8B 动作原生多模态模型 · 从纯文本 Qwen3 起步 · 任务级/运动级双层推理 · 物理任务时长 6 分 53 秒</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-17</div>
+    <div><b>关键词</b> π1 · 动作原生预训练 · Action &amp; Video Generation Expert · Value Expert · 多层级推理 · Physical Task Horizon · Flow Matching</div>
+    <div><b>一句话</b> 不从现成 VLM 微调，而是从纯文本语言模型起步，把视觉、动作和未来视频放进同一次预训练；推理同时输出任务级与运动级计划并按不同频率异步运行，长时程任务时长拉到上一代的 10.5 倍</div>
+    <div><b>说明</b> 厂商技术报告/博客（pi.website／pi1），无 arXiv 号、未经同行评审；第 2、3 式是按原文方法描述整理的形式化表达，非原文照抄</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>多数机器人模型把现成的视觉语言模型微调成策略，理解、规划与底层动作各管一段。π1 换了起点：从纯文本语言模型出发，把视觉、动作与未来视频放在同一次预训练里联合学习，让机器人动作成为一等模态；推理不只说出下一步做什么，还把运动层面怎么做讲清楚，并让两层推理按不同频率异步运行。结果是在 300 多个未见过的任务上，物理任务时长达到 6 分 53 秒，约为上一代 π0.7 的 10.5 倍。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一个从纯文本语言模型长出来的 8B 动作原生多模态模型</h2>
+  <p>原文是 Physical Intelligence 的 π1 技术报告（博客 pi.website/pi1，公众号做了中文整理）。π1 是一个 8B 参数的动作原生多模态 VLM，由三部分组成：<b>VLM Backbone</b>（用不含多模态能力的 Qwen3 8B 纯语言模型初始化，视觉编码器从零训练）、<b>Action &amp; Video Generation Expert</b>（用 Flow Matching 同时生成动作块与未来视频 latent）、<b>Value Expert</b>（分布式价值函数，给策略做优势条件化）。两个专家各自独立权重，但都能读 Backbone 的 KV Cache。</p>
+  <p>它和前几代 VLA 最不一样的地方在于「起点」：不是拿一个训练好的 VLM 事后加动作头，而是把互联网数据、第一人称人类视频和机器人数据混在一起，在同一次预训练里联合学习视觉语言任务、视频预测与动作预测；视觉编码器 ViT-g/16 也从零训练，并额外加了动作监督（L1 动作预测 + 动作对比）、物体 Grounding（框与关键点）和稠密预测（深度/法向/分割）三类目标。</p>
+  <table>
+    <tr><th>对比维度</th><th>常规 VLA（微调现成 VLM）</th><th>π1（动作原生预训练）</th></tr>
+    <tr><td>初始化</td><td>已训练好的多模态 VLM</td><td>纯文本 Qwen3 8B，视觉从零</td></tr>
+    <tr><td>动作进入时机</td><td>预训练之后再加动作数据微调</td><td>与视觉、语言同一次预训练</td></tr>
+    <tr><td>推理输出</td><td>多为子任务级文本指令 + 底层策略</td><td>任务级 + 运动级推理 + 动作块 + 未来视频 latent</td></tr>
+    <tr><td>视频预测</td><td>一般没有</td><td>训练时联合预测未来视频，推理时可关掉</td></tr>
+    <tr><td>强化学习</td><td>多在模仿学习之后做 post-train</td><td>Value Expert 把优势估计直接放进预训练</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">π1 不是「更会做题的 VLM」，而是<b>把动作当成原生模态、把推理下沉到运动层</b>的通用策略模型：理解「做什么」和想清楚「怎么做」在同一个模型、同一次预训练里完成。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「事后拼装不够」推到「长时程必须分层异步」</h2>
+
+  <h3>公理一：把 VLM 事后改造成策略，常识理解与物理交互仍是两套表征</h3>
+  <p>现有做法要么微调 VLM 输出动作，要么把模型拆成「高层规划 + 低层技能」两个模块。问题在于：VLM 的常识来自图像、文本和视频，这些数据里没有「把箱子绕边缘翻正」这种接触级物理后果；事后适配很难让常识与灵巧控制紧耦合。π1 让机器人动作数据从预训练第一天就参与，通过语言做 Grounding，使动作与视觉、语言共享同一套表征。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">要让常识真正落到手指上，动作数据就不能只是最后加的一层适配，而必须是<b>预训练的一等模态</b>；否则「知道该做什么」与「知道怎么做」之间永远隔着一道接口。</div></div>
+
+  <h3>公理二：接触、形变与进度信息，只靠静态图文学不到，未来视频是免费的密集监督</h3>
+  <p>动作后果发生在未来几秒：物体会不会滑、接触是否稳固、任务推进到哪一步，静态图像不告诉你。π1 的 Generation Expert 用 Flow Matching 同时预测连续动作块与未来视频 latent（VAE 潜空间）；关键是采用<b>非对称注意力掩码</b>：带噪的未来视频特征可以看动作 embedding，反过来不行。这样动作预测永远不依赖未来视频 token，推理时不需要生成视频，训练时却多了一份密集监督。两条流还用解耦的噪声 schedule：动作块用 Beta 分布，视频预测偏向高噪声，让专家根据当前观测和动作预测场景动态。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">训练时预测未来、推理时不生成未来，是成本最低的监督来源；<b>顺序设计（谁看谁）决定了推理阶段能不能把生成器拿掉</b>。</div></div>
+
+  <h3>公理三：长时程操作不是马尔可夫过程，当前一帧不足以决定下一动作，记忆与计划必须显式存在</h3>
+  <p>清理整套公寓、做一桌菜这类任务，动作是否合适取决于「刚才做到哪一步」「哪个抽屉关没关」「冰箱里有什么」。π1 用滑动窗口注意力建视觉记忆：每一步看当前多视角观测，外加此前五次以 1 Hz 采集的观测；文本记忆在 MEM 基础上加了 Plan Section（已做/未做子任务）与 Textual Object Memory（相关物体及其状态，例如「两扇门均已关闭」）。Task-level Reasoning 每 1–2 秒检查子任务是否完成、修正计划、确认前置条件；Motion-level Reasoning 每 250 毫秒把当前子任务落成接下来几秒的运动目标。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">长时程能力不是把动作块拉长，而是<b>用记忆承载状态、用不同频率的推理分别管规划和运动</b>；两层推理同步跑，延迟会直接把灵巧操作拖垮。</div></div>
+
+  <h3>公理四：想从次优示范和自主 rollout 里学习，需要连续可调的优势信号，二值标签太粗</h3>
+  <p>纯行为克隆只能模仿数据里出现过的行为。π1 的 Value Expert 学分布式价值函数，同时学状态价值 V 与动作价值 Q（分布式时序差分损失），用 Q 算出动作对应的优势分位数 q，范围 0 到 1：q 趋近 1 时提取接近最优的行为，q 等于 0 时等价于标准行为克隆。Value Expert 与策略共享同一个 VLM Backbone，计算成本被分摊，价值函数也天然继承策略看到的上下文与数据组合。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">从异构、次优数据学习的前提是<b>把「这个动作有多好」表示成一个连续的旋钮</b>；0 退化回克隆、1 逼近最优，训练时才能按数据质量平滑加权，而不是只能过滤或二值筛选。</div></div>
+
+  <h3>公理五：评估必须测「物理任务能撑多久」，单技能成功率会系统性高估长时程能力</h3>
+  <p>π1 借用 METR 评估编程 Agent 时间跨度的思路：设计 300 多条合成提示词，覆盖 8 种训练时没见过的家庭与商业环境，任务时长从 8 秒到 32 分钟；把 <b>Physical Task Horizon</b> 定义为：模型能在该任务时长下把进度做到 50% 以上的概率达到 50% 所对应的任务长度。最长一组 75 个任务全部找不到语义相似的训练提示词，最短一组仍有 49% 匹配，说明长时程部分的评估最干净。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">只看「抓取成功率」「折叠成功率」会漏掉记忆、规划与错误恢复；<b>用时间跨度做标尺</b>，才能把长时程自主性变成一个可随代际比较的单一数字。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：从视觉编码器到异步推理的六件套</h2>
+
+  <h3>1. 模型骨架：两个专家挂在同一个纯文本主干上</h3>
+  <ul>
+    <li><b>骨干</b>：Qwen3 8B 纯语言模型初始化；视觉编码器 ViT-g/16 从零训练，用 NaViT 式 Packing 处理不同分辨率图像。</li>
+    <li><b>视觉编码器训练目标</b>：图文对比与图文描述之外，加动作监督（L1 动作预测损失 + 动作对比目标）、物体 Grounding（框与关键点进描述预测目标）、稠密预测（深度、表面法向、分割掩码）。</li>
+    <li><b>Generation Expert</b>：与 Value Expert 各自独立权重，采用类似 Mixture-of-Transformers 的形式访问 Backbone 的 KV Cache；动作与未来视频 latent 都用条件 Flow Matching 在一次前向里建模；未来视频 latent 由冻结的 Video VAE 编码；Knowledge Insulation 让专家梯度不回流 Backbone。</li>
+    <li><b>位置与条件化</b>：多视角旋转位置编码 mRoPE，位置索引共享时间起点、视角嵌入可学习，删一个相机或改动作块长度，其他 token 位置不变；不同噪声水平通过每个 RMSNorm 的共享时间投影加每层零初始化偏移来条件化。</li>
+  </ul>
+
+  <h3>2. 多层级推理：三种技术换实时性</h3>
+  <ul>
+    <li><b>推理结构</b>：Memory（1 Hz 视觉滑动窗口 + 文本计划/物体记忆）→ Task-level Reasoning（描场景、核对子任务、查前置条件、选下一子任务）→ Motion-level Reasoning（按 EgoLAP 思路描述物体状态/接触关系与接下来几秒要发生的变化，再落到双手、底座、躯干的运动）。</li>
+    <li><b>推理力度 token</b>：模型自己预测一个 Reasoning-effort Token，在「继续执行、少想」和「出意外、多想」之间切换，部署时自主决定推理量。</li>
+    <li><b>异步频率与投机解码</b>：Task-level 每 1–2 秒一次，Motion-level 每 250 毫秒一次；Action Expert 以最新运动级推理为条件更高频生成动作；用带 DFlash Draft Head 的投机解码，按各自频率异步执行规划、运动推理与动作预测。</li>
+  </ul>
+
+  <h3>3. 训练配方：动作、视频、价值三头一起练</h3>
+  <ul>
+    <li><b>数据</b>：互联网数据、第一人称人类视频、机器人数据混合；视觉感知、视频预测、动作预测原生预训练。</li>
+    <li><b>动作与视频</b>：动作流匹配直接在动作空间做（同 π0.5）；视频预测在 VAE latent 空间做；两条流噪声 schedule 解耦，动作块用 Beta 分布、视频偏向高噪声；Video Self-flow 作辅助损失保留带噪视频表征的语义结构。</li>
+    <li><b>价值与优势</b>：连续分位数 q 作策略条件；同时学 V 与 Q（分布式 TD 学习）；Q 用来算动作分位数；Value Expert 与 Policy 同一 Backbone、同一上下文、同一数据组合。</li>
+    <li><b>消融</b>：去掉视频共训练、去掉推理、把 q 设为 0（退化为行为克隆）、换成现成 Qwen3-VL 底座，四组变体在短时程和长时程任务上都显示贡献，说明动作原生预训练、视频监督、推理与 RL 优势各自都有用。</li>
+  </ul>
+
+  <h3>4. 评估与关键数字</h3>
+  <table>
+    <tr><th>项目</th><th>结果</th></tr>
+    <tr><td>Physical Task Horizon（50% 进度阈值）</td><td>π1 <b>6 分 53 秒</b>；π1-dev1 1 分 11 秒；π1-dev2 2 分 10 秒；π0.7 39 秒；π0.5 8 秒；约为上一代最佳 10.5 倍人类工作量</td></tr>
+    <tr><td>对比外部模型（inspect-robots Harness）</td><td>GPT-6.2 Astra 32 秒、Fable 5.2 20 秒，分别差 12.9 倍与 20.6 倍</td></tr>
+    <tr><td>Success Throughput（每小时成功次数）</td><td>π1 30.6；π0.7 9.9；π0.5 3.3；GPT-6.2 Astra 4.6；Fable 5.2 2.3</td></tr>
+    <tr><td>六项真实长时程任务</td><td>拆杂货、做菜、叠衣收纳、调浓缩咖啡、组装五金套件、做线束；六项指标全部优于 π0.7 与 GPT-6.2 Astra；做菜进度超 π0.7 三倍，咖啡萃取误差不到基准的 20%</td></tr>
+    <tr><td>Zero-shot 跨本体</td><td>仿真 8 种新本体各 100 次试验；真机 2 种新本体（Dexmate Vega-1P、FANUC CRX-30iA）各 10 次；开 Thinking 的 π1 性能只降 25%，π0.7 降超 90%；真机平均任务进度超 90%</td></tr>
+    <tr><td>通用 VLM 能力</td><td>38 项公开 + 18 项内部 Benchmark：8B 规模内部第 3、公开第 5；比 Qwen3.5-9B 高 17.7 分、比 Qwen3.6-27B 高 12.0 分；RoboSpatial、VSI-Bench、MindCube 三项第一；弱项是 PartAfford、PIO、RefSpatial 这类 Grounding</td></tr>
+  </table>
+  <p>原文也坦白了边界：某些挑战性短时程任务仍会失败，跨本体迁移在长时程灵巧任务上「仍是尚未解决的挑战」，要走到数小时级自主还需持续学习、更丰富的长时程记忆与可靠错误恢复。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：统一序列生成、生成专家的解耦训练、优势分位条件化</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 一个模型同时输出语言、动作与未来视频（原文第 3 节 Eq. 1）</div>
+    <div>\[ (l',\,a',\,I')=\pi\big((l,s,I)_{1:N}\big),\qquad a'\in\mathbb{R}^{T\times d} \]</div>
+    <div class="exp">说人话：模型读入长度为 N 的交错序列，里面是语言 l、图像或视频 I、机器人本体状态 s；一次前向同时输出三样东西——生成的语言 l' 是中间推理，a' 是长度为 T、维度为 d 的动作块（关节空间或末端空间），I' 是未来视频 latent。理解、规划、动作不再是三条流水线，而是同一个 π 的三种输出。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 生成专家的动作 + 视频联合流匹配（按原文第 3.3 节方法描述整理的形式化表达，非原文照抄）</div>
+    <div>\[ \mathcal{L}_{\text{gen}}=\mathbb{E}_{\tau}\Big[\big\|v_{\theta_a}(a_\tau,\tau\mid o,c)-(a-a_0)\big\|^{2}\Big]+\lambda_v\,\mathbb{E}_{\tau_v}\Big[\big\|v_{\theta_v}(v_{\tau_v},\tau_v\mid o,a_{\text{emb}})-(v-v_0)\big\|^{2}\Big] \]</div>
+    <div class="exp">说人话：动作和未来视频都走流匹配，把噪声一步步预测回数据。关键在条件方向——带噪未来视频特征可以看动作 embedding，动作却不能看视频，所以动作预测在推理时不依赖视频生成；两条流用不同的噪声 schedule（动作 Beta 分布、视频偏高高噪声），λ<sub>v</sub> 是视频项的权重；a 是真实动作块，v 是冻结 Video VAE 编码的未来视频 latent，o 是观测，c 是任务提示词与元数据。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 连续优势分位条件化（按原文第 3.4 节方法描述整理的形式化表达，非原文照抄）</div>
+    <div>\[ A(s,a)=Q^{\pi_{\text{ref}}}(s,a)-V^{\pi_{\text{ref}}}(s),\qquad q(s,a)=F_{A(s,\cdot)}\big(A(s,a)\big)\in[0,1] \]</div>
+    <div class="exp">说人话：A 是某动作相对参照策略的优势，q 是这个优势在「当前状态下所有可选动作」里的分位数，用分布式 Q 与 V 算出来。q 等于 0 就是普通行为克隆，q 趋近 1 就只学接近最优的动作，中间的值是一个连续旋钮——训练时把它作为条件告诉策略「这一条数据有多好」，于是次优示范和自主 rollout 也能被利用，而不用一刀切地丢弃。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一条清晰的技术路线，但仍是厂商自评的技术报告</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>把「动作原生预训练」讲成了可复用的配方</b>：从纯文本 LLM 起步，视觉编码器与动作/视频生成专家同步训练，不依赖现成 VLM 的多模态先验，而且给出了消融（去掉视频共训练、去掉推理、去掉优势、换回 Qwen3-VL 底座）来证明每一块都在贡献。第二，<b>多层级异步推理是个很工程化的答案</b>：任务级每秒一次、运动级每 250 毫秒、动作专家更高频，再加上一个学习出来的推理力度 token，把「想得深」和「反应快」这对矛盾拆开；这对任何长时程机器人系统都有直接参考价值。第三，<b>给出了长时程评估的新标尺</b>：Physical Task Horizon 借 METR 的时间跨度思路，用 50% 进度阈值把「能干多久」变成一个单一数字，从 8 秒到 32 分钟跨代对比，比单技能成功率更能说明问题。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>来源是厂商技术报告/博客，未经同行评审，也没有第三方复现。</b>π1 在正文里没有 arXiv 编号（博客 pi.website/pi1），全部数字来自作者自测；本文第 2、3 式是按其方法描述整理的形式化表达，不是原文公式，读时不要当成可直接引用的数学定义。</li>
+    <li><b>对比基线的主场优势。</b>主要对手是自研上一代 π0.7 / π0.5；外部模型 GPT-6.2 Astra、Fable 5.2 是通过 inspect-robots Harness 加工具调用接口接入的通用 Agent，不是为机器人控制专门训练的模型，而且 Harness 做了作者自己的修改（支持移动机器人、裁最近三步图像）。这些对比能说明「通用 Agent 做不好灵巧控制」，但不能直接当成同架构、同数据量的公平竞赛。</li>
+    <li><b>Physical Task Horizon 衡量的是「50% 进度能撑多久」，不是完成率。</b>模型在某些短时程难题上仍会失败，偶尔又能做成远超平均时长的任务；论文自己也说长时程任务的稳定跨本体迁移尚未解决、要到数小时级自主仍需持续学习与更强的记忆。把 PTH 当「全能指标」会高估整体可靠性。</li>
+    <li><b>训练成本与推理延迟都不低。</b>视频专家与未来视频 latent 让预训练成本显著上升；部署侧依赖投机解码、推理力度 token 与异步调度才保住实时性，对算力与系统工程要求高。价值专家、视频共训练、mRoPE 等组件都只在作者内部实现上验证过。</li>
+    <li><b>评测数据与训练数据可能有语义重叠。</b>作者自己报告：最短时长组有 49% 的任务能在训练集中找到语义相似提示词，第二组 21%，第三组 3%，最长组 0%。也就是说短任务的分数受记忆影响，长任务结果更可信；VLM Benchmark 也显示 Grounding 类（PartAfford、PIO、RefSpatial）明显弱于参数量更大的模型。</li>
+  </ul>
+  <p><b>怎么用它。</b>做长时程机器人策略的团队，可以把这篇当成三张清单：一是预训练清单——动作是否从预训练第一天就参与、有没有未来视频这类密集监督、有没有对次优数据可调的权重；二是推理清单——规划与运动是否分层、频率是否匹配控制周期、有没有在快思与慢想之间切换的机制；三是评估清单——别只报单技能成功率，用时间跨度或 50% 进度阈值补上一个长时程指标。真要复现，先接受两点：训练阶段生成器不可省，评测阶段外部基线的 Harness 差异要单独交代。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《π1：长时程推理与灵巧控制的动作原生预训练》· 公众号 human five · 2026-12-17 · 原文 Physical Intelligence π1 技术报告（pi.website／pi1）</footer>
+</div>
+</body>
+</html>

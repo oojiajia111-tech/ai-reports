@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜只用 5 条遥操，靠人类第一视角演示学会全身移动操作</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>只用 5 条遥操，靠人类第一视角演示学会全身移动操作<span class="sub">EgoTrack · 共享五点骨盆系动作空间 · 308K 渲染片段 1,083 小时 · 6B 世界动作模型 · ILC 把腕误差从 8.56 压到 3.09 cm · G1 63.2% 对 32.9%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-15 · arXiv 2612.25410</div>
+    <div><b>关键词</b> 数采 · 第一视角人类演示 · 人形全身移动操作 · 动作空间重定向 · 世界动作模型 · 迭代学习控制 · Unitree G1 · ScaleBFM</div>
+    <div><b>一句话</b> 公开第一视角视频、不带机器人的真人任务采集、少量遥操作三路数据共用一套骨盆系五点运动标签；先预训练 6B 世界动作模型联合预测未来视频与运动，再按部署控制器实际到达的相机位姿重建视角做适配；G1 上每任务 5 条遥操平均过程成功率 63.2%，同预算纯遥操 32.9%</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>人形机器人做全身移动操作，遥操作数据最贵。EgoTrack 的办法是让数据来自三处却共用一套标签：公开第一视角视频保留原视角、把虚拟机器人手臂画回画面；不带机器人的真人任务采集靠仿真回放加迭代学习控制修正命令；再加少量遥操作。先在这些数据上预训练一个 6B 世界动作模型联合预测未来视频与运动，再按部署控制器实际到达的相机位姿重建视角做适配。Unitree G1 上每任务只用 5 条遥操，平均过程成功率 63.2%，同预算纯遥操只有 32.9%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：把三路人类数据接进同一套全身动作空间的两阶段框架</h2>
+  <p>论文《EgoTrack: Learning Humanoid Loco-Manipulation from Human Egocentric Demonstrations》（Bin Wang、Zenghao Tang、Pingrui Zhang 等 14 位作者，arXiv 2612.25410v1）研究一个很实际的问题：人形机器人做行走加操作，逐任务遥操作太贵，能不能用第一视角人类演示把遥操作量压到很少？</p>
+  <p>它的答案是两阶段。第一，定义一个 <b>BFM-native 全身动作空间</b>：用骨盆、双掌、双踝五个关键点在当前骨盆坐标系下的增量表示运动，人类动作捕捉和机器人前向运动学都能直接算出同一套标签。第二，所有数据按同一个 episode 格式进入两条管线：<b>公开数据预训练</b>——从 EgoDex 与 Nymeria 重定向人类动作、把 G1 手臂渲染回原始视角，得到 308K 渲染片段、共 1,083 小时（两种手部本体）的 EgoTrack-Public，在上面预训练一个 6B 世界动作模型，联合预测未来视频与运动；<b>任务适配</b>——真人戴着相机和追踪器在无机器人情况下完成任务，把重定向动作经部署用全身控制器 ScaleBFM 在仿真里回放，用迭代学习控制（ILC）修掉追踪误差，再沿实际执行的头相机位姿重建机器人视角，把修正后的命令、本体状态与视角配成样本，和少量遥操作一起适配策略。基础设施 <b>EgoInfra</b> 用统一 episode 格式和统一时钟把采集、对齐、训练、部署串起来。</p>
+  <table>
+    <tr><th>数据来源</th><th>规模/形式</th><th>视角怎么来</th><th>标签怎么来</th></tr>
+    <tr><td>公开第一视角人类视频（EgoDex、Nymeria）</td><td>308K 渲染片段、1,083 小时、2 种手部本体</td><td>保留记录视角；把 G1 虚拟头相机放到记录相机位姿，反推骨盆位姿</td><td>运动学重定向，无闭环 BFM 回放</td></tr>
+    <tr><td>真人无机器人任务采集（EgoTrack-Capture）</td><td>三任务共 274 条可用演示、约 2.0 小时（92/86/96 条）</td><td>按仿真中部署控制器实际到达的头相机位姿重建</td><td>重定向 + 仿真回放 + ILC 命令修正</td></tr>
+    <tr><td>PICO 遥操作</td><td>每任务 2 / 5 / 80 条三档</td><td>真实机器人视角</td><td>BFM 记录</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">EgoTrack 不是「再做一个人类视频预训练模型」，而是<b>把动作空间、视角、执行时钟三件事同时对齐</b>：动作锚在骨盆系五点增量，视角按部署时实际到达的相机位姿生成，异步预测由确定性执行层积分成 50 Hz 世界系参考。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「标签同构」推到「人类演示要离线对齐」</h2>
+
+  <h3>公理一：跨本体共享标签的前提，是动作空间只依赖可测运动学，并且把可行性留给控制器</h3>
+  <p>人类和机器人能共用的不是关节角，而是身体关键点的相对运动。论文把每个时间步的运动写成骨盆坐标系下的位置增量与旋转增量（原文式 3.1）：五个关键点（骨盆、左右掌、左右踝）各给出三维平移加三维轴角，堆起来是 30 维运动命令 m<sub>t</sub>；任务适配时再追加左右两个夹爪开合命令，变成 32 维。这个表示有三个性质：人人可测（人体动捕与机器人正运动学都能算）、对世界原点与朝向不变、平衡与可行性交给预训练的全身控制器 BFM 去兜底，因此不需要规划器或逆动力学模型。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">跨本体数据的难点不是「把人类动作转成机器人关节」这种一次性重定向，而是<b>让所有来源输出同一种、可被同一个控制器消费的动作标签</b>；把控制可行性外包给 BFM，动作空间就可以保持本体无关。</div></div>
+
+  <h3>公理二：视角必须与实际执行一致；真机控制器的追踪误差会同时移动手和相机</h3>
+  <p>人形机器人一走动，头部相机跟着躯干动。公开视频没有场景几何与腿部追踪，论文就保持记录视角，把虚拟 G1 的头部相机摆在记录相机位姿上，通过固定支架反推骨盆位姿，让原始像素直接变成机器人自己的视角；快速转头窗口因为机器人没有脖子而被排除在运动监督之外。到了任务适配阶段反过来：部署控制器决定训练视角，所以先在仿真里回放重定向动作，把 ILC 修正后的命令、仿真到达的身体状态与头相机位姿重建出的图像配成同一条 rollout。论文测到人类采集与机器人实际相机之间的视角偏移中位数：平移 10.1–18.3 cm、旋转 8.0°–18.6°。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">数据对齐不只是动作对齐，<b>观测与动作必须来自同一次真实执行</b>；公开视频可以「保留视角、动身体」，任务采集必须「按真实到达的位姿重画视角」，两条管线不能用同一套对齐方式。</div></div>
+
+  <h3>公理三：未来视频预测给时序知识，但会被全局相机运动主导，小区域要靠掩码重建补</h3>
+  <p>6B 世界动作模型（5B 视频专家 + 1B 动作专家，逐层共享注意力）用 Flow Matching 同时预测未来机器人视角视频 latent 与运动块；运动 token 只能看自身和一份视频 token 的条件副本，视频 token 从不看运动，所以运动是从「被预测的未来」里推断出来的。论文发现：在 0.8 到 3.2 秒的时间尺度上，视频损失被全局相机运动主导，而操作依赖手与物体的小区域，于是再加一项掩码图像重建损失：每个窗口挑 1 到 3 帧在像素空间打掩码，预训练时在 SAM 手部与物体区域内以概率 0.75 遮挡、32×32 像素块灰掉一半；适配阶段（遥操作缺 SAM 区域）改为随机灰掉 20% 的块，权重 0.1。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d"><b>长时程视频预测学「世界怎么变」（时序），小区域掩码重建学「手和物体在哪」（空间）</b>；两者权重差别很大（重建只占 0.1），说明空间监督是补丁而不是主菜。</div></div>
+
+  <h3>公理四：策略异步产出动作块，控制器要 50 Hz 绝对参考，中间必须有一个确定性执行层</h3>
+  <p>策略每 0.8 秒给一块 40 步的动作，而 ScaleBFM 以 50 Hz 接收世界系五点目标。执行层把每个动作块按式 A.1 积分成连续的参考轨迹，并以 20 ms 的控制栅格读取。这里有两个坑：若 chunk 从实测位姿起步，指令倾斜会跟着机器人自己倾倒；若从正在执行的目标起步，又会把重叠预测混在一起。论文的做法是每块从上一块在新观测时刻预测的关键点位姿起步，再把起点拉向训练分布里的躯干倾角（roll −0.9°、pitch −3.4°）与地面接触约束（踝上 0.742 m）。没有这些 anchor 时，仿真里 commanded pelvis 会从 0.73 m 掉到 0.65 m，中位 commanded ankle 会低于地面 8.6 与 11.4 cm；加上后踝高中位数 0.0 cm、骨盆维持 0.72–0.75 m。修正窗口 r=60 ms、混合 b=100 ms 是延迟与抖动的折中：r 取 120/180 ms 时腿关节加速度分别升 21%/32%。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">生成式策略与高频控制器之间必须有<b>一个只做积分和锚定、不含学习的执行层</b>；chunk 起点选择与 anchor 松弛决定指令会不会自激漂移，这比换更大模型更直接影响能不能站住。</div></div>
+
+  <h3>公理五：真人演示「采完就能用」并不自动成立，要离线对齐命令并设质量闸门</h3>
+  <p>人类演示重定向后经 BFM 回放，追踪误差会让腕、骨盆偏离演示轨迹。论文用 ILC 迭代修正命令：直接下发时双腕加 283 个片段池化的位置误差是 8.56 cm，1 次更新降到 5.00 cm，2 次降到 3.39 cm；第 3 次位置误差回升到 3.46 cm（但旋转误差继续降到 14.2°），于是改成每个片段选位置目标最优的迭代，最终位置误差 3.09 cm（相对直接命令降 63.9%），旋转 15.8°。此外设导出闸门：第 95 百分位腕部位置误差不超过 5 cm 才保留，306 条上传记录导出 274 条（89.5%），约 2.0 小时。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">人类演示的采集与算力可以解耦，但中间要有一层<b>离线的命令-轨迹对齐 + 质量过滤</b>；否则你以为在教策略新任务，其实在教它模仿控制器的追踪误差。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：五点动作空间、两条数据管线、6B 世界动作模型与执行层</h2>
+
+  <h3>1. 全身控制器与动作空间</h3>
+  <ul>
+    <li><b>控制器</b>：29 自由度 Unitree G1，用预训练的 ScaleBFM；五点模式下接收骨盆、双腕、双踝在 6 个前瞻时隙（0、20、40、60、80、200 ms）的世界系 SE(3) 目标加本体感知历史，输出 29 维 PD 关节目标，频率 50 Hz。</li>
+    <li><b>只训适配器</b>：BFM 原权重冻结，只在 transformer 块里加轻量门控适配器（BFM-LocoIT），新增 132,356 个参数，约为 3.0M actor 参数的 4.4%；门初始为零，所以训练从原 BFM 出发；3,000 次 PPO、8,192 个并行环境、4 块 GPU。跟踪精度：五点位置误差从 22.0 cm 降到 7.6 cm，成功率从 80.7% 升到 98.8%。</li>
+    <li><b>动作标签</b>：五个关键点各取骨盆系三维平移增量与三维旋转增量（式 3.1）→ 30 维 m<sub>t</sub>；任务适配追加左右夹爪开合 → 32 维；预测 chunk 长度 H=40（50 Hz 下 0.8 秒）；状态 s<sub>t</sub> 是 36 维：双手掌与双踝相对骨盆的位置（3 维）加旋转前两列（6 维），编码成单个 token 追加到文本上下文。</li>
+  </ul>
+
+  <h3>2. 公开数据预训练的四个步骤</h3>
+  <ul>
+    <li><b>相机锚定基座对齐</b>：把 G1 虚拟头相机摆到记录相机位姿，通过固定支架反推骨盆位姿；按片段选支架俯仰让双手尽量够得着，快速转头窗口剔除。</li>
+    <li><b>约束轨迹重定向</b>：人类掌目标按米制比例转到相机系；Nymeria 把每个 3D 腕位置沿检测到的 2D 射线拉回；IK 先验初始化 50 Hz 序列二次规划，跟踪双臂并带运动学与自碰撞约束；不可行的掌目标不修改，而是把对应运动条目的损失 mask 掉。</li>
+    <li><b>落脚规划</b>：Nymeria 在骨盆下方 0.70 m 的伪地面冻结落脚点，够不到的移到同侧髋下；EgoDex 无腿追踪，双脚保持站姿，下半身运动不参与损失。</li>
+    <li><b>渲染</b>：Depth Anything 3 Large（336 px）、±3 帧时间中值稳定、尺度裁剪 0.75–1.33、20 cm 内持物深度重标定、DiffuEraser（448 px）加 ProPainter 先验；视角由 chest 相机标称 53° 俯仰转到机器人头相机 50°；单片段 13–29 分钟。</li>
+  </ul>
+
+  <h3>3. 6B 世界动作模型</h3>
+  <ul>
+    <li><b>结构</b>：5B 视频专家（Wan2.2-TI2V-5B 扩散 Transformer 初始化，30 层、hidden 3072、FFN 14336、24 头）+ 1B 动作专家（30 层、hidden 1024、FFN 4096，逐层共享 24 头注意力）；冻结 Wan VAE 与 umT5；输入分辨率 224×224。</li>
+    <li><b>训练</b>：两条流都用 Flow Matching；训练时视频条件副本是干净目标视频、以 0.5 概率加噪；推理保留一次视频去噪步为运动预测条件化。预训练 80K 步、窗口 3.2 秒（9 帧 @2.5 Hz）、chunk 160×30、全局 batch 768（96 张 A100）；适配 12K 步、窗口 0.81 秒（9 帧 @9.92 Hz）、chunk 40×32、batch 256（16 张 A100），带 ±6° 相机滚转与轻度颜色抖动，30% 样本 state 加 σ=0.1 高斯噪声。</li>
+    <li><b>损失</b>：视频 + 动作 + 0.1×空间重建（原文式 3.2）；无效的运动条目既不注入噪声也不计损失。</li>
+  </ul>
+
+  <h3>4. 执行层与 EgoInfra</h3>
+  <ul>
+    <li><b>执行层</b>：chunk 起点续接上一块预测；按附录式 A.1 积分回世界系；anchor 松弛把躯干倾角、地面与腿高往训练统计拉；参考 guard 限制骨盆高 0.45–1.05 m、速度 ≤1.5 m/s、手/踝距骨盆 ≤0.95/1.10 m、跳变 ≤0.15 m；最多 1 个请求在飞、图像龄 ≤150 ms。</li>
+    <li><b>EgoInfra</b>：遥操作、人类采集、策略 rollout 同一 HDF5 布局（五点参考窗、第一视角图像、夹爪信号、逐 tick 时序），全部用主机单调时钟打时间戳；遥操机器人 episode 记成 LeRobot 数据集。</li>
+    <li><b>部署</b>：一台 RTX 4090 工作站跑编译后的策略服务与控制栈（输入服务、TensorRT BFM、VIVE 定位、200 Hz 关节桥），各为隔离进程；右 Revo1 手 50 Hz 开合；头相机 60 Hz 入共享内存环形缓冲。</li>
+  </ul>
+
+  <h3>5. 实验与关键数字</h3>
+  <table>
+    <tr><th>任务 / 设置</th><th>遥操作基线</th><th>EgoTrack</th><th>说明</th></tr>
+    <tr><td>T1 Loco-manip：抓瓶、转向、走到架子放置</td><td>2/5 条遥操 0.0 / 29.2（过程分）</td><td>55.0 / 68.3</td><td>12 次试验/策略</td></tr>
+    <tr><td>T2 Loco-motion：走到桌前抓红瓶</td><td>47.2 / 52.8</td><td>88.9 / 75.0</td><td>同左</td></tr>
+    <tr><td>T3 Long-horizon：抓衣物放进洗衣机（可变形物体）</td><td>0.0 / 16.7</td><td>16.7 / 46.4</td><td>同左</td></tr>
+    <tr><td><b>平均过程成功率</b>（2 / 5 条遥操）</td><td>15.7 / <b>32.9</b></td><td>53.5 / <b>63.2</b></td><td>5 条遥操：完成 14/36 对 3/36</td></tr>
+    <tr><td>对照：纯遥操作 80 条</td><td><b>44.1</b>（14 条版本 19.4 overall 里完成 7）</td><td>—</td><td>5 条遥操的 EgoTrack 三任务过程分均更高，完成 14 对 7</td></tr>
+    <tr><td>受控消融：去掉 EgoTrack-Public 预训练</td><td>—</td><td>46.7 → <b>63.2</b></td><td>+16.5 个百分点过程分；overall 13.9 → 38.9，+25.0 点</td></tr>
+    <tr><td>机器人帧占比 25% / 50%</td><td>—</td><td>55.1 / 48.4</td><td>默认 5 遥操配方（5–7%）在测试设置中平均最优，25% 在 T3 最好</td></tr>
+    <tr><td>双臂举箱（附录 H，40 条转换 + 5 条遥操）</td><td>5 条 / 35 条遥操均 0/15 完成</td><td><b>92.5% 过程 / 80.0% 完成（12/15）</b></td><td>单独报告，预算与试验数不同</td></tr>
+  </table>
+  <p>代价与代价里的代价：消融显示预训练让三类任务过程分都涨（T1 58.3→68.3、T2 55.6→75.0、T3 26.2→46.4），但 T3 的 overall 只从 0.0% 升到 8.3%——预训练让策略「推进得更远」，长时程完成率仍很低。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三组公式：骨盆系五点增量、世界动作模型损失、ILC 命令修正</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 骨盆坐标系下的五点增量动作参数化（原文 Eq. 3.1）</div>
+    <div>\[ \Delta\mathbf{p}^{j}_{t}=\mathbf{R}^{\mathrm{pel}\top}_{t}\big(\mathbf{p}^{j}_{t+1}-\mathbf{p}^{j}_{t}\big),\qquad \Delta\bm{\phi}^{j}_{t}=\operatorname{Log}\!\big(\mathbf{R}^{\mathrm{pel}\top}_{t}\,\mathbf{R}^{j}_{t+1}\mathbf{R}^{j\top}_{t}\,\mathbf{R}^{\mathrm{pel}}_{t}\big) \]</div>
+    <div class="exp">说人话：j 是骨盆、左右掌、左右踝五个关键点之一；先把下一时刻位置差转到当前骨盆坐标系，就是 Δp；旋转增量用同样的坐标系变换后取旋转矩阵的 Log（轴角向量）Δφ。每个点 3+3 维，五点堆起来就是 30 维运动命令 m<sub>t</sub>，任务适配再加左右夹爪开合两位变成 32 维。因为全部相对骨盆系，世界原点选哪、机器人朝哪都不影响标签，人类动捕和机器人正运动学算出来的是同一套数。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 世界动作模型的联合训练损失（原文 Eq. 3.2）</div>
+    <div>\[ \mathcal{L}=\mathcal{L}_{\mathrm{video}}+\mathcal{L}_{\mathrm{action}}+\lambda_{\mathrm{sp}}\,\mathcal{L}_{\mathrm{spatial}},\qquad \lambda_{\mathrm{sp}}=0.1 \]</div>
+    <div class="exp">说人话：三项各管一件事。L<sub>video</sub> 是未来机器人视角视频 latent 的流匹配损失，学世界怎么变；L<sub>action</sub> 是运动 chunk 的流匹配损失，学手和身体怎么动；L<sub>spatial</sub> 是被遮挡图像块的 masked 重建损失（预训练时在 SAM 手与物体区域按 0.75 概率遮挡，适配阶段改为随机灰 20% 的 patch），补小区域的几何细节。权重只有 0.1，说明空间重建是给视频预测打补丁；无效运动条目不注入噪声也不计损失，避免拿不可行重定向标签教坏模型。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 迭代学习控制的命令更新（原文附录 D）</div>
+    <div>\[ \mathbf{p}^{(k+1)}(t)=\mathbf{p}^{(k)}(t)-\mathbf{c}_{p}^{(k)}(t),\qquad \mathbf{R}^{(k+1)}(t)=\exp\!\big(-[\mathbf{c}_{R}^{(k)}(t)]_{\times}\big)\,\mathbf{R}^{(k)}(t) \]</div>
+    <div class="exp">说人话：第 k 轮把重定向后的目标命令送给仿真里的 BFM 回放，看机器人实际走过的位置/姿态与目标的差，得到世界系位置修正 c<sub>p</sub> 与旋转修正 c<sub>R</sub>，从原命令里减掉就是下一轮命令。论文实测：直接下发时池化位置误差 8.56 cm → 1 轮 5.00 → 2 轮 3.39，第 3 轮位置回升但旋转继续改善；于是每个片段挑位置目标最优的迭代，最终 3.09 cm（比直接下发低 63.9%），对应旋转 15.8°。这一步是把「人类演示」变成「机器人真能执行的轨迹」的关键工序。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：数据对齐做得扎实，但证据集中在一台机器人两个任务</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>把「三路数据共用一套标签」的接口设计得很干净</b>：骨盆系五点增量（式 3.1）让公开视频、无机器人真人采集与遥操作在同一动作空间里落地，平衡与可行性交给冻结的 BFM，只用 4.4% 的适配器参数就把五点跟踪误差从 22.0 cm 降到 7.6 cm。第二，<b>把视角对齐讲清楚了</b>：公开数据保留视角、任务数据按部署控制器实际到达的头相机位姿重建，并测出人类与机器人相机偏移中位数 10.1–18.3 cm / 8.0°–18.6°；受控消融显示预训练 +16.5 个百分点过程分、+25.0 个百分点完成率，说明这套对齐不是摆设。第三，<b>执行层与 ILC 是两件很实用的工程工具</b>：chunk 起点续接 + anchor 松弛防指令漂移（无 anchor 时踝会低于地面 8.6–11.4 cm），ILC 每片段选迭代把人类演示的腕部追踪误差降到 3.09 cm，还给了 5 cm 的导出质量闸门。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>只评了一台机器人、三个主任务加一个单独任务。</b>Unitree G1 29 自由度加 ScaleBFM，T1、T2 都是瓶子类任务，T3 长时程的总体完成率只有 8.3%；换人形平台、换末端夹爪、换场景需要在论文里重新验证。</li>
+    <li><b>增益集中在两个瓶子任务。</b>论文自己写增益集中在 T1 与 T2；T3 过程分提升明显但完成率极低，说明「能推进」不等于「能做完」；双臂举箱 92.5% 是单独报告的小规模试验（12/15），不能和主表直接比。</li>
+    <li><b>每任务训练一个独立策略，且没有与外部方法在真机对比。</b>论文没有测试向未见真实任务的迁移，也没在真机上和别的 VLA/世界动作模型比；同类方法只出现在相关工作的文字综述里。</li>
+    <li><b>公开数据标签是运动学的，各对齐步骤对真实性能的贡献没拆开。</b>论文只测了 ILC 对仿真追踪的影响，没有分别消融视角重建、ILC、重心/落脚规划各自对真机成功率的贡献；5 cm 闸门与 ILC 的迭代选择是按位置目标定的，旋转误差只做到 15.8°。</li>
+    <li><b>部署依赖外部定位与工程栈。</b>水平定位靠 VIVE tracker，执行层参数众多（revision 60 ms、blend 100 ms、多组 guard 与 anchor 时间常数）需要逐项调；预训练 80K 步用 96 张 A100、适配 12K 步用 16 张 A100，复现门槛不低；代码与 demo 目前写的是「coming soon」。</li>
+    <li><b>默认配方的机器人帧占比只有 5–7%。</b>换言之策略绝大部分训练信号仍来自转换后的人类数据；25% 与 50% 机器人帧占比的对比同时改变了遥操条数，论文注明只能当作后训练配方之间的比较，不能当作纯比例因果结论。</li>
+  </ul>
+  <p><b>怎么用它。</b>做人形移动操作的团队，可以把 EgoTrack 当「数据对齐层」的参考实现：先定义与控制器同构的五点骨盆系动作空间，再决定每种数据源保留还是重建视角，最后用确定性执行层把异步 chunk 积分为 50 Hz 参考。它的收益前提是「有公开第一视角数据 + 能做无机器人任务采集 + 有可仿真的全身控制器」；如果只缺遥操作数据但机器人本身跟踪很好，先照抄 ILC 与质量闸门那一套，成本最低。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《EgoTrack: Learning Humanoid Loco-Manipulation from Human Egocentric Demonstrations》· arXiv 2612.25410v1（2026-12-15）· Bin Wang、Zenghao Tang、Pingrui Zhang 等 14 位作者</footer>
+</div>
+</body>
+</html>

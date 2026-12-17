@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜不生成视频，用世界模型的潜在状态直接学动作</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>不生成视频，用世界模型的潜在状态直接学动作<span class="sub">Cosmos-Latent-Policy · 256 个可学习查询仅 1.05M 参数 · 阶段一生成器教查询、阶段二扔掉生成器与 VAE · 9B 胜 16B 基座 WAM · FLOPs 少 2.7×、延迟低 5× · 真机 81.0% 对 54.5%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-15 · arXiv 2612.23913</div>
+    <div><b>关键词</b> 模型性能 · 世界动作模型 · 潜在状态 · 可学习查询 · 动作专家 · Flow Matching · 跨本体中间训练 · LIBERO-Plus</div>
+    <div><b>一句话</b> 视频世界模型里用来条件化生成器的潜在状态本身就带着运动先验：先用 256 个约 1M 参数的可学习查询、借冻结的 Cosmos3-Nano 生成器把先验蒸馏出来，再扔掉生成器与 VAE，让 1.3B 动作专家只读查询状态与视觉状态学动作；训练与推理都不生成视频</div>
+    <div><b>方向</b> 模型性能</div>
+    <div><b>说明</b> 该论文在 arXiv 无 HTML 版，本文依据摘要与作者项目页（zyshan0929.github.io/Cosmos-Latent-Policy）整理；第 2、3 式是按原文方法描述整理的形式化表达，非原文照抄</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>世界动作模型把未来视频预测和机器人控制绑在一起，但训练时背着几十亿参数的视频生成器，推理还要一步步去噪未来帧。Cosmos-Latent-Policy 抓住一个事实：视频世界模型里用来条件化生成器的潜在状态，本身就带着运动的先验。于是它先用 256 个约百万参数的可学习查询，借冻结的 Cosmos3-Nano 生成器把这份先验蒸馏出来；再直接扔掉生成器与 VAE，让 1.3B 动作专家只读查询状态与视觉状态学动作。训练与推理都不生成视频，9B 策略在多项基准上与 16B 基座模型持平或更好。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：两阶段把视频生成器的「条件状态」蒸馏成策略</h2>
+  <p>论文《Cosmos-Latent-Policy: Video Foundation Model is Action Policy Learner in Latent Space》（Ziyu Shan、Xiao Ma、Gaoyuan Wu 等 11 位作者，NVIDIA / 南洋理工大学 / 北京大学，arXiv 2612.23913v1，2026-12-15）关注世界动作模型（WAM）的一个成本痛点：这类模型把未来预测与机器人控制放在一起，但依赖大型视频生成器，训练贵、推理慢（每次动作都要迭代合成未来视频）。作者的观察是：视频世界模型里给生成器做条件化的 latent 状态，已经从 prompt 里携带了运动先验，策略可以直接利用这些状态而<b>不必真的生成视频</b>。</p>
+  <p>方法是两阶段框架。<b>阶段一 Imagine</b>：在冻结的视觉语言推理器（Cosmos3-Nano 的 reasoner）输入里、prompt 之后追加 256 个可学习查询（约 1.05M 参数），它们是 reasoner 与冻结视频生成器之间唯一的条件化接口；用生成器原生的去噪目标训练这些查询，让它们承载「接下来会发生什么运动」的信息。<b>阶段二 Act</b>：把生成器和 VAE 整个丢掉，换上一个 1.3B 的轻量动作专家，它从每一层读取视觉状态与查询状态来输出动作块，<b>从不注意文本状态</b>；先在大规模跨本体动作数据上做中间训练，再在各基准上后训练。策略总参数 9B，比 16B 的基座 WAM 还小，却宣称匹配或超过其表现。</p>
+  <table>
+    <tr><th>路线</th><th>训练目标</th><th>测试时是否生成帧</th><th>策略里是否保留大生成器</th></tr>
+    <tr><td>视频式 WAM</td><td>视频 + 动作</td><td>多数需要</td><td>是（十亿级）</td></tr>
+    <tr><td>共训、测试跳生成（如 Fast-WAM）</td><td>视频 + 动作</td><td>否</td><td>训练仍需视频共训</td></tr>
+    <tr><td>隐式潜变量 WAM（如 DINOv2 类）</td><td>潜变量 + 动作</td><td>否</td><td>训练仍需拟合未来观测</td></tr>
+    <tr><td><b>Cosmos-Latent-Policy</b></td><td><b>仅动作（阶段二）</b></td><td><b>否</b></td><td><b>否（训练与推理都不生成视频）</b></td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">视频世界模型的价值不一定在「画出未来」，而在<b>它条件空间里的运动先验</b>；用一个极小的查询接口把这份先验蒸馏出来，就能在训练和推理两端都省掉生成器。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「条件状态即先验」推到「省掉生成器才有效率上限」</h2>
+
+  <h3>公理一：让视频生成器工作的条件化潜在状态，本身已经编码了运动先验，策略不必重新生成视频</h3>
+  <p>在图像到视频的扩散/流匹配生成中，生成器每去噪一步都要读取 reasoner 输出的条件状态；这些状态必须足够说明「接下来物体和手会怎么动」，否则生成不出合理的未来帧。论文因此判断：既然状态里已经含有运动先验，就可以用一个小接口把它提取出来直接喂给动作专家，无需在策略里保留生成器。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">如果目标是控制而不是画质，<b>世界模型值得保留的可能是它的条件表征而不是它的生成能力</b>；这为「拿掉生成器」提供了理论上的合法性。</div></div>
+
+  <h3>公理二：接口要窄、信息流要有向，才能逼出「查询状态承载任务语义、视觉状态承载空间细节」的分工</h3>
+  <p>阶段一里，生成器只 attend 查询状态与自身 token，<b>不读文本</b>；prompt 的文本状态按因果掩码只对查询与自身可见。于是生成器能拿到的全部语义只能经由 256 个查询传递，查询被迫成为「caption 对未来场景意味着什么」的编码器。阶段二保留同一个掩码结构：动作专家 attend 视觉状态与查询状态，<b>从不 attend 文本</b>；指令只能经查询影响动作，而相机视角在指令之前、因果掩码下视觉状态「看不见」指令。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">把文本从策略的直接输入里拿掉、<b>强制语义走一个低维查询瓶颈</b>，既避免模型绕过查询「偷看」文本，也让查询变成可解释的任务语义载体；这是结构性设计，不是剪枝。</div></div>
+
+  <h3>公理三：查询与视觉缺一不可，机制上的分工不能互相替代</h3>
+  <p>消融很直接地验证了分工：只用查询（没有视觉）LIBERO / LIBERO-Plus / RoboTwin 是 56.2 / 36.8 / 45.3；只用视觉（没有查询）是 23.6 / 16.4 / 71.2；视觉加文本、不用查询是 94.7 / 82.8 / 85.5；视觉加查询加文本是 98.7 / 90.1 / 90.2；完整版（视觉加查询，不读文本）是 99.1 / 91.5 / 90.8。查询没了，基准直接掉到 45 附近；视觉没了，精细操作类基准几乎归零。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d"><b>语义由查询给、几何由视觉给</b>；两个接口各司其职，补文本既不加分还略降（98.7 对 99.1），说明查询已经充分编码了指令。</div></div>
+
+  <h3>公理四：先验的质量取决于阶段一的数据多样性与查询容量，而查询必须接在会被微调的 reasoner 上</h3>
+  <p>阶段一用 284 万段视频（9,400 万帧、约 3,000 小时）训练查询，来自 10 个数据集 / 50 个来源：互联网 109 万、第一人称 16 万、机器人 159 万，覆盖视频、第一人称与机器人三大域。消融显示：阶段一数据用到 0% / 20% / 50% 时 LIBERO 是 94.5 / 95.5 / 98.0；查询数 16 / 128 / 512 时是 92.6 / 98.7 / 98.9（16 个太少，128 起基本够）；用未来对齐替代阶段一的生成器训练只有 96.2 / 89.3 / 86.9；阶段二冻结 reasoner 掉到 87.3 / 61.0 / 62.5；不做中间训练掉到 97.9 / 89.8 / 87.9。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d"><b>生成器的去噪训练提供了比「对齐未来特征」更深的运动先验</b>；查询需要足够容量（≥128），reasoner 和中间训练都不能省——省的是生成器，不是理解力。</div></div>
+
+  <h3>公理五：真正省下来的是训练与推理的生成器开销，这决定了它能不能实时部署</h3>
+  <p>阶段二只做动作监督，推理时一次 reasoner 前向加 10 步 Euler 积分就出动作块，不需要去噪未来帧。在 SimplerEnv 相近成功率（65.4% 对 64.4%）下，后训练计算量 183×10<sup>18</sup> FLOPs，对比基座 Cosmos3-Nano 的 497、Fast-WAM 的 256、Motus 的 356；相对基座 FLOPs 少 2.7 倍、GPU-hours 少 1.9 倍；每动作块延迟是基座的 1/5.0、Motus 的 1/3.2，与 Fast-WAM 持平。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">在控制场景里，<b>不生成未来帧是延迟与算力的根本解</b>；把视频模型当「教师」而不是「推理时组件」，才能同时满足精度与实时性。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：查询网关、掩码设计、动作专家与跨本体中间训练</h2>
+
+  <h3>1. 阶段一 Imagine：只训 256 个查询</h3>
+  <ul>
+    <li><b>结构</b>：Cosmos3-Nano 的 reasoner（VLM，逐层编码 prompt 为条件状态）与 generator（在 VAE latent 帧上去噪、同时 attend 这些状态）；在 reasoner 输入中 prompt 之后追加 N 个可学习查询嵌入 Q<sub>0</sub>，reasoner 像处理普通 token 一样处理它们，不加额外编码器。</li>
+    <li><b>训练</b>：在图像到视频片段上，生成器只通过查询状态、从干净首帧预测未来 latent 帧；只优化 Q<sub>0</sub>，用生成器原生去噪目标；reasoner、generator、VAE 全部冻结。</li>
+    <li><b>规格</b>：256 个查询、1.05M 可训参数、62.5k 步 × 384 片段。</li>
+    <li><b>数据</b>：2.84M 片段（94M 帧，约 3,000 小时），10 数据集 / 50 来源：互联网 1.09M（VidGen-1M、OpenVid-1M）、第一人称 0.16M（EgoVerse、RekaDaily）、机器人 1.59M（RoVid-X、Open X-Embodiment、LIBERO-90、BridgeData V2、DROID、RoboCOIN）。清洗：确定性管线去精确重复、冻结/空白/闪烁/切镜/模糊/低运动片段；再用 VLM 标注，机器人与第一人称描述「当前动作」，网络视频描述「可见运动」。</li>
+    <li><b>想象质量</b>：120 个 image-to-video 用例（Web / 第一人称 / 机器人各 40）。FVD 越低越好：机器人域 1133 对基座 1390，第一人称 1285 对 1417；Web 域 1137 略差于 1124。对齐分：机器人 4.11 对 3.88，第一人称 3.71 对 3.64，Web 4.45 对 4.55；盲测 VLM 评审 caption 跟随 4.09 对 4.02。</li>
+  </ul>
+
+  <h3>2. 阶段二 Act：丢掉生成器与 VAE，只留查询接口和动作专家</h3>
+  <ul>
+    <li><b>输入</b>：prompt 变为「相机视角 + 指令」，阶段一初始化得到的查询在相同掩码下跟随其后；指令只能通过查询离开 reasoner。</li>
+    <li><b>动作专家</b>：1.3B flow-matching 去噪器，输入 1 个机器人状态 token 与 16 个带噪动作 token；每层内部互相 attend，并与同一层 reasoner 的视觉状态 V<sub>l</sub>、查询状态 Q<sub>l</sub> 做 cross-attention，从不 attend 文本状态。</li>
+    <li><b>训练</b>：expert、查询、reasoner 联合、只用动作监督训练；先在统一末端执行器动作空间上跨本体中间训练（203k 机器人 episode、1,690 万帧、22 个数据集、9 种本体），再在各 benchmark 上后训练；没有任何训练 episode 从评测初始状态出发。</li>
+    <li><b>推理</b>：一次 reasoner 前向产出全部上下文，专家从噪声经 10 步 Euler 积分得到 16 步动作块；没有生成器、没有 VAE。</li>
+    <li><b>参数</b>：策略总参数 9B（对比基座 Cosmos3-Nano 16B）。</li>
+  </ul>
+
+  <h3>3. 两阶段唯一的架构改动：注意力掩码</h3>
+  <ul>
+    <li>阶段一：prompt 对自身历史因果 attend；查询 attend prompt 与彼此；生成器只 attend 查询与自身（不读文本状态）。由于 prompt 状态不依赖查询，冻结的 reasoner 只需把 prompt 编码一次。</li>
+    <li>阶段二扩展：视觉部分因果自注意；文本 attend 视觉并因果 attend 文本；查询 attend 视觉 + 文本 + 查询；动作专家 attend 视觉 + 查询 + 自身，从不 attend 文本；相机视角在指令之前，故视觉状态看不见指令，而查询两者都可见。</li>
+  </ul>
+
+  <h3>4. 实验结果</h3>
+  <table>
+    <tr><th>基准</th><th>Cosmos-Latent-Policy</th><th>对比与说明</th></tr>
+    <tr><td>LIBERO 平均</td><td><b>99.1%</b></td><td>Spatial 99.2 / Object 100.0 / Goal 99.6 / Long 97.4；略低于 LaWAM 99.4、Being-H0.7 99.2；相比 16B 基座 97.7 高 1.4</td></tr>
+    <tr><td>LIBERO-Plus 七维扰动均值</td><td><b>91.5%</b></td><td>扰动机器人初始状态子项 <b>88.1%</b>，领先第二名 10.7 个百分点（训练数据无此类扰动）；比基座该项高 21.3 点</td></tr>
+    <tr><td>SimplerEnv Google VA</td><td><b>77.9%</b></td><td>与 Xiaomi-Robotics-0 77.4 接近；WidowX VM 79.9（基座 72.3）、Google VM 83.7</td></tr>
+    <tr><td>RoboTwin 2.0 clean / random 平均</td><td><b>90.8%</b></td><td>clean 91.4 / random 90.2；相比 16B 基座 85.9 高 4.9；距最佳不足 0.1 点</td></tr>
+    <tr><td>真实机器人 UR7e（5 任务，每任务 4 seeds × 10 初始状态 = 40 trials，50 条示范）</td><td>平均 <b>81.0%</b></td><td>π0.5 54.5、Fast-WAM 48.5、DiT4DiT 34.0、DP 23.5；穿环 62.5 对全部基线 ≤15.0；放盘子 100.0</td></tr>
+    <tr><td>效率（SimplerEnv 同成功率 65.4% 对 64.4%）</td><td>—</td><td>后训练 FLOPs 183 对 497（2.7×少）、GPU-hours 1.9×少；动作块延迟相对基座 5.0×低、相对 Motus 3.2×低、与 Fast-WAM 持平</td></tr>
+  </table>
+
+  <h3>5. 消融（Table 4 选摘）</h3>
+  <table>
+    <tr><th>变体</th><th>LIBERO</th><th>LIBERO-Plus</th><th>RoboTwin 2.0</th></tr>
+    <tr><td>完整版</td><td><b>99.1</b></td><td><b>91.5</b></td><td><b>90.8</b></td></tr>
+    <tr><td>visual + query + text（加回文本）</td><td>98.7</td><td>90.1</td><td>90.2</td></tr>
+    <tr><td>query only（无视觉）</td><td>56.2</td><td>36.8</td><td>45.3</td></tr>
+    <tr><td>visual only（无查询）</td><td>23.6</td><td>16.4</td><td>71.2</td></tr>
+    <tr><td>visual + text（不用查询）</td><td>94.7</td><td>82.8</td><td>85.5</td></tr>
+    <tr><td>future alignment 替代阶段一</td><td>96.2</td><td>89.3</td><td>86.9</td></tr>
+    <tr><td>16 / 128 / 512 个查询</td><td>92.6 / 98.7 / 98.9</td><td>71.0 / 90.7 / 91.2</td><td>82.3 / 90.3 / 90.5</td></tr>
+    <tr><td>阶段一数据 0 / 20 / 50%</td><td>94.5 / 95.5 / 98.0</td><td>82.6 / 86.7 / 89.9</td><td>85.9 / 88.0 / 88.7</td></tr>
+    <tr><td>仅 web+第一人称 / 仅机器人</td><td>97.4 / 97.8</td><td>87.5 / 88.9</td><td>86.6 / 87.7</td></tr>
+    <tr><td>冻结 reasoner（不微调）</td><td>87.3</td><td>61.0</td><td>62.5</td></tr>
+    <tr><td>no midtraining</td><td>97.9</td><td>89.8</td><td>87.9</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三组公式：两阶段注意力掩码、阶段一潜变量网关目标、阶段二动作流匹配（后两式为按原文方法描述整理）</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 两阶段共用的注意力掩码定义（原文 Fig. 2 与项目页给出的掩码关系）</div>
+    <div>\[ \mathcal{N}(p)=\{\,p'\in\mathcal{P}:p'\le p\,\},\qquad \mathcal{N}(q)=\mathcal{P}\cup\mathcal{Q},\qquad \mathcal{N}(x)=\mathcal{Q}\cup\mathcal{X} \]</div>
+    <div class="exp">说人话：P 是 prompt token、Q 是 256 个查询、X 是生成器 token，N(·) 是某个 token 能看见的集合。prompt 只能看自己前面的历史（因果注意力）；查询能看全部 prompt 和所有查询；生成器只能看查询和自己，<b>看不见文本</b>。到了阶段二，动作专家把 N 换成「视觉状态 + 查询状态 + 自己」，同样看不见文本。这一张掩码表就是两阶段唯一的结构改动，作用是逼着生成器与动作专家都通过查询来理解任务。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 阶段一：冻结生成器下的查询去噪目标（按原文阶段一描述整理的形式化表达，非原文照抄）</div>
+    <div>\[ Q^{*}=\arg\min_{Q}\ \mathbb{E}_{t,\,x_{0},\,x_{1},\,\epsilon}\Big[\big\|v_{\theta}\big(x_{t},\,t\mid c_{\text{prompt}},\,Q\big)-\big(x_{1}-x_{0}\big)\big\|^{2}\Big],\qquad x_{t}=(1-t)\,x_{0}+t\,x_{1}+\epsilon \]</div>
+    <div class="exp">说人话：x<sub>0</sub> 是干净首帧 latent，x<sub>1</sub> 是未来视频 latent，x<sub>t</sub> 是流匹配插值加噪后的状态；v<sub>θ</sub> 是冻结的视频生成器，c<sub>prompt</sub> 是冻结 reasoner 对 prompt 的条件状态，Q 是追加的 256 个可学习查询。目标函数只对 Q 求梯度，让查询变成「能让生成器预测对未来的最小条件信息」——也就是把运动先验压进这 1.05M 个参数里。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 阶段二：动作专家读视觉状态与查询状态的流匹配损失（按原文阶段二描述整理的形式化表达，非原文照抄）</div>
+    <div>\[ \min_{\phi,\theta,Q}\ \mathbb{E}_{\tau,\,\epsilon,\,\mathcal{D}}\Big[\big\|v_{\phi}\big(A_{t}^{\tau},\,\tau\mid V_{l},\,Q_{l},\,s_{t}\big)-\big(A_{t}-\epsilon\big)\big\|^{2}\Big] \]</div>
+    <div class="exp">说人话：A<sub>t</sub> 是 16 步动作块，A<sub>t</sub><sup>τ</sup> 是流时间步 τ 下的带噪动作，s<sub>t</sub> 是机器人状态 token，V<sub>l</sub> 与 Q<sub>l</sub> 是 reasoner 第 l 层的视觉状态与查询状态；v<sub>φ</sub> 是 1.3B 动作专家。训练时 reasoner、查询、专家一起更新（先在 203k episode 跨本体中间训练，再按基准后训练），损失里没有任何视频重建项——生成器已经扔掉了；推理从噪声起 10 步 Euler 积分得到动作块，全程不生成一帧视频。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：把视频世界模型当教师而不是推理组件的漂亮路线，但并非全面第一</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>问题抓得准、解法干净</b>：既然条件化潜在状态已有运动先验，就用 256 个约 1M 参数的查询当唯一接口把先验蒸馏出来，阶段二直接删掉生成器与 VAE；训练与推理都不生成视频，却拿到 9B 胜 16B 基座、FLOPs 少 2.7 倍、GPU-hours 少 1.9 倍、动作延迟最多低 5 倍的效率账。第二，<b>消融把机制说透了</b>：query only 与 visual only 两边一起崩塌（45 左右与 16～71）、visual+text 不用查询掉到 85.5、加回文本反而略降（99.1→98.7）——「查询给语义、视觉给几何」的分工有实验支撑，而不是讲故事。第三，<b>真实机器人结果有说服力</b>：UR7e 五个任务平均 81.0% 对最好基线 π0.5 的 54.5%，穿环 62.5% 对全部基线不超过 15%，说明在需要精细对齐的任务上确实拉开了差距。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>不是全面第一，多项只到「并列或接近」。</b>LIBERO 99.1% 低于 LaWAM 99.4% 与 Being-H0.7 99.2%；LIBERO-Plus 均值 91.5% 也不是最高（88.1% 只是扰动机器人初始状态这个子项第一）；SimplerEnv 的 Google Robot visual matching 落后两个 VLA 约 5.3 与 4.6 个百分点；RoboTwin 90.8% 距最佳不足 0.1 点；RoboDojo 双臂基准只有 3.72%，属于地板水平（作者用它说明与头部 WAM 持平，但也说明双臂复杂任务仍未解决）。</li>
+    <li><b>想象质量在互联网域略有退步。</b>Web 域 FVD 1137 对基座 1124、caption 对齐 4.45 对 4.55；优势集中在第一人称与机器人域。也就是说「少生成视频」的路线在更依赖视觉逼真的域上并不占优，它主打的是控制。</li>
+    <li><b>语义只能走 256 个查询这条独木桥。</b>动作专家被刻意禁止 attend 文本，指令必须经查询传递。消融显示加回文本没有收益，但对需要细粒度语言理解（长指令、多条件约束）的任务是否存在信息瓶颈，论文没有覆盖；每个 benchmark 还要单独 post-train 一个模型，跨任务通用性仍靠分开的适配。</li>
+    <li><b>阶段一成本并没有消失，只是转移了。</b>它仍依赖 284 万段视频（约 3,000 小时、10 数据集 / 50 来源）与一套 VLM 重标注管线来训练查询；真正的「省」发生在阶段二与推理。复现者需要同时具备视频世界模型与机器人数据两条栈，门槛不低。</li>
+    <li><b>材料与复现限制。</b>本文依据的是 arXiv 摘要与作者项目页（项目页注明代码与权重仍在 NVIDIA 内部审查中、尚未发布），论文在 arXiv 无 HTML 版本，第 2、3 式为按描述整理的形式化表达而并非原文公式；消融只取项目页 Table 4 选摘，未读到全文正文，超参与实现细节无法核实；效率对比（65.4% 成功率那一组）用的是统一配方重训版本，数字低于表 1 中各自最优配方的结果，引用时要注意口径。</li>
+    <li><b>真实机器人评测规模有限。</b>UR7e 五个桌面任务、每任务 40 次试验（4 seeds × 10 个随机初始状态），任务时长偏短，不涉及移动、可变形物体或长时程记忆；作者项目页也如实列出了失败案例（放黄环时漏掉夹爪携带的小绿环等）。</li>
+  </ul>
+  <p><b>怎么用它。</b>已经在用视频世界模型或世界动作模型的团队，可以按三步试这条路线：先在冻结的 world model 上加几十到几百个可学习查询、用其原生的去噪目标只训查询；再丢掉生成器，用一个 1B 量级的动作专家读视觉状态与查询状态训练；最后对比「query only / visual only / visual+text」三组消融确认分工真的成立。如果目标是实时闭环部署，这条路线在延迟上的收益是数量级的；但别指望它解决双臂复杂操作或细粒度语言理解——那些是它自己也没宣称赢的地方。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Cosmos-Latent-Policy: Video Foundation Model is Action Policy Learner in Latent Space》· arXiv 2612.23913v1（2026-12-15）· NVIDIA / 南洋理工大学 / 北京大学</footer>
+</div>
+</body>
+</html>

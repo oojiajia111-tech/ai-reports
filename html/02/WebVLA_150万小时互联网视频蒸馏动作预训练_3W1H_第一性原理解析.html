@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜把 150 万小时互联网视频蒸馏成 8.5 万小时动作预训练</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>把 150 万小时互联网视频蒸馏成 8.5 万小时动作预训练<span class="sub">Web-VLA · 5.68% 保留率、4,187 万片段 · 第三人称占 63.5% 却贡献超 70% 预训练增益 · 三阶段 + Agent 引导 RSI · RoboTwin 2.0 严格 C2R 76.22%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-16 · arXiv 2612.25745</div>
+    <div><b>关键词</b> 训练数据 · 互联网视频 · 3D 手部姿态 · 数据重采样 · 异构中间训练 · 递归自我改进 · VLA 预训练 · RoboTwin 2.0</div>
+    <div><b>一句话</b> 从 150 万小时野生互联网视频出发，经片段抽取、3D 手部重建、质量过滤与分布重采样只留 5.68% 得到 8.5 万小时显式动作监督语料，再走「互联网预训练 → 异构中间训练 → Astra 引导多源后训练」三阶段；RoboTwin 2.0 严格 C2R 76.22%，真实 OOD 八项任务全胜 π0.5</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>VLA 的瓶颈是动作数据太少、太窄。Web-VLA 把目光投向野生互联网视频：150 万小时原料经粗到细三段管线——操作片段抽取、3D 手部重建、质量过滤与分布重采样——只保留 5.68%，得到 8.5 万小时带显式手部动作监督的语料；再走「85K 互联网预训练 → 8,852 小时异构中间训练 → Agent 引导多源后训练」三阶段。结果 RoboTwin 2.0 严格 C2R 平均 76.22%，真实 OOD 八项任务全面超过 π0.5，且超过七成预训练增益来自第三人称视频。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：用 5.68% 的保留率换一个通用 VLA 预训练语料</h2>
+  <p>论文《Web-VLA: Pretraining Generalist Vision-Language-Action Models on In-the-Wild Internet Videos》（Feng Jiang、YuAn Wang、Yuntian Wang 等，北京大学 / 字节跳动 / UC Berkeley，arXiv 2612.25745v1，22 页、11 图、12 表）问一个直接的问题：第三人称占多数的野生互联网视频，能不能给 VLA 提供有效、互补的动作监督？</p>
+  <p>它先搭一条自动化整理管线：按 HowTo100M 协议用「how to [task]」查询词采集 150 万小时原始视频，再经过粗到细的片段抽取、3D 手部与相机估计、质量过滤、分布重采样，最终蒸馏出 <b>85,242.59 小时</b>（4,187 万多个完整 episode、30 FPS）带显式 3D 手部姿态与事件级文本描述的预训练数据，<b>时长保留率只有 5.68%</b>。模型侧用 PaliGemma-2 3B 视觉语言骨干加一个共享 DiT-Base 扩散动作专家，把人类手、单臂、双臂、平行夹爪、灵巧手共 7 种动作接口放进统一的 212 维状态与 192 维动作空间。训练分三阶段：85K 小时互联网语料上做动作预训练 → 8,852 小时异构开源数据（第一人称人类视频、真机、仿真）加 10% 互联网回放做中间训练 → 由 Agent「Astra」做多源配比递归自我改进的后训练。</p>
+  <table>
+    <tr><th>阶段</th><th>数据</th><th>规模/配比</th><th>关键结果</th></tr>
+    <tr><td>Stage 1 互联网动作预训练</td><td>85,242.59 小时、4,187 万 episode；第三人称占 63.50% 时长、67.64% 片段</td><td>仅互联网语料，9.206B 帧，帧级掩码后有效训练帧 58.66%</td><td>Stage 1 Only：RoboTwin C2R 54.24%</td></tr>
+    <tr><td>Stage 2 异构中间训练</td><td>8,852.26 小时整理后数据（来自 20,061.77 小时原始）</td><td>30% 第一人称人类 4,952.55 h / 40% 真机 3,205.12 h / 20% 仿真 694.59 h / 10% Stage 1 回放</td><td>Stage 1 + Stage 2：65.02%</td></tr>
+    <tr><td>Stage 3 Astra 引导 RSI 后训练</td><td>多源辅助轨迹检索 + 目标 Clean 示范</td><td>三层候选树「Human/Robot → Viewpoint/Domain → 下游任务」；16 GPU×100k 预特化 + 8 GPU×100k 目标微调</td><td>Full：<b>76.22%</b>（Clean 85.10 / Random 76.22 / Avg 80.66）</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这篇的核心不是新模型，而是<b>「怎样把野生视频变成可训练的动作监督数据」</b>：给出一条可复算的保留率漏斗、一个统一状态-动作空间和一套三阶段配方，并用消融把每一段的增益拆开。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「互补成立的前提」推到「配比也能自动搜」</h2>
+
+  <h3>公理一：机器人对齐数据贵而窄，野生互联网视频多而脏，互补的前提是能自动转成显式动作监督</h3>
+  <p>遥操作、手持夹爪、精挑的第一人称录像域对齐好，但采集成本高、场景覆盖有限；开放式互联网视频有丰富的物体、场景与技能，却大多是不受控的第三人称画面，动作监督难提取、跨视角跨本体迁移难。Web-VLA 的前提判断是：只要 3D 手部轨迹能从这些视频里自动重建出来、并且被放进与机器人一致的动作空间，第三人称视频就能当动作预训练语料。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">数据规模的上限由<b>自动转标签的精度与覆盖率</b>决定，而不是采集预算；管线能保留多少比例、保留下来标得多准，就是这类方法的天花板。</div></div>
+
+  <h3>公理二：第三人称视频的 3D 手部误差主要在全局定位与相机运动，必须做相机系变换与联合几何优化</h3>
+  <p>手部重建若直接用图像坐标系（如 HaMeR 类弱透视投影），腕部全局位置随相机运动漂移，跨片段无法对齐。论文用 ViTPose 定位裁切左右手、WiLoR 重建 MANO 手部姿态，再加 bundle adjustment 精化手部与投影估计并时序平滑；同时用 Depth Anything 3 估计逐帧相机内外参并联合优化。结果在 OakInk 保留集上：MPJPE 第一人称 87.00 mm / 第三人称 109.82 mm，明显好于 HaMeR 的 149.85 / 208.81 mm；但局部精度 PA-MPJPE 三家都在 34 mm 左右，说明改进的是全局定位而非关节局部形状。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">动作监督必须表示在<b>当前观测的相机坐标系</b>下（式 3），否则同一段动作换个机位就变成另一串数字；相机运动被消掉之后，跨视角共享动作空间才成立。</div></div>
+
+  <h3>公理三：互联网语料的长尾极端集中，均匀采样等于把预算堆在少数高频类上</h3>
+  <p>整理后的 85K 小时语料统计：3,151 个细粒度动作动词、9,617 个主要物体名词、299,361 个动-名词交互对；但宽度动作 Top-1 占 8.77%、Top-10 占 50.19%，宽度物体 Top-1 占 12.70%、Top-10 占 40.65%、Top-50 占 74.07%，Action×Object 前 100 组只覆盖 41.19%。若按原始时长均匀采样，一半以上的训练预算会被十来类动作吃掉。论文因此把细粒度动作与物体归并成 45 个宽动作类 × 166 个宽物体类，再用多模态嵌入聚类，两条分支各按幂律降权、融合后无放回采样。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">多样性要靠<b>重采样</b>而不是只靠堆量：给高频组降权、给稀有组保留权重，才能在固定帧预算下把语义与场景覆盖拉宽。</div></div>
+
+  <h3>公理四：跨视角、跨本体的域差没法一步跨过去，需要中间训练；而中间训练会带来遗忘，必须回放</h3>
+  <p>论文的消融把三阶段拆得很清楚：仅 Stage 2 异构数据 53.76%；仅 Stage 1 互联网预训练 54.24%（略高，说明第三人称视频的预训练收益能盖过视角与本体差距）；两阶段相加 65.02%；再把回放去掉（w/o Stage 2 Replay）加 RSI 也只有 68.44%，比完整版 76.22% 低 7.78 个百分点。更反直觉的是：去掉占 63.50% 时长的第三人称视频、只用 31K 小时第一人称子集，C2R 只有 57.06%，仅比 Stage 2 Only 高 3.30 个百分点；保留第三人称则多出 7.96 个百分点——超过七成的互联网预训练增益来自第三人称视频。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">别只迷信「第一人称对齐」：<b>开放世界的物体、场景与交互多样性，比视角接近更能提升跨域泛化</b>；但异构中间训练必须掺入预训练回放，否则会灾难性遗忘。</div></div>
+
+  <h3>公理五：多源数据配比是超参，但可以被自动化搜索；省掉人工试配比，增益同样显著</h3>
+  <p>Stage 3 从 Stage 1/2 合并池里用 Qwen3-VL-Embedding-2B 余弦相似度检索辅助轨迹，组织成「Human/Robot → Viewpoint and Domain → 下游任务」的三层候选树，由 Agent Astra 在固定数据与迭代预算内按验证反馈自上而下调整各子域混合权重（递归自我改进，RSI）。加上 RSI 后 C2R 从 65.02% 提到 76.22%，+11.20 个百分点，且是在严格 C2R 协议下——下游只给 Clean 50 条示范、全程不暴露 Random 域。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">当数据来源变多，<b>配比本身就是可优化的变量</b>；用验证分数驱动的搜索替代手工配方，能在不碰目标域数据的约束下继续吃到多源数据的红利。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：三段数据管线、统一状态-动作空间与三阶段训练</h2>
+
+  <h3>1. 数据管线：150 万小时 → 85,242.59 小时</h3>
+  <ul>
+    <li><b>检索与切镜</b>：HowTo100M 式「how to [task]」查询词采集 1.5M 小时；TransNet V2（阈值 0.5）切单镜头。</li>
+    <li><b>Phase 1 粗筛（保留 38.14%）</b>：基于冻结 V-JEPA 2 ViT-L 的二分类探针 ActionFilter（4 层 / 16 头 Attentive Pooler，2.31M clips 训练），对单镜头用非重叠 64 帧窗口扫描、每窗口采 16 帧（stride 4），保留「有效手-物交互」分数 ≥0.45 的窗口；间隔小于 1 秒的合并成候选片段。</li>
+    <li><b>Phase 2 细分割 + 3D 重建（保留 33.61%）</b>：语义侧用单类 ActionFormer 探针 ActionLoc（1.21M clips，Focal + 1D DIoU 损失）提候选区间，边界锚定关键帧交错送 Gemini 2.5 Pro 合并过分割、丢伪动作（镜头抖动、交流手势、被动物体展示、屏幕 UI、游戏画面）、输出归一化英文描述与结构化标签；视角探针（阈值 0.30）与 Gemini 的视角标签交叉校验，冲突丢弃。几何侧 ViTPose + WiLoR 重建 MANO 手部，bundle adjustment 精化手部与相机（Depth Anything 3 给逐帧内外参）并时序平滑，按事件边界切 episode。</li>
+    <li><b>Phase 3 质量过滤 + 分布重采样（最终 5.68%）</b>：片段级拒绝（缺姿态、跳切、多人干扰、近静态、有效时长小于 1 秒、任意连续 25 帧缺手超过 3 帧、峰值腕速超过 3.0 m/s）；帧级掩码导有效训练帧索引（有效帧占 58.66%）；重采样按式 1 融合分类学与多模态两条分支，按 log(u)/w 降序无放回抽取到目标帧预算。</li>
+  </ul>
+
+  <h3>2. 统一状态-动作空间与模型</h3>
+  <ul>
+    <li><b>骨干与专家</b>：PaliGemma-2 3B VLM + 单个共享 DiT-Base 动作专家（VITRA 式）；视觉编码器 SigLIP 全程冻结，每视图 224×224、256 个视觉 token，按 prompt 中相机顺序拼接，不设固定相机槽、不补零。</li>
+    <li><b>状态与动作</b>：状态 s<sub>t</sub> 212 维（人类手 102 维：相机系绝对 6-DoF 腕位姿或逐步相对增量加 45 维 MANO 关节；双臂关节/末端/夹爪/灵巧手/躯干槽位），再拼 212 维有效性掩码经 3 层 MLP 成一个 state token；动作块 A<sub>t</sub> 为 H 步 × 192 维；7 个离散接口嵌入区分人类双手、单臂 joint+EEF、joint-only、EEF-only 及三个双臂对应项，灵巧手复用臂型接口并用掩码关闭平行夹爪槽、激活 44 维灵巧手关节槽；状态用 Rotation6D 避免欧拉奇异，按本体与数据源做 per-embodiment z-score。</li>
+    <li><b>Cognition Token</b>：在 VLM 输入序列末尾追加可学习 token，取末层隐状态线性投影；既作 DiT 自注意力的因果前缀（置于状态与加噪动作块之前），也作为全局条件与扩散时间步嵌入、接口嵌入 e 相加，经 AdaLN 调制每个 DiT 块，<b>不用 cross-attention</b>。</li>
+    <li><b>损失</b>：式 2 的掩码扩散损失，M<sub>t</sub> 为有效槽位掩码；推理用 DDIM。</li>
+  </ul>
+
+  <h3>3. 三阶段训练配方</h3>
+  <ul>
+    <li><b>Stage 1 互联网动作预训练</b>：仅 85K 小时语料；把手部位姿变换到当前观测相机系（式 3）并提取逐步腕平移/欧拉增量 + 每手 15 个 MANO 关节欧拉角填 102 维人类手动作子空间；轨迹感知增强（视口约束透视形变式 4、同步 3D 手旋转、prompt 一致水平翻转、颜色抖动、状态丢弃概率 0.1）；AdamW，先冻结语言骨干只训 DiT，再解冻用差分学习率；每次 VLM 前向采多个扩散噪声。</li>
+    <li><b>Stage 2 异构中间训练</b>：从 Stage 1 初始化，8,852 小时整理数据（来自 20,061.77 小时原始：Lightwheel-Ego 4,668.50 h、Ego4D 207.85 h、EPIC-Kitchens 35.72 h 等；真机 29 个子数据集里 ABC 2,028.40 h、AgiBotWorld 447.96 h、DROID 119.76 h 等；仿真 InternData-A1 694.59 h）按 30/40/20 采样，另加 10% Stage 1 回放。</li>
+    <li><b>Stage 3 Agent 引导多源后训练</b>：解冻全部参数含 SigLIP；检索三层候选树；Astra 在预算内批量更新原型权重；RoboTwin 严格 C2R：先在选出的多源混合物上 16 GPU×100k 预特化，再仅用目标 Clean 50 条示范 8 GPU×100k 微调。</li>
+  </ul>
+
+  <h3>4. 结果与消融</h3>
+  <table>
+    <tr><th>实验</th><th>数字</th></tr>
+    <tr><td>RoboTwin 2.0（50 任务、每任务 100 次 rollout、Aloha-AgileX，每任务 50 条 Clean 示范）</td><td>Clean 85.10% / Random（C2R）<b>76.22%</b> / Overall Average 80.66%；from-scratch 基线 Random 38.80%；Clean→Random 退化 −8.88 个百分点（π0.5 −24.66、SLA −13.62）</td></tr>
+    <tr><td>真实 OOD：PiPER 双臂平行夹爪（5 任务，各 50 条 ID 示教，每扰动 20 次）</td><td>OOD 平均 <b>67.0%</b> 对 π0.5 53.3%；未见物体 70.0 对 51.0、桌面纹理 65.0 对 54.0、光照 66.0 对 55.0</td></tr>
+    <tr><td>真实 OOD：Sharpa 双臂灵巧手（22 自由度 Sharpa Wave，3 任务，各 100 条 ID 示教）</td><td>OOD 平均 <b>56.7%</b> 对 π0.5 38.9%；未见物体 56.7 对 31.7、桌面纹理 60.0 对 41.7、光照 53.3 对 43.3</td></tr>
+    <tr><td>8 项真实任务</td><td>Web-VLA 全部超过 π0.5；平台平均 +13.7 与 +17.8 个百分点；单任务提升 8.4～18.4 个百分点</td></tr>
+  </table>
+  <table>
+    <tr><th>消融（RoboTwin 2.0 C2R，50 任务平均）</th><th>C2R %</th></tr>
+    <tr><td>From Scratch</td><td>38.80</td></tr>
+    <tr><td>Stage 2 Only（w/o Replay）</td><td>53.76</td></tr>
+    <tr><td>Stage 1 Only（Ego+Exo）</td><td>54.24</td></tr>
+    <tr><td>Stage 1 + Stage 2（10% Replay）</td><td>65.02</td></tr>
+    <tr><td>w/o Third-Person Videos（只用 31K 小时第一人称）</td><td>57.06</td></tr>
+    <tr><td>w/o Stage 2 Replay（保留 RSI）</td><td>68.44</td></tr>
+    <tr><td><b>Web-VLA（Full）</b></td><td><b>76.22</b></td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三组公式：分布重采样权重、掩码扩散损失、相机系手部位姿</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 分类学与多模态融合的分布重采样权重（原文 Eq. 1 与附录 A.1）</div>
+    <div>\[ w_{x}=0.6\,\frac{q_{x}}{\bar{q}}+0.4\,\frac{t_{x}}{\bar{t}},\qquad r_{d}(g)=\min\!\left\{1,\left(\frac{T_{d}}{N_{d}(g)}\right)^{0.6}\right\},\qquad q_{x}=\sqrt{n_{x}}\,r_{c}(c_{x}),\qquad t_{x}=\sqrt{n_{x}}\,r_{d_{x}}(g_{x})\,h_{x} \]</div>
+    <div class="exp">说人话：每个样本 x 的采样权重由两票合成——0.6 票来自分类学分支 q<sub>x</sub>（n<sub>x</sub> 是有效帧数，r<sub>c</sub> 按多模态语义簇降权），0.4 票来自多模态分支 t<sub>x</sub>（r<sub>d</sub> 按宽动作×宽物体组降权，h<sub>x</sub> 是 0.5～1.5 的帧质量因子）。降权规则 r 的意思是：组内累计帧数超过阈值 T<sub>d</sub> 就按幂律 0.6 压权重，没超过就保留 1。采样时抽随机数 u，按 log(u)/w 降序无放回取到目标帧预算——权重越大，log(u)/w 越容易排前面。这不是「删数据」，而是让稀有动作和物体有机会被看到。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 带有效性掩码的扩散动作损失（原文 Eq. 2）</div>
+    <div>\[ \mathcal{L}_{\text{diff}}=\mathbb{E}_{\boldsymbol{\epsilon},\,k}\!\left[\frac{\big\|\mathbf{M}_{t}\odot\big(\hat{\boldsymbol{\epsilon}}_{\theta}(\mathbf{A}_{t}^{(k)},k,\mathbf{c}_{t})-\boldsymbol{\epsilon}\big)\big\|_{2}^{2}}{\|\mathbf{M}_{t}\|_{1}}\right] \]</div>
+    <div class="exp">说人话：A<sub>t</sub> 是未来 H 步的动作块，k 是扩散步，A<sub>t</sub><sup>(k)</sup> 是加噪后的版本，c<sub>t</sub> 是条件（观测 o<sub>t</sub>、语言指令 ℓ、状态 s<sub>t</sub>、接口嵌入 e）；网络预测噪声 ε̂ 与真实噪声 ε 的差距，按有效槽位掩码 M<sub>t</sub> 只算有效维度，再除以有效位总数做归一。也就是说人类手、单臂、双臂、灵巧手共用同一个损失，缺的槽位（比如人类数据没有机器人关节）不参与梯度，一条损失函数吃下七种本体。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 未来手部位姿变换到当前观测相机系（原文 Eq. 3）</div>
+    <div>\[ {}^{C_{t}}\mathbf{T}_{h,t+i}=\left({}^{W}\mathbf{T}_{C_{t}}\right)^{-1}\,{}^{W}\mathbf{T}_{C_{t+i}}\,{}^{C_{t+i}}\mathbf{T}_{h,t+i},\qquad i=1,\dots,H \]</div>
+    <div class="exp">说人话：世界系 W 里，第 t+i 步的相机位姿是 W T<sub>C(t+i)</sub>，手相对该相机的位姿是 C(t+i) T<sub>h,t+i</sub>；两者相乘得到手在世界系的位姿，再左乘当前相机位姿的逆，就换成「以第 t 步镜头为原点」的手部位姿。这样不管拍摄者怎么走动、镜头怎么晃，模型看到的动作监督都是相对当前画面的；然后对相邻两步取差就得到逐步腕平移与欧拉增量，填进 102 维人类手动作槽。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：数据侧贡献扎实，但精度与评测仍留了不少口子</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>给出一条可复算的「视频 → 动作监督」漏斗</b>：150 万小时 → 38.14% → 33.61% → 5.68%（85,242.59 小时、4,187 万 episode），每一步用了什么探针、什么阈值、什么质量门槛都写清楚了，这是同类工作里少见的透明度。第二，<b>用消融把每个数据来源的价值量化了</b>：Stage 1 单独 54.24%、Stage 2 单独 53.76%、相加 65.02%、加 RSI 76.22%；去掉第三人称只剩 57.06%、去掉回放掉 7.78 个百分点——「第三人称贡献超七成预训练增益」「回放防遗忘」这两条结论对做数据配比的团队很有参考价值。第三，<b>统一状态-动作空间 + 掩码损失 + 7 个接口嵌入</b>，让人类手、单臂、双臂、平行夹爪、灵巧手共享一个 DiT 动作专家，并且真实世界两种双臂平台（PiPER、Sharpa）八项任务全部超过 π0.5，说明这套接口确实有跨本体能力。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>漏斗很狠：1.5M 小时只留 5.68%，且有效训练帧只占 58.66%。</b>被丢掉的是绝大多数原始数据；留下来的片段仍有遮挡、截断、跳切与多人干扰，要靠帧级掩码规避。这意味着管线本身消耗了大量算力（TransNet V2、V-JEPA 2 探针、Gemini 2.5 Pro、ViTPose/WiLoR、Depth Anything 3、Qwen3-VL 嵌入多个模型串联），并带来级联误差风险。</li>
+    <li><b>3D 手部监督噪声不小。</b>即便加了 bundle adjustment，第三人称 MPJPE 仍有 109.82 mm、RR-MPJPE 52.31 mm，第一人称 87.00 / 61.03 mm，局部 PA-MPJPE 约 34 mm；换句话说，动作标签在厘米级上是有偏的，策略学到的「手在哪」并不精确。</li>
+    <li><b>域差被绕开而不是被消除。</b>模型不做视角合成、不做逆运动学重定向、也不做显式人体-机器人重定向，完全靠统一状态-动作空间 + 掩码 + 指令做隐式迁移；论文自己承认存在明显的 viewpoint gap 与 embodiment gap，Clean→Random 仍有 −8.88 个百分点的退化。</li>
+    <li><b>强依赖商业大模型与长模型链。</b>语义切片与筛选、探针训练监督都来自 Gemini 2.5 Pro，再加上多个开源估计模型；这条管线换环境、换语言、换预算是否还成立，论文没有给出成本与替代方案分析。</li>
+    <li><b>评测面不大。</b>仿真只在 RoboTwin 2.0（Aloha-AgileX、50 任务、每任务 50 条 Clean 示范）；真实世界只有 PiPER（5 任务）与 Sharpa（3 任务）、每扰动 20 次试验，主要基线是 π0.5（仿真里还有 SLA），没有与更多开源 VLA 的大规模对比；Stage 3 的 RSI 搜索细节、统一空间超参等放在附录，本文未能取得全文附录，相关细节未核实。</li>
+    <li><b>「第三人称 > 70% 增益」的结论依赖本语料构成。</b>该语料中第三人称占时长 63.5%、片段 67.6%，第一人称只占 36.5%；第一人称子集仅 31K 小时，无法排除「第一人称少所以显得弱」的可能。另外状态空间预留的 20 维 MANO 手形参数目前未使用。</li>
+  </ul>
+  <p><b>怎么用它。</b>做 VLA 预训练的数据团队，可以把这篇当「互联网视频语料工程」的模板：先用便宜的探针做粗筛，再用强模型做事件级标注与质量筛选，最后靠分布重采样而不是均匀采样去撑多样性；模型侧照抄统一状态-动作空间 + 掩码损失就能混训七种接口。但别把 76.22% 当成「互联网视频已经够用」：这套结果里 Stage 2 的 8,852 小时对齐数据和 Stage 3 的目标 Clean 示范仍然不可或缺，互联网数据的角色是<b>互补的预训练底座</b>，不是替代真机数据。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Web-VLA: Pretraining Generalist Vision-Language-Action Models on In-the-Wild Internet Videos》· arXiv 2612.25745v1（2026-12-16）· 北京大学 / 字节跳动 / UC Berkeley</footer>
+</div>
+</body>
+</html>

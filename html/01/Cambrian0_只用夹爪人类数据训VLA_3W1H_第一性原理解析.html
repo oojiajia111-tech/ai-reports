@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我们具身智能应该是这样的，以Cambrian-0  4.6B模型为例</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>我们具身智能应该是这样的，以Cambrian-0  4.6B模型为例<span class="sub">Neocambrian AI · 11 万条双臂 UMI 人类轨迹、0 条机器人动作 · 4B 具身推理骨干 + 609M 流匹配动作专家 · 三阶段预训练 · 分层双频推理</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-16</div>
+    <div><b>关键词</b> UMI · 手持夹爪 · 纯人类数据 VLA · Cambrian-ER · FAST · Flow Matching · Real-Time Chunking · 具身推理</div>
+    <div><b>一句话</b> 先拿无线 UMI 夹爪采 11 万条双臂人类演示、0 条机器人动作，用 4B 具身推理骨干加 609M 流匹配动作专家先学看懂再学做动作，最后用实时动作块切分做后训练</div>
+    <div><b>说明</b> 厂商技术博客/技术报告（neocambrian.ai/research/cambrian-0，@misc 引用、无 arXiv 号、未经同行评审）；第 1~3 式均按原文流程整理的形式化表达，非原文照抄</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>常见 VLA 先用遥操作采集机器人数据，再拿现成视觉语言模型微调成策略。Cambrian-0 把两件事都换了：数据只用带腕部相机的手持 UMI 夹爪人类演示（约 11 万条、1,087 项任务、零机器人动作），模型则由 4B 具身推理骨干和 0.6B 流匹配动作专家组成，先练具身推理再练动作，最后用实时动作块切分做后训练。它要验证的是：动作监督全部来自人类手持夹爪，也能在双臂机器人上完成真实任务。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：只用人类手持夹爪数据训练出来的双臂 VLA</h2>
+  <p>原文是 Neocambrian AI 的技术博客（项目页 neocambrian.ai/research/cambrian-0，公众号做成了中文整理）。Cambrian-0 是一个面向双臂操作的视觉-语言-动作模型，由 <b>Cambrian-ER</b>（4B 参数的具身推理骨干，从 Qwen3-VL-4B-Instruct 全参数微调而来）和 <b>Action Expert</b>（609M 参数的 Flow Matching 动作专家）组成。它的预训练语料是 Neocambrian AI Data Corpus 的一个子集：<b>109,998 条双臂 UMI 操作轨迹、4.82 亿帧图像（30 Hz）、1,087 项任务，完全不包含机器人动作数据</b>。</p>
+  <p>硬件和数据是同一套接口：Neocambrian Wireless UMI 或 Stanford UMI 都是手持夹爪加腕部相机，相机视角、夹爪手指、动作空间与部署机器人一致，因此不需要动作重定向，也不需要为特定本体设计动作头。部署平台是两台 6 自由度机械臂（AgileX Piper X），末端换成同款无线夹爪，控制器以 30 Hz 接收关节目标，动作空间定义在夹爪 TCP 上，机械臂本体可以替换。</p>
+  <table>
+    <tr><th>数据规模</th><th>数值</th></tr>
+    <tr><td>双臂操作轨迹</td><td>109,998 条（约 11 万条）</td></tr>
+    <tr><td>图像帧数</td><td>4.82 亿帧 @ 30 Hz</td></tr>
+    <tr><td>任务数</td><td>1,087 项；场景含客厅、厨房、浴室、办公室、储藏室、五金工具工作台</td></tr>
+    <tr><td>每帧内容</td><td>左右两个腕部视角、每个夹爪 6-DoF 位姿、夹爪开口宽度</td></tr>
+    <tr><td>自动标注</td><td>Flora：时间分割模型（不看任务文本）+ 图像描述模型（每段一句祈使句）；10 类监督共 390 万样本</td></tr>
+    <tr><td>机器人动作数据</td><td><b>0</b></td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这篇是在回答「<b>如果动作标签全部来自人类手持夹爪，VLA 还能不能落地</b>」：用 UMI 把观测、动作空间和机器人对齐，用「先具身推理、再动作」两阶段训练把 VLM 改造成骨干，再用 609M 动作专家做连续动作。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「动作空间锚在哪」推到「要补演示之外的数据」</h2>
+
+  <h3>公理一：动作标签的分布比机器人本体更能决定可扩展性，前提是观测与动作空间同构</h3>
+  <p>机器人数据贵在遥操作：每换一个本体、一套夹爪、一个机位，动作分布和观测空间都要重来。UMI 的思路是把采集设备做成机器人末端的复制品：同款平行夹爪手指、同款鱼眼腕部相机、同样的观察视角，人手怎么拿它就怎么拿。于是人类演示的观测空间与动作空间和机器人完全一致，不需要重定向，也不需要专门的动作头；动作定义在夹爪 TCP 上，机械臂本体可以换。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">要让人类演示直接变机器人标签，动作空间必须<b>锚在工具端（夹爪 TCP）而不是本体关节</b>，并且采集设备与部署末端在相机、手指、视角上逐项对齐；否则就要付出重定向的代价。</div></div>
+
+  <h3>公理二：离散动作 token 与连续流匹配各管一半，缺一个都别扭</h3>
+  <p>骨干是自回归语言模型，最自然的接口是离散 token：Cambrian-0 用适配过的 FAST 分词器（DCT 加 2,048 词表 BPE）把动作块变成 token，让骨干以「下一个 token」方式预测。但离散化丢精度，于是再挂一个 609M 的 Flow Matching 动作专家，它的每一层都去看骨干对应层的 Key 和 Value，把动作生成变成连续去噪。训练目标就是 FAST 下一 token 损失 + 流匹配损失，两者等权。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">要求「语义接口」与「连续精度」同时满足，就把<b>离散 token 预测与连续流匹配并列</b>，而不是二选一；两种目标共享骨干，才能让推理语义与动作细节互相加强。</div></div>
+
+  <h3>公理三：先教「看懂动作」，再教「生成动作」，而且不能把预训练好的表征冲掉</h3>
+  <p>第一阶段 ER 预训练把通用 VLM 改造成具身推理骨干：数据里 55% 是自采 UMI 语料（其中 FAST 动作 token 占全部样本 28%、子任务监督 12%、位姿 QA 与描述 15%），其余 45% 来自公开的指向、空间推理、机器人子任务、运动理解、通用视觉语言和纯文本指令。第二阶段接上 Action Expert 做联合训练：90% 动作数据加 10% 复习第一阶段数据，并用 Knowledge Insulation 在前 500 步截断新专家回流到骨干的梯度，避免随机初始化的专家破坏已经学好的表征。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d"><b>表征学习与动作学习分阶段，且给新专家加梯度隔离</b>；否则随机初始化的动作头会在训练初期把 VLM 已有的空间与语义能力带偏。数据上也必须留复习回放，否则会忘掉推理能力。</div></div>
+
+  <h3>公理四：同一套权重按两种频率工作，靠「连续两次一致」稳住子任务切换</h3>
+  <p>运行时同一组权重同时干两件事：System 2 是规划器，以文本形式回答当前子任务与后续步骤，每秒约一次，只有连续两次给出相同答案，新的步骤才被接受，已完成的步骤保留为记忆；System 1 是控制器，由骨干加动作专家读取「Current subtask: line」生成 30 步动作块。动作请求优先级更高，所以规划不会拖慢控制。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">双频共用权重比「两个独立模型拼起来」少一次对齐漂移；<b>子任务一致性阈值（连续两次一致）是稳定性的开关</b>——切换太快会让动作块在不稳定的指令间摇摆。</div></div>
+
+  <h3>公理五：演示数据决定了能力上限，要走出演示分布只能靠纠错数据</h3>
+  <p>原文自己给了一个很硬的证据：第二阶段预训练停止时并没有饱和，训练步数每翻一倍，held-out path error 还降约 6.5%，后半段速率也没变。但继续堆演示只能逼近演示分布——仅靠演示的策略，能力范围受演示内容限制。所以团队在仿真里重建工作单元的<strong>数字孪生</strong>，用 <strong>Agentic DAgger</strong>（策略在仿真中跑、卡住时由 Agent 接管纠错）自动收集纠错轨迹，再配合 MimicGen 做位姿多样化；但这些还处于「早期结果表明规模可扩展」，RL 微调只在未来计划里。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">纯演示训练的尽头是<b>演示分布的边界</b>；要补「失败后如何恢复」，必须构造能反复练习的纠错环境（数字孪生 + 自动接管），而不是只靠更多人遥操作。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：数据、模型、三阶段训练与双频推理的完整拼图</h2>
+
+  <h3>1. 数据与标注</h3>
+  <ul>
+    <li><b>采集设备</b>：Neocambrian Wireless UMI（无缆、可独立运行，夹爪手指带 Fiducial Markers，腕部鱼眼相机，背面屏）与 Stanford UMI（橙色纹理夹爪、运动相机、手枪握把追踪器）。</li>
+    <li><b>质量控制</b>：检查各传感器流是否同步，剔除质量差的轨迹。</li>
+    <li><b>自动标注</b>：Flora 的时间分割模型按左右腕部视角切段（不给任务文本），图像描述模型为每段生成祈使句；自建批量推理框架比参考实现快约 15 倍；描述边界与帧级运动数据对齐，每帧都带子任务标签。</li>
+    <li><b>监督微调数据</b>：子任务跟踪、完成状态预测、进度预测、任务规划、描述生成、具身问答等 10 种监督、390 万样本；QA 只由位姿与夹爪开口宽度计算，保证监督信号与策略要预测的信号同构；后训练任务标注还会人工验证。</li>
+  </ul>
+
+  <h3>2. 模型输入、输出与动作专家</h3>
+  <ul>
+    <li><b>观测</b>：左右腕部相机图像，可选加一秒前的同一组图像；本体感知以文本形式输入夹爪开口宽度、两夹爪相对位姿、各自最近运动；Prompt 为任务描述，可选带 Current subtask。动作块 30 个时间步，每夹爪由 9D 位姿与开口宽度组成。</li>
+    <li><b>离散动作</b>：动作块经重训的 FAST 分词器（DCT + 2,048 BPE）token 化，专用 token 加进骨干词表，两个预训练阶段都由骨干自回归预测。</li>
+    <li><b>Action Expert</b>：609M Transformer，层数与骨干一一对应；输入是 1 个状态 token 加 30 个动作 token；第 l 层对自身 token 做双向注意力，同时关注骨干第 l 层 Prompt 对应的 Key/Value；骨干答案里的离散动作 token 被屏蔽；Flow 时间步经零初始化自适应 RMSNorm 注入；每个样本抽 4 个 τ 共享一次骨干前向；推理从 τ 等于 1 起用 5 个 Euler 步积分。</li>
+    <li><b>实时动作块切分（RTC）</b>：后训练时 Action Expert 学会从当前正在执行的运动状态继续生成新动作块，让每个新块都能无缝衔接。</li>
+  </ul>
+
+  <h3>3. 三阶段训练配方</h3>
+  <table>
+    <tr><th>阶段</th><th>初始化</th><th>训练模块</th><th>数据组成</th><th>目标</th></tr>
+    <tr><td>① ER 预训练</td><td>Qwen3-VL-4B-Instruct</td><td>ViT、Projector、LLM 全参</td><td>55% UMI 语料（FAST 28% / 子任务 12% / 位姿 QA 与描述 15%）+ 45% 公开数据</td><td>下一 token 预测</td></tr>
+    <tr><td>② VLA 预训练</td><td>阶段①模型 + 新 Action Expert</td><td>全部模块 + Action Expert</td><td>90% 动作数据 + 10% 复习阶段①（复习损失权重 0.1）</td><td>下一 token + Flow</td></tr>
+    <tr><td>③ 后训练</td><td>阶段②模型</td><td>全部模块 + Action Expert</td><td>85% 任务动作 + 5% 子任务监督 + 10% 预训练混合</td><td>下一 token + Flow + RTC</td></tr>
+  </table>
+  <p>阶段②前 500 步来自 Action Expert 的梯度在骨干处截断，之后解除 Stop-Gradient 端到端联合训练。原文强调：停止时未饱和，步数翻倍误差再降约 6.5%，对数坐标下没有平台期。</p>
+
+  <h3>4. 推理流程：System 2 规划、System 1 控制</h3>
+  <ul>
+    <li><b>System 2（规划器）</b>：骨干以文本作答，每秒约一次，根据腕部视角、当前任务、已完成步骤判断当前子任务与后续步骤；连续两次答案相同才接受；已完成步骤保留为记忆。</li>
+    <li><b>System 1（控制器）</b>：骨干 + Action Expert 读取 Current subtask 生成动作块；动作请求优先级高，规划不延迟控制。</li>
+    <li><b>推理与后训练</b>：每加一个新任务，就用该任务的 Wireless UMI 演示按 85/5/10 配方从阶段②检查点继续训练；整套任务用同一配方，并保存各阶段检查点测量遗忘。</li>
+  </ul>
+
+  <h3>5. 评测与真机展示</h3>
+  <table>
+    <tr><th>项目</th><th>结果</th></tr>
+    <tr><td>具身推理（对比 Molmo2-ER，7 项公开基准）</td><td>Where2Place 领先 18 个百分点；RoboSpatial-Point 领先 27 个百分点；Molmo2-ER 在 RoboSpatial-VQ 领先 7、ERQA 领先 4；其余三项差距在 1.3 个百分点内；并保留通用 VQA 准确率</td></tr>
+    <tr><td>真机平台</td><td>双臂 AgileX Piper X + 无线夹爪，启用 RTC；准备中的数字孪生纠错循环</td></tr>
+    <tr><td>Rollout 展示六类</td><td>双臂协同（整理背包、把积木扫进簸箕）；语言指令控制（只改子任务指令，改变用哪只手、是否传递、放进哪个篮子）；对场景扰动的鲁棒性（盒子被移动四次仍跟住）；失败恢复（放错格子的 Diya 重新拿起再放对）；持续执行（盖子没对齐时多次尝试压紧、不停把桌面物体放进篮子）；长时序记忆（球藏在三个杯子之一、打乱后仍能找到并抬起）</td></tr>
+    <tr><td>演示之外的学习</td><td>真实到仿真的数字孪生：开环回放夹爪位姿 RMSE 9.8 mm；Agentic DAgger 用 Agent 接管纠错、无需人持续盯守；MimicGen 增加位姿多样性；后续计划做成多轮蒸馏的持续学习循环，RL 微调待分享</td></tr>
+  </table>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：具身推理预训练、双目标动作训练、分层推理接口（均为按原文流程整理）</h2>
+  <p class="src">原文是厂商技术报告，没有给出带编号的数学公式。下面三式是按原文描述整理的形式化表达，非原文照抄，目的是把机制说清楚而不是复刻论文定义。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 阶段① 具身推理预训练：混合语料上的下一 token 预测（按原文第「训练方案」与图 6 整理，非原文照抄）</div>
+    <div>\[ \mathcal{L}_{\text{ER}}(\theta)=-\sum_{i=1}^{N}\log p_{\theta}\big(y_i\mid x,y_{&lt;i}\big),\qquad x\sim\big(0.55\,\mathcal{D}_{\text{UMI}}+0.45\,\mathcal{D}_{\text{public}}\big) \]</div>
+    <div class="exp">说人话：把 UMI 语料和公开数据按固定比例混在一起，全部当成下一个 token 预测来训练——输出可以是子任务文本、位姿问答、图像描述，也可以是 FAST 离散动作 token。也就是说阶段①并不分「这是什么任务」，只要求模型在统一序列里学会「看腕部画面与本体状态，推出下一步该发生什么」，为后面的动作专家打底。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 阶段② 联合训练：FAST 下一 token 损失 + 流匹配损失（按原文第「训练方案」与第 2 节整理，非原文照抄）</div>
+    <div>\[ \mathcal{L}=\mathcal{L}_{\text{FAST}}+\mathcal{L}_{\text{FM}},\qquad \mathcal{L}_{\text{FM}}=\mathbb{E}_{\tau,\epsilon}\Big[\big\|v_{\phi}\big(A_t^{\tau},\tau\mid o_t,\ell,c_t,s_t\big)-\big(A_t-\epsilon\big)\big\|^{2}\Big] \]</div>
+    <div class="exp">说人话：L_FAST 是骨干对离散动作 token 的自回归交叉熵，L_FM 是 Action Expert 的流匹配去噪损失，两者等权。A<sub>t</sub> 是一个 30 步的动作块，o<sub>t</sub> 是左右腕部图像，ℓ 是任务与可选子任务文本，c<sub>t</sub> 是本体感知文本（夹爪宽度、相对位姿、运动），s<sub>t</sub> 是状态 token；τ 是流时间步，按原文每个样本抽 4 个 τ 共用一次骨干前向；训练前 500 步对骨干截断专家梯度，之后端到端。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 分层双频推理接口：规划接受条件与控制条件（按原文第「分层推理」整理，非原文照抄）</div>
+    <div>\[ s_k=\arg\max_{s\in\mathcal{S}}p_{\text{plan}}\big(s\mid v_t,\ell,h_{k-1}\big)\ \text{仅当}\ s_k=s_{k-1}\ \text{才接受},\qquad A_t\sim\pi_{\text{ctrl}}\big(\cdot\mid o_t,\ell,\text{「Current subtask: }s_k\text{」}\big) \]</div>
+    <div class="exp">说人话：System 2 每秒左右根据腕部画面 v<sub>t</sub>、任务 ℓ 和已完成步骤记忆 h 猜当前子任务 s<sub>k</sub>，但连续两次猜中同一个才真的切换，避免指令抖动；System 1 把当前子任务拼成一行文本作为条件，和观测一起送进骨干加动作专家，以更高频率产出 30 步动作块。两套频率共用同一组权重，动作请求优先，不让规划拖慢控制。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一条干净的「纯人类数据」路线，但证据以定性展示为主</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>把「动作路径零机器人数据」做成了一个可检验的完整样本</b>：11 万条双臂 UMI 轨迹、4.82 亿帧、1,087 项任务，观测/夹爪/视角与部署机器人逐项对齐，动作空间锚在夹爪 TCP，让人类演示不需要重定向就能当机器人标签。第二，<b>两阶段「先 ER 再 VLA」的工程配方很具体</b>：明确给了数据混合比例（28/12/15 与 55/45、90/10、85/5/10）、Knowledge Insulation 前 500 步截断、4 个 τ 共享一次骨干前向、5 步 Euler 推理、RTC 后训练——照着就能搭一个基线。第三，<b>双频共享权重的分层推理和 Agentic DAgger 给出了「演示之外」的入口</b>：前者用一致性阈值稳定子任务切换，后者用数字孪生让 Agent 接管纠错，思路比单纯堆遥操作数据更可持续。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>来源是厂商技术博客/报告，无 arXiv 号、未经同行评审、没有第三方复现。</b>文中所有结论都是 Neocambrian AI 自评；ER 基准里 Molmo2-ER 的数字还是对方作者公布的，不是本文独立评测（原文自己注明）。</li>
+    <li><b>真机证据以定性 Rollout 展示为主。</b>六类真机演示都是挑选出来的成功片段（双臂协同、语言指令、扰动、恢复、持续执行、长时序记忆），原文没有给出各任务的系统成功率表格、试验次数或置信区间；也没有与 π0.5／π0.7 等外部 VLA 的直接对比。</li>
+    <li><b>语言指令控制依赖人工逐条改写子任务指令。</b>「同一个 Prompt 只换子任务指令就能改变用哪只手、传不传递、放哪个篮子」很震撼，但那是把子任务文本作为 System 1 的条件输入，并不是端到端自然语言理解；System 2 是否能在真实杂扰下稳定产出正确子任务，原文只给了视频例证。</li>
+    <li><b>预训练未饱和是「自述信号」，数据集与配方未公开成可复现资产。</b>步数翻倍误差降 6.5% 的曲线只此一家；Flora 自动标注的质量、390 万监督样本的具体分布、后训练各检查点的遗忘程度都只给了概述，没有逐项消融。</li>
+    <li><b>演示之外的学习仍是「早期结果」。</b>数字孪生、Agentic DAgger、MimicGen 都还在开发中，原文写的是「早期实验结果表明规模可扩展」「将在未来分享 RL 微调」；没有定量成功率，也没有真实机器人上的纠错闭环结果。</li>
+    <li><b>单一平台与强假设。</b>只在双臂 AgileX Piper X 上演示；夹爪、相机、机位与采集设备完全一致是 UMI 的设局，换夹爪、换视角或单臂/灵巧手是否还成立都未验证；「机械臂可替换」也只是动作空间层面的主张，没有换臂实验。</li>
+  </ul>
+  <p><b>怎么用它。</b>做 VLA 的团队可以把这篇当成一张「纯人类数据路线」的设计检查表：动作空间锚点是不是工具端、采集末端与部署末端是否逐项同构、有没有先做具身推理预训练、离散与连续动作目标是否并列、新专家有没有梯度隔离、有没有回放防遗忘、部署侧有没有 RTC 之类的时间衔接。引用它的数字时，把它当「厂商自述的定性证据」而不是可复现的基准；真要对比，等它把成功率表格、数据集和纠错闭环的定量结果补上。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《我们具身智能应该是这样的，以Cambrian-0  4.6B模型为例》· 公众号 human five · 2026-12-16 · 原文 Neocambrian AI《Cambrian-0: an Embodied Foundational Model pre-trained only on handheld-gripper data》</footer>
+</div>
+</body>
+</html>
