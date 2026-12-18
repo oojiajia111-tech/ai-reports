@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimist：3 万小时数据训练的开源具身模型</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>Optimist：3 万小时数据训练的开源具身模型<span class="sub">全开源 World-Action-Value 模型 · 推理时先想象未来视频、再反推动作 · 14B LTX-2.5 视频底座 · 30,300 小时开源机器人/UMI/人手数据 · 未见机器人零样本平均成功率 51.5%（Dream-1 为 16.5%）</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-17</div>
+    <div><b>关键词</b> Optimist · World-Action-Value · 显式未来想象 · 逆动力学 IDM · 统一末端执行器动作空间 · L1 回归动作专家 · IQL 价值函数 · 零样本跨本体</div>
+    <div><b>一句话</b> 把「先想象未来、再反推动作」做成开源系统：14B 视频底座用 3 万小时开源数据 Midtraining，动作专家在统一末端执行器空间里直接 L1 回归，未见过的新机器人零样本成功率 51.5%，约为同数据训练的专有 WAM 的三倍</div>
+    <div><b>说明</b> 开源项目技术博客（maxsobolmark.com/optimist，附 GitHub 仓库），无 arXiv 号，未经同行评审、无第三方复现；第 4 节公式均为按原文流程整理的形式化表达，非原文照抄</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>多数机器人模型直接从看到的画面映射到动作，换一台机器人或换一种相机安装方式就得重新采数据。Optimist 把顺序倒过来：先让视频模型把未来几秒想象出来，再从这段想象视频里反推该执行的动作，并给这段未来打一个完成度分数。它用 18 个开源数据集约 3 万小时数据、所有动作统一到末端执行器空间来训练，在 5 种没见过的机器人配置上平均成功率达到 51.5%，而用同样的 YAM 数据训练的专有模型 Dream-1 只有 16.5%。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一个开源、先想象未来再动作的 World-Action-Value 模型</h2>
+  <p>原文是开源项目 Optimist 的技术博客（maxsobolmark.com/optimist，代码在 GitHub 的 MaxSobolMark/Optimist）。Optimist 是一个<b>完全开源的机器人策略模型</b>，作者把它归为 <b>World-Action-Value 模型（WAM）</b>：先根据历史观测和语言指令，把机器人未来会拍到的画面想象成一段视频，再把这段想象视频翻译成机器人可执行的动作（<b>Action Expert</b>），并给「这段未来能不能完成任务」打分（<b>Value Expert</b>，即状态价值 V 与未来价值 Q）。</p>
+  <p>底座是一个 14B 参数的开源视频模型 <b>LTX-2.5</b>，用约 <b>30,300 小时</b>公开可下载的机器人遥操、手持夹爪（UMI 风格）和人类第一视角数据做 Midtraining 适配。部署时只需接顶部摄像头和腕部摄像头，告诉系统两臂之间的相对位置与抓取点位置，<b>不用标定机械臂位置或相机安装角度</b>；动作在末端执行器空间输出，再由机器人自带的逆运动学求解器转成关节指令，所以全新关节构型的机器人也能直接跑。</p>
+  <table>
+    <tr><th>对比维度</th><th>典型 VLA（如 π0.5）</th><th>先前 WAM（DreamZero / VPP2 / FastWAM 等）</th><th>Optimist</th></tr>
+    <tr><td>动作表示</td><td>多为关节空间，换本体要重训</td><td>保留各自数据集的动作表示与归一化</td><td>全部统一到末端执行器位姿空间（9 种本体对齐）</td></tr>
+    <tr><td>推理时是否想象未来</td><td>否，观测直接映射动作</td><td>联合去噪 / 单步预测 / 测试时干脆不生成</td><td>先显式生成未来视频，再从这里反推动作</td></tr>
+    <tr><td>动作专家</td><td>扩散或流匹配</td><td>多为流匹配/扩散</td><td>确定性的 <b>L1 回归</b>，一次前向，行为建模负担交给视频模型</td></tr>
+    <tr><td>观测历史</td><td>常见为当前帧</td><td>多为当前观测条件化</td><td>最近 1.5 秒历史作为条件</td></tr>
+    <tr><td>未见本体零样本</td><td>基本不支持</td><td>泛化到新任务/物体/环境，未证明能控制全新机器人类型</td><td>5 种未见配置，10 项任务，平均成功率 51.5%</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">Optimist 不是「更大的动作网络」，而是<b>把「想清楚未来」和「照着未来做动作」拆成两步</b>：视频模型负责共享的物理常识，轻量动作专家只做从画面到动作的简单翻译，于是换一台机器人时，要重新学的部分被压到最小。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「直接映射动作不够泛化」推到「显式想象 + 统一动作空间」</h2>
+
+  <h3>公理一：动作随本体千差万别，但「任务怎么推进」的知识可以跨本体共享</h3>
+  <p>同是折一件 T 恤，双臂 xArm 和单臂 UR5e 的关节轨迹完全不同，但「先抓哪只袖子、往哪个方向折、什么时候松手」这些关于任务如何演进的常识，并不依赖机械臂的型号。直接学「观测到动作」的映射，会把这两类知识混在一起学；而先想象「任务如何推进」的视频，再问「要做出这段视频该发什么动作」，就把可共享的部分和依赖本体的部分分开了。作者引用 LLM 推理与 RL 里的观点：学「怎么得出答案」比直接学「答案本身」泛化更好。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">跨本体泛化的关键不是把动作网络做大，而是<b>把「预测未来」变成推理时的显式中间量</b>：未来视频与机器人形态无关，学到的是可迁移的物理先验。</div></div>
+
+  <h3>公理二：跳过想象，等于用一个网络硬扛两个复杂度截然不同的函数</h3>
+  <p>像 FastWAM 或典型 VLA 那样在推理阶段直接输出动作，模型必须隐式地同时学会「未来会怎样」与「为此该发什么指令」。视频已经把答案写得很清楚：一段机器人成功打开抽屉的视频，本身就标出了把手在哪、何时合爪、往哪个方向拉。先想象再反推，这两个函数就可以用不同的模型、不同的训练方式分别学，而且前者能用海量、不挑本体的视频预训练。作者也承认语言推理是另一条路，但通用 LLM 做这件事测试时成本高、延迟大，视频先验更现成。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">计算上的捷径（省掉想象）要以泛化能力换；<b>把难的部分交给有大规模预训练先验的模态（视频），把动作专家做简单</b>，是这套架构的基本取舍。</div></div>
+
+  <h3>公理三：通用视频模型的「逼真」不等于「可用」，没有短历史就会在新本体上产生幻觉</h3>
+  <p>未经适配的视频模型生成的视频再好看，也不能直接拿来做机器人控制——它没见过机器人数据的噪声、延迟与视角。用机器人数据 Midtraining 之后仍有问题：若不条件化观测历史，在没见过的配置上，新夹爪会消失在背景里、新机器人会融进背景、背景里突然冒出走动的人。Optimist 用最近 1.5 秒观测作为条件，并过滤掉头部摄像头会移动的数据、静态片段、失败 episode、传感器故障和画面冻结样本；数据统一对齐到 30 Hz。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">想象视频的质量是零样本能力的上限；<b>短观测历史是让视频模型「认得出自己正在控制谁」的最低条件</b>，也是数据治理（剔除不可预测的镜头运动）的直接理由。</div></div>
+
+  <h3>公理四：标签密度存在权衡——密集描述教得会、却会教出「过度乐观」</h3>
+  <p>同样一段折衬衫数据，配「折叠衬衫」这种粗标签，还是「抓住左袖、抬起左袖」这种逐动作密集标签？密集标签与视频里当前运动强相关，语言跟随和动作组合能力明显更强，在分布外场景还能继续进步；但作者发现密集标签会带来<b>破坏性的过度乐观</b>：模型编造成功的抓取、生成物理上不可行的动作。根因在数据——用 Argus 标出的「重试/恢复」片段，标签描述的是恢复动作本身，等于把失败信息泄露给了模型。解法是用 Flora 生成中等粒度的子任务标签（描述已实现的目标而非单个动作），混进训练；并把只占训练窗口不到 1% 的出错/恢复片段过采样 5 倍。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">训练信号不是越细越好：<b>标签粒度决定了模型是「学会任务」还是「背下动作」</b>；而不常见但关键的失败恢复窗口必须主动加权，否则模型只会演成功、不会救场。</div></div>
+
+  <h3>公理五：真正卡住跨本体的是逆动力学——动作必须脱离「关节怎么长」</h3>
+  <p>就算视频想象得对，把视频变成动作的逆动力学模型（IDM）仍要面对：不同机器人关节配置不同、尺寸不同、相机安装位置不同、画面里大小比例也不同。对关节建模等于把策略焊死在训练本体上；Optimist 改为在末端执行器位姿空间定义动作，用各本体公开的 URDF / MuJoCo 模型做正运动学把所有数据对齐到同一坐标系，部署时再由机器人自己的 IK 求解器落到关节。即便这样，它仍会在新本体上「动作低估」：熟悉的机械臂在画面里看着像，实际尺寸更大，模型预测的位移偏小。随机裁剪加数据增强只能部分缓解（对 xArm 这种比例独特、实际大但画面显小的本体效果差），最终靠全深度动作专家 + 本体感觉历史（上下文内自适应）+ L1 损失一起解决。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">零样本跨本体的瓶颈不在「想不出」，而在「落不下去」：<b>统一动作空间解决表示问题，全深度专家与相对位姿历史解决尺度歧义</b>，两者缺一不可。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：数据、视频底座、动作专家、价值专家与训练工程五件套</h2>
+
+  <h3>1. 数据配方：18 个开源数据集、230 万条 episode、约 30,300 小时</h3>
+  <ul>
+    <li><b>遥操作机器人</b>：12 个数据集（10 个双臂、2 个单臂），筛后约 <b>10,600 小时</b>；</li>
+    <li><b>手持夹爪（UMI 风格）</b>：5 个数据集，约 <b>15,300 小时</b>；</li>
+    <li><b>人类手部第一视角</b>：1 个数据集，约 <b>4,400 小时</b>；合计 30,300 小时、230 万个 episode。</li>
+    <li><b>清洗规则</b>：剔除头部摄像头会动的数据（移动底盘、episode 中途挪相机架）、静态片段、失败 episode、传感器记录故障、画面冻结或卡顿；统一摄像头流对齐、与状态动作同步、重采样到 30 Hz。整套处理管线开源。</li>
+  </ul>
+
+  <h3>2. 视频底座：14B LTX-2.5 的 Midtraining 与四个关键设计</h3>
+  <ul>
+    <li><b>输入组织</b>：多摄像头画面平铺拼成一条视频流，尽量贴近原视频模型的输入格式；用最近 1.5 秒观测作为条件（历史帧干净不加噪，只有未来帧加噪做监督）；历史 token 不看未来 token，只需编码一次、多次去噪复用。</li>
+    <li><b>额外条件</b>：归一化后的夹爪开合状态以 Cross-Attention 方式喂入，帮助模型知道零样本配置下夹爪的运动极限；文本编码器与 VAE 用原版，视频 Backbone 全部权重参与训练。</li>
+    <li><b>标签混合</b>：Argus 密集运动描述 + Flora 中等粒度子任务标签混合；并用 Per-Latent Conditioning，让每个 Latent 只关注与对应视频帧相关的文本，使标签粒度细于 3 秒预测窗口；出错/恢复窗口过采样 5 倍。</li>
+    <li><b>加速</b>：Parallel Decoding Distillation（PDD）把去噪压到 <b>4 步</b>、且不需要 CFG；RTX PRO 6000 单卡视频生成 302 ms，含 VAE 编码与动作预测的整个策略推理 <b>579 ms</b>。</li>
+  </ul>
+
+  <h3>3. 动作专家（IDM）：统一末端空间里的全深度 L1 回归</h3>
+  <ul>
+    <li><b>统一动作空间</b>：9 种机器人类型 + 手持夹爪的动作全部对齐到同一末端执行器位姿空间；各数据集用厂家 URDF 或 MuJoCo Menagerie 模型跑正运动学取末端位姿，再手工对齐坐标轴；部署时由机器人自带 IK 转关节空间。</li>
+    <li><b>相对位姿本体感觉（沿用 UMI 思路）</b>：1 个 token 记当前夹爪开合与两爪在彼此坐标系的位姿；另 15 个 token 覆盖最近 1.5 秒、间隔 0.1 秒的历史；输出未来 <b>3 秒、30 Hz</b> 的末端位姿与开合序列，全部以各夹爪当前坐标系表示，不依赖基座或关节构型。</li>
+    <li><b>为什么用 L1 而不是流匹配</b>：IDM 的条件是已经去噪好的未来视频，任务远比直接动作预测简单、不存在需要建模的多模态性，回归一次前向就够，训练更快、性能相当或更好；多模态建模的担子留给仍然用 Flow Matching 训练的视频模型。</li>
+    <li><b>全深度专家</b>：线性探针显示 LTX-2.5 的末端位移信息在 43%~77% 深度都稳定（R² 0.48~0.57；早期 Wan 2.2 版本在半深度见顶 0.67、四分之三处掉到 0.30），因此动作专家读所有 Block 特征；训练 episode 上 3 秒位置误差 0.92 cm 对 2.15 cm（只看前半 Block），未见 YAM 配置 1.41 cm 对 2.14 cm。</li>
+    <li><b>动作低估的三件套</b>：随机强度裁剪头部摄像头画面（数据增强）+ 全深度专家 + 本体感觉历史（上下文内自适应）+ L1 损失。</li>
+  </ul>
+
+  <h3>4. 价值专家与整体架构</h3>
+  <ul>
+    <li><b>Mixture of Transformers</b>：14B 视频 Backbone + 两个更窄的 Expert（每 Block 对应一个 Expert Layer），Expert Token 关注历史 token、未来视频 token、自身与语言指令。</li>
+    <li><b>Value Expert = V(s) + Q(s, 未来)</b>：Q Expert 看历史 + 想象出的未来给这段未来打分；V Expert 只看历史给当前状态打分；两者都以指令目标为条件、都不以动作为输入，用 Implicit Q-Learning（IQL）训练。</li>
+    <li><b>自主评估与规划</b>：上层规划用 Opus 5.5 低推理强度模式按摄像头画面生成子任务指令，子任务是否完成由小型 VLM（Inkling 2 Mini，与 Optimist 同卡）判定；测试框架借鉴 GPT-Policy 的轻量历史管理与观测循环。</li>
+  </ul>
+
+  <h3>5. 训练基础设施与关键数字</h3>
+  <table>
+    <tr><th>项目</th><th>结果 / 配置</th></tr>
+    <tr><td>算力与并行</td><td>480 个 v5e TPU 训练 14B 视频模型，全局 batch 2048；32 芯片组内 FSDP、组间数据并行；Pallas 自定义 TPU Kernel 融合 Q/K Norm 与 RoPE</td></tr>
+    <tr><td>VAE 编码解耦</td><td>视频模型训练时 VAE Encoding 占约 15% FLOPs，冻结视频模型训练专家时达 40%；编码放到可抢占的 Spot TPU 上异步写入 GCS 共享队列</td></tr>
+    <tr><td>数据加载</td><td>数据集共 38 TB；分布式 Rolling Shuffle Buffer 跨 56 台编码主机、约 170 万样本池；GCS Byte-Range Requests 只拉所需片段</td></tr>
+    <tr><td>训练进度</td><td>即使经过大规模训练，使用量仍<b>明显不到 1 个完整 epoch</b>，Loss 在对数尺度上仍未饱和</td></tr>
+    <tr><td>零样本评估</td><td>5 种未见配置：双臂 xArm（本体/环境/规模全未见）、肩装双臂 UR7e（最近训练数据是单臂 UR5e）、3 种留出 YAM（CMU 两种、Toyota Research Institute 一种，含见过与未见夹爪）</td></tr>
+    <tr><td>平均成功率</td><td>其余 10 个任务×机器人组合：<b>Optimist 51.5% 对 Dream-1 16.5%</b>；ABC 风格 YAM（最接近训练分布）两者相当，3 个任务中 Dream-1 赢 2 个</td></tr>
+    <tr><td>典型任务</td><td>双臂 xArm：整件 T 恤折叠成功率 70%、长时程打包 45%，Dream-1 两项均为 0；YAM 瓶子交接 95% 对 90%；双臂 UR7e 40% 对 0%</td></tr>
+  </table>
+  <p>作者坦白的边界：当前模型「远远不够完美」，还在征集社区在自己的机器人上试跑并回报失败情形；扩展到多未来想象、用价值函数引导策略、以动作条件化训练 Q 函数等，都列在后续工作里。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：显式想象—反推—打分、L1 动作专家、IQL 价值学习（均为按原文流程整理的形式化表达，非原文照抄）</h2>
+  <p class="src">原文是技术博客，没有编号公式；以下三式按原文描述的方法流程整理，用于理解机制，不是原文照抄的数学定义。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 显式想象驱动的动作生成（按原文第 1、4 节流程整理的形式化表达，非原文照抄）</div>
+    <div>\[ \hat{v}=G_{\phi}\big(h_{1.5s},\,l\big),\qquad \hat{a}=D_{\psi}\big(h_{1.5s},\,\hat{v}\big),\qquad \hat{Q}=Q_{\omega}\big(h_{1.5s},\,\hat{v}\big) \]</div>
+    <div class="exp">说人话：h 是最近 1.5 秒的观测历史（多相机视频 + 本体感觉 + 夹爪状态），l 是子任务语言指令。第一步用视频模型 G 把未来 3 秒的画面想象出来，得到未来视频片段 v-hat；第二步动作专家 D 只读历史和这段想象视频，直接回归出动作 a-hat；第三步 Q 专家给这段想象视频打一个「能否完成指令目标」的分数。三步各司其职：想未来靠视频先验，落动作靠简单回归，判断好坏靠价值函数。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 统一末端执行器空间里的 L1 动作专家（按原文第 7 节流程整理的形式化表达，非原文照抄）</div>
+    <div>\[ \mathcal{L}_{\text{act}}(\psi)=\mathbb{E}\Big[\big\|D_{\psi}\big(h_{1.5s},\hat{v}\big)-a^{*}_{1:3s}\big\|_{1}\Big],\qquad a^{*}\in\mathbb{R}^{T\times(d_{\text{pose}}+d_{\text{grip}})},\ T=90 \]</div>
+    <div class="exp">说人话：监督目标是未来 3 秒、30 Hz 共 90 帧的末端执行器轨迹 a*，每帧是相对当前坐标系的位姿加夹爪开合；不同本体、UMI 手持、人类数据经正运动学对齐到同一末端空间，所以同一个 D 能学多种机器人。用 L1 绝对误差而不是流匹配：条件是已经确定的想象视频，不存在多模态歧义，单次前向即可；部署时把 a-hat 交给目标机器人的 IK 求解器换成关节角度。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 用 IQL 训练的状态价值与未来价值（按原文第 8 节流程整理的形式化表达，非原文照抄）</div>
+    <div>\[ \mathcal{L}_{V}=\mathbb{E}\big[L_{2}^{\tau}\big(Q_{\text{tgt}}(s,\hat{v})-V(s)\big)\big],\qquad \mathcal{L}_{Q}=\mathbb{E}\Big[\big(r+\gamma\,V(s')-Q_{\omega}(s,\hat{v})\big)^{2}\Big] \]</div>
+    <div class="exp">说人话：Q 专家读历史 s 和想象未来 v-hat，预测「走到这个未来能拿到的回报」；V 专家只读历史 s，估计当前状态本身值多少。前者用标准回归损失学 Bellman 目标，后者用 IQL 的非对称 expectile 损失 L2 的 tau 次方（tau 大于 0.5 时更偏向高分位）向 Q 的目标靠拢，避免在没有策略采样的区域乱外推。两个专家都不把动作当输入，所以它们评的是「这段想象好不好」，正好用来给未来的搜索或强化学习提供打分器。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一条把「想象」工程化的开源路线，但仍是作者自评的博客</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>把「显式想象」做成了能跑的开源系统</b>：多数 WAM 把预测未来当辅助损失，Optimist 在推理时真的先生成未来视频再反推动作，还给出了 5 种未见机器人配置、10 项任务的零样本对比（平均 51.5% 对 16.5%），并用 xArm 上 70% 折衣、45% 打包这类具体任务把差距摆出来。第二，<b>跨本体问题被拆成了两个可操作的问题</b>：动作空间统一到末端执行器、本体感觉用相对位姿 token，让「新关节构型的机器人」在表示层面可表达；再靠全深度动作专家 + 观测历史解决尺度歧义。这套拆法对任何做跨本体策略的团队都能直接借用。第三，<b>数据与训练工程写得很实在</b>：清洗规则（剔除头部相机运动、失败片段）、标签密度的权衡与失败信息泄露、VAE 编码占 15%~40% FLOPs 的解耦、170 万样本的滚动 shuffle 池、PDD 四步蒸馏到 579 ms 推理——这些都是可复用的工程经验。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>来源是项目技术博客（maxsobolmark.com/optimist），不是经同行评审的论文，没有第三方复现。</b>没有 arXiv 号，全部数字来自作者自测；本文第 4 节三式是按原文流程整理的形式化表达，不是原文公式，不可当作正式定义引用。</li>
+    <li><b>绝对成功率仍只有一半左右，对比基线也有主场因素。</b>51.5% 是对 Dream-1 的平均值，长时程打包 45%、双臂 UR7e 只有 40%，离可靠部署还有距离；主对手 Dream-1 是专有模型且用同样的 YAM 数据训练，Fable 5.2 High 只在预算允许的部分任务上评估，没有与更多开源 VLA 做系统对照。</li>
+    <li><b>评测结果混合了上层 agent 的贡献。</b>子任务指令由 Opus 5.5 低推理强度模式自动生成，完成判定由 Inkling 2 Mini 负责，成功率里包含这套规划与判定框架的作用；作者声称「不是规划器更高级带来的差距」，但框架本身的差异仍会影响可比性。</li>
+    <li><b>训练远未收敛、覆盖有偏。</b>作者自己说 30,300 小时数据连一个 epoch 都没跑完、Loss 还没饱和，现在的分数更像下界；数据以开源双臂遥操、UMI 手持、人手为主，单臂与特殊比例本体（如 xArm）要靠泛化硬扛，1.5 秒观测历史与 3 秒动作块也属于短视设计。</li>
+    <li><b>推理成本与延迟。</b>单卡 RTX PRO 6000 上整个策略 579 ms（视频想象 302 ms），对高频动态任务偏慢；训练需要 480 个 v5e TPU、38 TB 数据和定制 JAX/TPU 内核，复现门槛不低。多未来想象、价值引导搜索、以动作条件化 Q 函数都还是「后续工作」。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做跨本体或新机器人快速上线，这篇可以当三张检查单：一是表示清单——动作是否统一到末端空间、本体感觉是否用相对位姿、相机安装变化是否被消除；二是训练清单——视频底座有没有用机器人数据 Midtraining、有没有短观测历史、标签粒度是否混合、稀有失败恢复窗口有没有过采样；三是评测清单——零样本结果是否按配置分级报告（接近训练分布 / 陌生本体）、有没有把上层规划器的贡献单独交代。真要复现，先接受一点：显式想象换来泛化，但推理延迟与训练成本都要按 14B 视频模型来算账。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Optimist：3 万小时数据训练的开源具身模型》· 公众号 human five · 2026-12-17 · 原文 maxsobolmark.com/optimist（开源项目技术博客）</footer>
+</div>
+</body>
+</html>

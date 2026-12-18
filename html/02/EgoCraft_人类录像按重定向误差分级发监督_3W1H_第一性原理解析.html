@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜10 万小时第一人称录像：能重定向的才给动作标签</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>10 万小时第一人称录像：能重定向的才给动作标签<span class="sub">EgoCraft · 10 万小时以上第一人称人类视频 + 3,318 万条具身 VQA + 约 1 万小时真机遥操 · 重定向误差分五级决定给不给动作监督 · 30 Hz、52 维统一动作向量 · RoboCasa-GR1-Tabletop 87.08% · 灵巧操作 71.3% 对 π0.5 的 31.3%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-17 · arXiv 2612.29351</div>
+    <div><b>关键词</b> 数采 · 第一人称视频 · 手腕轨迹重定向 · 动作分级 · 具身 VQA · 未来视觉预测 · 流匹配 VLA · 人机联合预训练</div>
+    <div><b>一句话</b> 把第一人称人类录像按重定向误差分成五级：误差小的给动作标签，误差大的只监督未来视觉，再加 3,318 万条具身 VQA 做语义锚定；10 万小时预训练 + 真机后训练后，RoboCasa-GR1-Tabletop 达 87.08%，真机灵巧任务 71.3% 对 π0.5 的 31.3%</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>第一人称人类视频量大、却没有机器人动作标签，视角和末端运动学也和机器人不同。EgoCraft 的做法是先用重定向误差把人类手腕轨迹分成五级：误差小的才给动作监督，误差大的只监督未来视觉预测，再配上 3,318 万条具身问答做语义锚定；然后把人类视频与真机遥操按 1:1 联合预训练。结果在 RoboCasa-GR1-Tabletop 达 87.08%，真机灵巧操作 71.3%，而 π0.5 只有 31.3%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一份带质量分级的第一人称预训练语料 + 一个联合学三种监督的 VLA</h2>
+  <p>论文《EgoCraft: A Recipe for Turning Human Experience into Robot Skills》（Yan Huang、Linqing Zhong、Yang Zhao 等 21 位作者，arXiv 2612.29351v1，cs.RO，2026-12-17 提交）问的是：第一人称人类视频怎么才能真的变成机器人技能，而不是简单混进训练集。它给出的答案分两层——数据层是一条把原始录像自动加工成三类互补监督的管线，模型层是一个用这些异构监督端到端联合训练的 VLA。</p>
+  <p>语料总量：<b>超过 10 万小时</b>第一人称人类录像、<b>3,318 万条</b>具身 VQA 对、<b>1,479 万</b>个 episode，另加约 <b>1 万小时</b>真机遥操（AgiBot G02，末端为 SP-90D 平行夹爪或 20 自由度 WUJI 灵巧手 Gen 1 / Gen 2）；6 个开源数据集（EgoDex、DROID、Fractal、BridgeData V2、GenieSim、LIBERO）因标注不全，只用于未来视觉预测、不给动作标签。</p>
+  <table>
+    <tr><th>监督类型</th><th>标签来源</th><th>进哪条损失</th><th>作用</th></tr>
+    <tr><td>动作监督</td><td>人类手腕轨迹经重定向 + 真机遥操关节/末端数据</td><td>动作流匹配损失</td><td>教策略「怎么动」</td></tr>
+    <tr><td>未来视觉预测</td><td>当前帧与 1 秒后帧的 DINOv3 特征，不需动作标注</td><td>视觉流匹配损失</td><td>教模型「世界会怎么变」，顺便吃下无动作视频</td></tr>
+    <tr><td>具身 VQA</td><td>相机内参投影双腕轨迹 + Qwen3.5-35B-A3B 生成场景/定位答案</td><td>交叉熵损失</td><td>低数据时加速语言与空间 grounding</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这篇的核心不是「用更多人类视频」，而是<b>按重定向可信度给每条数据发不同的监督证</b>：能重定向的练动作，不能的练视觉，再拿问答补语义——数据入口从「要不要收」变成「收进来练哪一头」。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「人类视频没有可靠动作标签」推到「联合预训练胜过分期」</h2>
+
+  <h3>公理一：第一人称视频没有可靠动作标签，视角与运动学也不同于机器人，只能按可信度分级接入</h3>
+  <p>人类录像里有丰富的手-物交互与环境，但没有关节角，手型、相机机位、末端执行器都和机器人不同。若把重定向出来的手腕轨迹无差别当动作标签，误差大的样本会把动作分支带偏。EgoCraft 用速度级全身逆运动学把人手腕轨迹映射到 G02 机器人本体，再用正运动学反推实际位姿、逐帧算误差，按中位误差分五级：只有 L1、L2 两级给动作监督，L3 到 L5 只保留视觉预测监督，Failed 直接丢弃。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">数据接入不该是二元的「能用 / 不能用」：<b>同一个视频可以按标签可信度进入不同的损失</b>，低质量动作从动作分支移出去，画面本身仍然有用。</div></div>
+
+  <h3>公理二：重定向误差是「末端贴合度」问题，必须用带杠杆臂的位姿误差来量</h3>
+  <p>手腕转 1 度，手腕位置几乎不动，指尖却可能偏出好几厘米；头部偏 1 度，工作空间边缘偏离更大。论文的误差公式对位置误差与旋转误差按杠杆臂加权、取左右手与头部三者最大值（手腕到指尖 207 mm，头部到工作空间 500 mm）。统计下来：L1（0~20 mm）占 22.53%、L2（20~30 mm）占 33.47%、L3（30~50 mm）占 28.21%、L4（50~100 mm）占 11.62%、L5（100~250 mm）占 3.09%、Failed 1.08%。也就是说，只有约 56% 的人类片段够格拿动作标签。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">只测位置会高估精度：<b>误差要按「最差的那个连杆」算</b>；分级阈值就是动作监督的质量闸门，也是人类数据与机器人数据之间可比较的尺子。</div></div>
+
+  <h3>公理三：语义锚定在低数据时最值钱，数据一多就被动作监督追平</h3>
+  <p>具身 VQA 共训练消融（GenieSim 3.0、同一数据池）显示：只用 10% 演示数据时，加 VQA 让 Instruction 套件成功率从 37.5% 提到 51.2%（+13.7 点）、Robust 套件从 21.9% 提到 33.5%（+11.6 点）；到 30% 数据时差距缩到约 2~3 个点。具体任务上，低数据时增益集中在颜色、尺寸、指令改写、相机位姿与初始位姿扰动这些需要语言与空间对齐的维度。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">VQA 的角色是<b>低数据先验</b>而不是长期主监督：它帮模型更快把指令对上场景，等下游数据够了，收益自然让位给动作与视觉损失。</div></div>
+
+  <h3>公理四：未来视觉预测的真正价值是把「无动作标注的视频」变成训练数据</h3>
+  <p>四种训练配方对比：只做动作预训练 + 后训练 26%；只在后训练阶段加视觉预测反而掉到 15%；在有标注数据上做动作 + 视觉联合预训练 25%（几乎不变）；再加上无动作视频一起做联合预训练，成功率升到 35%、步骤完成度 63.1%。分任务看，bread to toaster 从 36% 到 64%，stack bowls 从 48% 到 60%。作者据此下结论：视觉预测的核心贡献是扩大可用数据，而非在已有标注上直接加分。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">同一份视频能喂两条损失，<b>视觉预测是让「没有动作标签的人类/开源/仿真视频」进入预训练的入场券</b>；只在后训练阶段加它，反而不如不加。</div></div>
+
+  <h3>公理五：人类与机器人数据要同一阶段混着练，分期训练会互相覆盖</h3>
+  <p>预训练配方对比：1:1 联合单阶段平均成功率 49.0%、步骤完成度 79.2%；先人类后机器人分期只有 29.0%，甚至低于两个单源模型，bread to toaster 常常无法开始操作。后训练阶段也保留人类数据：仅机器人 44%，1:1 混合 84%，5:1 混合掉到 36%——反转的 U 形曲线。在躯干高度、俯仰扰动下，混合后训练把成功率从 47.5% 提到 77.5%。但另有一处反例：把人类手部表示从「只用手腕」细到「手腕 + MANO 手部关节」，灵巧任务成功率从 23.0% 掉到 12.0%。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">联合不是「多源就赢」而是<b>配比与粒度都要试</b>：1:1 混入人类视频能同时提升常规与扰动鲁棒性，但更细的人手表示会因遮挡与运动学差异反而伤灵巧操作。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：五步数据管线、统一 52 维动作空间、三路损失与联合训练配方</h2>
+
+  <h3>1. 数据管线：从原始录像到三类监督</h3>
+  <ul>
+    <li><b>运动标注</b>：有立体视频 + IMU 的记录用 ORB-SLAM3 估世界系下头部相机位姿；自研 Maniformer 从多相机观测恢复每只手 21 个关键点；手腕位姿表达在头部相机系，头部轨迹串联各帧。</li>
+    <li><b>语义标注</b>：自研 VLM（Maniformer）做时间分割并生成字幕，产出 episode 级任务指令、子任务描述、原子技能标签；把「Other / unavailable」片段视为无有效操作。</li>
+    <li><b>统一观测</b>：头部图像 + 可选左右腕图像 + 语言指令，全部 resize + padding 到 448×448 保持宽高比；缺腕部视图填空白图并在 backbone 输入里 mask。</li>
+    <li><b>动作构造</b>：轨迹重采样到 30 Hz，动作块 H=30 步（1 秒控制时域）；状态存当前位姿，动作编码相对当前位姿的变化，夹爪宽度/手指角度保持绝对值；52 维共享向量 [左臂平移 3 + 旋转 3 + 末端 20，右臂同构]；WUJI 灵巧手填满 20 个通道，SP-90D 只用第一通道，人类录像只用 12 个手腕通道；embodiment mask 屏蔽不可用通道。</li>
+    <li><b>重定向分级</b>：One-Euro filter 平滑头部与手腕位置、SO(3) 滤波旋转；经固定偏移映射到 G02 头部与手臂末端连杆；速度级全身 IK（带关节位置/速度限制）求解，再用正运动学重建实际位姿，逐帧算误差、求 episode 中位误差分级。</li>
+    <li><b>具身 VQA</b>：9 种问题模板、3 组（场景理解 / 物体定位 / 手部运动）；双腕用相机内参投影到头部图像，保留双腕在画面内的连续片段、丢短于 40 帧的片段、每 episode 最多采 5 个中间帧；场景与定位答案由 Qwen3.5-35B-A3B 生成，手部运动答案直接由投影手腕轨迹计算，再用模型校验剔除不一致问答对。</li>
+  </ul>
+
+  <h3>2. 模型骨架：VLM 主干 + 冻结 DINOv3 目标 + 约 3 亿参数 Joint DiT</h3>
+  <ul>
+    <li><b>视觉-语言主干</b>：Qwen3.5-VL-4B 编码观测与指令得条件 c<sub>t</sub>，保留原生语言头用于 VQA 交叉熵。</li>
+    <li><b>视觉目标</b>：冻结 DINOv3-ViT-S 把 1 秒后的头部帧编码为 196×384 的潜在特征。</li>
+    <li><b>Joint DiT</b>：约 300M 参数，把 state 槽、噪声视觉特征、噪声动作块拼成 1+N+H 个 token，8 个 block，每 block 4 层 cross-attention 逐层条件于主干 c<sub>t</sub> + 1 层 joint self-attention 耦合动作与画面；流时间用 AdaLN 调制。</li>
+    <li><b>监督感知样本路由</b>：动作+视觉样本、仅视觉样本、仅 VQA 样本混在同一批；仅视觉样本绕过 state/action 编码器，用可学习占位 embedding 填空，占位 token 只参与 joint self-attention，推理时始终用真实编码器。</li>
+  </ul>
+
+  <h3>3. 训练配方与样本路由</h3>
+  <table>
+    <tr><th>路由</th><th>数据来源</th><th>参与损失</th></tr>
+    <tr><td>D<sub>A</sub></td><td>机器人遥操 + 人类 L1~L2（约 56%）</td><td>动作流匹配 + 视觉流匹配</td></tr>
+    <tr><td>D<sub>V</sub></td><td>人类 L3~L5 + 无动作标注开源/仿真视频</td><td>只算视觉流匹配（动作损失 mask）</td></tr>
+    <tr><td>D<sub>Q</sub></td><td>静态具身 VQA 样本</td><td>只算交叉熵</td></tr>
+  </table>
+
+  <h3>4. 关键结果</h3>
+  <table>
+    <tr><th>评测</th><th>结果</th></tr>
+    <tr><td>仿真基准</td><td>RoboCasa365 平均成功率 58.56%；RoboCasa-GR1-Tabletop（24 任务、24,000 演示、16×H200）后训练 50K 步达 <b>87.08%</b>；100K 预训练 + 20K 后训练步的 82.42%，VLM 基线要到 40K 步才 82.00%，约 2 倍收敛加速</td></tr>
+    <tr><td>真机零样本规模效应（G02 + SP-90D，100 条指令、每规模 500 次试验）</td><td>30K 小时 → 100K 小时：整任务成功率 35.4% → 41.0%；至少成功过一次的任务 57 → 66；覆盖 ≥半数任务的能力类别 4 → 8；五次全成功的任务 75K 时 13 个、100K 时 23 个</td></tr>
+    <tr><td>真机 Few-shot（4 任务，25/50/75/100 条示范）</td><td>EgoCraft 演示 25 → 34%、50 → 49%、100 → 76%；基线用满 100 条：π0.5 42%、OpenWAM 38%、LDA 3%（50 条即超过所有基线）</td></tr>
+    <tr><td>真机灵巧操作（6 任务，G02 + WUJI Gen 1/2）</td><td>整任务成功率 <b>71.3%</b> 对 π0.5 的 31.3%；部分完成度 76.0 对 39.7；扫垃圾任务抓取后代夹爪成功率 87% 对 41%</td></tr>
+    <tr><td>真机长时程（4 任务、8~9 个计分阶段）</td><td>task progress score 72.6 对 22.6；整任务成功率 30%（12/40）对 5%（2/40）；首次失败前连续完成阶段数 6.1 对 1.5</td></tr>
+  </table>
+  <table>
+    <tr><th>消融</th><th>结果</th></tr>
+    <tr><td>动作分级</td><td>所有恢复轨迹都用动作监督 22% → 只用 L1~L2 50%；bread to toaster 从 12% 提到 64%</td></tr>
+    <tr><td>具身 VQA</td><td>10% 数据时 Instruction +13.7 点、Robust +11.6 点；30%~90% 数据时差距缩到约 2~3 点</td></tr>
+    <tr><td>视觉预测</td><td>仅动作 26%；仅后训练加视觉 15%；有标注联合 25%；联合 + 无动作视频 <b>35%</b></td></tr>
+    <tr><td>人机配比</td><td>预训练 1:1 联合 49.0% 对分期 29.0%；后训练 仅机器人 44% / 1:1 混合 84% / 5:1 混合 36%</td></tr>
+    <tr><td>手部表示粒度</td><td>仅手腕 23.0% 对 手腕 + MANO 手部关节 12.0%（步骤完成度 46.5 对 37.3）</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三组公式：头部相机系下的相对动作、带杠杆臂的重定向误差、三路联合损失</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 头部相机系下的目标位姿与相对动作（原文 Eq. 1~3）</div>
+    <div>\[ \mathbf{T}^{H_t}_{E}(t+k)=\big[\mathbf{T}^{W}_{H}(t)\big]^{-1}\mathbf{T}^{W}_{E}(t+k),\qquad \Delta\mathbf{p}_{t+k}=\mathbf{p}_{t+k}-\mathbf{p}_{t},\qquad \Delta\mathbf{r}_{t+k}=\log\!\big(\mathbf{R}_{t+k}\mathbf{R}_{t}^{\top}\big)^{\vee} \]</div>
+    <div class="exp">说人话：把世界系里 t+k 时刻的末端位姿，左乘 t 时刻头部相机位姿的逆，换成「以当下视角为原点」的目标位姿——镜头怎么动，监督始终以当前画面为准。再对相邻时刻取平移差和旋转差（旋转用旋转矩阵的 log 映射成旋转向量），得到与绝对位置无关的相对动作。这样人类手腕和机器人夹爪的动作才是同一个坐标系里的同类量，再拼上左右臂共 52 维（平移 3 + 旋转 3 + 末端 20 通道，每臂）。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 带杠杆臂的重定向误差与五级分档（原文 Eq. 4）</div>
+    <div>\[ E_{i}=\max_{e\in\{\text{L},\text{R},\text{head}\}}\Big[d_{e,i}+2L_{e}\sin\!\big(\theta_{e,i}/2\big)\Big] \]</div>
+    <div class="exp">说人话：对左右手和头部每个末端 e，误差等于位置偏差 d 加上旋转偏差 θ 换算出的弧长——2L sin(θ/2) 就是把转角按杠杆臂 L 折成末端位移，手腕到指尖取 207 mm、头部到工作空间取 500 mm。三者取最大，代表这一帧里最对不上的那个连杆。episode 中位误差落在 0~20 mm 为 L1、20~30 mm 为 L2（这两级给动作监督），30~50、50~100、100~250 mm 为 L3~L5（只留视觉监督），超过 250 mm 或 IK 在 5% 以上帧不收敛为 Failed 直接丢弃。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 动作、视觉、问答三路联合损失（原文 Eq. 5、8、9、10、11）</div>
+    <div>\[ \mathcal{L}=\lambda_{A}\mathcal{L}_{A}+\lambda_{V}\mathcal{L}_{V}+\lambda_{Q}\mathcal{L}_{Q},\qquad \mathcal{L}_{A}=\mathbb{E}\big\|\mathbf{v}^{a}_{\theta}-(\mathbf{A}_{t}-\boldsymbol{\epsilon}_{a})\big\|_{2}^{2},\qquad \mathcal{L}_{V}=\mathbb{E}\big\|\mathbf{v}^{z}_{\theta}-(\mathbf{z}_{t+\Delta}-\boldsymbol{\epsilon}_{z})\big\|_{2}^{2} \]</div>
+    <div class="exp">说人话：总损失是三路加权和。动作项让学生预测的速度场去拟合「加噪动作块指向真实动作块」的流匹配目标，只在有效 embodiment 通道和非 padding 时间步上平均；视觉项同理，目标 z 是冻结 DINOv3 对 1 秒后头部帧的潜在特征，tau=0 是纯噪声、tau=1 是数据，tau 从偏向噪声的 shift Beta 采样；问答项是标准的下一 token 交叉熵，由主干原生的语言头在 Qwen3.5-VL-4B 上直接算。三路各管一种能力：动作教怎么动，视觉教世界怎么变，问答教语言和空间怎么对齐。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：一份可复用的数据分级配方，但细粒度人手表示与 OOD 精细操作仍没解决</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>「按重定向误差分级发监督证」是可直接抄的数据闸门</b>：用带杠杆臂的位姿误差把人类片段分成五级，L1~L2 约 56% 进动作分支，L3~L5 只进视觉分支，Failed 1.08% 丢弃；消融里仅这一步就把真机成功率从 22% 拉到 50%。第二，<b>把「人机联合预训练」的配方讲清楚了</b>：预训练 1:1 联合 49.0% 远高于分期 29.0%，后训练仍要保留 1:1 人类数据（84% 对仅机器人 44%），且在躯干/俯仰扰动下把成功率从 47.5% 提到 77.5%——对想用人类视频补机器人数据的团队很有参考价值。第三，<b>三路监督各有用处也各有限度</b>：VQA 在 10% 低数据时加 13.7 点、高数据只剩 2~3 点；视觉预测单独加反而掉分，只有搭配无动作视频才涨到 35%——这些消融把「什么时候该加什么」说清楚了。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>更细的人类手部表示反而伤灵巧操作（23.0% → 12.0%），作者也没能归因。</b>论文承认这部分下降里，有多少来自第一人称视频中手指被遮挡导致的手姿估计误差、多少来自人手与机器人灵巧手的运动学差异，尚不清楚；要解决需要更精确的动作恢复和更能描述手-物交互的动作表示。也就是说，现阶段这套管线对「手腕级」动作有效，对「手指级」动作还没打通。</li>
+    <li><b>依赖大模型与重工程，复现门槛高。</b>标注链上有 ORB-SLAM3、自研 Maniformer、Qwen3.5-35B-A3B、Qwen3.5-VL-4B、冻结 DINOv3；预训练语料是 10 万小时、1,479 万 episode 的量级，后训练也要 16×H200、batch 256。中小团队几乎不可能原样复现，只能借它的分级思路与配比结论。</li>
+    <li><b>真机评测规模偏小、基线偏少。</b>真机 Few-shot 每任务 25 次试验，长时程每任务只有 10 次；Few-shot 只对比 π0.5、OpenWAM、LDA 三个基线，灵巧与长时程只对比 π0.5；零样本规模实验每任务每规模 5 次。部分数字（如 100K 整任务 41.0%、30K 35.4%）按 500 次试验统计，绝对精度仍有很大提升空间。</li>
+    <li><b>OOD 精细末端阶段仍是边界。</b>抹果酱任务两个策略都没能把罐盖盖回去；折衣服所有模型都很少完成最终放置；论文自己把「数据规模、多样性与监督质量如何平衡」列为开放问题，没有给答案。</li>
+    <li><b>动作分级阈值依赖 G02 本体与 SP-90D / WUJI 末端。</b>207 mm / 500 mm 的杠杆臂、30 mm 的分级线都是按这套本体定的；换机器人、换夹爪后这套阈值是否还成立，论文没有给跨本体验证。本文只依据正文与摘要，未核对附录中的全部超参与 58.56% 的细表。</li>
+  </ul>
+  <p><b>怎么用它。</b>做第一人称数据采集与 VLA 预训练的团队，可以把这篇当「人类视频接入机器人训练」的检查单：一是分级——你的重定向误差怎么量、阈值怎么定、哪些片段只配拿视觉监督；二是三路监督——动作、未来视觉、具身问答各自解决什么、在数据量多大时该加；三是配比——人机同一阶段按 1:1 混训，后训练也别把人类数据全撤掉。别指望它解决灵巧手：手指级动作还需要更好的手姿估计与交互表示，论文自己也把这条列为下一步。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《EgoCraft: A Recipe for Turning Human Experience into Robot Skills》· arXiv 2612.29351v1（2026-12-17）· cs.RO</footer>
+</div>
+</body>
+</html>

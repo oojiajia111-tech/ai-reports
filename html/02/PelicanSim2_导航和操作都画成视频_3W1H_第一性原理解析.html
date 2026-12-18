@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜把导航和操作都画成视频：一个世界模型模拟器统一四种具身任务</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>把导航和操作都画成视频：一个世界模型模拟器统一四种具身任务<span class="sub">Pelican-Sim 2.0 · 三流扩散 Transformer（RGB / 航点 / 操作骨架）· 四种条件预测 · 三阶段渐进训练 · Agentic Keyframe Memory · WorldOracle 五项第一、SV 领先 5.53~10.53 · HTEWorld 64.50 · TriWorldBench 三视图一致性 87.68</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-17 · arXiv 2612.28983</div>
+    <div><b>关键词</b> 训练数据 · 世界模型模拟器 · 视觉动作表示 · 三流扩散 Transformer · 任务掩码整流流 · 三阶段训练 · 关键帧记忆 · 仿真数据生成</div>
+    <div><b>一句话</b> 把全局移动画成航点、把局部操作画成手臂骨架，与 RGB 观测对齐进同一个视频空间，用一个三流 DiT 按任务掩码联合预测；三阶段训练把通用视频先验逐步对到具身场景，WorldOracle 五个设置全部第一，HTEWorld 64.50 超 WEM 3.02 分</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>具身智能需要大量交互数据，但真机采集和反复试错都很贵。Pelican-Sim 2.0 把导航的航点、操作的手臂骨架和观测画面都渲染成视频，用一个三流扩散 Transformer 按任务掩码统一预测动作与画面，再用三阶段训练把通用视频先验逐步对齐到具身场景。它还加入关键帧记忆模块维护长时程场景状态。结果 WorldOracle 五个设置全部第一，HTEWorld 得分 64.50，超过最强基线 3.02 分。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：把「动作」也渲染成视频，让一个世界模型同时当导航、驾驶、操作、移动操作的模拟器</h2>
+  <p>论文《Pelican-Sim 2.0: A Unified World Model Simulator for Open-World Embodied Interaction》（Shilong Zou、Qinghua Xing、Guoze Sun 等 17 位作者，北京人形机器人创新中心 X-Humanoid WFM System Group，arXiv 2612.28983v1，cs.RO / cs.CV，2026-12-17 提交，附项目页）。它是一个生成式<b>世界模型模拟器</b>：给定初始观测和指定的动作或指令，预测接下来会发生的视觉后果，覆盖导航、自动驾驶、机器人操作、移动操作四类场景。</p>
+  <p>核心设计是<b>共享视频空间</b>：一条视频片段被拆成三条时间对齐的流——观测 <b>V</b>（RGB 画面）、航点 <b>W</b>（把未来路径投影到当前画面的视频，用于导航/驾驶）、操作骨架 <b>M</b>（把关节配置经正运动学投影到相机画面、夹爪开合用颜色编码的视频，用于固定基座操作）。模型是一个三流 Mixture-of-Transformers 扩散 Transformer（RGB 专家用 Cosmos-Predict2.5 初始化），按任务只激活需要的流，用注意力掩码控制谁能看谁。</p>
+  <table>
+    <tr><th>条件预测模式</th><th>输入</th><th>输出</th><th>作用</th></tr>
+    <tr><td>图像条件视频预测</td><td>初始观测 V<sub>0</sub></td><td>未来 RGB</td><td>无动作标注也能学视觉动力学</td></tr>
+    <tr><td>动作条件视频预测</td><td>V<sub>0</sub> + 完整动作流 W 或 M</td><td>未来 RGB</td><td>给定动作，预测画面后果</td></tr>
+    <tr><td>联合观测-动作预测</td><td>V 与动作的前缀</td><td>RGB 与动作一起续写</td><td>移动操作这类配对数据</td></tr>
+    <tr><td>视频到动作转换</td><td>观测 RGB 序列</td><td>航点视频或骨架视频</td><td>从画面反推控制</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它把「动作」从低维向量变成<b>和画面同构的视频信号</b>：导航路径是画在地面/画面上的航点，操作是投影到镜头里的手臂骨架；于是「预测世界」和「预测动作」可以在同一个扩散去噪框架里，用同一套掩码规则按任务切换。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「真机试错太贵」推到「统一视频空间 + 三阶段 + 记忆」</h2>
+
+  <h3>公理一：动作进不了同一个生成空间，就吃不掉无标注与单域数据</h3>
+  <p>真机采集和反复执行候选动作的成本很高，世界模型是替代方案；但要把世界模型从局部操作扩到开放世界，必须同时有可组合的控制表示、能利用异构监督、以及持久的场景上下文。Pelican-Sim 2.0 让控制与 RGB 帧在像素层对齐：预测共享的 RGB 目标，就能从无标注视频和只有单类标注的数据里学；过去帧保留场景变化记录，可当长时程物体状态的视觉证据。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">动作表示若不能与观测共享同一个空间，<b>无动作标注的视频、只有路径的导航数据、只有手臂的操作数据就只能各训一个模型</b>；统一到视频空间，才能用一套参数吃四类数据和四种任务。</div></div>
+
+  <h3>公理二：全局移动与局部操作可以几何组合，所以动作要被拆成可独立开关的流</h3>
+  <p>航点渲染随智能体前进/转向而变（驾驶把未来 3D 航点用相机内外参投影到当前画面，室内导航在自中心视角把路径画在地平面）；操作骨架则把关节与夹爪按正运动学投影到相机。关键几何事实：相机刚体固定在基座上时，世界到相机与基座到世界的变换乘积是常数，所以<b>改变基座路径只会改变场景视角，不会改变手臂投影</b>；用固定外置相机时才需要重投影手臂，而且所选路径必须让目标进可达范围。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">把动作拆成「航点流 + 操作流」两支，<b>移动操作就可以由两支组合出来</b>；这也是 Stage 3 能只用少量联合标注数据就学会组合交互的前提。</div></div>
+
+  <h3>公理三：监督是异构且缺失的，同一个模型必须能按任务屏蔽「不可见的条件」与「不预测的目标」</h3>
+  <p>训练数据里有无标注视频、只有路径的导航/驾驶数据、只有手臂的操作演示，而联合标注的移动操作轨迹最稀缺。论文用任务掩码：每个任务 m 定义条件区域 K<sub>m</sub> 与目标区域 U<sub>m</sub>，用注意力掩码决定 RGB token 与动作 token 谁能读谁（例如动作条件预测时目标 RGB 可读动作条件前缀、动作条件 token 不读目标 RGB），再用任务掩码的 rectified flow 只在目标位置算速度损失，条件潜变量保持干净。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">多源训练的统一办法不是把数据拼一起，而是<b>让「谁读谁、在哪算损失」由任务掩码决定</b>；同一次前向可以只训一种流，也可以同时续写 RGB 与动作。</div></div>
+
+  <h3>公理四：联合标注稀缺时，把能力分阶段长出、比直接单阶段硬训更划算</h3>
+  <p>论文的对照：相对直接单阶段训练，三阶段渐进（先 RGB 视觉动力学 → 再单一动作锚定 → 最后航点+操作成对控制）把 WorldOracle-Core 验证集 SV Score 提到 78.29（+3.66），HTEWorld EWMScore 从 60.54 提到 64.50（+3.96）。纯 RGB 样本在三个阶段里都走图像条件预测，动作标注只在对应阶段加进来。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">数据不全时，<b>训练顺序本身就是一种监督</b>：先让 RGB 专家学会视角变化与物体交互，再用动作专家去锚定控制，最后才学组合，比一开始就要求联合预测稳定得多。</div></div>
+
+  <h3>公理五：长时程任务里「离开再回来」会让初始帧变成过期信息，需要显式记忆</h3>
+  <p>机器人走开再回来时，初始帧可能显示的是物体的旧位置。论文加 Agentic Keyframe Memory（AKM）：视觉-语言 agent 维护已访问场景的结构化记录，把每个被操作对象的最新观测状态链到支撑关键帧；预测下一片段时按当前指令与视角检索最多 4 张参考图（≤3 张指令引导 + 1 张视角引导），再用门控的并行记忆注意力注入 RGB 专家的中间块。WorldOracle-Long 验证集上 AKM 带来 +1.81 SV（到 63.28）。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">长时程一致性不是靠更长的上下文窗口硬扛，而是<b>把「物体现在在哪、哪一帧能证明」外置成可检索的关键帧</b>，再让模型按需读回来。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：三流表示、任务掩码 DiT、三阶段训练、关键帧记忆</h2>
+
+  <h3>1. 三流输入与几何投影</h3>
+  <ul>
+    <li><b>片段表示</b>：配对控制写作 (W, M)，完整输入 X=(V, W, M)；预测 V-hat 的条件分布写作 p(V 的未来 | V<sub>0</sub>, W, M, c)。</li>
+    <li><b>航点流 W</b>：每帧从当前位姿渲染；驾驶场景把未来 3D 航点投到图像平面，室内导航在自中心视角把路径画在地平面；导航/驾驶用 (V, W)。</li>
+    <li><b>操作流 M</b>：对记录的关节配置做正运动学，把 3D 关节与夹爪连杆投影到观测相机，白画布上渲染骨架，夹爪开合度用颜色编码，裁剪缩放与 RGB 一致；固定基座操作用 (V, M)，移动操作三者全用。</li>
+  </ul>
+
+  <h3>2. Tri-stream DiT 与跨流可见性</h3>
+  <ul>
+    <li><b>专家</b>：RGB 专家采用 Cosmos-Predict2.5 架构初始化；航点、操作两个专家从 Stage 1 适配后的 RGB 检查点初始化，权重经线性插值匹配形状并重缩放。</li>
+    <li><b>编码</b>：每条活跃流由共享视频编码器编成潜变量，沿通道维拼二值掩码区分条件帧（1）与预测目标（0）；各专家各自算 Q、K、V，沿 token 维拼接所有活跃流的 K/V 做联合自注意力。</li>
+    <li><b>跨流规则</b>：流内条件 token 只看条件前缀、目标 token 看全流；跨流<b>动作专家只与 RGB 通信</b>，两个动作专家之间靠 RGB 流传话；按任务切换「动作能否读 RGB 的哪些部分」。</li>
+    <li><b>几何感知损失加权</b>：对 M 提取手臂/夹爪前景掩码，对 W 提取帧间变化与转向掩码，膨胀后时空池化到潜变量网格，两个权重图相乘、无标注权重为 0；超参 λ<sub>W</sub>=1、λ<sub>M</sub>=5。</li>
+  </ul>
+
+  <h3>3. 三阶段渐进训练</h3>
+  <table>
+    <tr><th>阶段</th><th>新增监督</th><th>活跃流</th><th>学到什么</th></tr>
+    <tr><td>Stage 1 视觉动力学</td><td>RGB 序列</td><td>(V)</td><td>从 Cosmos-Predict2.5 对通用与具身视频做图像条件预测，学视角变化、机器人运动、物体交互</td></tr>
+    <tr><td>Stage 2 动作锚定</td><td>单一控制</td><td>(V,W) 或 (V,M)</td><td>三专家全训；导航/驾驶配 RGB+航点、操作配 RGB+骨架，四种任务全部施加</td></tr>
+    <tr><td>Stage 3 组合交互</td><td>成对控制</td><td>(V,W,M)</td><td>加入 BEHAVIOR-1K 移动操作类别（同步 RGB/航点/操作）与单控制混合，联合预测同时监督基座与手臂</td></tr>
+  </table>
+
+  <h3>4. 训练数据与基准</h3>
+  <ul>
+    <li><b>操作</b>：真实为 RealSource World（RealmanRobot）、RoboMIND、AgiBot World（含 AgiBot DexHand 子集）；仿真为 RoboTwin、LIBERO、ManiSkill3、RoboCasa。</li>
+    <li><b>导航</b>：ReplicaCAD、HSSD 场景中渲染轨迹；<b>驾驶</b>：WOD-E2E（Waymo 端到端驱动开放数据集）；<b>移动操作</b>：BEHAVIOR-1K 与 2025 BEHAVIOR Challenge 示范。</li>
+    <li><b>评测</b>：WorldOracle（AgiBot G2 的 Core/Policy/Long + YAM 的 Core/Long 五个设置）、HTEWorld（300 条多轮轨迹、10 个 BEHAVIOR-1K 任务）、WorldSimProbe（RoboTwin 上 T1 校准/T2 覆盖/T3 来源行为/T4 grounding）、TriWorldBench（500 episode、50 个双臂任务）。</li>
+  </ul>
+
+  <h3>5. Agentic Keyframe Memory（AKM）</h3>
+  <ul>
+    <li><b>记忆构建</b>：VLM agent 处理头部相机视频片段并更新记录——每个被操作对象有持久标识符、身份描述、最新观测状态与支撑关键帧；拒绝重复/退役标识符与集合外图片引用。</li>
+    <li><b>检索</b>：指令引导——归一化 TF-IDF 余弦算对象相关性与场景相关性，取正分最高的 2 个对象帧 + 1 个场景帧；视角引导——40×30 缩略图归一化互相关找最相似历史视图，取其后一个片段；每片段最多 4 张参考图。</li>
+    <li><b>注入</b>：参考帧预先编码为干净 VAE 潜变量，RGB 专家冻结后在 timestep 0 处理并缓存第 4、8、12、16、20、24、28 块的自注意力输入；门控记忆分支以并行注意力读取缓存特征，投影用冻结权重 + rank-128 更新，通道 gate 初始化为 1、标量 α 初始化为 0（先保持基座预测）；记忆适配器在三阶段训练之后单独训练，三个专家全部冻结。</li>
+    <li><b>历史扰动</b>：训练时对近期历史潜变量按「一半不加噪、一半 U(0,0.25) 噪声」扰动，初始锚点与关键帧保持干净。</li>
+  </ul>
+
+  <h3>6. 关键数字</h3>
+  <table>
+    <tr><th>基准</th><th>结果</th></tr>
+    <tr><td>WorldOracle（SV Score，单视图均值）</td><td>G2 Core <b>78.73</b>（+5.53）、G2 Policy <b>69.74</b>（+7.17）、G2 Long <b>73.14</b>（+10.53）、YAM Core <b>78.45</b>（+9.24）、YAM Long <b>63.74</b>（+9.01）；五个设置全部第一，最大增益在 G2 Policy 的物理状态正确性（50.21 → 77.94）</td></tr>
+    <tr><td>HTEWorld</td><td>EWMScore <b>64.50</b>，超 WEM（Wan2.2）3.02 分；16 项指标里 15 项领先，指令遵循 89.79 对 82.00、背景一致性 90.73 对 87.92</td></tr>
+    <tr><td>WorldSimProbe</td><td>Overall <b>62.38</b>（+5.38 对 LingBot-VA）；T2 覆盖 79.30（+17.10）、T3 来源行为 76.67（+12.27）；<b>弱项</b> T1 校准 36.90（低于 Ctrl-World 52.40）、T4 grounding 56.63（低于 70.00）</td></tr>
+    <tr><td>TriWorldBench（79 份提交）</td><td>三视图一致性 <b>87.68</b>、任务对齐 <b>87.65</b> 均为第一；TWB-Score 69.66 排第 14，时间一致性 64.25 弱于 LinearEWM 73.10</td></tr>
+    <tr><td>消融</td><td>三阶段相对单阶段：Core 验证 SV 提高 3.66、EWMScore 提高 3.96；AKM：Long 验证 SV 提高 1.81</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三组公式：任务掩码联合注意力、掩码整流流与几何加权损失、门控记忆注意力</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 任务掩码的联合自注意力（原文 Eq. 4）</div>
+    <div>\[ \mathbf{Y}^{s}=\mathrm{softmax}\!\Big(\frac{\mathbf{Q}^{s}\mathbf{K}^{\top}}{\sqrt{d}}+\mathbf{B}^{s}_{m}\Big)\mathbf{U},\qquad \mathbf{B}^{s}_{m,ij}=0\ \text{若查询 } i \text{ 可读 key } j,\ \ -\infty\ \text{否则} \]</div>
+    <div class="exp">说人话：每个活跃流 s 用自己的 Q 去乘所有流拼起来的 K，但加一个由任务 m 决定的掩码矩阵 B：允许读的位置加 0，不允许读的位置加负无穷，softmax 后权重就是 0。比如动作条件视频预测时，目标 RGB token 不能读动作条件 token；联合预测时大家互相都能读。这样同一套注意力权重不动，只改掩码就能在四种条件预测模式间切换。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 任务掩码的整流流与几何加权速度损失（原文 Eq. 6~8）</div>
+    <div>\[ \tilde{\mathbf{Z}}^{s}=\mathbf{Z}^{s}+\mathbf{P}^{s}_{m}\odot\sigma_{s}\big(\boldsymbol{\epsilon}^{s}-\mathbf{Z}^{s}\big),\qquad \mathbf{v}^{s}=\boldsymbol{\epsilon}^{s}-\mathbf{Z}^{s},\qquad \ell_{s}=\frac{\sum_{i}\mathbf{P}^{s}_{m,i}\,\omega^{s}_{i}\big\|\hat{\mathbf{v}}^{s}_{\theta,i}-\mathbf{v}^{s}_{i}\big\|_{2}^{2}}{C\cdot\sum_{i}\mathbf{P}^{s}_{m,i}\,\omega^{s}_{i}} \]</div>
+    <div class="exp">说人话：只对目标区域 P<sub>m</sub> 为 1 的位置加噪并监督速度，条件区域保持干净；RGB 与动作各自采噪声水平，两个动作流用同一个噪声水平。损失按 C（潜变量通道数）和有效权重归一，ω 是几何感知权重：操作流在手臂/夹爪前景处权重高，航点流在帧间变化与转向处权重高，无标注位置权重为 0。总损失是 L<sub>m</sub> 里乘以任务是否预测 RGB 与各动作流权重（λ<sub>W</sub>=1、λ<sub>M</sub>=5）后相加。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 门控关键帧记忆注意力残差（原文 Eq. 13）</div>
+    <div>\[ \Delta\mathbf{H}^{\ell}_{k}=\alpha_{\ell}\,\mathbf{g}_{\ell}\odot\tilde{\mathbf{W}}^{\ell}_{O}\,\mathrm{Attn}\!\Big(\tilde{\mathbf{W}}^{\ell}_{Q}\mathbf{H}^{\ell}_{k},\ \tilde{\mathbf{W}}^{\ell}_{K}\mathbf{F}^{\ell}_{k},\ \tilde{\mathbf{W}}^{\ell}_{V}\mathbf{F}^{\ell}_{k}\Big),\qquad \tilde{\mathbf{W}}=\mathbf{W}+\mathbf{B}\mathbf{A} \]</div>
+    <div class="exp">说人话：在 RGB 专家第 4~28 块中的 7 个块上，当前 token H 额外去查一次缓存的参考关键帧特征 F（来自初始帧与检索到的对象/场景帧）；输出残差按通道 gate g 和标量 α 缩放后，加在该块自注意力输出之前。所有投影 W-tilde 都是冻结的原投影 W 加一个可训练的 rank-128 低秩更新 BA；α 初始为 0，所以训练一开始模型完全保持原预测，再慢慢学会用记忆。没有有效关键帧时残差为 0。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：统一世界的画面模拟很能打，但物理精确性与时间一致性仍是短板</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>「动作即视频」的统一空间是可复用的工程范式</b>：航点投影与骨架投影都是几何可算的，三条流共享一个 VAE 与一个联合注意力，就能把导航、驾驶、操作、移动操作四类任务塞进同一个模型；WorldOracle 五个设置全第一、HTEWorld 16 项里 15 项领先，说明这套表示在视觉后果预测上确实有竞争力。第二，<b>任务掩码 + 三阶段训练解决了「数据不全怎么训」的问题</b>：注意力掩码决定谁能读谁，掩码整流流决定在哪算损失；三阶段相对单阶段 Core SV +3.66、EWMScore +3.96，对多源异构训练很有参考价值。第三，<b>AKM 把长时程记忆外置成可检索的关键帧</b>：TF-IDF 对象/场景相关 + 缩略图互相关视角匹配 + 秩 128 门控注入，α 初始为 0 保持基座预测，Long 设置 +1.81，这套「记忆模块不破坏基座」的做法值得借鉴。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>它是学习式视觉模拟器，不保证物理精确。</b>论文明确写：不强制精确的物理状态转移，也不保证生成轨迹无碰撞、可执行；把视频到动作转换预测的路径真正放到机器人上跑，还需要额外映射到可行的机器人指令。也就是说，它目前更适合「预测画面后果」，不是开箱即用的物理仿真器。</li>
+    <li><b>基座移动 + 固定外置相机时要重投影，且路径必须可达。</b>刚体固连相机下改基座路径不影响手臂投影，但固定外置相机时独立改动路径需重投影手臂，且所选路径要让目标进入可达范围；这个几何约束对实际部署的可用性有限制。</li>
+    <li><b>控制校准与交互接地弱于部分基线。</b>WorldSimProbe 的 T1 校准只有 36.90（Ctrl-World 52.40、LingBot-VA 48.00），T4 grounding 56.63（Ctrl-World 70.00）——预测画面好看不等于对动作幅度和方向敏感、也不等于懂无接触时物体该保持静止。</li>
+    <li><b>时间一致性与综合排名不占优。</b>TriWorldBench 三视图一致性与任务对齐两项第一，但时间一致性 64.25 明显弱于 LinearEWM 73.10，TWB-Score 69.66 在 79 份提交里只排第 14，作者自己把时间一致性列为待改进。</li>
+    <li><b>下游用途尚未验证、关键规模未报告。</b>作者把「用生成轨迹做虚拟交互数据的价值、用候选动作后果预测来给策略规划与评估」列为进一步评测方向，说明「拿它造训练数据喂策略」还没实证；文中也没有给出各数据集样本量、模型参数量、训练算力与去噪步数/推理延迟。AKM 训练时记忆由 VLM agent 构建、评测时改为从生成历史直接检索，存在训练-评测差异；检索预算固定每片段最多 4 帧。</li>
+  </ul>
+  <p><b>怎么用它。</b>做世界模型或数据生成的团队，这篇可以当三张单子：表示单子——动作能不能和观测共享同一个视频空间、能不能拆成可组合的流；训练单子——任务掩码怎么定义、分几阶段、几何权重怎么给；评测单子——别只看单一榜单总分，对照 WorldOracle（视觉后果）、WorldSimProbe（动作校准）和 TriWorldBench（视觉质量）分别看，它的短板恰好在后两项。真要用它造数据，先自己补做「生成轨迹 → 策略训练」的下游实证，论文还没给出这一步的结论。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Pelican-Sim 2.0: A Unified World Model Simulator for Open-World Embodied Interaction》· arXiv 2612.28983v1（2026-12-17）· 北京人形机器人创新中心 X-Humanoid WFM System Group</footer>
+</div>
+</body>
+</html>

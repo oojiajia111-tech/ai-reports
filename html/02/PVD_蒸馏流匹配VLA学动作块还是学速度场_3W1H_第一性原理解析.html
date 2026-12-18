@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜蒸馏流匹配 VLA：该学动作块，还是该学生成它的速度场？</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>蒸馏流匹配 VLA：该学动作块，还是该学生成它的速度场？<span class="sub">Path-wise Velocity Distillation（PVD）· 冻结教师只当速度查询器 · 在学生自己的求解器轨迹上回归 · ManiSkill 4 步 +9.9 / 8 步 +10.1 点 · Meta-World +12.0 点 · CALVIN 平均链长 4.479 追平教师 4.474 · 两步求解器时失败</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-17 · arXiv 2612.27871</div>
+    <div><b>关键词</b> 模型性能 · 流匹配 VLA · 策略蒸馏 · 速度场监督 · DAgger · 求解器轨迹 · 动作专家 · π0.5</div>
+    <div><b>一句话</b> 同架构同尺寸的教师-学生配对下，让学生在自己求解器访问到的中间状态上回归冻结教师返回的速度（PVD），比模仿教师采出的动作块（DAgger）在 ManiSkill 高 9.9~10.1 点、Meta-World 高 12.0 点、CALVIN 平均链长 4.479 追平教师；但训练/部署只用两步求解器时会崩</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>流匹配 VLA 靠多步求解器轨迹生成动作。把强化学习调优过的教师蒸馏给学生时，常见做法是让学生模仿教师最终采出的动作块；这篇论文问：该学那个动作，还是该学学生成它的速度场？它提出 PVD，让学生在自身的求解器中间状态上回归冻结教师返回的速度。在 ManiSkill、Meta-World、CALVIN 上，PVD 比动作块标签的 DAgger 高约 10 到 12 个百分点，CALVIN 上追平教师，但两步求解器下会失败。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：把「蒸馏动作块」换成「蒸馏速度场」的一条路径监督</h2>
+  <p>论文《Outcome or Process? Rethinking Supervision for Flow-Matching VLA Policies》（Zesen Wang、Ruixiao Zhu、Wei Chen、Ruihao Xiao、Xinhai Sun，arXiv 2612.27871v1，cs.AI / cs.RO，2026-12-17 提交）。流匹配 VLA 的策略通过求解器轨迹生成动作：从噪声出发，反复在中间状态评估条件速度场并积分，最后从终点读出动作块。论文指出：一个最终动作块只是教师计算的积分结果，无法唯一决定教师的局部速度场，也决定不了它的中间计算。</p>
+  <p>于是它提出 <b>PVD（Path-wise Velocity Distillation，路径速度蒸馏）</b>：学生用当前参数在环境里执行、跑自己的 K 步求解器；教师<b>不跑自己的求解器</b>，只在学生的每个求解器状态（观测 o、中间状态 x<sub>k</sub>、求解时刻 τ<sub>k</sub>）上被查询，返回该处的速度；学生回归这些速度标签。对照方法 DAgger 则是教师从学生的 rollout 噪声跑完整求解器、返回最终动作块，学生用动作块当目标做条件流匹配。两者共享同一个在线 DAgger 设定、同一批数据、同一训练曝光。</p>
+  <table>
+    <tr><th>维度</th><th>DAgger（动作块标签）</th><th>PVD（速度标签）</th></tr>
+    <tr><td>每块监督点数</td><td>1 个（单个 τ、单个终点动作块）</td><td>K 个（每次查询一个求解器状态）</td></tr>
+    <tr><td>监督目标</td><td>学生自己构造的插值目标 a<sup>T</sup> − x<sub>0</sub></td><td>冻结教师在查询处返回的速度 v<sub>T</sub>(o, x<sub>k</sub>, τ<sub>k</sub>)</td></tr>
+    <tr><td>查询状态在哪</td><td>独立噪声与教师动作块的插值线上</td><td>学生自身求解器实际访问的轨迹上（detach）</td></tr>
+    <tr><td>教师计算</td><td>每块跑一次完整 K 步求解器（每步一次顺序调用）</td><td>每块一次批量查询 K 个速度（教师调用减少 K 倍）</td></tr>
+    <tr><td>学到什么</td><td>教师动作分布线性插值场的条件期望</td><td>教师速度场在各查询点本身（零损失当且仅当两者处处相等）</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这篇不提出新模型，而是指出蒸馏里的一个被忽略的选择：<b>终点动作块是欠定的「结果」，速度场才是决定求解器怎么走的「过程」</b>；把监督从结果换成过程，学生就得到一条条中间状态上的约束。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「动作块不唯一确定速度场」推到「两步求解器为什么会崩」</h2>
+
+  <h3>公理一：最终动作块只是积分结果，无法唯一确定教师的局部速度场</h3>
+  <p>给定观测 o 与终点动作块 a<sup>T</sup>，求解器沿途经过哪些中间状态、每个状态上教师的速度是多少，有无数种组合。论文的命题（Appendix D）说清楚：在 L-Lipschitz 教师场下，可以用学生求解器轨迹上的残差界住终点动作块的偏差，但反过来不成立——终点一致时中间求解器状态仍可自由漂移。速度标签把学生的中间状态与教师逐点绑住，动作块标签做不到。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">蒸馏监督的价值不止在精度，还在<b>约束了求解器沿途走哪条路</b>；只对齐终点，等于放弃了中间过程的可控性。</div></div>
+
+  <h3>公理二：动作块标签的总体极小化子不是教师的速度场，而是一个线性插值边际场</h3>
+  <p>对 DAgger 损失做识别分析：它的总体极小化子是给定当前插值点 x<sub>τ</sub> 与观测 o 时 a<sup>T</sup>−x<sub>0</sub> 的条件期望 u*，其权重按 x 到 τa 的距离高斯衰减——这正是标准高斯与教师动作分布在独立耦合下的线性插值边际速度场。它只有在教师自身的采样分布恰好满足该场时才等于教师在相同状态返回的速度；否则学生学到的是另一个场。而 PVD 损失在查询点处处为零当且仅当学生速度等于教师速度，极小化子就是教师速度场本身。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">「模仿教师采样出的动作」和「模仿教师这个函数」是两回事：<b>动作块标签识别的是教师分布的一个导出场，不是教师本身</b>；过程标签识别的才是教师函数。</div></div>
+
+  <h3>公理三：标签噪声/方差也不同——动作块目标是单样本无偏估计，速度标签是确定函数</h3>
+  <p>论文给出方差分析：DAgger 目标 a<sup>T</sup>−x<sub>0</sub> 是 u* 的单样本无偏估计，条件方差在 τ=0 处等于教师动作分布的全部扩散度；而 PVD 标签 v<sub>T</sub> 是查询的确定函数，条件方差为零。在 Meta-World、CALVIN 这类多峰操作任务上，这两套目标同时改变识别与方差；在 ManiSkill 的 pick-and-place 上教师分布接近点质量，u* 退化为 (a<sup>T</sup>−x)/(1−τ)，DAgger 目标方差也是零，因此 ManiSkill 上的增益只能归因于识别——而 PVD 在这三个基准上全都领先。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">即便把「多给几个点」这种密度因素排除，<b>目标来源本身（速度还是动作）就是一半以上的增益</b>：消融里目标切换贡献 3 项差异的一半以上，在 ManiSkill 高于位置因素。</div></div>
+
+  <h3>公理四：速度标签必须打在学生自己的求解器状态上，网格越细越贴近教师轨迹</h3>
+  <p>若在固定插值网格上打速度标签（interpolant-velocity 对照），学生只在自己没遇到的点上被监督；PVD 查的是学生求解器实际访问的 x<sub>k</sub>。离散误差分析：从同一噪声出发，第一步偏差 x<sub>1</sub><sup>S</sup>−x<sub>1</sub><sup>T</sup> 等于残差 r<sub>0</sub> 的 1/K，网格越细第一步越靠近教师轨迹；到终点动作块的偏差可由沿途残差累计界住（Lipschitz 条件）。学生求解器链式过程不反传梯度，中间状态 detach，但轨迹随参数变化每块重新采样。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">监督要在<b>学生实际会走到的地方</b>给；把教师速度打在学生轨迹上，比把教师速度打在固定插值线上更有效（消融：查询位置换到求解器轨迹 4 步 +4.4 点）。</div></div>
+
+  <h3>公理五：过程监督的前提是教师在那些步数上本身有效，所以两步求解器会崩</h3>
+  <p>PVD 的优势随求解步数缩小：seed 0 上 8 步 +12.2、4 步 +2.2、2 步 −39.7。两步时教师自身成功率只有 34.1%，PVD 学生只有 44%~48%，低于未训练 Base 的 54.1%，而 DAgger 仍保持 80% 以上；仅把部署步数降到两步不能解释失败，因为两步部署下 DAgger 仍可工作（65.2% 对 65.6% 无明显下降）。Meta-World 在 5 步训练的学生放到 8 步部署也从 75.0% 掉到 49.6%。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">速度标签约束的是<b>教师可靠区域内的局部场</b>：教师自己在该步数下都算不准时，回归它的速度等于把错误逐点学走；跨部署步数时学生访问到未标注状态，也会失真。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：共享 DAgger 循环、PVD 训练步、三基准实验与单因子消融</h2>
+
+  <h3>1. 实验设定：同架构同尺寸配对</h3>
+  <ul>
+    <li><b>模型</b>：全部为 π0.5 类 VLA（视觉-语言主干 + 流匹配动作专家）。教师是 RLinf 发布的 RL 调优 FlowSDE 检查点；学生从与教师配对的公开 SFT Base 检查点初始化；两者同架构同尺寸（含动作专家），每基准独立一对，只训练动作专家（208 个 tensor）。</li>
+    <li><b>基准</b>：ManiSkill-25 Main（25 个 pick-and-place 变体，320 固定 reset，另有 320 held-out reset、1,024 分层组合、6 个 OOD 条件共 300 episode）；CALVIN ABC-D 官方 D 集（1,000 条五子任务链）；Meta-World MT50（50 任务 × 10 变体、500 配对 episode）。</li>
+    <li><b>训练协议</b>：两方法共享——全局 batch 8，每个学生 80,000 个新采集动作块，10,000 次 AdamW 更新，chunk 不复用，β=0（学生自己行动）；优化器 AdamW，lr 7.91e-6，β=(0.9,0.95)，weight decay 0.01，梯度裁剪 1.0（沿用 RLinf 发布配置，未调参）。</li>
+    <li><b>求解步数</b>：ManiSkill 与 CALVIN 学生 K=8、Meta-World K=5；教师查询网格同步 K=8 / 8 / 5；动作视野与执行前缀 8/5、5/5、5/5；种子 ManiSkill 0/1/2、CALVIN 0/1/2、Meta-World 0/1。</li>
+  </ul>
+
+  <h3>2. PVD 一步训练怎么走（Algorithm 1）</h3>
+  <ul>
+    <li>学生用当前参数在环境 rollout 得到观测 o<sup>S</sup> 与 rollout 噪声 x<sub>0</sub><sup>S</sup>，跑自己的 K 步前向欧拉求解器，记录中间状态 x<sub>k</sub><sup>S</sup>；</li>
+    <li>把 K 个查询 (o<sup>S</sup>, x<sub>k</sub><sup>S</sup>, τ<sub>k</sub>) 批量送给冻结教师，得到 K 个速度标签（教师不跑求解器）；</li>
+    <li>在环境中执行从 x<sub>K</sub><sup>S</sup> 解码的动作块；</li>
+    <li>计算路径速度损失（式 1）并对中间状态 detach、对教师标签 stop-gradient，一步 AdamW 更新学生。</li>
+  </ul>
+
+  <h3>3. 主结果（80k 动作块）</h3>
+  <table>
+    <tr><th>方法</th><th>ManiSkill 训练8步/部署4步</th><th>ManiSkill 训练8步/部署8步</th><th>Meta-World 5步</th><th>CALVIN 平均链长</th></tr>
+    <tr><td>Base（SFT）</td><td>60.9</td><td>53.8</td><td>55.0</td><td>3.746</td></tr>
+    <tr><td>DAgger</td><td>75.8 ± 2.1</td><td>72.7 ± 2.1</td><td>60.7 ± 6.4</td><td>4.299 ± 0.010</td></tr>
+    <tr><td><b>PVD</b></td><td><b>85.7 ± 1.2</b></td><td><b>82.8 ± 0.3</b></td><td><b>72.7 ± 3.3</b></td><td><b>4.479 ± 0.025</b></td></tr>
+    <tr><td>PVD − DAgger</td><td>+9.9 ± 2.6</td><td>+10.1 ± 1.8</td><td>+12.0 ± 3.1</td><td>+0.180 ± 0.016</td></tr>
+    <tr><td>教师</td><td>87.5</td><td>84.4</td><td>76.4</td><td>4.474</td></tr>
+  </table>
+  <p>补充数字：ManiSkill 五个检查点平均 +10.4（4 步）/ +12.5（8 步）；held-out 320 reset 上 +9.9 / +9.1，1,024 分层组合上 +15.5 / +14.0；OOD（seed 0、8 步、300 episode）PVD 51.7% 追平教师 51.7%，DAgger 39.7%，Base 29.3%。Meta-World 两种子分别 +9.8 / +14.2，16/50 任务两种子均提升、39/50 不差、1 个任务两种子均退化；1,000 配对 episode 里 PVD 独胜 179、DAgger 独胜 59。CALVIN 五子任务链完整完成率 78.8% 对 73.4%，增益随链位置从 +1.6 递增到 +5.4。</p>
+
+  <h3>4. 单因子消融（ManiSkill seed 0，80k）</h3>
+  <table>
+    <tr><th>变体</th><th>每块点数</th><th>教师信号</th><th>查询状态</th><th>部署 4 步</th><th>部署 8 步</th></tr>
+    <tr><td>DAgger</td><td>1</td><td>动作块</td><td>插值线</td><td>73.4</td><td>70.3</td></tr>
+    <tr><td>八点控制</td><td>8</td><td>动作块</td><td>插值网格</td><td>74.1</td><td>76.3</td></tr>
+    <tr><td>插值速度控制</td><td>8</td><td>速度</td><td>插值网格</td><td>81.9</td><td>82.5</td></tr>
+    <tr><td><b>PVD</b></td><td>8</td><td>速度</td><td>学生求解器轨迹</td><td><b>86.3</b></td><td><b>82.5</b></td></tr>
+    <tr><td>教师 rollout 行为克隆</td><td>1</td><td>动作块</td><td>插值线</td><td>77.5</td><td>72.8</td></tr>
+  </table>
+  <ul>
+    <li><b>三项差异分解</b>（4 步 / 8 步）：监督密度 +0.6 / +5.9；目标来源 +7.8 / +6.3（占 DAgger→PVD 差距一半以上）；查询位置 +4.4 / 0。</li>
+    <li><b>成本</b>：教师调用从 720,000 次降到 80,000 次（每块批处理），但全节点 GPU-h 三个基准分别高 +17%（75.50 对 64.50）、+41%（63.99 对 45.46）、+25%（33.31 对 26.74）。</li>
+    <li><b>在线采集控制</b>：同一份 20,000 观测缓冲离线训练（frozen-rollout）下 PVD 仍领先 DAgger（20k 时 +7.8 / +15.6）；教师 rollout 行为克隆 77.5 / 72.8，高于 DAgger 但低于 PVD 8.8 / 9.7 点——说明优势不只来自在线采集。</li>
+  </ul>
+
+  <h3>5. 失败点</h3>
+  <ul>
+    <li><b>两步求解器训练/部署</b>：PVD 各检查点 44%~48%，低于 Base 54.1%；DAgger 仍高于 80%，差距 −39.7 点；教师自身两步仅 34.1%。</li>
+    <li><b>跨步数部署</b>：Meta-World 5 步训练的学生放到 8 步部署，PVD 从 75.0 掉到 49.6（DAgger 65.2 保持）；ManiSkill 4→8 步两训练步数下成功率均降 3.8 点。</li>
+    <li><b>success_at_end 在 4 步部署</b>：均值 −1.46 且区间跨零（+3.44 / −0.94 / −6.88 三种子），说明「曾成功过」与「最终保持成功」在部分设置下不一致。</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Fourth</span>三组公式：前向欧拉求解器与 PVD 损失、DAgger 动作块损失、DAgger 的总体极小化子</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 前向欧拉求解与 PVD 路径速度损失（原文 Eq. 1、3）</div>
+    <div>\[ x_{k+1}=x_{k}+\Delta\tau_{k}\,v_{\theta}\big(o,x_{k},\tau_{k}\big),\qquad \mathcal{L}_{\text{path}}=\frac{1}{K}\sum_{k=0}^{K-1}\Big\|v_{\phi}\big(o^{S},\operatorname{sg}[x^{S}_{k}],\tau_{k}\big)-\operatorname{sg}\big[v_{T}\big(o^{S},x^{S}_{k},\tau_{k}\big)\big]\Big\|_{2}^{2} \]</div>
+    <div class="exp">说人话：学生在真实环境踩到的观测 o<sup>S</sup> 上，从噪声 x<sub>0</sub> 出发，按均匀网格的 K 步前向欧拉一路积分；每一步问冻结教师「在这个中间状态、这个时刻，你的速度是多少」，再让学生在同一处的速度去拟合它。sg 表示不回传梯度：既不穿过学生的采样轨迹，也不穿过教师；但学生的轨迹随参数更新后每次重新采样。一个动作块得到 K 个监督点，教师只被查询一次批量速度，不用自己跑求解器。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · DAgger 的动作块标签损失（原文 Eq. 2 与附录 B）</div>
+    <div>\[ \mathcal{L}_{\mathrm{DAgger}}=\Big\|v_{\phi}\big(o^{S},x_{\tau},\tau\big)-\big(a^{T}-x_{0}\big)\Big\|_{2}^{2},\qquad x_{\tau}=(1-\tau)\,x_{0}+\tau\,a^{T} \]</div>
+    <div class="exp">说人话：教师从学生同一份 rollout 噪声出发跑自己的 K 步求解器，得到一个最终动作块 a<sup>T</sup>；学生这边则抽一个独立噪声 x<sub>0</sub>、一个插值时刻 τ（按 Beta(1.5,1) 偏向噪声端采样，τ=0.999(1−s)），在两个端点之间线性插值出 x<sub>τ</sub>，让学生预测速度去拟合「从噪声指向教师动作块」的方向 a<sup>T</sup>−x<sub>0</sub>。每块只在一个 τ 上算一次损失——这就是被对比的「结果标签」。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · DAgger 的总体极小化子是线性插值边际速度场（原文 Eq. 4）</div>
+    <div>\[ u^{\star}(o,x,\tau)=\mathbb{E}\big[a^{T}-x_{0}\,\big|\,x_{\tau}=x,\,o\big]=\frac{\mathbb{E}_{a\sim p_{T}(\cdot\mid o)}\big[w_{\tau}(x,a)\,(a-x)\big]}{(1-\tau)\,\mathbb{E}_{a\sim p_{T}(\cdot\mid o)}\big[w_{\tau}(x,a)\big]},\qquad w_{\tau}(x,a)=\exp\!\Big(-\frac{\|x-\tau a\|_{2}^{2}}{2(1-\tau)^{2}}\Big) \]</div>
+    <div class="exp">说人话：DAgger 损失教学生拟合的，不是教师的函数 v<sub>T</sub>，而是这个贝叶斯加权平均 u*：教师可能采出的所有动作块 a 按「离当前插值点 x 多远」做高斯加权，权重 w<sub>τ</sub> 越靠近的权重越大。它等价于标准高斯与教师动作分布做独立耦合后的线性插值速度场——只有教师自己的采样恰好满足这个场时，u* 才等于 v<sub>T</sub>。而 PVD 损失在查询点为 0 当且仅当学生速度处处等于教师速度，识别的就是教师速度场本身。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：把蒸馏标签选对了，但只在配对仿真里验证、步数一少就失灵</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>它把「蒸馏到底学什么」这个问题讲清楚了</b>：终点动作块是欠定的积分结果，速度场才是决定求解器怎么走的函数；识别分析还给出 DAgger 的总体极小化子 u* 与教师速度场 v<sub>T</sub> 的关系——这是一条可以写进任何流匹配蒸馏教程的结论。第二，<b>实验设计干净</b>：教师学生同架构同尺寸、同一批数据、同一训练曝光（80k 块、10k 更新）、同种子，再用单因子消融把每块 1 点与 K 点、动作与速度、插值线与学生轨迹拆开，结果是目标来源贡献最大（+7.8 / +6.3）、密度其次（+0.6 / +5.9）、位置第三（+4.4 / 0）。第三，<b>三个基准方向一致</b>：ManiSkill +9.9 / +10.1、Meta-World +12.0、CALVIN 平均链长 +0.180 且完整五子任务链 78.8% 对 73.4%，OOD 条件下 PVD 51.7% 直接追平教师——在 ManiSkill 上甚至 20k 检查点就超过 DAgger 到 80k 的所有检查点。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>只在仿真里验证，没有真机迁移。</b>三个基准都是仿真（ManiSkill、Meta-World、CALVIN），论文也承认未在真实机器人上评估；真实环境中噪声、延迟、动作执行误差会不会改变结论，尚未知。</li>
+    <li><b>教师被限定为同架构同尺寸的 RL 检查点，学生从配对 Base 初始化。</b>只训练动作专家（208 tensor），不涉及视觉语言主干；教师的血统、学生更小、特权输入教师、学生不从配对 Base 初始化等情形都没有测；论文自己把这些列为未检验的假设。</li>
+    <li><b>两步求解器时直接失败、跨步数部署会掉。</b>PVD 在两步下 44%~48%（低于未训练 Base 54.1%，DAgger 80%+），教师自身两步也只有 34.1%；Meta-World 5 步训练的学生在 8 步部署从 75.0 掉到 49.6。意味着 PVD 只在「教师可靠区域内、查询密集处」有效，部署时的求解步数必须与训练匹配。</li>
+    <li><b>「速度标签为什么赢」仍开放。</b>论文原话「Why the velocity label wins is open.」在 ManiSkill 上目标方差无法解释（两种标签条件方差都是零），只能归因于识别；作者还提出可能在某些情形下速度标签反而更弱，但没有实证。</li>
+    <li><b>算力成本更高、统计基础偏弱。</b>教师调用次数减少了 K 倍，但全节点 GPU-h 在三基准都上升（+17% / +41% / +25%）；主消融是 ManiSkill 单种子，Meta-World 只有 2 个种子、区间只是探索性种子级 t 区间；「动作块标签打在学生求解器状态」这一格未测；success_at_end 在 4 步部署上为 −1.46 且区间跨零。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在用 RL 调优过的流匹配 VLA 当教师、要给小模型或快部署模型做蒸馏，这篇给的操作建议很直接：别只给学生最终动作块，让教师在学生自己的求解器中间状态上报速度；同时用单因子对照确认你的增益来自目标而非多给几个点。但先测试你的部署步数：如果最终要两步求解，这套方法现在会失败；如果部署步数与训练一致、教师在该步数下本来就强，这是目前性价比很高的一次改动——代价是训练算力上升、教师查询需要批量组织。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Outcome or Process? Rethinking Supervision for Flow-Matching VLA Policies》· arXiv 2612.27871v1（2026-12-17）· cs.AI / cs.RO</footer>
+</div>
+</body>
+</html>
