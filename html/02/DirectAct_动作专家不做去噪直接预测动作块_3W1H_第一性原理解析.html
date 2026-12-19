@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜DirectAct：动作专家不做去噪，直接预测整个动作块</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>DirectAct：动作专家不做去噪，直接预测整个动作块<span class="sub">保留主干与动作专家原架构 · 动作内容嵌入置零、时间条件固定 · 单次前向监督完整动作块 · RoboTwin 91.03 vs 十步流匹配 91.26（仅差 0.23 点）· 动作专家提速 7.74~9.47× · 整策略提速 1.19~1.98× · 多路线示范时会平均化失败</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-17 · arXiv 2612.29037</div>
+    <div><b>关键词</b> 模型性能 · 流匹配 · 动作专家 · 直接预测 · 动作块 · 去噪 · MeanFlow · Endpoint FM · RoboTwin · LIBERO</div>
+    <div><b>一句话</b> 动作专家不必迭代去噪：把动作内容嵌入置零、时间固定为 0 后直接监督完整动作块，单次前向在 RoboTwin 只落后十步流匹配 0.23 个百分点、LIBERO 反超，真机任务持平；动作专家快 7.74~9.47 倍，但同一场景有多条示范路线时确定性回归会掉 15 个点</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>流匹配 VLA 和世界动作模型的动作专家，惯常要迭代去噪十步才产出一个动作块。DirectAct 问了一个反直觉的问题：把动作内容嵌入置零、把时间条件固定住，直接监督完整动作块行不行？在两个模型架构上，它用一次前向就追平十步流匹配：RoboTwin 上只差 0.23 个百分点，LIBERO 上反超，真机四任务 88.5% 对 89.5%，动作专家提速 7.74 到 9.47 倍。代价是同一场景有多条示范路线时，确定性回归会把两条路平均掉。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一个把动作专家的条件清空、直接回归动作块单次前向的确定性方法</h2>
+  <p>论文《DirectAct: Action Experts Can Just Predict the Action Chunk without Denoising》（Yuanhao Guo、Junhao Tan、Hejun Zhang、Boxuan Dong、Bin Xiao、Junyi Hu、Zhenxiong Tan、Weihao Yu；北京大学、南方科技大学、新加坡国立大学；arXiv 2612.29037v1，cs.RO / cs.LG，2026-12-17 提交，28 页，代码 github.com/iPPLab/DirectAct）。</p>
+  <p>背景是：世界-动作模型（WAM）与视觉-语言-动作模型（VLA）里的流匹配动作专家，通常从噪声出发迭代去噪、积分出一条求解器轨迹，最后得到动作块。DirectAct 追问——能不能省掉迭代，直接预测动作块，同时不损失控制性能？它的做法简单到反直觉：<b>完全保留条件主干与动作专家的原架构，把投影后的动作内容嵌入置零，时间条件固定，直接用机器人演示的完整动作块监督专家输出</b>。没有噪声采样、没有速度积分、没有教师蒸馏，只有一次前向。</p>
+  <p>作者在两个 Mixture-of-Transformers（MoT）模型上做同架构、同数据、同训练预算的对照：一个是以视频预测为辅助目标的 <b>Fast-WAM</b>（RoboTwin 2.0，50 个双臂任务），一个是基于 π0.5 的 <b>π-style VLA</b>（LIBERO 四个套件）；并在 4 个真机 Franka 任务上验证。比较对象包括十步流匹配、一步积分、MeanFlow 与 Endpoint FM。</p>
+  <table>
+    <tr><th>方法</th><th>动作专家输入</th><th>时间条件</th><th>预测目标</th><th>专家调用次数 N</th></tr>
+    <tr><td>Flow Matching</td><td>含噪动作 x_t</td><td>t</td><td>瞬时速度</td><td>10</td></tr>
+    <tr><td><b>DirectAct</b></td><td>零动作内容嵌入（位置编码仍保留）</td><td>固定 0</td><td>动作块本身</td><td><b>1</b></td></tr>
+    <tr><td>MeanFlow</td><td>含噪动作 x_t</td><td>t 与 t−r</td><td>平均速度（需方向导数）</td><td>1</td></tr>
+    <tr><td>Endpoint FM</td><td>噪声 ε</td><td>固定 1</td><td>端点速度（等价于噪声条件化残差回归）</td><td>1</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">DirectAct 的洞察是：<b>动作专家不需要「去噪」这个生成过程，它只需要条件主干给出的表征与一个直接的回归头</b>；把噪声与时间这些条件清空后，整个流匹配机器就可以塌缩成一次确定性预测。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「去噪步骤对动作专家是否必要」推到「为什么多路线示范会让确定性回归崩掉」</h2>
+
+  <h3>公理一：动作专家的条件已经由主干给足，去噪迭代可能是在为一个多余的多模态性付费</h3>
+  <p>在 Fast-WAM 或 π0.5 里，视觉-语言主干已经把当前观测与指令编码成条件表征，动作专家要做的只是把这份表征翻译成一段动作块。流匹配之所以需要多步去噪，是因为它假设动作分布在给定条件下是多峰的、需要一个生成过程来建模；但如果主干条件足够强、任务本身对动作块的要求相对确定，十步去噪里的大部分步骤只是在重复回答同一个问题。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">判断去噪是否必要，要看<b>条件与动作之间的映射还剩多少真正的多模态歧义</b>；没有歧义时，确定性回归既能省掉十次前向，也能省掉训练时的路径采样。</div></div>
+
+  <h3>公理二：直接把动作内容嵌入置零，等于告诉动作专家「别从噪声里自己找答案，从主干条件里读」</h3>
+  <p>DirectAct 不删除动作专家里负责投影含噪动作的模块，也不改参数量，而是把投影后的动作内容嵌入设为零，把时间条件固定为 0；位置编码仍区分一个块内的各个时间步，视觉与语言特征仍从原接口进入。这样既保留了原架构的容量与条件通路，又切断了「从噪声恢复动作」的路径，逼专家只根据条件直接回归完整动作块。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">这比「删掉模块重新设计网络」更保守也更易迁移：<b>清空条件的某个入口，就能把生成式专家改造成确定性回归器</b>，原架构、原参数化、原训练栈都无需改动。</div></div>
+
+  <h3>公理三：噪声条件化的回归（Endpoint FM）理论上可以忽略噪声，但显式置零比让模型自己学会忽略更稳</h3>
+  <p>论文证明了 Endpoint FM 等价于「噪声条件化的残差动作回归」：因为噪声 ε 与示教动作独立，给定观测后最优回归器可以选择忽略 ε。但「能忽略」不等于「一定学得好」：训练时 ε 是随机变量，会带来不必要的方差；DirectAct 直接取 ε=0 的确定条件，把问题变成纯监督回归，默认用 Huber 损失对动作维度与时间步取平均。经验上 Endpoint FM 在 RoboTwin 88.89% 落后 DirectAct 91.03%，在 LIBERO 也落后 3.97 个百分点。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">理论上「多给条件总不会更差」，实践里<b>无关的随机条件会增加有限样本下的方差</b>；既然是噪声，就别让它出现在输入里。</div></div>
+
+  <h3>公理四：确定性回归在单条示范路线上更优，但当同一场景存在多条合理路线时会回归到「平均动作」而失败</h3>
+  <p>流匹配能表示多峰分布，确定性回归只能输出条件均值。论文做了受控多路线实验：Recipe 4 让同一场景有两条不同示范路线，DirectAct 平均成功率 75.25%，十步流匹配 90.56%，差 15.33 个百分点；但只要每场景只有一条路线（Recipe 3），DirectAct 88.13% 对 89.24%，几乎持平；如果给 DirectAct 一个专家动作前缀，Recipe 4 下可从 74.00% 恢复到 91.42%（流匹配 92.17%）。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">确定性回归不是普遍优于流匹配，而是<b>用「放弃多峰建模」换取速度与简洁</b>；在数据迫使模型频繁面对互斥动作路线的场景，要么保留生成式专家，要么用显式引导（前缀、更强条件）消歧。</div></div>
+
+  <h3>公理五：去掉迭代去噪的收益是乘法的——动作专家提速远大于整策略提速</h3>
+  <p>DirectAct 相对十步流匹配，把 action expert 加速 7.74 到 9.47 倍，但完整策略只加速 1.19 到 1.98 倍；原因是视觉-语言主干的前向与观测编码仍占大头，且训练每次更新的耗时几乎不变（3.195 vs 3.196 秒等）。这意味着它的实际收益取决于动作专家在总计算里的占比：模型越大、主干越贵，整体提速越被稀释；但对延迟敏感的小模型或需要高频重复查询专家的场景，收益直接。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">评估「去掉去噪」要学会分开算账：<b>专家级加速是架构收益，系统级加速还取决于主干与感知开销</b>；广告里的 9 倍与部署时的 1.2 倍并不矛盾。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：同预算四方法对照、两个架构基准、真机与多路线受控实验</h2>
+
+  <h3>1. DirectAct 的具体实现</h3>
+  <ul>
+    <li><b>架构</b>：完整保留条件主干与动作专家（Mixture-of-Transformers），不删层、不改参数量。</li>
+    <li><b>输入改造</b>：动作投影之后，把 action content embeddings 置零；时间条件固定为 0；位置编码仍区分 chunk 内各时间步；视觉与语言特征照常经条件接口进入。</li>
+    <li><b>训练目标</b>：用机器人示教直接监督完整动作块，默认 Huber 损失（对动作维度与时间步取平均）；无噪声采样、无速度积分、无教师蒸馏；训练预算与对照方法匹配，Fast-WAM 仍保留视频预测目标。</li>
+    <li><b>推理</b>：单次前向直接得到动作块，无迭代去噪与 Euler 积分。</li>
+  </ul>
+
+  <h3>2. 实验平台</h3>
+  <table>
+    <tr><th>设置</th><th>基准 / 数据</th><th>算力</th></tr>
+    <tr><td>Fast-WAM / RoboTwin</td><td>RoboTwin 2.0，50 个双臂任务，Clean 与 Randomized 两域；27,225 条训练轨迹（每任务 50 Clean + 500 Randomized，275 条验证）</td><td>训练 TPU v5e-64；推理 A100</td></tr>
+    <tr><td>π-style VLA / LIBERO</td><td>LIBERO 四套件（Spatial / Object / Goal / Long），共 1,712 条示教</td><td>训练 TPU v4-32；推理 A100</td></tr>
+    <tr><td>真机</td><td>4 个 Franka 任务（bracket flipping、cylinder insertion、basket loading、block stacking）；1,000 条示教（200/200/400/200）</td><td>训练 TPU v5e-64；推理 RTX 5090</td></tr>
+    <tr><td>多路线受控研究</td><td>5 个 RoboTwin 任务 × 5 种配方 × 3 个随机种子；每配方每任务 200 Clean + 200 Randomized 示教</td><td>TPU v4-64</td></tr>
+  </table>
+
+  <h3>3. 主要数值结果</h3>
+  <table>
+    <tr><th>基准 / 对比</th><th>方法</th><th>平均成功率</th><th>备注</th></tr>
+    <tr><td rowspan="4">Fast-WAM / RoboTwin（双向平均）</td><td>Flow Matching（N=10）</td><td>91.26%</td><td>Clean 91.82 / Rand 90.70</td></tr>
+    <tr><td>Flow Matching（N=1，一步积分）</td><td>79.06%</td><td>落后十步基线超过 12 个百分点</td></tr>
+    <tr><td>MeanFlow（N=1）</td><td>79.14%</td><td>落后十步基线超过 12 个百分点</td></tr>
+    <tr><td><b>DirectAct（N=1）</b></td><td><b>91.03%</b></td><td>仅落后十步基线 0.23 个百分点；Endpoint FM 为 88.89%</td></tr>
+    <tr><td rowspan="3">π-style VLA / LIBERO</td><td>Flow Matching（N=10）</td><td>93.48%</td><td>Spatial 95.10 / Object 97.80 / Goal 93.80 / Long 87.20</td></tr>
+    <tr><td><b>DirectAct（N=1）</b></td><td><b>94.15%</b></td><td>仅落后最好方法 MeanFlow 0.5 个百分点，反超十步 FM；MeanFlow 94.65%，Endpoint FM 90.18%</td></tr>
+    <tr><td>真机 Fast-WAM / Franka 四任务</td><td>Flow Matching 89.5% vs <b>DirectAct 88.5%</b></td><td>各 50 次：bracket 37 vs 43；cylinder 50 vs 41；basket 42 vs 45；block 50 vs 48</td></tr>
+    <tr><td rowspan="3">收敛速度（RoboTwin Clean）</td><td>15,000 次更新</td><td>DirectAct 88.24% vs FM 83.52%</td><td>更早达到高闭环成功率；MeanFlow 53.33%、Endpoint 80.73%</td></tr>
+    <tr><td>22,600 次更新</td><td>91.33% vs 91.27%</td><td>基本追平</td></tr>
+    <tr><td>7,600 次更新</td><td>72.79% vs 68.79%</td><td>训练前期领先更明显</td></tr>
+    <tr><td rowspan="3">多路线受控（Recipe 3 / 4）</td><td>每场景一条路线（Recipe 3）</td><td>DirectAct 88.13% vs FM 89.24%</td><td>几乎持平（差 1.11 点）</td></tr>
+    <tr><td>同场景双路线（Recipe 4）</td><td>DirectAct 75.25% vs FM 90.56%</td><td>差 15.33 个百分点；均值回归撞车</td></tr>
+    <tr><td>Recipe 4 + 专家动作前缀</td><td>DirectAct 74.00% → 91.42%</td><td>流匹配同条件 92.17%</td></tr>
+    <tr><td rowspan="2">速度与训练成本</td><td>动作专家 / 完整策略加速</td><td>7.74~9.47× / 1.19~1.98×</td><td>RoboTwin：9.24× / 1.98×；真机：9.47× / 1.95×；LIBERO：7.74× / 1.19×</td></tr>
+    <tr><td>每次训练更新耗时</td><td>基本不变</td><td>RoboTwin 3.195s vs 3.196s；LIBERO 2.300s vs 2.324s；真机 1.290s vs 1.290s</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>三组公式：流匹配的去噪目标、DirectAct 的直接回归、MeanFlow 与 Endpoint 的对照</h2>
+  <p class="src">原文含编号公式 (1) 至 (9)。下面三式分别对应原文式 (1)(2)、式 (4)、式 (6)(8)，符号沿用原文含义，展示核心机制，细节与完整推导以原文为准。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 流匹配路径与损失（原文式 (1)(2)）</div>
+    <div>\[ x_t=(1-t)\,a+t\,\varepsilon,\qquad v=\varepsilon-a,\qquad \mathcal{L}_{\mathrm{FM}}=\mathbb{E}_{t,\,a,\,\varepsilon}\Big[w(t)\,\ell\big(v_\theta(x_t,t;c),\,v\big)\Big] \]</div>
+    <div class="exp">说人话：a 是专家要学的真动作块，ε 是高斯噪声；流匹配把两者按时间 t 线性插值成含噪动作 x_t，并规定从 x_t 指向 a 的速度场是 v=ε−a（因为 x_t 对 t 求导就是噪声减动作）。训练时让网络 v_θ 看含噪动作 x_t、时间 t 与主干条件 c 去预测这个速度；推理时从纯噪声出发，用式 (3) 的 Euler 积分一步步走到 t=1 才得到动作，十步就是十次调用专家。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · DirectAct：清空内容与时间，单次回归完整动作块（原文式 (4)）</div>
+    <div>\[ \hat{a}=f_\theta\big(\mathbf{0},\,0;\,c\big),\qquad \mathcal{L}_{\mathrm{DirectAct}}=\mathbb{E}_{a,\,c}\Big[\ell\big(\hat{a},\,a\big)\Big] \]</div>
+    <div class="exp">说人话：f_θ 还是原来的动作专家，c 是主干给出的视觉-语言条件；区别是含噪动作内容嵌入直接传全零 0，时间条件也固定为 0，位置编码仍告诉专家每一步在块里的位置。专家输出一次前向就当作完整动作块 â，损失直接拿它与真实动作块 a 比（默认 Huber 逐维度逐时间步平均）。没有 ε、没有 t 采样、没有积分、没有蒸馏；训练与推理都只调用专家一次。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 一步生成方法对照：MeanFlow 平均速度与 Endpoint FM 残差回归（原文式 (6)(8)）</div>
+    <div>\[ \hat{a}_{\mathrm{MF}}=\varepsilon-u_\theta(\varepsilon,0,1;c),\qquad \mathcal{L}_{\mathrm{End}}=\mathbb{E}_{\varepsilon,a,c}\Big[\ell\big(g_\theta(\varepsilon;c),\,a\big)\Big] \]</div>
+    <div class="exp">说人话：MeanFlow 想用一次调用从噪声直接到终点，它让网络 u_θ 预测「从时间 0 到 1 的平均速度」，网络输入仍含噪声 ε 与时刻条件；Endpoint FM 则学习从噪声 ε 直接回归动作（等价于把动作写成 g_θ(ε;c) 的残差形式）。论文指出：既然 ε 与示教动作独立，最优的 g_θ 在给定观测后可以完全忽略 ε——那还不如像 DirectAct 那样一开始就不给随机噪声。这就是理论等价但经验上 DirectAct 更稳（RoboTwin 91.03% 对 88.89%）的原因。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：一次把「去噪是否必要」问到底的干净消融，但多峰场景是明确短板</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>结论清晰且可立即验证</b>：在不改网络结构、不改参数量的前提下，把动作内容嵌入置零、时间固定为 0，单次前向就能达到十步流匹配几乎相同的成功率（RoboTwin 91.03% vs 91.26%，LIBERO 94.15% vs 93.48%，真机 88.5% vs 89.5%），动作专家提速 7.74~9.47 倍、完整策略 1.19~1.98 倍；对任何基于 π0.5 / Fast-WAM 类 MoT 架构的团队，这是改几行条件输入就能试的优化。第二，<b>同一套预算下的四方法对照很干净</b>：流匹配（不同步数）、一步积分、MeanFlow、Endpoint FM、DirectAct 在相同数据与训练更新次数下比较，还报告了训练每次更新耗时基本不变，避免了「加速是拿更长训练换的」质疑。第三，<b>明确画出多路线失效边界并给出诊断性修复</b>：Recipe 4 同场景双路线时 DirectAct 掉 15.33 点，而给出专家动作前缀后可恢复到 91.42%，说明失败源于条件均值把两条路线平均掉，而不是专家没容量；这为后续做条件消歧（多模态条件、离散模式 Token、前缀引导）指明了方向。第四，<b>训练收敛更快</b>：RoboTwin 上 7,600 与 15,000 次更新时 DirectAct 已明显领先十步基线（72.79 vs 68.79、88.24 vs 83.52），省的不只是推理时间，还有前期训练迭代。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>只在两种架构、两个仿真基准与四个真机任务上验证。</b>作者在局限中明确写道：向大规模机器人预训练、跨本体迁移与复杂长时程操作的推广性仍待验证；多路线分析只用 Fast-WAM 与 5 个 RoboTwin 任务；真机每个任务仅 50 次试验，DirectAct 88.5% 略低于流匹配 89.5%，差异是否显著未做进一步统计检验。</li>
+    <li><b>多峰/多路线场景会明显退化。</b>同场景双路线时 75.25% 对 90.56%，落后超过 15 个百分点；确定性回归只能输出条件均值，对需要「左绕或右绕都行但必须选一条」的任务会产生动作平均化失败；论文给出的前缀修复依赖外部专家提供动作开头，不是无代价方案。</li>
+    <li><b>并非所有基准都最优。</b>LIBERO 上 MeanFlow 94.65% 仍略高于 DirectAct 94.15%；回归损失选择（MSE 与 Huber）在 RoboTwin 上 MSE 91.18% 略高、LIBERO 上基本持平；Endpoint FM 用 Huber 反而在不同基准间表现不一致，说明最优损失与基准相关，没有普适配方。</li>
+    <li><b>系统级加速有限且依赖专家占比。</b>完整策略只加速 1.19~1.98 倍，视觉-语言主干与观测编码仍是主要开销；论文也提出针对单次预测进一步简化专家（如去掉为多步去噪设计的时间条件模块）可能再降成本，但这属于未来工作，当前 DirectAct 仍完整保留原专家结构与参数量。</li>
+    <li><b>训练数据与代码虽公开，但复现成本不低。</b>RoboTwin 需 TPU v5e-64，LIBERO 需 TPU v4-32，真机需 4 个 Franka 任务、1,000 条示教与 RTX 5090 推理；论文 28 页附录虽详列配置，但完整重训仍非小团队轻易可及。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在优化 VLA/WAM 的推理延迟，这篇可以当三张检查单：一是<b>架构清单</b>——你的动作专家是否条件主干已足够强、动作专家只是翻译器？如果是，先试把动作内容嵌入置零、时间固定为 0 并用 Huber 回归完整动作块，看看成功率掉多少；二是<b>数据清单</b>——你的任务数据里同一观测/场景是否存在多条互斥的示范路线？如果有，确定性回归可能平均化失败，需要保留流匹配或用前缀/模式条件消歧；三是<b>收益清单</b>——分别测动作专家与整策略的延迟，算清主干占比再决定是否值得改；别把 9 倍的专家加速当成端到端加速。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《DirectAct: Action Experts Can Just Predict the Action Chunk without Denoising》· arXiv 2612.29037 · 论文发布 2026-12-17 · 方向 模型性能</footer>
+</div>
+</body>
+</html>

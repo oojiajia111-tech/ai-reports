@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ora  ：9B 参数、1M Token 上下文、167 ms 延迟</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>Ora  ：9B 参数、1M Token 上下文、167 ms 延迟<span class="sub">Realtime Omni Action Model（ROMA）· 基于 Qwen3.5-9B · 5 个 FSQ 动作 Token 驱动 30 Hz 双臂 · 6 Hz 控制步 167 ms 预算 · 无独立动作专家/扩散/流匹配头 · On-Policy RL 29 项 ABC 任务 45.3% → 72.6%</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-17</div>
+    <div><b>关键词</b> Ora · ROMA · 实时全模态动作模型 · 离散动作 Token · FSQ · 1M 上下文 · 选择性 KV 驱逐 · Dr. GRPO · Agentic DAgger</div>
+    <div><b>说明</b> 项目技术发布（项目页 ora-omni.github.io，无 arXiv 编号），未经同行评审、无第三方复现；第 4 节公式为按原文流程整理的形式化表达，非原文照抄</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>多数具身模型靠专门的扩散或流匹配动作头生成动作，每多一步去噪就多一分延迟。Ora 反其道而行：把 30 Hz 双臂动作压成 5 个离散 token，直接塞进 9B 语言模型的 1M token 上下文里，用同一个下一个 token 预测目标同时学推理和动作，靠选择性 KV 驱逐维持长记忆，用提前预测补偿延迟，让每个 167 ms 控制步都来得及算完。实测 29 项仿真任务经在线强化学习后成功率从 45.3% 升到 72.6%。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一个把「思考」和「动作」塞进同一条 token 流的 9B 实时机器人基础模型</h2>
+  <p>原文来自 Ora 项目页（ora-omni.github.io）。Ora（意大利语意为「现在」）是一个 9B 参数的 <b>Realtime Omni Action Model（ROMA）</b>，直接基于 <b>Qwen3.5-9B</b> 视觉语言模型构建，把基于视觉的文本推理与机器人控制放在<b>同一个长上下文 token 流</b>里：在 1M token 的上下文中可以处理 5 到 10 分钟的连续交互，自主决定何时思考、何时行动，以 <b>30 Hz</b> 输出双臂控制指令，并把绝大部分推理延迟藏在动作执行期间，使每个 167 ms 控制步都在预算内完成。</p>
+  <p>与典型 VLA / WAM 最大的不同在于：Ora <b>没有独立的 Action Expert、外部记忆模块、扩散或流匹配动作头</b>，只保留标准的下一个 token 预测目标。它只给基础模型加了三样东西：<b>4,096 个离散动作 Token</b>、一个冻结的 <b>12.6M 参数动作解码器</b>、一套面向长 episode 的<b>选择性 KV-Cache 驱逐策略</b>。语言模型的 chat 格式、训练目标、训练与服务栈全部不变。</p>
+  <table>
+    <tr><th>项目</th><th>配置 / 结果</th></tr>
+    <tr><td>基座与规模</td><td>Qwen3.5-9B（Hybrid：24 层 Gated DeltaNet 线性注意力 + 8 层 Full Attention；原生 262k 位置范围，靠 Contiguous RoPE 容纳 1M token）</td></tr>
+    <tr><td>动作表示</td><td>每个 30 Hz 动作步 20 个数值（每条臂相对 3D 位移 + 6D 旋转 + 夹爪指令），5 步一个 chunk 共 100 个连续值 → 5 个 12-bit FSQ Token（共 60 bits），码本 4,096</td></tr>
+    <tr><td>控制节奏</td><td>6 Hz 控制步（每步 167 ms）：预填充约 1,000 个观测 Token（3 路相机图像 + 20 维本体感觉量化到 256 级），再自回归生成 5 个动作 Token 或一个简短推理 Turn</td></tr>
+    <tr><td>延迟（BF16）</td><td>5 Token 动作块端到端中位延迟 58.6 ms；推理 Turn 中位延迟 78.8 ms；episode 中途 100% 的推理 Turn 能在一个 167 ms 周期内解码完成</td></tr>
+    <tr><td>机器人能力</td><td>RoboColosseum Open Bimanual YAM 赛道、Robocurve RoboDojo-RC Tier 1 赛道均取得开源模型最佳（截至 2026 年 12 月，无需微调）</td></tr>
+    <tr><td>仿真 RL 结果</td><td>29 项 ABC 仿真任务平均成功率 <b>45.3% → 72.6%</b>；104 项仿真任务总体 <b>20.2% → 46.3%</b>；75 项桌面推理任务 <b>10.5% → 36.2%</b></td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">Ora 的赌注是：<b>只要动作能变成语言模型词表里的离散 token，机器人控制就不需要另起一套扩散/流匹配架构</b>，实时性、长记忆与通用多模态能力可以在同一个自回归模型里一起拿到。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「专用动作头与基础模型优势背道而驰」推到「167 ms 内怎么把思考与动作塞进一个 token 流」</h2>
+
+  <h3>公理一：专用动作专家、扩散头与短窗口设计，正在和前沿 VLM 的核心优势背道而驰</h3>
+  <p>很多具身模型依赖专用 Action Expert、Diffusion 或 Flow-Matching Head，以及基于 Markov 假设的单步时间窗口。作者认为这些设计换来的东西，恰恰丢掉了大型自回归模型最值钱的三项能力：原生上下文学习（In-Context Learning）、精确似然（Exact-Likelihood RL）与长时程记忆。定制化动作头无法随着前沿 VLM 的 Scaling Laws 一起扩容，于是泛化能力始终落后于基础模型。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">如果目标是<b>让机器人直接继承前沿语言/视觉模型的泛化与可引导性</b>，正确做法不是再加一个动作头，而是把动作变成模型原生词表的一部分。</div></div>
+
+  <h3>公理二：动作只要能离散成少而固定的 Token，就能沿用语言模型的训练与强化学习基础设施</h3>
+  <p>自回归解码延迟随输出长度增长，所以实时控制需要紧凑、固定长度的动作表示。Ora 把每个动作块 100 个连续值压成恰好 5 个 12-bit Token：既能保持低且恒定的解码成本，又让每个动作 Token 都有精确的 Log-Probability。于是同一个 Dr. GRPO 算法可以同时训练模型做推理、决定何时执行动作以及控制机器人，奖励只需终端二元结果。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">动作离散化不是为了省显存，而是为了<b>把「连续控制」变成「词表内的 token 预测」</b>：只有这样，RL、似然、KV 缓存这些成熟机制才能原封不动地作用在动作上。</div></div>
+
+  <h3>公理三：思考与执行不能互相阻塞，否则实时性必然崩塌</h3>
+  <p>在机器人模型里，推理通常会让执行停摆直到计划写完。Ora 把每个控制步变成一次决策：模型生成的第一个 Token 决定这一步是输出动作块，还是启动一段 1 到 2 句的简短推理。训练轨迹只在任务开始、子任务切换、用户干预、失败恢复等关键节点才包含推理，所以模型默认优先执行动作，只在真正需要时才切到文本。再配合 DFlash2 投机解码，推理 Turn 也能在一个 167 ms 周期内完成。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d"><b>慢的 System 2 规划与快的 System 1 控制不该是两套系统，而该是同一次生成里由第一个 Token 决定走哪条分支</b>；推理必须被训练成「稀有且短」。</div></div>
+
+  <h3>公理四：长时程记忆不能靠把所有帧都留在注意力里，必须分层保留与驱逐</h3>
+  <p>每个 6 Hz 控制步产生约 1,000 个 Token，用朴素 Full Attention 几分钟就会吃掉内存与延迟预算。Ora 利用 Qwen3.5 的混合架构分层管理记忆：<b>Persistent Turns</b>（用户指令、用户中断、每次推理 Turn 及其触发观测）永久留在 Full-Attention KV Cache；<b>Transient Turns</b>（常规观测与对应 5 个动作 Token）在下一步立即从 Full-Attention 驱逐，但仍流经固定大小的 Gated DeltaNet 状态。训练时用与推理完全相同的 mask，消除训练—推理错配，从而把 episode 拉到 1M Token（5 到 10 分钟）。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">长记忆的关键不是「全都记住」，而是<b>决定什么必须精确留在全注意力里、什么只需压缩进循环状态</b>；训练与推理用同一套掩码，才不会在部署时突然失忆。</div></div>
+
+  <h3>公理五：感知与推理都有延迟，模型必须预测未来、提前交付动作块</h3>
+  <p>如果模型根据当前帧预测「此刻」该执行的动作，等算完再送出，动作必然迟到。Ora 的补偿方式是：根据 t 时刻观测，直接预测 <b>t+5 到 t+9 帧</b>这段窗口的目标位置，在上一块动作还在执行的 167 ms 内完成下一块解码；每个块内所有步骤都以 t 帧测得的末端位姿为基准，新块再以最新本体感觉重新锚定。因此不需要时序集成（Temporal Ensembling）、混合或动作修补，块与块之间可以无缝衔接。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">实时性不能靠「更快的硬件」单独解决，而是<b>把推理延迟编译进动作的时间结构</b>：预测一段未来、在它到来之前算完、到点整块切换。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：动作 Token 化、双层记忆、三阶段训练与 RL 调优</h2>
+
+  <h3>1. 观测、动作与决策流程</h3>
+  <ul>
+    <li><b>每个 167 ms 控制步的输入</b>：3 张保持原生宽高比的相机图像（预填充约 1,000 个观测 Token）+ 20 维本体感觉（量化成 256 级，约 83 个 Token）+ 任何新的用户输入。</li>
+    <li><b>动作块</b>：每块控制五个连续的 30 Hz 步骤；每步 20 维（两臂各：相对 3D 位移、6D 旋转、夹爪指令）。在 FSQ 前，坐标围绕静止位置对称归一化并做 μ-law 压扩（μ=30），为小幅运动分配更高分辨率，把空闲机械臂漂移降低 4.5 倍。</li>
+    <li><b>首 Token 决策</b>：第一个生成 Token 决定当前 Turn 类型——动作 Token 启动 5 Token 动作块；特定的思考标记启动一个 Reasoning Turn；任务完成标记终止当前 Episode。</li>
+    <li><b>解码延迟</b>：BF16 下 5 Token 动作块端到端中位 58.6 ms；推理 Turn 中位 78.8 ms；实验设置下 episode 中途所有推理 Turn 都在 167 ms 内完成。</li>
+  </ul>
+
+  <h3>2. 训练数据：约 13,000 小时机器人经验，808,000 条训练文档</h3>
+  <ul>
+    <li><b>来源构成</b>：约 96% 真实双臂遥操作（近 2,000 项任务）、3% 仿真遥操作、1% 合成数据；与通用视觉-语言数据联合训练以保留基础 VLM 能力。</li>
+    <li><b>标注流水线</b>：自动标注管线按子任务边界、机器人运动学与多相机物体追踪为每个 episode 做 grounding，合成 Reasoning、Steering 与 VQA Turn；操作员的错误保留在上下文里用于学习失败恢复，但在计算动作损失时被 mask。</li>
+    <li><b>标注类型分布</b>：44% 普通思维链、21% Steering、12% Video QA、10% VQA、7% Reflection、3% QA + DAgger、2% Resume。</li>
+    <li><b>Agentic DAgger</b>：用现成前沿 VLM 读取特权仿真状态（物体位姿、接触、失败检测器），监控 rollout、回退失败尝试，并用语言引导 Ora；所有底层恢复动作仍由 Ora 自己生成，随后把 rollout 重新标成 User Steering 或 Self-Reflection 再训练。</li>
+  </ul>
+
+  <h3>3. Mid-Training 与 On-Policy RL</h3>
+  <ul>
+    <li><b>Mid-Training</b>：在未截断 episode 上做普通下一 Token 预测，打包成 1.5M Token 序列；256 张 H200、Megatron、64 路 Context Parallelism。Action-History Masking 随机把 10% 的动作 Turn（每次覆盖 2 到 6 步）替换成占位符，逼模型从摄像头观测推断动作，而不是照抄历史动作块；Vision Encoder 也参与训练。</li>
+    <li><b>On-Policy RL</b>：Miles + SGLang，从 Mid-Trained 检查点出发在 104 项仿真任务（29 项 ABC + 75 项桌面推理）上做 200 次 Dr. GRPO 更新；Group Size 16、Clip 1 ± 0.2、不做标准差归一化、Hard KL 门限小于 0.01、Update Lag 不超过 1、Adam 学习率 2e-6，Vision Encoder 冻结。奖励仅为二元终端结果，不对计划措辞、格式或 Bounding Box 精度给奖励。</li>
+  </ul>
+
+  <h3>4. 关键实验结果</h3>
+  <table>
+    <tr><th>评测 / 任务类别</th><th>RL 前（Mid-Trained）</th><th>Ora Post-RL</th><th>变化</th></tr>
+    <tr><td>29 项 ABC 仿真任务</td><td>45.3%</td><td><b>72.6%</b></td><td>+27.2（580 个 episode 中成功 263 → 421，最高 74.1%）</td></tr>
+    <tr><td>104 项仿真任务总体</td><td>20.2%</td><td><b>46.3%</b></td><td>约三倍以上</td></tr>
+    <tr><td>计数与记忆（6 项）</td><td>39.2%</td><td>83.3%</td><td>+44.2</td></tr>
+    <tr><td>符号与长时程（11 项）</td><td>48.2%</td><td>78.6%</td><td>+30.5</td></tr>
+    <tr><td>Grounding 与空间（2 项）</td><td>70.0%</td><td>87.5%</td><td>+17.5</td></tr>
+    <tr><td>灵巧与动力学（10 项）</td><td>41.0%</td><td>56.5%</td><td>+15.5</td></tr>
+    <tr><td>75 项桌面推理任务</td><td>10.5%</td><td>36.2%</td><td>至少成功一次的任务数 29 → 49；9 项真实机器人地面推理任务见下文</td></tr>
+  </table>
+  <ul>
+    <li><b>行为变化</b>：匹配的 580 个 FP8 ABC rollout 中整体成功率 69.0%（400/580）；朝目标执行期间每 100 个动作块的规划频率增加 53%，达到目标后减少 84%；同一批成功任务到达目标的用时中位数从 25.1 秒降到 18.6 秒；完成任务后又失去目标状态的比例从 17.3% 降到 5.4%。</li>
+    <li><b>终端奖励的两个副作用</b>：显式「停止」比例从 62.4% 降到 3.8%（成功试验里从 88.1% 降到 0.9%），因为 RL 前有 34.5% 的终止是误触发停止、而验证器不奖励速度，模型学会了「与其冒险早停，不如保持不动直到超时」；仅靠结果奖励也不能持续提高 Bounding Box 精度（被 Grounding 的 Turn 占比 88.4% 到 88.9% 基本不变）。作者建议加少量效率奖励与针对性的定位验证器。</li>
+    <li><b>通用能力保留</b>：在 9 项视觉语言与具身空间基准（15,923 个样本、22 个 split、关闭 Thinking）上，Ora 宏平均 65.5% 对原始 Qwen3.5-9B 70.3%（−4.8 个百分点），其中 MMMU 高 4.7 点、CV-Bench 85.9 对 85.8 基本持平；下降集中在 OCRBench（−9.6）与 RoboSpatial（−19.4）。On-Policy RL 相比 Mid-Trained 检查点整体还提升 1.3 个百分点，六项基准上升。</li>
+    <li><b>局限案例</b>：29 项 ABC 任务中仍有 3 项不做任务微调成功率为 0%（传送带抓取、球盘平衡、摆棋盘）；作者提醒单任务微调容易过拟合，需谨慎。</li>
+  </ul>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：首 Token 决策的统一策略、5 Token 动作块与延迟补偿、分层 KV 记忆（按原文流程整理的形式化表达，非原文照抄）</h2>
+  <p class="src">原文是项目技术页，没有编号公式；以下三式按原文描述的方法流程整理，用于理解机制，属按原文流程整理的形式化表达，非原文照抄。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 统一 token 流上的首 Token 决策（按原文「执行动作与思考是同一个决策」流程整理的形式化表达，非原文照抄）</div>
+    <div>\[ z_{t,1}\sim p_{\theta}\big(\cdot\mid \mathcal{C}_t\big),\qquad z_{t,1}\in\mathcal{V}_{\text{act}}\ \Rightarrow\ a_{t:t+5}\ \big|\ \ z_{t,1}=\texttt{think}\ \Rightarrow\ r_t\ \big|\ \ z_{t,1}=\texttt{done}\ \Rightarrow\ \text{end} \]</div>
+    <div class="exp">说人话：C_t 是当前 1M 上下文（相机画面、本体感觉、用户指令、保留的推理 Turn 与历史）。模型在这个 6 Hz 控制步生成的第一个 token 就从三件事里选一件：若落在动作词表 V_act（4,096 个 FSQ 码之一），就顺带生成完整的 5 个动作 token 驱动未来 5 个 30 Hz 步；若生成思考标记，则写一到两句定位目标的推理（推理完立刻继续执行）；若生成 done 标记，就结束本 episode。因为动作与文字共用同一词表与同一次前向，思考与行动不需要两套网络。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 动作块量化与 lookahead 执行（按原文动作编码与延迟补偿流程整理的形式化表达，非原文照抄）</div>
+    <div>\[ c_{t}=\mathrm{FSQ}\Big(\phi_{\mu}\big(a_{t+5:t+9}\big)\Big)\in\{1,\dots,4096\}^{5},\qquad a_{t+5:t+9}=\mathcal{D}_{\text{frozen}}(c_t),\qquad \hat{a}_{\tau}\ \text{以帧 }t\text{ 的末端位姿为基准},\ \tau\in\{t+5,\dots,t+9\} \]</div>
+    <div class="exp">说人话：每个动作块是两臂未来 5 个 30 Hz 步、每步 20 个数值（共 100 个连续值），先绕静止位姿对称归一化并做 μ-law 压扩 φ_μ，再由冻结的 12.6M 自编码器量化成 5 个 12-bit 码 c_t（4,096 选 1，5 个共 60 bits）；推理时用冻结解码器 D_frozen 还原。关键在时间下标：在 t 时刻不是预测「现在」的动作，而是预测 t+5 到 t+9 的目标位置，让上一块动作在 167 ms 执行期间完成本块推理；块内所有目标都相对帧 t 测得的末端位姿表示，块切换时以最新本体感觉重新锚定，因此不需要时序集成或动作修补。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 双层记忆：持久 Turn 保留、暂态 Turn 驱逐（按原文 Hybrid Attention 与 KV 驱逐流程整理的形式化表达，非原文照抄）</div>
+    <div>\[ \mathcal{K}^{\text{full}}_{t}=\mathcal{K}^{\text{full}}_{t-1}\ \cup\ \mathcal{P}_{t}\ \setminus\ \mathcal{T}_{t-1},\qquad \mathcal{S}^{\text{delta}}_{t}=\mathrm{DeltaNet}\big(\mathcal{S}^{\text{delta}}_{t-1},\ o_{t-1},a_{t-1}\big) \]</div>
+    <div class="exp">说人话：Full-Attention 的 KV 缓存不是只增不减。P_t 是持久 Turn（用户指令、用户中断、每次推理 Turn 及其触发观测），永久保留；T_{t-1} 是上一步的暂态 Turn（常规观测与它的 5 个动作 token），下一步就驱逐。但暂态信息并非彻底丢掉——它们会经过固定大小的 Gated DeltaNet 循环状态 S_delta 继续影响后续生成（24 层线性注意力 + 8 层全注意力）。训练阶段使用同一套 mask，所以模型在训练时就知道哪些内容会被保留、哪些会滑出精确注意力，从而把有效记忆扩展到 1M token（5 到 10 分钟）。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一条极简架构路线，但全部数字来自项目方自评</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>架构极简且可复用</b>：不新增动作专家、不加扩散/流匹配头，只加 4,096 个离散动作 Token、一个 12.6M 冻结解码器与一套 KV 驱逐策略，其余沿用 Qwen3.5-9B 的 chat 格式、下一 Token 目标与训练/服务栈；这对已有强 VLM 的团队意味着不用另起炉灶做机器人专用网络。第二，<b>把 RL 与传统推理统一在同一词表上</b>：每个动作 Token 都有精确似然，Dr. GRPO 可以同时优化推理内容与动作，29 项 ABC 任务成功率 45.3% → 72.6%，计数与记忆类任务提升最大（39.2% → 83.3%）。第三，<b>实时性靠结构而非堆硬件解决</b>：5 个固定 Token 把解码成本压到恒定，BF16 下动作块中位 58.6 ms、推理 Turn 78.8 ms，全部落在 167 ms 周期内；预测未来 5 帧并提前交付，避免时序集成与动作修补。第四，<b>可引导且诚实暴露奖励的副作用</b>：推理只在关键节点触发、支持用户或更强模型中途语言纠偏；作者也指出纯终端奖励会让模型学会「早停变装死」、Bounding Box 不持续变准，并给出加效率奖励与定位验证器的修法。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>来源是项目技术发布（ora-omni.github.io），无 arXiv 编号、未经同行评审、无第三方复现。</b>本文引用的全部数字均来自项目方自测与自述；第 4 节三式是按原文流程整理的形式化表达，不是原文公式，不可当作正式定义引用。</li>
+    <li><b>与前沿模型的对比口径不可直接比较。</b>项目页自己注明：Ora 在相关任务类别上训练过、以 30 Hz 运行且不暂停物理仿真；而 GPT-6.2 Astra（28.3%）、Claude Fable 5.2（17.7%）是零样本、通过 Motion Tools 以 Medium Reasoning Effort 执行、每次工具调用都要暂停仿真。训练方式、输入规模与时间限制都不同，作者也承认成功率不能直接比较。</li>
+    <li><b>绝对成功率仍低，任务覆盖窄。</b>29 项 ABC 任务中 3 项不微调成功率为 0%（传送带抓取、球盘平衡、摆棋盘）；75 项桌面推理任务 RL 后也只有 36.2%；真机验证以双臂 YAM 平台与有限任务为主（未见大规模多本体真机报告）。</li>
+    <li><b>动作表示与任务范围有边界。</b>5 个 Token 对应双臂末端位姿空间（每步两臂各 20 维相对位姿与夹爪），文中说若把解码器适配到人形或灵巧手，才有望在相同 token 预算下控制更多关节——目前尚不是已验证结果；单块只有 5 步（167 ms）的动作视野，长时程任务仍依赖上层规划或推理 Turn。</li>
+    <li><b>通用能力有代价，训练与部署门槛不低。</b>9 项通用视觉语言/空间基准宏平均比原 Qwen3.5-9B 低 4.8 个百分点，OCRBench（−9.6）与 RoboSpatial（−19.4）下降明显；Mid-Training 用 256 张 H200、1.5M token 序列，RL 还需 SGLang 并行跑大量仿真 episode；延迟数字来自 BF16 单请求与特定解码配置，真实多路并发下的表现未交代。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在选具身基础模型架构，这篇可以当三张检查单：一是<b>表示清单</b>——你的动作能否压成少量离散 token？压缩后分辨率够不够细（μ-law 压扩、FSQ 码本大小）、空闲漂移是否被控制？二是<b>时间清单</b>——推理延迟是否被藏进动作阻断窗口？有没有提前预测未来 5 步并以真实本体感觉重锚？推理 Turn 是否被训练得足够短且稀有？三是<b>记忆清单</b>——哪些信息必须永久留在全注意力里，哪些可以驱逐进循环状态？训练与推理的 mask 是否一致？真要上生产，先接受两点：纯终端奖励需要额外效率/定位奖励兜底，且项目页数字未经同行评审，必须在你自己的机器人上复测 30 Hz 闭环与长时程稳定性。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Ora  ：9B 参数、1M Token 上下文、167 ms 延迟》· 公众号 human five · 2026-12-17 · 原文 ora-omni.github.io（项目技术页）</footer>
+</div>
+</body>
+</html>

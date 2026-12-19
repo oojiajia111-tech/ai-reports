@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜PeaceVLA：把真实示教对齐到合成时间轴，再给执行加一层保护</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>PeaceVLA：把真实示教对齐到合成时间轴，再给执行加一层保护<span class="sub">RoboSynChallenge 2026 决赛技术报告 · π0.5 单一多任务策略覆盖 10 项双臂任务 · 23,082 段合成 + 600 段真实示教 · 2× 时间压缩 + 4 种子权重平均 · Guard 重采样/接缝混合/限幅/停滞看门狗 · 仿真 684/1000（68.4%）· 真机 54/200（27.0%）排第 8</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-17 · arXiv 2612.27965</div>
+    <div><b>关键词</b> 训练数据 · 虚实协同训练 · 时间对齐 · 2 倍时间压缩 · 权重平均 · 受保护执行 · π0.5 · 双臂操作 · RoboSynChallenge 2026</div>
+    <div><b>一句话</b> 不换模型，只改三处：把 600 段真实示教映射到合成时间基准并做 2 倍压缩、与 23,082 段合成轨迹等频混训；4 个训练种子做权重平均；在策略与机械臂间加一层会重采样、接缝混合、限幅并在停滞时自救的防护层。仿真成功率 68.4%，真机 27.0%（19 队第 8）</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>仿真数据便宜但和真机有差距，真机示教贵、只有几百条。PeaceVLA 没有换模型，而是在数据和时间轴上做三处改动：把 600 段真实示教对齐到合成数据的时间基准并做 2 倍压缩，与 23,082 段合成轨迹等频混训；再用四个训练种子做权重平均；最后在策略与机械臂之间加一层会重采样、接缝混合、限幅并在停滞时自救的防护层。仿真成功率 68.4%，真机 27.0%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一支双臂操作竞赛队伍提交的「虚实协同训练 + 执行防护层」方案</h2>
+  <p>论文《Time-Aligned Sim-Real Co-Training and Guarded Execution for Dual-Arm Manipulation》（Wenhao Li、Yurong Liu、Kai Kang、Yilong Yin、Liqiang Nie；山东大学、深圳零一学院、新加坡国立大学、香港中文大学（深圳）、哈尔滨工业大学（深圳）；arXiv 2612.27965v1，cs.RO / cs.LG，2026-12-17 提交；RoboSynChallenge 2026 决赛技术报告，NeurIPS 2026 竞赛）。</p>
+  <p>系统取名 <b>PeaceVLA</b>，是 RoboSynChallenge 2026 决赛阶段的参赛方案：一个<b>单一多任务 π0.5 策略</b>，同时负责 10 项双臂操作任务，训练数据同时包含合成示教与真实示教。基础模型没有改网络结构（PaliGemma 主干 + 流匹配动作专家，全参数微调，输出 50 步关节空间动作块），改动集中在三处：数据扩充与随机化配置、时间对齐的联合训练与权重平均、部署时的保护执行层（guard layer）。</p>
+  <table>
+    <tr><th>项目</th><th>配置 / 数字</th></tr>
+    <tr><td>任务与机器人</td><td>10 项双臂任务；两台 AgileX Piper 机械臂；官方提供每任务 1,000 段合成（25 Hz）+ 60 段真实遥操作示教</td></tr>
+    <tr><td>合成数据</td><td>官方 10,000 段 + 自采脚本专家 13,082 段 = <b>23,082 段（约 669 万帧）</b>；含新种子、范围 ×1.3（4,702 回合）、位姿范围 ×1.5（2,360 回合）、新随机化 profile、修订版 handle basket 专家（400 回合）</td></tr>
+    <tr><td>真实数据</td><td>600 段真实示教（270,938 帧，10 Hz）；消融用其中 480 段、其余留出</td></tr>
+    <tr><td>输入输出</td><td>3 路 RGB（480×640 → 224×224 带填充：头部 1 路 + 腕部 2 路）+ 14 维关节状态；输出 H=50 的关节空间动作块（臂关节为相对当前状态的偏移，夹爪为绝对开度）；推理 10 步 Euler 积分</td></tr>
+    <tr><td>判分与排名</td><td>仿真：官方代码 + 每任务 100 固定种子共 1,000 回合；真实：3 台实体平台 × 5 种场景 × 每任务 20 次 = 200 次试验；初赛 47 队第 6（56.3%），决赛 19 队第 8（27.0%）</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它把「虚实协同」拆成两个可操作的问题：<b>数据层面让真实示教追上合成数据的时间节拍并等频出现，执行层面让策略输出经过一层不会突然跳变或卡死的防护</b>；模型本身仍是现成的 π0.5。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「真实示教只有 4% 的帧却决定真机表现」推到「为什么必须压缩时间、做权重平均、再加执行保护层」</h2>
+
+  <h3>公理一：仿真能无限生成数据，但真机差距不会凭空消失；真实示教贵，必须在「帧占比」上被放大</h3>
+  <p>官方数据里每任务 1,000 段合成仅 60 段真实，600 段真实示教的帧数只占全部数据的约 4%。如果按原始帧比例混训，真实数据几乎被合成海洋淹没，动作误差降不下来；论文的做法是阶段三把真实示教与合成数据<b>等频采样</b>，使真实帧实际被放大约 25 倍，结果留出真实示教上的动作误差从 0.091 rad 降到 0.013 rad（约 7 倍改善，5.2° → 0.76°）。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">虚实混训的关键不是「有没有真实数据」，而是<b>真实样本在优化器眼里出现得够不够频繁</b>；按等频采样而不是按帧数比例，才能让少量真机示教真正参与决策。</div></div>
+
+  <h3>公理二：真实示教与合成数据不在同一个时间基准上，直接混训等于让动作块对错节拍</h3>
+  <p>合成数据以 25 Hz 生成、按 10 Hz 采样，每 50 步一个动作块对应 2 秒；真实遥操作按 10 Hz 记录，人类完成同样动作通常更慢、更长。论文把真实示教映射到合成数据的时间基准并做 <b>2 倍时间压缩</b>：一个 50 步动作块覆盖 4 秒人类动作，而不是 2 秒。消融显示时间压缩不会损失精度（压缩读出误差 0.0150 rad，用压缩后收敛到 0.0132 rad），同时 chunk 边界数量减半。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">跨源混训前必须先做<b>时间轴对齐</b>：同一动作块长度下，人类演示的时间密度与仿真不同，不对齐就等于教模型「快进或慢放」，会带来系统性动作偏差。</div></div>
+
+  <h3>公理三：随机化不是「范围越宽越好」，它必须经过脚本专家验收，否则会把策略教坏</h3>
+  <p>作者自采合成数据时发现官方配置每 10 步重新抽一次材质与光照，导致画面「闪烁」，而真实场景不会；新 profile 改为每回合只抽一次。同时加宽随机化范围（×1.3、×1.5）只在新配置通过验收时采纳：先在官方 100 个评测种子上跑每个脚本专家，成功率变化超过阈值（9 个任务变化不超过 3 回合，pipette 从 75 升到 96）才接受；例如 items handover 在近距干扰物设置下仅 14/41 成功，就保留原干扰物设置。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">合成数据的随机化要<b>受上游专家能力约束</b>：专家自己都做不到的配置，策略学到的只是噪声与不可能任务；用「专家验收」做门禁，比盲目加噪更安全。</div></div>
+
+  <h3>公理四：多个训练种子的解在参数空间做平均，可以降低方差，但它不是万能提分器</h3>
+  <p>论文从同一个阶段二模型出发跑 4 个种子，各自训练后把权重直接平均，不增加任何推理开销。结果 4 种子平均 684 次成功，超过任一成员（668 到 675），但统计上不显著（p 不低于 0.29）；延长训练 85k 到 95k 步的提升在种子平均下也不显著（p 在 0.10 到 0.33）。作者如实写：平均只是降低种子方差，不保证增益；早期两模型平均 656 反而低于双方。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d"><b>权重平均是稳健性工具，不是收益放大器</b>：当单次训练波动与真实增益同量级时，先报告置信区间再谈提升，避免把噪声当成果。</div></div>
+
+  <h3>公理五：仿真的高分不等于真机可用，执行层的物理保护是跨越 sim-to-real 的第二道防线</h3>
+  <p>论文测得仿真与实体的任务级成功率 Spearman 相关系数只有 <b>0.22</b>——仿真成功率几乎不能预测实体表现。原因包括接触摩擦、执行器延迟、透明物体与干扰物等。既然策略在真机上必然会有预测偏差，PeaceVLA 在策略与机器人接口之间加了 guard 层：对每个动作块重采样速度、做接缝混合、限制关节步长、在停滞时回放恢复；实测把峰值臂加速度从 0.25 降到 0.14 rad/step²，最大指令步长从 0.64 降到 0.15 rad。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">当仿真与真机排名相关性只有 0.22 时，<b>部署侧的保护层和训练侧的指标同等重要</b>：它不提高仿真分数，却决定策略在真机上会不会因为一次跳变或卡死而整局报废。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：数据扩充、三阶段训练、权重平均与 Guard 执行层</h2>
+
+  <h3>1. 数据构造与随机化 profile</h3>
+  <ul>
+    <li><b>官方数据</b>：10 项任务各 1,000 段合成（25 Hz）+ 60 段真实遥操作；共 10,000 段合成、600 段真实（270,938 帧 @10 Hz），LeRobot 格式。</li>
+    <li><b>自采合成 13,082 段</b>：新种子；全部范围 ×1.3（4,702 回合）；位姿范围 ×1.5（2,360 回合）；新随机化 profile（每回合抽一次材质/光照、256 色表面、刚体目标各轴 0.8 到 1.2 缩放、玻璃物体半数回合替换成不透明彩色带纹理版、最多两个其他任务干扰物）；修订版 handle basket 专家（400 回合）。合计 <b>23,082 段合成（669 万帧）</b>。</li>
+    <li><b>专家验收门禁</b>：每个脚本专家先在官方 100 个种子上验证；变化超过阈值才否决配置；修订版 handle basket 专家 100 种子成功 98 次。</li>
+  </ul>
+
+  <h3>2. 时间对齐 + 三阶段联合训练 + 权重平均</h3>
+  <ul>
+    <li><b>阶段一</b>：30,000 步纯合成（分支再 10k 步得到预赛模型）。</li>
+    <li><b>阶段二</b>：45,000 步，10% 真实样本。</li>
+    <li><b>阶段三</b>：20,000 步，50% 真实样本 + 时间压缩 + 全量合成集（真实帧仅占全部帧约 4%，等频采样使真实帧被过采样约 25 倍）；真实示教先 2 倍压缩映射到合成时间基准。</li>
+    <li><b>优化设置</b>：共享余弦学习率、AdamW（β1=0.9，β2=0.95）、梯度裁剪 1.0、1000 步 warmup、EMA 衰减 0.99；batch 512（阶段一）/ 256（后续）；阶段三跑 4 个种子，取各自最后一步在参数空间均匀平均。</li>
+    <li><b>关键数字</b>：留出真实示教动作误差 <b>0.091 → 0.013 rad</b>；真实样本比例 10% 到 75% 误差都是 0.0132 rad（不变），但仿真成绩不同（50% vs 75%：56.8% vs 60.2%），最终选 50%。</li>
+  </ul>
+
+  <h3>3. Guard 执行层（四个部件，位于策略与机器人接口之间）</h3>
+  <ul>
+    <li><b>速度重采样</b>：线性拉伸动作块，使 0.1 秒控制步推进 v 个模型步；装配、移液、上样、倒水用 v=1.25，其余 6 个任务用 v=1.5（chunk 时长 4.0 或 3.3 秒，按最长真实示教 890 步 < 1000 步上限）。</li>
+    <li><b>Seam blending 接缝混合</b>：把新块首步与已发最后指令的跳变 δ 按渐减权重分摊到前 K=5 步（原文式 (2)），修正发生在采样之后、不改变采样器。</li>
+    <li><b>步长限幅</b>：任意臂关节指令每步变化不超过 0.15 rad（略高于 600 段人类示教里的最大步长 0.144 rad），并裁剪到关节范围。</li>
+    <li><b>停滞看门狗</b>：50 步内臂指令变化小于 0.01 rad，就反向回放最后 40 条指令再重新查询策略，每回合最多 2 次。</li>
+  </ul>
+
+  <h3>4. 关键实验结果</h3>
+  <table>
+    <tr><th>评测</th><th>设置 / 指标</th><th>结果</th></tr>
+    <tr><td>官方预赛</td><td>仅合成数据的预赛模型</td><td>47 队中第 <b>6</b>，成功率 <b>56.3%</b>，得分 48.8；本地同种子复现同一模型 66.4%</td></tr>
+    <tr><td>本地仿真递进</td><td>1000 固定种子</td><td>预赛 66.4% → 等比例真实 60.2%（下降）→ 第二轮合成 65.3% → 延至 95k 步 + 4 种子均值 <b>68.4%（684/1000）</b></td></tr>
+    <tr><td>真机决赛</td><td>200 次试验，3 台实体平台</td><td><b>54/200（27.0%）</b>，19 队中第 <b>8</b>，得分 20.25；<b>抽屉打开并放置 85% 全队最高</b>；倒水 0%、物品装配 0%</td></tr>
+    <tr><td>真机场景差异</td><td>base / highlight / blue cloth / patterned cloth / distractors</td><td>前四类各 11 到 13 次成功；<b>distractors 仅 5/40</b>（p=0.014）；透明器皿相关 4 任务 7/80，其余 6 任务 47/120</td></tr>
+    <tr><td>仿真 vs 实体</td><td>10 任务级成功率</td><td>Spearman <b>ρ = 0.22</b>（仿真几乎不能预测实体表现）</td></tr>
+    <tr><td>消融：真实数据与压缩</td><td>留出真实动作误差</td><td>0.091 → 0.013 rad；压缩后 0.0132 rad，不压缩读出误差 0.0150 rad；chunk 边界数减半</td></tr>
+    <tr><td>消融：第二轮合成</td><td>4,940 回合</td><td>相对多 +51 回合成功，McNemar p 在 0.0001 到 0.006，显著</td></tr>
+    <tr><td>消融：权重平均</td><td>4 种子 vs 单种子</td><td>平均 684 高于成员 668~675，但 p≥0.29，统计不显著</td></tr>
+    <tr><td>消融：Guard</td><td>600 段真实示教回放 / 22 组成对仿真</td><td>回放仅改动 1 条指令、看门狗从未触发；仿真实测 guard 开/关各 1,294 次成功完全打平；3 帧执行器延迟下接缝混合把峰值臂加速度 0.25 → 0.14 rad/step²，步长限幅把最大指令步长 0.64 → 0.15 rad</td></tr>
+    <tr><td>失败分布（146 次）</td><td>实体 200 次试验中</td><td>90 次达到 1000 指令上限、42 次被操作员中止、10 次触发 540 秒预算、4 次技术/未记录原因</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>三组公式：时间压缩采样、接缝混合、竞赛评分口径</h2>
+  <p class="src">原文式 (1) 为时间压缩采样、式 (2) 为接缝混合边界；第三式为原文 Deployment/Results 中以文字给出的评分定义（非编号公式），按原文文字整理。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 真实示教的 2 倍时间压缩（原文式 (1)）</div>
+    <div>\[ a_k=\hat{a}\big(t+k\,s\,\Delta\big),\qquad k=1,\dots,H,\quad \Delta=0.04\ \text{s},\quad H=50,\quad s=2 \]</div>
+    <div class="exp">说人话：â(t) 是按 10 Hz 采样并线性插值的真实关节轨迹，Δ=0.04 秒是合成数据的时间基准（25 Hz），H=50 是一个动作块的长度，s=2 是压缩因子。压缩后一个 50 步动作块覆盖 4 秒人类动作，而不是 2 秒，从而与合成数据的时间密度对齐；原文强调这不改变动作内容本身，只改变它在块内被采样的疏密，消融显示不损失精度还能把块边界数减半。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 接缝混合：把块切换跳变摊到 5 步（原文式 (2)）</div>
+    <div>\[ a_i\leftarrow a_i-\left(1-\frac{i}{K+1}\right)\delta,\quad i=1,\dots,K,\qquad \delta=a_1-c,\quad K=5 \]</div>
+    <div class="exp">说人话：c 是已经发给机器人的最后一条指令，a_1 是新动作块的第一步，δ 就是两者之间的跳变。直接在块边界跳到 a_1 会让机械臂猛地一顿；这里把 δ 按逐渐减小的权重（第 1 步扣 5/6、第 2 步扣 4/6……第 5 步扣 1/6）分摊到新块前 K=5 步上，既追上目标又不产生瞬时大加速度。文中明确它施加在采样之后、不改变采样器，实测 3 帧延迟下峰值臂加速度下降超过 40%。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 竞赛任务评分：成功率、效率与质量（按原文文字口径整理的形式化表达，非原文照抄）</div>
+    <div>\[ \mathrm{Score}=75\,r+20\,e+5\,q,\qquad e=1-\frac{n}{L},\qquad q\in[0,1]\ (\text{推理效率}) \]</div>
+    <div class="exp">说人话：r 是任务成功率，e 是效率项（n 为实际使用的指令步数，L 为预算上限），q 是推理效率评分；原文说明最终实体赛把两项效率项都置零，所以实体分数就退化为 75 乘以成功率——这就是为什么 54/200=27.0% 的实体成绩缩放后得分 20.25。对做工程的启示是：竞赛里成功率权重远大于推理速度，但部署时效率项被置零不代表延迟不重要，恰恰是延迟会导致超时失败。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：一份诚实交代「多数提升在噪声内」的虚实混训工程报告</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>用极低成本把少量真机数据用出效果</b>：不动模型结构，只做时间对齐、2 倍压缩与等频采样，就把留出真实示教的动作误差从 0.091 压到 0.013 rad（约 7 倍）；这对只有几百条真机示教的团队是最容易照搬的一招。第二，<b>随机化数据要过专家验收门禁</b>：新 profile 修正了官方每 10 步重抽材质/光照的「闪烁」问题，加宽范围（×1.3、×1.5）只在脚本专家官方种子成功率不下降时采用，这条流水线原则可直接借用到任何合成数据扩张。第三，<b>把执行保护层做成独立的四件套</b>：速度重采样、接缝混合、步长限幅、停滞看门狗，全部只依赖观测与历史指令，不改策略、不加推理成本；实测把峰值加速度与最大步长都压到安全区间，代码开源（github.com/peacelwh/robosyn_team_submission）。第四，<b>诚实报告负面与不显著结果</b>：明确写仿真与实体任务级 Spearman 只有 0.22、权重平均不显著（p≥0.29）、guard 在仿真里完全打平、倒水与装配 0%、干扰物场景 5/40，这种口径比只报最好数字更有参考价值。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>来源是竞赛技术报告（RoboSynChallenge 2026 决赛，NeurIPS 2026 竞赛），不是经过同行评审的常规论文。</b>实验围绕单一竞赛设定与官方 π0.5 基线展开，结论外推到其他模型架构、其他机器人或开放场景前需重新验证。</li>
+    <li><b>绝对成绩偏低，且提升幅度有限。</b>实体机器人 200 次试验只成功 54 次（27.0%），排 19 队第 8；倒水与物品装配两项实体成功率为 0%，透明器皿相关 4 项任务合计仅 7/80。本地仿真从预赛 66.4% 到最终 68.4% 只差 2.0 个百分点，处于 1000 回合采样不确定度内（95% 二项半宽 2.9 点），作者自己也说「无模拟性能损失，但不构成显著提升」。</li>
+    <li><b>部分结论不显著或未经验证。</b>4 种子权重平均、延长训练步数相对单种子均不显著；guard 在仿真中开/关完全打平，600 段回放只改 1 条指令、看门狗从未触发，它对实体成绩的贡献没有独立对照；作者提出的看门狗改法（响应缓慢漂移与延时启动）、去掉示教开头静止停顿、用更贴近真机的模型选择信号，均属未经测试的建议。</li>
+    <li><b>仿真与真机严重脱节。</b>作者实测任务级 Spearman ρ=0.22，说明当前竞赛仿真种子难以预测实体表现；实体失败 146 次中 90 次耗尽 1000 条指令、42 次被操作员中止，说明策略在真机上仍大量陷入停滞或低效执行，且依赖人工兜底。</li>
+    <li><b>数据与协议依赖官方赛道。</b>600 段真实示教、官方 10,000 段合成与固定任务集是赛道给定的，换任务或换机器人后「2 倍压缩」「×1.3 随机化」「v=1.25/1.5 重采样」等超参是否仍然成立，需要重新采集与调参；实体评测只有 3 台平台，样本量有限。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在搭虚实混合的数据管线，这篇可以当三张检查单：一是<b>数据清单</b>——真实示教与合成数据的时间基准是否对齐？是否做了等频采样而不是按帧数混训？随机化范围扩张有没有「脚本专家验收门禁」？二是<b>训练清单</b>——是否做了多阶段真实数据比例退火？多随机种子是只看最好一次还是做权重平均并报告置信区间？三是<b>部署清单</b>——动作块切换有没有接缝混合？关节步长有没有限幅？有没有针对停滞的自救逻辑（并对缓慢漂移与延时启动做专门测试）？真要引用它的结论，先接受作者的提醒：仿真涨分不等于真机可用，所有改进都要在实体平台上重新验证。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Time-Aligned Sim-Real Co-Training and Guarded Execution for Dual-Arm Manipulation》· arXiv 2612.27965 · 论文发布 2026-12-17 · 方向 训练数据</footer>
+</div>
+</body>
+</html>
