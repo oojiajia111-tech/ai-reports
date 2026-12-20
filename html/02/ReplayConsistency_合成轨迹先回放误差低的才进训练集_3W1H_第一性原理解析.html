@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜合成轨迹先回放一遍：误差低的才配进训练集</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>合成轨迹先回放一遍：误差低的才配进训练集<span class="sub">视频模型生成 + 逆动力学贴伪动作 + 前向动力学回放核验 · 单层 GRU 前向模型（hidden 256、16 步历史）· 状态空间比较而非像素 · chunk-wise 每 16 步重置 · 50 条候选保留 25 条 · 模拟平均 +26%、真机 +57% · 加全部合成数据反而 51%→41%，筛完 67%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-05 · arXiv 2612.08489</div>
+    <div><b>关键词</b> 训练数据 · 视频模型 · 逆动力学 · 前向动力学 · 回放一致性 · chunk-wise · 数据筛选 · 行为克隆 · RoboCasa365 · DROID</div>
+    <div><b>一句话</b> 用学到的前向动力学模型把伪动作标签回放一遍，比较回放预测状态与视频估计状态的偏差，只保留回放一致性误差低的合成轨迹；无需额外判别器，模拟与真机均显著提升</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>视频模型生成示范、逆动力学模型贴伪动作标签，看起来是免费的数据工厂，可两处都会出错：视频里的机器人动作可能物理上跑不通，逆动力学贴的标签也可能不准。这篇论文不另训判别器，而是把伪动作放回学到的前向动力学模型里回放一遍，看预测状态和视频里估计的状态差多少，只留误差低的那批。光这一个筛子，模拟平均成功率比用全部合成数据高 26%、真机高 57%：加全部合成数据会把模拟从 51% 拖到 41%，筛完能到 67%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一个用「回放一致性误差」筛合成机器人轨迹的数据治理框架</h2>
+  <p>论文《Curating Synthetic Robot Data via Replay Consistency in Learned Dynamics》（Haeone Lee、Kimin Lee、Sherry Yang；arXiv 2612.08489v1，cs.RO，2026-12-05 提交，13 页）。</p>
+  <p>大背景：视频模型已经能批量「想象」出机器人操作视频，再用逆动力学模型（IDM）给每帧贴伪动作标签，就能得到带语言指令与场景多样性的合成示范，不必额外采人。问题是合成轨迹有两类误差：<b>视频模型生成的机器人运动会不合物理</b>；<b>逆动力学模型给的动作标签也可能标错</b>。论文的做法是拿一个从廉价脚本数据学来的前向动力学模型 F，把伪动作序列放进去逐步回放，看它预测的机器人状态与从视频里估计出来的状态差多少；把两者的偏差叫<b>回放一致性误差（replay consistency error）</b>，只留误差低的轨迹进训练集。</p>
+  <table>
+    <tr><th>组件</th><th>角色</th><th>实现</th><th>训练数据</th></tr>
+    <tr><td>V 视频模型</td><td>给定首帧与指令，生成后续视频</td><td>模拟：Cosmos 3（在 20 条专家演示上 LoRA 微调）；真机：Cosmos-Predict 2（已 DROID 微调）</td><td>少量专家演示（仅模拟）</td></tr>
+    <tr><td>I 逆动力学模型</td><td>看视频 → 贴伪动作标签 â</td><td>Cosmos 3，与 E 共享权重，flow matching 目标</td><td>脚本数据（含专家）</td></tr>
+    <tr><td>E 状态估计模型</td><td>看视频 → 估计机器人状态 p̂</td><td>Cosmos 3，与 I 共享权重</td><td>脚本数据（含专家）</td></tr>
+    <tr><td>F 前向动力学模型</td><td>给状态+动作 → 预测下一状态，用于回放核验</td><td>单层 GRU（hidden size 256），输入前 16 步历史，flow matching 训练 20k 步</td><td>仅随机脚本策略数据，不需要专家</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它相当于给合成数据加了一道<b>「动作演一遍、看结果对不对得上视频」的质检</b>：回放预测与视频观测状态一致，说明伪动作标签既合理、视频也没乱来；若两者背离，这条轨迹就可能是物理不可能或标签错了。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「合成数据会互相打架」推到「为什么要在状态空间分段回放」</h2>
+
+  <h3>公理一：合成数据不是「多即好」，坏的合成轨迹会把策略带偏</h3>
+  <p>论文的对照实验里，模拟任务上把全部合成轨迹都加进来，平均成功率从只用专家演示的水平掉到 41%；而用筛选后的 25 条轨迹则升到 67%。原因是生成视频里存在物理上跑不通的动作（关节超速、动力学违例），逆动力学也会给错标签，行为克隆照单全收就把错误动作学进策略。合成数据是「有噪声的扩增」，扩增前必须先筛。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">评估合成数据管线要先测<b>「全收」与「精选」的差</b>；如果全收比不加还差，问题不在生成量，而在筛选缺失。</div></div>
+
+  <h3>公理二：两类误差（视频不物理、标签不准）可以用同一个检验一次性抓到</h3>
+  <p>只比视频帧和真实图像，需要真值、也抓不到标签错误；只比两个不同 IDM 的预测差（IDM disagreement 基线），两者可能一起错——论文用加速度实验说明：把视频人为加速 2 到 4 倍造成物理不可能，回放一致性误差稳定上升，而 IDM disagreement 并不一致上升。原因是回放检验直接问：<b>按这串动作走，能达到视频里看到的那个状态吗？</b>动作标错或视频乱动都会让答案变成「不能」。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">判别器要与「被检验的对象」不同源：<b>拿一个独立训练、只用脚本数据的前向动力学模型当尺子</b>，比拿另一个逆动力学模型投票更不容易被共性偏差骗过。</div></div>
+
+  <h3>公理三：在像素空间比会被生成噪声淹没，状态空间比较才抓住控制相关的量</h3>
+  <p>前向动力学模型 F 本身是从图像学出来的，直接比像素重建误差，会把「画得像不像」和「动得对不对」混在一起。论文改为先用状态估计模型 E 从生成视频里估计机器人本体状态（位置、朝向、夹爪），F 在这些状态上回放，再比状态差。消融显示：去掉状态估计、退回像素空间比较，平均成功率从 67% 掉到 41%——状态空间比较是主要贡献。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">检验合成数据要<b>落到与策略输出同构的物理量</b>（关节位置、夹爪、位姿）上；像素相似度高不代表动作可执行。</div></div>
+
+  <h3>公理四：自回归回放会把前向模型的误差滚雪球，必须定期用观测「校准」</h3>
+  <p>若从头到尾在 F 自己的预测上递推，前向模型的小误差会越滚越大，导致好轨迹也被判坏。这里的 chunk-wise 处理是：每 n=16 个动作就把回放状态重置为视频估计的状态 p̂_t，并清空 GRU 隐状态，然后在 chunk 内自回归。消融显示去掉 chunk-wise（全序列从初始状态回放）成功率从 67% 降到 55%，说明滚动误差确实会淹没真实信号。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">回放核验要<b>在「局部可信」的窗口内做，而不是整条轨迹一竿子捅到底</b>；窗口长度是在「误差累积」与「上下文不足」之间的折中（实验取 16）。</div></div>
+
+  <h3>公理五：误差的绝对值不可跨任务通用，但「排序」和「分布离散度」能告诉你筛选值不值</h3>
+  <p>三个模拟任务的平均回放误差分别为 0.466、0.482、0.302，并不是同一把尺；所以论文不设固定阈值，而是按误差排名保留前 M（50 条候选留 25 条）。三个任务里「数据集平均误差 vs 成功率」的 Pearson r 为 −0.836、−0.374、−0.626，均为负；而筛选收益与误差标准差正相关：标准差大的 OpenStandMixerHead（0.184）筛选后 +41，标准差最小的 TurnOnElectricKettle（0.024）只 +2。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">筛选前先看<b>候选池误差分布有多散</b>：如果所有轨迹误差都差不多，筛了也白筛；分布越宽、排名筛选的收益越大。跨任务复用时用排名比例（如 50%），不要照搬绝对阈值。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：随机脚本数据训尺子 → 生成 N 条候选 → 状态回放打分 → 排名保留 → 行为克隆</h2>
+
+  <h3>1. 数据与模型配置</h3>
+  <ul>
+    <li><b>模拟</b>：RoboCasa365 的三个任务（OpenStandMixerHead、TurnOnToaster、TurnOnElectricKettle）；每任务 20 条专家演示 + 900 条随机脚本轨迹（高斯随机动作策略，Cartesian delta 动作空间，每 20 步采样一次方向并乘随机步长）。</li>
+    <li><b>真机</b>：Franka Research 3（DROID 设置），任务 Hang Cap（最长 300 步）与 PnP Plate（最长 150 步）；500 条脚本轨迹，无专家演示；策略用 π0.5 微调，对比 π0.5-DROID。</li>
+    <li><b>生成与标注</b>：同一首帧与指令采样 N=50 条候选视频；IDM 用 65 帧窗口（448×224，两视角水平拼接）标伪动作；真机 93 帧视频用两个重叠窗口（0–64、28–92），只留第二窗口未覆盖的预测，共评分 92 个 transition。</li>
+    <li><b>筛选</b>：算每条轨迹的回放一致性误差，按升序保留前 M=25 条（模拟 5 个种子×50 rollouts；真机单种子 20 rollouts）。</li>
+  </ul>
+
+  <h3>2. 回放核验流程（算法 1 概述）</h3>
+  <ul>
+    <li>脚本数据训 I、E、F（真机场景无专家数据；视频模型用 LoRA 在 20 条专家演示上微调，仅模拟）。</li>
+    <li>对每条候选：V 生成视频 v̂ → I 贴伪动作 â → E 估计状态 p̂。</li>
+    <li>F 回放：p̃_0 取 p̂_0，按 â 逐步预测；每 16 步把 p̃ 重置回 p̂_t。</li>
+    <li>误差 e(τ) = 各步预测状态与实际估计状态距离的平均（模拟用位置/朝向/夹爪加权归一化距离；真机用 7 关节 + 1 夹爪的归一化平方距离）。</li>
+    <li>按 e(τ) 排名保留前 25 条，与专家演示/真机数据混合，行为克隆训练策略。</li>
+  </ul>
+
+  <h3>3. 主要结果</h3>
+  <table>
+    <tr><th>指标</th><th>结果</th></tr>
+    <tr><td>相对「用全部合成轨迹」</td><td>模拟平均成功率 <b>+26%</b>，真机 <b>+57%</b></td></tr>
+    <tr><td>模拟：全部合成 vs 精选</td><td>全部合成 41%（低于仅专家）→ 精选后 <b>67%</b>；原文另报告比仅用专家演示高 16%、比 IDM disagreement 基线高 12%</td></tr>
+    <tr><td>误差-成功率相关性（Pearson r）</td><td>OpenStandMixerHead −0.836 / TurnOnToaster −0.374 / TurnOnElectricKettle −0.626（均为负）</td></tr>
+    <tr><td>误差标准差 → 筛选增益</td><td>0.184 → +41；0.168 → +36；0.024 → +2（离散度越大，筛选越值）</td></tr>
+    <tr><td>对动作误差敏感度</td><td>对真实动作施加 0 到 6 倍扰动，误差与动作误差的 r = 0.9907 / 0.9664 / 0.9453</td></tr>
+    <tr><td>消融</td><td>完整（状态空间 + chunk-wise）<b>67%</b>；退回像素空间比较 41%；不做 chunk-wise 55%</td></tr>
+  </table>
+  <div class="step"><div class="t">核心结论</div><div class="d">回放一致性误差并不是「视频画得好不好」的美学分数，而是<b>对伪动作标签可执行性的物理检验</b>：它对动作误差高度敏感（r≈0.95~0.99），又能抓住视频里超速/不合动力学的运动（用加速度实验验证），且只需一个用脚本数据训的轻量前向模型。</div></div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>三组公式：回放一致性误差、chunk-wise 重置、排名筛选与训练目标（原文式 (3)(4)(6)(5)）</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 状态空间回放一致性误差（原文式 (3)）</div>
+    <div>\[ \tilde{p}_{t+1}=F(\tilde{p}_t,\hat{a}_t),\quad \tilde{p}_0=\hat{p}_0,\qquad e(\tau)=\frac{1}{H}\sum_{t=0}^{H-1} d\bigl(\tilde{p}_{t+1},\,\hat{p}_{t+1}\bigr) \]</div>
+    <div class="exp">说人话：p̂ 是从生成视频里估计出来的机器人状态（位置/朝向/夹爪等），â 是逆动力学贴的伪动作，F 是学出来的前向动力学模型。从视频起始状态 p̂_0 出发，把伪动作一步步喂给 F 得到回放状态 p̃；每一步拿回放状态和视频里看到的状态比距离 d（模拟里是位置、旋转、夹爪各维度按训练数据方差归一化后加权；真机是 7 关节加夹爪的归一化平方距离），平均整条轨迹 H 步的偏差就是回放一致性误差 e(τ)。偏差越大，说明「按这串标签走不出视频里的动作」，这条轨迹越可疑。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · Chunk-wise 重置：防止前向模型误差滚雪球（原文式 (4)）</div>
+    <div>\[ \tilde{p}_{t+1}=\begin{cases} F\bigl(\hat{p}_t,\,\hat{a}_t\bigr), & t \bmod n = 0\\[2pt] F\bigl(\tilde{p}_t,\,\hat{a}_t\bigr), & t \bmod n \neq 0\end{cases}\qquad n=16 \]</div>
+    <div class="exp">说人话：每 n 步（实验中 n=16）不要再用 F 自己上一步的预测，而是把起点拉回视频里估计出的真实状态 p̂_t，并重置 GRU 隐状态；只有 chunk 内部的 15 步才在 F 自己的输出上递推。这样 F 的模型误差最多累积十几步，不会让一条本来一致的轨迹因为长程漂移被判成坏数据；同时又能检验每个 16 步小段里的伪动作能否复现视频里的运动。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 排名筛选与 flow matching 训练目标（原文式 (6) 与式 (5)）</div>
+    <div>\[ \mathcal{D}_{\text{curated}}=\Bigl\{\tau^i \;\Big|\; \operatorname{rank}\bigl(e(\tau^i)\bigr)\le M\Bigr\},\qquad \mathcal{L}=\mathbb{E}_{\sigma,\epsilon}\,\Bigl\|\,G\bigl(x^{\sigma},\sigma\mid c\bigr)-(\epsilon-x)\,\Bigr\|_2^2 \]</div>
+    <div class="exp">说人话：不设跨任务的绝对误差阈值，而是把同一批候选按 e(τ) 升序排名，保留前 M 条（实验 N=50 取 M=25）作为清洗后的合成数据集。第二式是视频模型、逆动力学模型、状态估计模型共用的 flow matching 训练损失：x^σ = σ·ε + (1−σ)·x 是加噪后的样本，G 是带条件 c 的预测网络，目标就是让网络预测的「噪声/速度」与真实加入的 ε−x 对齐；条件 c 视模型而定（生成视频是首帧+语言，贴动作与估计状态是对应视频帧）。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：给合成数据装了一道物理质检门，但它查不了「任务做没做对」</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>零额外判别器训练、可插拔</b>：只需一个用随机脚本数据训练的单层 GRU 前向模型（hidden 256、16 步历史、20k 步），不需要专家演示来训尺子，就能给任意视频模型 + IDM 组合的合成数据打分。第二，<b>抓住了两类错误的共同根源</b>：动作标签错（扰动实验 r≈0.95~0.99）与视频物理不可能（加速 2~4 倍误差上升）都会让回放预测对不上，而 IDM disagreement 这种「模型投票」办法会被共性偏差骗过。第三，<b>消融干净地指出两个必要组件</b>：状态空间比较（像素版 41% vs 67%）与 chunk-wise 重置（55% vs 67%），不是「加个技巧涨一点」，而是去掉就塌。第四，<b>真机也管用</b>：真机相对全收提升 57%，且模拟与真机的候选池重排比例（50→25）一致，说明排名筛选的用法跨场景可迁移。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>查不出「指令没执行对」。</b>作者在局限中承认：回放一致性只看动作是否能复现视频里的运动，不能判断这条视频是否真的执行了给定语言指令；若模型生成了物理合理但做错任务的视频，这项指标会给高分。需要再叠加指令遵循验证器。</li>
+    <li><b>查不出物体层面不合理。</b>比较的是机器人本体状态，物体凭空消失、穿透、瞬移等物体级错误不在误差里；模拟器的物体交互部分没有被检验。</li>
+    <li><b>依赖三个模型的估计质量。</b>状态估计 E 本身从视频学，估计偏差会同时进入「观测目标」；IDM 与 E 共用 Cosmos 3 权重，共享偏误解耦有限；真机场景没有专家演示可用于微调视频模型，只能直接用已微调的 Cosmos-Predict 2。</li>
+    <li><b>证据规模有限。</b>模拟仅 3 个任务（RoboCasa365）、真机仅 2 个任务（单种子 20 rollouts），真机绝对成功率依赖 π0.5-DROID 基线；论文 13 页，未报告淘汰率极低/极高时（如全部候选都差或都好）的退化情况，也未与更多已有筛选法（美感、物理常识、任务进度打分器）做完整同表对比，仅评了 DreamGenBench、VideoPhy-2-AutoEval、Robometer、IDM disagreement 的模拟基线。</li>
+    <li><b>机理仍偏启发式。</b>误差是固定加权、无学习权重的距离；chunk 长度 16、保留比例 50% 均为手工设定，虽给出误差离散度与增益的关系，但未给出「该留多少条」的自动判据；跨任务绝对阈值不可通用，复用时必须重新排名。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做视频生成 + 逆动力学造数据，可以当三张检查单：一是<b>合理性单</b>——你的管线有没有独立于生成器与 IDM 的「尺子」？如果没有，先拿随机脚本数据训一个轻量前向模型；二是<b>度量单</b>——比较应在机器人状态空间做（并加 chunk-wise 重置），别被像素生成噪声带偏；三是<b>用途单</b>——把这项误差当筛选器（排名留一半），不要当绝对质量分数，更不要用它判断指令是否完成；如果任务本身涉及物体交互合理性，需要额外再加物体级检验。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Curating Synthetic Robot Data via Replay Consistency in Learned Dynamics》· arXiv 2612.08489 · 论文发布 2026-12-05 · 方向 训练数据</footer>
+</div>
+</body>
+</html>

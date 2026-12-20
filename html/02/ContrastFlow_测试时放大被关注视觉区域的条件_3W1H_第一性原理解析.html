@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜ContrastFlow：不训练不改模型，测试时把被关注的视觉证据「放大」</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>ContrastFlow：不训练不改模型，测试时把被关注的视觉证据「放大」<span class="sub">策略已能定位任务相关区域，只是动作欠条件化 · 遮掉被关注的 top-ρ 视觉 token 得负参考 · 流积分中放大「看见 vs 看不见」的速度差 · 零训练、零辅助模型 · RoboLab-120 27.1→33.7、LIBERO-PRO 26.9→33.1 · 真机四任务普遍翻倍 · 五个模型三类架构增强 20–43%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-16 · arXiv 2612.27445</div>
+    <div><b>关键词</b> 模型性能 · VLA · 流匹配 · 测试时引导 · 对比引导 · 注意力掩码 · 泛化 · π0.5 · Cosmos3 · RoboLab · LIBERO-PRO</div>
+    <div><b>一句话</b> 测试时把指令最关注的视觉 token 遮掉再跑一次前向，用两次速度预测之差放大「因看见这些区域而改变」的那部分动作；不训练、不加辅助模型，仿真与真机成功率大幅提升</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>通用策略在训练分布外常犯一个毛病：它其实已经在注意力里找到了任务相关的视觉区域，生成的动作却像没看见一样。ContrastFlow 的解法很轻：测试时把那些被关注的视觉 token 遮掉，再跑一次前向，用两次速度预测之差放大「因为看见这些区域而改变的那部分动作」。不训练、不加辅助模型，π0.5 在 RoboLab-120 从 27.1% 升到 33.7%，LIBERO-PRO 从 26.9% 升到 33.1%，真机四任务成功率普遍翻倍，五个模型三类架构都受益。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一个在测试时放大「视觉证据条件化」的零训练引导方法</h2>
+  <p>论文《Improving Generalist Policies via Contrastive Flow at Test-Time》（Dwip Dalal、Chahit Jain、Aditya Potnis、Paul Pamichev、Yanlin Chen、Svetlana Lazebnik、Unnat Jain；arXiv 2612.27445v1，cs.RO / cs.CV，2026-12-16 提交；项目页 contrastflow.github.io，代码 github.com/dwipddalal/ContrastFlow）。</p>
+  <p>作者观察到一个反复出现的现象：通用机器人策略即使换到分布外场景，也能在 text-to-vision attention 里把「与动作相关的视觉区域」（要抓的物体、目标位置）高亮出来，可生成的动作仍然「欠条件化」——更接近训练场景里学到的动作分布，而不是眼前这张图里应该做的事。ContrastFlow 的解法是在<b>测试时</b>动手：先读出指令 token 对视觉 token 的注意力、过滤掉 attention sink，取出最被关注的少量视觉 token 并遮掉，得到一张「缺了证据」的图；同一个噪声动作、同一个流时间下跑两次策略，用「正常图的速度」减去「遮图后的速度」得到的差，就是这个证据对动作的贡献；在流匹配的每一步积分里把这个差放大后再加回速度。</p>
+  <table>
+    <tr><th>要素</th><th>ContrastFlow 的做法</th><th>与传统方法区别</th></tr>
+    <tr><td>负参考从哪来</td><td>冻结策略自身：同一模型、同一噪声动作、同一时间，只把被关注的视觉 token 掩码掉</td><td>CFG 要去掉语言指令并需无条件分支；对比的是「指令」</td></tr>
+    <tr><td>额外模型/训练</td><td>不需要额外训练、不需要辅助定位或价值模型</td><td>PCD/TAG 需辅助模型或额外训练/标定</td></tr>
+    <tr><td>作用位置</td><td>流匹配的速度场（每一步积分）</td><td>ACG/CAG 作用在动作分布重加权/采样阶段</td></tr>
+    <tr><td>与 CFG 关系</td><td>互补：CFG 强化语言条件，ContrastFlow 强化视觉证据条件</td><td>Cosmos3 本身已带 CFG，叠加仍涨</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它不是教策略「看哪里」，而是<b>把它已经看到的证据用更大力气灌进动作</b>：注意力已经在工作，缺的是一脚油门。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「定位对但没用上」推到「为什么遮注意力最高区域才是正确的负样本」</h2>
+
+  <h3>公理一：泛化失败不一定是指南针坏了，而是看见了却没照着做</h3>
+  <p>作者检查了 π0.5 的 text-to-vision attention：面对 OOD 观测，指令 token 对任务相关区域的注意力倍数本来就比无关区域高（如接近目标时，对「要拿的物体」注意力约 1.27×、对无关区域约 1.01×）；但生成的动作仍偏向训练分布。换句话说，<b>感知定位与动作条件化是两件事</b>，继续改定位模型不一定有用，直接把已有条件化的强度放大才是对症。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">改 VLA 泛化应先量<b>「策略有没有用到它已经看见的证据」</b>（例如遮掉该区域后动作变多少），再决定是修感知还是修条件化。</div></div>
+
+  <h3>公理二：同一模型、同一噪声、同一时间，只改眼前的证据，速度差就是该证据的因果贡献</h3>
+  <p>流匹配策略在每个时间 τ 输出一个速度场 v_θ(A^τ, τ, o)，o 由图像 I、语言 L、机器人状态 q 组成。保持 A^τ、τ、L、q 全部不变，只把图像换成 I_-（遮掉被关注的视觉 token），得到 v_-；那么 v − v_- 就是「仅由这些被关注区域引起」的速度变化。把 v + ω(v − v_-) 当作新速度做欧拉积分，等于在每一步都沿着「更依赖这些证据」的方向多走一点。这不需要知道策略内部哪里是物体、哪里是目标，甚至不需要梯度。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">「对比」只要能把某个条件从输入里拿掉、再让同一模型跑一遍，就能得到<b>不依赖辅助模型的因果方向</b>；这比训练一个判别器轻得多，也更不容易过拟合到某种偏差。</div></div>
+
+  <h3>公理三：负样本要遮「被关注的证据」，不是随便遮</h3>
+  <p>如果只是随机遮 token 或遮注意力最低的区域，得到的速度差讲的是「遮了无关区域会怎样」，反而会把动作带偏。论文的掩码消融很直接：LIBERO-PRO 上，遮注意力最高的 top 15% token 得 33.1%，遮最低注意力 25.0%，随机遮 27.4%，不遮 26.9%；而基线 π0.5 与加 ContrastFlow 后的 π0.5，注意力分布几乎一样（Table 2），成功率却差 6.6 个点——说明增益来自「条件强度」而非「定位质量」。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">同一个对比框架，<b>负样本选得对不对决定它是引导还是噪声</b>；「指令 attention 最高」是一个免费的、被训练目标自然监督出来的证据选择器。</div></div>
+
+  <h3>公理四：注意力里有两类假高峰——固定 sink 和孤立尖峰，必须先滤掉</h3>
+  <p>Transformer 的注意力分数常见两类与内容无关的高分：一是某些固定位置无论任务和层都抢走权重（attention sink），二是网格上孤立的单点尖峰。若把它们当「被关注的视觉证据」遮掉，对比方向就被污染。ContrastFlow 的过滤很朴素：跨任务跨层反复出现在同一网格位置的固定 sink 标一次即可丢弃；孤立尖峰用邻域均值替换。这一步让掩码只落在真正随内容变化的区域上。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">任何拿注意力当「解释」或「引导信号」的方法，都得先<b>做 sink 清洗</b>，否则量到的是位置偏置不是内容相关。</div></div>
+
+  <h3>公理五：增益同时来自「少走偏」和「少抖动」，但主要不是靠改定位</h3>
+  <p>作者把动作误差分解成 bias 与 variance：ContrastFlow 让动作块的方差降低约 49%，bias² 降低约 9%；动作计划整体向目标方向偏移。机理是两次预测（原图 vs 遮图）在采样噪声上同向（去均值后余弦相似度中位 0.94），但 masked 预测对偏离均值更敏感，相减后共享的噪声变异被抵消一部分。这也解释了为什么它在不同架构上普适：它修的是动作采样的方差，不依赖某个特定网络结构。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">「测试时引导」的收益可以拆成<b>方向修正（bias）与降噪（variance）</b>；如果一个方法只改方向不改方差，或只降方差不管方向，都不能指望它把 OOD 成功率抬多少。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：读注意力 → 清 sink → 遮 top-ρ → 两次前向 → 放大速度差 → 欧拉积分</h2>
+
+  <h3>1. 六个步骤</h3>
+  <ul>
+    <li><b>抽注意力</b>：在视觉-语言塔的某层 ℓ* 取 instruction tokens 对 visual tokens 的注意力，按头与指令 token 平均后还原到图像网格。</li>
+    <li><b>去 sink</b>：固定位置 sink 一次性标定后丢弃；孤立尖峰用邻域均值替换。</li>
+    <li><b>做掩码</b>：按清理后的注意力排序，把 top-ρ 的视觉 token 的输入嵌入置零，得到 masked 输入 I_-（每相机独立设置 ρ）。</li>
+    <li><b>两次前向</b>：同一噪声动作 A^τ、同一流时间 τ，分别算 v = v_θ(A^τ, τ, (I,L,q)) 与 v_- = v_θ(A^τ, τ, (I_-,L,q))。</li>
+    <li><b>引导速度</b>：v_CF = v + ω(v − v_-)，ω ≥ 0；ω=0 退化为原策略。</li>
+    <li><b>积分</b>：对 k=1…K，按欧拉式 A^{τ_k} = A^{τ_{k-1}} + Δτ·v_CF 更新，Δτ = 1/K。</li>
+  </ul>
+
+  <h3>2. 效率实现与超参</h3>
+  <ul>
+    <li><b>批处理</b>：真机用上一步重规划时的注意力来构造 mask（相邻步变化小），把正常/遮图两次预测合成一次 batched pass。</li>
+    <li><b>自定义 Triton kernel</b>：原生读取 attention 会禁用 fused attention kernel，作者用 Triton 实现注意力分数抽取以控制开销。</li>
+    <li><b>超参</b>：π0.5 + RoboLab-120：ω=1、ρ=15%；π0.5 + LIBERO-PRO：ω=2、ρ=15%；Cosmos3 + RoboLab-120：ω=1、ρ=30%；Cosmos3 + LIBERO-PRO：ω=3、ρ=5%；真机：ω=1、ρ=10%。稳健区间 ω∈[0.5,6]、ρ∈[5%,35%]。</li>
+  </ul>
+
+  <h3>3. 主要结果</h3>
+  <table>
+    <tr><th>基准 / 模型</th><th>base</th><th>+ContrastFlow</th><th>变化</th></tr>
+    <tr><td>RoboLab-120 · π0.5</td><td>27.1%</td><td><b>33.7%</b></td><td>+6.6</td></tr>
+    <tr><td>RoboLab-120 · Cosmos3</td><td>36.8%</td><td><b>40.8%</b></td><td>+4.0</td></tr>
+    <tr><td>LIBERO-PRO · π0.5</td><td>26.9%</td><td><b>33.1%</b></td><td>+6.2</td></tr>
+    <tr><td>LIBERO-PRO · Cosmos3</td><td>19.1%</td><td><b>23.9%</b></td><td>+4.8</td></tr>
+    <tr><td>真机 Cable Insertion · π0.5</td><td>25.0%</td><td><b>75.0%</b></td><td>×3</td></tr>
+    <tr><td>真机 Adapter Relocation · π0.5</td><td>20.0%</td><td><b>62.5%</b></td><td>×3.1</td></tr>
+    <tr><td>真机 Centrifuge Loading · π0.5</td><td>25.0%</td><td><b>60.0%</b></td><td>+35.0</td></tr>
+    <tr><td>真机 Titration · π0.5</td><td>11.7%</td><td><b>50.0%</b></td><td>+38.3</td></tr>
+  </table>
+  <p>跨模型真机（Cable / Adapter 两列）：Qwen-GR00T 17.1→40.0 与 0.0→43.3；Cosmos3-Edge 34.3→54.3 与 20.0→50.0；Anchor-Align 40.0→68.6 与 33.3→56.7；MolmoAct2 60.0→88.6 与 40.0→63.3；加上 π0.5 共五个模型、三类架构（VLM+DiT / WAM / VLA），原文报告提升约 20–43%（其中 Anchor-Align 需要额外训练，原文另作说明）。掩码消融：top-attn 33.1% vs 最低注意力 25.0% vs 随机 27.4% vs base 26.9%。bias/variance 分解：方差约降 49%、bias² 约降 9%，成功 27.1→31.0 只在固定初态 32 次噪声采样时也成立。</p>
+  <div class="step"><div class="t">核心结论</div><div class="d">ContrastFlow 把「测试时增强」做进了速度场：<b>不改一个权重、不训一个模块，仅用同一策略的两次预测之差</b>，就能在仿真 +6 个点左右、真机四任务翻倍，并把动作方差砍半；它适用面广的根因是修条件化强度与采样方差，不绑定特定架构。</div></div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>三组公式：流匹配积分、对比速度引导、注意力聚合与掩码（原文式 (1)(2)(3)(4)）</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 流匹配推理的欧拉积分（原文式 (1)）</div>
+    <div>\[ A^{\tau_k}=A^{\tau_{k-1}}+\Delta\tau\,v_\theta\bigl(A^{\tau_{k-1}},\,\tau_{k-1},\,o\bigr),\qquad \tau_k=\frac{k}{K},\quad \Delta\tau=\frac{1}{K} \]</div>
+    <div class="exp">说人话：一个动作块从纯噪声 A^0 出发，被分 K 步「推」到 A^1，每一步走 Δτ=1/K，走的速率由速度网络 v_θ 给出（输入当前含噪动作、时间 τ 与观测 o=图像/语言/机器人状态）。训练时用插值 A^τ = τA^1 + (1−τ)A^0 让网络去拟合从噪声指向真实动作的方向；推理时只要按这个欧拉式一步步积分即可。ContrastFlow 唯一改动的地方，就是把这个 v_θ 换成下一式里的 v_CF。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 对比速度：同一策略在「看得见 / 看不见证据」下的差（原文式 (2)(3)）</div>
+    <div>\[ v=v_\theta\bigl(A^\tau,\tau,(I,L,q)\bigr),\quad v_-=v_\theta\bigl(A^\tau,\tau,(I_-,L,q)\bigr),\qquad v_{\text{ContrastFlow}}=v+\omega\,\bigl(v-v_-\bigr) \]</div>
+    <div class="exp">说人话：A^τ、τ、语言 L、机器人状态 q 全都保持不变，唯一区别是把图像从 I 换成遮掉「最被指令关注的视觉 token」后的 I_-。两者速度之差 G = v − v_-，衡量的就是「只因为看见这些区域」速度会往哪偏、偏多少；把 G 乘以系数 ω 加回原速度（ω=0 时退回原策略），再代入式 1 积分。负参考来自冻结策略自身，所以不需要 CFG 那样的无条件分支或任何辅助模型；原文附录用 Tweedie's formula 解释这个差等价于对证据条件分布的对比修正。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 注意力聚合、sink 过滤与 top-ρ 掩码（原文式 (4)）</div>
+    <div>\[ \bar{\alpha}_{i}=\frac{1}{N_{h}\,|L|}\sum_{h=1}^{N_{h}}\sum_{j\in L}\alpha_{\ell^{\star},h,j,i},\qquad M=\mathcal{F}\bigl(\bar{\alpha}\bigr),\qquad I_- =\text{mask}_{M,\rho}(I) \]</div>
+    <div class="exp">说人话：α_{ℓ*,h,j,i} 是第 ℓ* 层、第 h 个注意力头里，指令 token j 分给视觉 token i 的注意力权重；把它们对头和指令 token 求平均，得到每个视觉 token 的「被关注度」ᾱ_i，再排回图像网格。F 是 sink 过滤：跨任务跨层固定在同一个网格位置的高分直接丢掉（固定 sink），单点孤立尖峰用邻域均值替换（spatial isolation）。M 是清理后的注意力图，mask_{M,ρ} 表示按 M 排序把前 ρ 比例的视觉 token 的输入嵌入置零，得到 I_-。论文实测 ρ 超过 35% 后「遮住的已不只是被关注的证据」，增益消失，所以常用 5%–30%。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：一个拿来就能用的推理期插件，但前提是策略注意力本身已经靠谱</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>零训练、零辅助模型</b>：不改权重、不加判别器，只在测试时多算一次（可批处理成一次）前向；对任何基于流匹配/扩散式动作专家 + 视觉语言主干的策略都适用，论文已在五个模型、三类架构上验证。第二，<b>数字够硬</b>：仿真 RoboLab-120 与 LIBERO-PRO 上 π0.5 与 Cosmos3 都提升 4–6.6 个点；真机四任务成功率 25→75、20→62.5、25→60、11.7→50，跨模型提升约 20–43%。第三，<b>消融把机理讲清了</b>：遮 top 注意力（33.1%）显著优于随机（27.4%）与最低注意力（25.0%）；base 与 ContrastFlow 的注意力分布几乎一致但成功率差 6.6 点，证明增益来自条件化强度而非定位改善；方差降约 49%、bias² 降约 9%，并给出「同向噪声相减降方差」的解释。第四，<b>与 CFG 互补</b>：Cosmos3 原本带 CFG，叠加后仍涨，且复杂任务增益最大（RoboLab Complex +11.8）。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>前提是策略的 text-to-vision attention 真的定位到了任务相关区域。</b>方法完全依赖注意力图选证据；若某策略注意力定位差，遮掉 top-ρ 遮的可能不是关键物体，方法失效。作者未系统测试「注意力本身不准」的模型族。</li>
+    <li><b>超参并非一套通吃。</b>ω 从 1 到 3、ρ 从 5% 到 30% 按模型与基准不同；掩码比例超过 ρ=35% 就失效（masked 预测不再隔离证据）；原文没有给出自动选 ρ/ω 的规则，实际部署需按模型调参。</li>
+    <li><b>推理开销与工程依赖。</b>每步需两次前向（真机靠 batched 与上一步注意力缓解）；注意力抽取依赖自定义 Triton kernel，否则原生读取会禁用 fused attention、延迟明显；还需一次性标定每相机的固定 sink 位置与空间孤立启发式。</li>
+    <li><b>证据规模与统计功效有限。</b>真机每任务 40–80 次试验、标准误 5–9 个百分点；未设专门 Limitations 章节；纯视觉（无力/触觉）输入；对 base 本身接近零成功的任务（如 Cosmos3 在 LIBERO-PRO Long 仅 3.4%）增益仅 +0.4，作者也说明需要剔除近零任务才能比较；TAG 等基线标记为需额外训练，比较并非完全同预算。</li>
+    <li><b>ArXiv 预印本，未经同行评审、无第三方复现。</b>上述数字均为作者报告值；跨模型真机表中 Anchor-Align 需额外训练，Qwen-GR00T 等模型的基线极低（0–17%），相对翻倍不等于绝对可用。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你已经在跑流匹配/扩散 VLA，可以按三张单子试：一是<b>前提单</b>——打印几帧 text-to-vision attention，确认指令注意力确实落在任务相关物体/目标上，且清洗后固定 sink 已去掉；二是<b>实现单</b>——先离线在验证集扫 ω∈[1,3] 与 ρ∈[5%,30%]，注意每相机分别设 ρ，并准备不带原生 attention 读取的 fallback；三是<b>收益单</b>——分别看仿真 OOD 与真机延迟，记住它主要降方差、顺带校方向；对 base 已近零的任务别期待奇迹，对需要新技能的失败它也无能为力。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Improving Generalist Policies via Contrastive Flow at Test-Time》· arXiv 2612.27445 · 论文发布 2026-12-16 · 方向 模型性能</footer>
+</div>
+</body>
+</html>

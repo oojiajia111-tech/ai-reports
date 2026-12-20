@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜TATE：用 20 条遥操作锚定，把第一视角人类视频变成目标机器人的示范</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>TATE：用 20 条遥操作锚定，把第一视角人类视频变成目标机器人的示范<span class="sub">单目头部相机 · 无需专用追踪设备 · WiLoR 重建夹爪位姿 + Grounding DINO 场景描述子 + 相位对齐 · 岭回归取场景条件均值 · 残差子空间最优传输对齐 · ARX X5 / PiPER-X 双臂四任务 · 20 遥操 + 80 转换数据：ARX 46.25%→68.13%、PiPER-X 65.63%→83.13%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-14 · arXiv 2612.21340</div>
+    <div><b>关键词</b> 数采 · 第一视角人类视频 · 遥操作 · 跨具身 · 轨迹重建 · 场景对齐 · 相位对齐 · 最优传输 · π0.5</div>
+    <div><b>一句话</b> 用每任务每平台 20 条非配对遥操作演示做锚点，把单目第一视角人类视频的夹爪轨迹变换成目标机器人可用的动作监督，视觉观测原样保留；80% 替换机器人演示后成功率仍在 7 个百分点内</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>无需专用动捕，一段单目第一视角人类录像就能变成目标机器人的示范，关键不在把视频重建成完美轨迹，而在于找对参照系。TATE 只用 20 条非配对的遥操作演示去拟合一个变换：把人手的场景条件均值搬过来，再用人-机残差的协方差对齐把差距缩掉。每任务加 80 条转换视频后，ARX X5 平均成功率从 46.25% 升到 68.13%，PiPER-X 从 65.63% 升到 83.13%——缺的往往不是数据量，是同一套坐标系与分布。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一个用少量遥操作把第一视角人类视频「锚」到目标机器人上的数据转换方法</h2>
+  <p>论文《TATE: Teleoperation-Anchored Transformation of Egocentric Data for Robot Learning》（Le Xu、Mingqi Yuan、Jiayu Chen；arXiv 2612.21340v1，cs.RO，2026-12-14 提交；代码 github.com/Agentic-Intelligence-Lab/TATE）。</p>
+  <p>背景是：第一视角人类视频是便宜、可规模扩展的操作示范来源，自带丰富视觉观测和不依赖本体的动作监督；但已有应用要么依赖专用采集或追踪设备，要么用低成本单目 RGB，重建出来的夹爪轨迹有误差、工作空间和目标机器人对不上。同时，用第一视角数据做<b>特定本体策略的后训练</b>（而不只是预训练）仍很少有人碰。</p>
+  <p>TATE 的做法是引入一小批<b>非配对</b>的目标机器人遥操作演示作为锚点，把从单目人类视频重建的手部/夹爪轨迹「拉」到目标机器人的基座坐标系与运动分布里，<b>原始 RGB 观测不做任何生成或重绘</b>。关键设计是：它不学一条通用的跨具身映射，而是针对每个任务、每个目标机器人现场拟合一个带场景条件的线性变换，再把变换后的夹爪位姿插回原视频时间戳，直接当机器人动作标签用。</p>
+  <table>
+    <tr><th>阶段</th><th>输入</th><th>做什么</th><th>输出</th></tr>
+    <tr><td>① 跨具身轨迹对齐</td><td>人类第一视角 RGB + 相机外参 + 少量遥操作轨迹</td><td>WiLoR 重建 21 个 3D 手部关键点→夹爪位置/朝向/开合状态；两条文本 prompt 检测「被操作物体 / 放置目标」得到场景描述子；用夹爪开合事件做相位对齐</td><td>相位网格上的位置与朝向轨迹（人 / 机各一套）</td></tr>
+    <tr><td>② 遥操作锚定变换</td><td>人类轨迹 + 20 条目标机器人遥操作轨迹</td><td>岭回归拟合「场景→轨迹」均值；残差在共主子空间内做协方差最优传输对齐，特征值裁剪保证有界；正交补只保留 η 比例残差</td><td>变换到目标机器人分布的动作轨迹</td></tr>
+    <tr><td>③ 机器人兼容数据构造</td><td>变换后轨迹 + 原视频</td><td>恢复夹爪朝向，插回原视频时间戳，保留原始 RGB 与夹爪状态；与遥操作演示混合后训练策略</td><td>可直接后训练 π0.5 的示范数据</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">TATE 不重拍、不重绘、不训练生成模型：<b>它只用少量遥操作定义「目标机器人长什么样」，然后把人类视频里的动作分布搬过去</b>，让廉价的单目第一视角录制在目标本体上真正可用。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「视觉可复用但动作不可复用」推到「为什么要用协方差对齐而不是逐点映射」</h2>
+
+  <h3>公理一：视觉观测跨本体通用，动作监督却不能直接拷</h3>
+  <p>同一段第一视角视频，任何机器人都能拿来当视觉输入；但里面的手爪位姿是「人的手」在「人的基座坐标系」下达成的，臂长、相机外参、可达工作空间都不同。若把重建出的位姿直接当机器人动作，轻则到不了目标点，重则初始位姿就落在机器人工作空间外。TATE 的切法是：<b>只转换动作监督、保留原始视觉</b>，所以无需为目标机器人重录或生成图像。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">跨具身数据复用的瓶颈<b>在动作侧的几何与分布，不在视觉侧</b>；能用「变换标签」解决的，就不要去重新生成观测。</div></div>
+
+  <h3>公理二：单目重建有系统性偏差，但偏差有结构，可以被少数目标域样本「校准」</h3>
+  <p>单目重建夹爪深度必然有误差，而人类演示与机器人演示的差异里，一大部分是<b>随场景布局变化的系统项</b>：物体摆哪、目标放哪，决定了标称轨迹怎么走。TATE 先用岭回归拟合「场景描述子→轨迹」的均值模型，把随场景变化的那部分搬过去；剩下的残差才交给分布对齐。20 条遥操作就够拟合这两层统计量，是因为它要估的是低维场景系数与残差协方差，而不是逐帧回归。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">少量目标域数据最值钱的用法是<b>定义坐标系与统计量</b>（均值、协方差），不是充当监督样本本身——所以 20 条也能撬动 80 条转换数据。</div></div>
+
+  <h3>公理三：人-机差异不是各维独立的，残差的主方向决定「该拉伸还是该压缩」</h3>
+  <p>如果只是逐维把人类轨迹缩放平移，各关节尺度不同、耦合不同，很难同时对齐位置与朝向的分布。TATE 把人、机残差投到一个共同的低维主子空间，用收缩正则化的协方差估计做零均值高斯下的最优传输：把人类的残差协方差按矩阵平方根搬成机器人的协方差，再对特征值裁剪防止某些方向被过度放大或压扁。子空间外（数据不足以可靠估计映射的正交补）只保留 η 比例的原残差，避免外推爆炸。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">跨具身映射要<b>对齐协方差结构并限制不确定方向的外推</b>；只对齐均值会让数据「看着像」却仍落在机器人不擅长的速度/曲率组合上。</div></div>
+
+  <h3>公理四：数据价值取决于分布一致性，低质量数据加进来会稀释策略</h3>
+  <p>论文的对照很直白：只用 20 条机器人演示时成功率 46.25%（ARX X5）；直接把这 20 条和 80 条未转换的人类视频一起训练，反而降到 40.63%；TATE 转换后再混合则升到 68.13%。同时轨迹分布距离（MMD）从 901.71 降到 32.61，位置差从 137.01 mm 降到 20.93 mm、朝向差从 24.85° 降到 6.67°。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">加数据前先问<b>它落在不在策略要执行的动作分布里</b>；不转换就混入的跨具身数据是负资产，不是「多总比少好」。</div></div>
+
+  <h3>公理五：同一批人类录制可以跨本体复用，因为变换是按目标机器人单独拟合的</h3>
+  <p>论文的人类演示只在 ARX X5 工作站用头部单目相机采了一次，随后同一批数据分别拟合给 ARX X5 与 PiPER-X。两个平台都拿到了明显增益（+21.88 与 +17.50 个百分点），说明人类视频本身是本体无关的原材料，<b>适配是拟合出来的，不是重拍出来的</b>。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">采数据的投入与适配的成本可以分开：<b>录制一次、每个本体只补 20 条遥操作做锚点</b>；这正是 TATE 相比「每换一个机器人就重采全套示范」的性价比所在。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：单目重建 + 少量遥操作拟合 + π0.5 后训练，四个真机任务验证</h2>
+
+  <h3>1. 实现细节</h3>
+  <ul>
+    <li><b>轨迹重建</b>：WiLoR 从每帧 RGB 重建 21 个 3D 手部关键点，换算夹爪位姿：位置取拇指与食指指尖中点，jaw 轴取拇指→食指 MCP、forward 轴取手腕→四指 MCP 中心并做正交化，叉积补全旋转；夹爪开合状态由拇指-食指尖距离 / 腕-中指 MCP 距离归一化推断。</li>
+    <li><b>场景对齐</b>：每个主动臂用两条文本 prompt（被操作物体、放置目标），Grounding DINO Tiny 检测两框中心，除以目标框宽高归一化成二维场景描述子；该方法对共同图像平移与轴对齐缩放不变，因此可在无配对情况下比较两个工作空间。</li>
+    <li><b>相位对齐</b>：假设同一任务/臂在人类与机器人演示里共享同一套夹爪闭合/张开事件序列，以事件时刻为锚点建公共相位网格，位置线性插值、朝向 SLERP。</li>
+    <li><b>变换拟合与构造</b>：位置、朝向两个域分别拟合（朝向转成局部旋转向量再映射回矩阵）；拟合完成把变换后位姿插回原视频时间戳，保留原 RGB 与夹爪状态，与遥操作示范混合后<b>全量微调 π0.5 两个 epoch</b>；用第一视角样本训练时屏蔽腕部相机观测。</li>
+  </ul>
+
+  <h3>2. 实验设置</h3>
+  <table>
+    <tr><th>项目</th><th>设置</th></tr>
+    <tr><td>平台</td><td>ARX X5 与 PiPER-X（各 6-DoF 双臂）；人类演示仅在 ARX X5 工作站用头部单目相机采集，无专用追踪设备；同一批人类录制在两个平台复用</td></tr>
+    <tr><td>任务</td><td>4 个：单臂 Cube Relocation、Bowl Stacking；双臂 Can Stowing、Drawer Placement</td></tr>
+    <tr><td>数据量</td><td>每任务每平台 100 条人类演示、100 条遥操作演示；TATE 变换用 20 条非配对目标机器人演示拟合；典型对照为 20 遥操 + 80 条 TATE 转换视频</td></tr>
+    <tr><td>评测</td><td>每个（任务、条件、平台）40 次真机试验；每条件 1 个训练种子；另报告相位对齐特征上的 MMD、DTW 位置差、测地朝向差</td></tr>
+  </table>
+
+  <h3>3. 主要结果</h3>
+  <table>
+    <tr><th>机器人演示 + 第一视角数据</th><th>是否用 TATE</th><th>ARX X5 平均成功率</th><th>PiPER-X 平均成功率</th></tr>
+    <tr><td>100 + 0</td><td>—</td><td>73.13%</td><td>90.00%</td></tr>
+    <tr><td>50 + 50</td><td>不用</td><td>63.13%</td><td>59.38%</td></tr>
+    <tr><td>50 + 50</td><td><b>用</b></td><td><b>77.50%</b></td><td><b>86.25%</b></td></tr>
+    <tr><td>20 + 0</td><td>—</td><td>46.25%</td><td>65.63%</td></tr>
+    <tr><td>20 + 80</td><td>不用</td><td>40.63%</td><td>53.13%</td></tr>
+    <tr><td>20 + 80</td><td><b>用</b></td><td><b>68.13%</b></td><td><b>83.13%</b></td></tr>
+    <tr><td>0 + 100</td><td>不用</td><td>0.00%</td><td>0.00%</td></tr>
+    <tr><td>0 + 100</td><td><b>用</b></td><td>20.63%</td><td>20.00%</td></tr>
+  </table>
+  <p>融合更高比例时：固定 100 条总预算，50 遥操 + 50 条 TATE 转换视频双平台均值 81.88%，与 100 条遥操作演示基线 81.56% 基本持平；替换 80% 机器人数据时只落后 5.00 个百分点（ARX X5）与 6.88 个百分点（PiPER-X），即论文所说的「7 个百分点以内」。轨迹质量方面（4 任务均值）：ARX X5 的 MMD 从原始人类 901.71 降到 32.61（真实人-机对照 21.76），PiPER-X 从 1303.86 降到 60.72（对照 22.28）；位置差降低 84.7%、朝向差降低 73.2%。</p>
+  <div class="step"><div class="t">核心结论</div><div class="d">TATE 的价值不是把成功率刷到超过全机器人数据，而是<b>用 20 条遥操作当「锚」，把 80 条几乎零成本的第一视角视频拉到可用水平</b>；替换 50% 时几乎无损，替换 80% 时只落后个位数百分点。</div></div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>三组公式：场景条件均值、残差分布对齐、最终轨迹变换（原文式 (1)(3)(4)(6)）</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 场景描述子与相位对齐（原文式 (1)(2)）</div>
+    <div>\[ \mathbf{s}=\operatorname{diag}(w,h)^{-1}\bigl(\mathbf{c}_{\text{obj}}-\mathbf{c}_{\text{tgt}}\bigr),\qquad \phi(t)=m+\frac{t-t_m}{t_{m+1}-t_m} \]</div>
+    <div class="exp">说人话：s 是「场景长什么样」的两维描述——被操作物体框中心 c_obj 与放置目标框中心 c_tgt 的差，再除以目标框的宽 w、高 h 做归一化。这样即使相机离得远近不同、画面整体平移，只要两物体的相对布局一样，s 就一样。第二式把真实时间 t 映射到公共相位 φ 上：m 是第 m 个夹爪开合事件，t_m、t_{m+1} 是相邻两个事件的发生时刻，于是不同长度、不同节奏的人类与机器人演示被拉到同一条相位轴上，位置和朝向才能逐点比较。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 场景条件轨迹分解：岭回归的均值与残差（原文式 (3)）</div>
+    <div>\[ \boldsymbol{\mu}_d(\mathbf{s})=\mathbf{B}_d^{\top}\mathbf{f}_d(\mathbf{s}),\qquad \mathbf{e}_d=\mathbf{y}_d-\boldsymbol{\mu}_d(\mathbf{s}) \]</div>
+    <div class="exp">说人话：下标 d 取 h（人类）或 r（机器人）。f_d(s) 是场景描述子加常数项构成的基函数，B_d 是岭回归拟合出的系数矩阵，μ_d(s) 就是「在这个场景布局下，这一方通常会走的那条标称轨迹」；y_d 是实际演示轨迹，e_d = y_d − μ_d(s) 是把场景影响扣掉之后剩下的残差。这一步把「随物体位置变化的系统差异」接走，后面只需要对齐人、机两边剩下那点残差分布。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 残差协方差最优传输与最终变换（原文式 (4)(5)(6)）</div>
+    <div>\[ \mathbf{A}_0=\mathbf{C}_{h}^{-1/2}\bigl(\mathbf{C}_{h}^{1/2}\mathbf{C}_{r}\mathbf{C}_{h}^{1/2}\bigr)^{1/2}\mathbf{C}_{h}^{-1/2},\qquad \widehat{\mathbf{y}}=\boldsymbol{\mu}_{r}(\mathbf{s})+\mathbf{U}\mathbf{A}\mathbf{U}^{\top}\mathbf{e}+\eta\bigl(\mathbf{I}-\mathbf{U}\mathbf{U}^{\top}\bigr)\mathbf{e} \]</div>
+    <div class="exp">说人话：A0 是零均值高斯残差下，把人类残差协方差 C_h 搬成机器人残差协方差 C_r 的最优传输映射（矩阵平方根形式），论文再对 A0 做特征值裁剪得到有界版本 A。最终变换分三块：先换成机器人自己的场景均值 μ_r(s)；再把残差投影到人机共同的低维主子空间 U 里，用 A 对齐分布（U A U^T e）；正交补里数据太少、估不准，只保留 η 比例的原残差（η(I − U U^T)e），防止在某些方向上无根据地放大或压扁。A 与 η 的取值论文未单独消融，靠 3 次不同 20 条采样报告 mean ± std。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：一条极低成本的数据扩容路子，但只在同任务同布局覆盖范围内验证</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>用 20 条遥操撬动 80 条视频</b>：ARX X5 46.25%→68.13%、PiPER-X 65.63%→83.13%，且固定 100 条预算下 50+50 双平台均值 81.88% 与 100 遥操基线 81.56% 持平，替换 80% 时也只在 7 个百分点内——对遥操作采集昂贵的团队，这是直接可算的成本收益。第二，<b>不需要生成模型、不需要重拍</b>：只做几何重建与统计对齐，原始 RGB 完整保留，避免了视频生成带来的物理失真。第三，<b>跨本体共享同一批录制</b>：人类数据只在 ARX X5 单目采一次，PiPER-X 仅靠 20 条自己的遥操作就完成适配，说明「采一次、到处锚」可行。第四，<b>给出了可量化的分布指标</b>：MMD 901.71→32.61、位置差 137.01→20.93 mm、朝向差 24.85°→6.67°，能拿来诊断自己数据的跨具身差距。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>只在演示覆盖的布局范围内评测。</b>作者自述拟合变换在分布外布局上的外推效果仍是开放问题；所有试验初始配置都在人类与机器人演示覆盖的同一布局范围内随机。跨场景、跨物体、跨任务的泛化没有验证。</li>
+    <li><b>依赖两个外部检测/重建模块。</b>场景描述子完全靠 Grounding DINO 首帧检测框，检测不准、物体互相遮挡或两物体相似都会把 s 算偏；轨迹靠单目 WiLoR 重建，深度歧义与遮挡直接影响位置标签；作者也指出大幅视角变化会改变同一物理布局的归一化位移、破坏 s 的可比性。</li>
+    <li><b>相位对齐假设脆弱。</b>整套对齐依赖人类与机器人演示有相同的夹爪开合事件序列；漏检或多检一次事件，相位边界就整体偏移，变换会把动作对到任务的不同阶段。</li>
+    <li><b>统计功效有限。</b>每个（任务、条件、平台）只有 1 个训练种子、40 次真机试验；η、子空间维数 r、检测阈值、拟合演示条数等超参均未做独立消融，只用 3 次 20 条采样给出 mean ± std。仅 4 个桌面操作任务，未涉及移动、柔性物体与长时程任务。</li>
+    <li><b>零遥操监督仍不够看。</b>0 条机器人数据 + 100 条 TATE 转换视频只有 20.63% / 20.00%——而且这还是在「仍用 20 条遥操拟合变换、只是不把遥操当训练样本」的条件下；要真正摆脱遥操作还差得远。论文未做与其它跨具身方法（重定向、生成式增广、UMI 类手持采集）的横向对比。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做第一视角视频转机器人数据，可以按三张单子核对：一是<b>锚点单</b>——每个任务每个本体能否拿到 20 条左右非配对遥操作？拿不到就不要硬套，变换拟合需要它；二是<b>质量单</b>——先用 MMD / 位置差 / 朝向差量一下原始人类轨迹与目标机器的距离，确认偏差以场景相关均值+低维残差为主，而不是乱序错位；三是<b>风险单</b>——夹爪事件检测稳不稳、检测框会不会被遮挡、目标工作空间是否被演示覆盖；三者任一不成立，TATE 的增益都会打折扣。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《TATE: Teleoperation-Anchored Transformation of Egocentric Data for Robot Learning》· arXiv 2612.21340 · 论文发布 2026-12-14 · 方向 数采</footer>
+</div>
+</body>
+</html>

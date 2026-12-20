@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM 架构中的技术脉络，中美模型的相互借鉴</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>LLM 架构中的技术脉络，中美模型的相互借鉴<span class="sub">20 个架构组件串起 2018→2026 的跨洋接力 · RoPE · GQA · MLA · 细粒度 MoE · 无辅助损失负载均衡 · MTP · Gated DeltaNet · 滑动窗口 · Attention Sink · Looped Transformer · 135 个开放权重模型的采用率统计</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-19</div>
+    <div><b>关键词</b> LLM 架构 · RoPE · GQA · MLA · Mixture-of-Experts · MTP · Gated DeltaNet · Sliding-Window Attention · Learned Attention Sink · Looped Transformers · Speculative Decoding · 开源权重模型</div>
+    <div><b>说明</b> 原文为 Sebastian Raschka 在 Substack 的个人技术梳理（公众号译文）；作者自建 LLM Architecture Gallery 的采用率统计基于 2025–2026 年 135 个开放权重模型；非同行评审、无第三方复现；第 4 节公式为按原文流程整理的形式化表达，非原文照抄</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>大模型的架构演进像一场跨洋接力：一项改动只要解决了显存或计算上的硬约束，就会被开源社区迅速学走，成为下一轮创新的默认起点。这篇长文用 20 个组件串起中美与欧洲实验室的相互借鉴，并用 135 个开放权重模型的采用率说明一件事：真正决定能力上限的，不是堆了多少新名词，而是每一次在不明显掉分的前提下把推理成本压下去——压缩 KV 缓存、稀疏激活专家、圈定注意范围、加一道门控，都是同一个账本在不同位置上的解法。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一份只讲「架构组件」的跨实验室技术传播账本</h2>
+  <p>原文是 Sebastian Raschka 发在 Substack 上的一篇长篇 Note（公众号 human five 译介），用一张时间线和 20 个小节，梳理 2018 年到 2026 年间 Transformer/LLM 的关键架构组件如何在美、中、欧实验室之间流动。作者特意限定<b>只谈架构、不谈训练技术</b>：训练配方大多不公开，很难准确归因；而架构组件能直接从技术报告与开放权重模型里读到。</p>
+  <p>读图规则很直白：<b>实线箭头</b>表示后续团队引用了早期工作，或在技术报告里明确记录采用了该组件；<b>虚线</b>表示作者在两个模型里看到相同理念、但<b>无法确认存在直接联系</b>（例如 Primer 与 Kimi Linear 都对 Q/K/V 做短卷积，Kimi Linear 实际引用的是 Gated DeltaNet）。作者也承认时间线并不全面，只抓「某组件或设计首次出现」与「后来如何传播」。</p>
+  <table>
+    <tr><th>类别</th><th>组件（首次出现 → 后来采用）</th><th>解决的成本 / 问题</th></tr>
+    <tr><td>位置编码</td><td>RoPE（2021 苏剑林等 RoFormer → LLaMA 2023 → 几乎所有 Transformer LLM）</td><td>让相对距离直接进入 attention score</td></tr>
+    <tr><td>KV 缓存压缩</td><td>GQA（Google 2023-05 → Llama 2 70B 两个月后 → DeepSeek LLM 67B / Qwen3-8B）；MLA（DeepSeek 2024-05 → Kimi K2 / AMD Instella-MoE）</td><td>decode 阶段 KV cache 显存</td></tr>
+    <tr><td>稀疏专家</td><td>细粒度 MoE（DeepSeekMoE → OLMoE）；routing bias 无辅助损失均衡（DeepSeek + 北大 2024 → Nemotron 3 Super / Amazon Ergo）；quantile balancing（苏剑林 2026 → Marin Mochi）</td><td>参数量与单 token 激活计算解耦，同时防专家饿死</td></tr>
+    <tr><td>训练-推理解耦</td><td>MTP（Meta 2024 → DeepSeek-V3 改造 → NVIDIA 再改）；DFlash / DSpark 并行投机解码</td><td>训练期多学一点，推理期不多花钱</td></tr>
+    <tr><td>固定大小记忆</td><td>Gated DeltaNet（Mamba-2 的 decay gate + 2021 delta rule → Qwen4）；KDA（Kimi Linear）</td><td>序列变长但状态矩阵不增长</td></tr>
+    <tr><td>限制注意范围</td><td>滑动窗口（Longformer 2020 → MiMo-V2-Flash，5:1 / 3:1 混合）；learned attention sinks；gated attention（Qwen 2025 → Trinity Large / Instella-MoE / Olmicro）</td><td>每步 attention 计算与噪声权重</td></tr>
+    <tr><td>深度方向重排计算</td><td>Looped Transformers（Universal Transformer 2018 → 2025 Geiping 等）；Attention Residuals（Moonshot）</td><td>不增参数增加计算 / 防止深层贡献被稀释</td></tr>
+    <tr><td>通信与输入</td><td>LatentMoE（NVIDIA → Kimi K3）；n-gram embeddings + multi-head hashing（N-Grammer → Qwen4-35B-A3B）</td><td>分布式 MoE 传输量 / 组合词向量表爆炸</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这不是模型榜单，而是一张<b>「谁解决了哪笔成本、后来被谁抄走」</b>的架构账本：绝大多数组件都在做同一件事——把推理时最贵的那部分（KV 缓存、attention 计算、专家通信、参数量）换成更便宜的表示或更聪明的路由。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「推理成本是硬约束」推到「开源让架构变成一场接力」</h2>
+
+  <h3>公理一：能力往上走的同时，推理成本是硬约束，所以架构创新大多是在「省钱」</h3>
+  <p>长上下文下 KV cache 随 token 数线性增长，full attention 每步计算还在二次增长；MoE 把参数做大后，跨设备传输又成了新瓶颈。原文里几乎每一项技术都在回答同一个问题：<b>能不能用更少的显存、更少的计算、更少的通信，换到几乎相同的模型质量</b>。GQA 把 64 个 query heads 的 KV 共享成 8 组、缓存只剩八分之一；MLA 把每个 token 的 KV 压成 512 维 latent 加 64 维解耦 RoPE key，128k 上下文 bf16 下从 MHA 的 161.1 GB 降到 9.1 GB。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">看到一个「新架构」，先问它<b>压的是哪一笔账</b>（KV 缓存 / attention 计算 / 专家通信 / 词表大小），再看它为此牺牲了什么（表达能力、召回、训练稳定性）。</div></div>
+
+  <h3>公理二：开源权重让设计可被直接观测和复用，好想法传播极快，竞争变成接力</h3>
+  <p>GQA 论文 2023 年 5 月发表，约两个月后 Llama 2 70B 就采用；DeepSeekMoE 与 Mixtral 的论文在 arXiv 上只差 3 天，作者推测两队是独立研究；Meta 的 MTP 被 DeepSeek-V3 改成「hidden state 拼下一 token embedding 进小模块」，随后 NVIDIA 又改了 DeepSeek 的版本；DeepSeek 的 MLA 出现在中国 Kimi K2 和美国 AMD Instella-MoE 里。开源模型的技术报告相当于把设计图纸摊在桌上，后来者可以直接站在上面。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">判断一项技术会不会成为事实标准，看<b>它是否容易被集成进现有架构</b>：作者预测短卷积在 2027 年会更普遍，理由就是「简单、容易塞进现有 block」。</div></div>
+
+  <h3>公理三：训练时可以多花钱，推理时不行——所以好设计都把开销挪到训练期</h3>
+  <p>MTP 在预训练时给每个位置加多个预测头、多算几份损失，但预训练结束可以直接把额外 heads 丢掉，推理零额外成本；保留下来还能拿去做 speculative decoding。routing bias 只在训练中根据专家使用情况上调或下调，推理时只是路由分数加一个常数。quantile balancing 也是用当前步的分数去更新下一步的 bias。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">「训练/推理非对称」是贯穿全文的隐线：<b>任何只在训练阶段付出、推理阶段不付的机制，都值得优先考虑</b>。</div></div>
+
+  <h3>公理四：MoE 把参数量与激活计算拆开了，但负载不均会让稀疏容量白花</h3>
+  <p>每个 token 只激活少数专家，理论上参数可以堆得很大而计算不变；可如果 router 总把 token 塞给同一批专家，其余专家拿不到样本就学不会，稀疏化的容量等于浪费。细粒度专家（把每个专家再拆小、选更多个）增加组合数；routing bias 用一个小偏置把过热专家的分数压低、冷门专家抬高；quantile balancing 反过来从「希望这个专家分到多少 token」倒推该加多少偏置。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">MoE 的胜负手不在专家多不多，而在<b>路由器能不能持续把 token 分给真正需要被训练的专家</b>；这也是为什么 98 个 MoE 模型里绝大多数都用细粒度路由。</div></div>
+
+  <h3>公理五：长序列下「记住全部历史」不可扩展，所有省内存的做法都是显式取舍，没有免费午餐</h3>
+  <p>GQA/MLA 压的是每个 token 缓存多少；滑动窗口限的是能回看多少 token；Gated DeltaNet 更彻底——每个 head 维护固定大小的 memory matrix，长度不再增长，但丢掉的细节无法像 full attention 那样回头查；learned attention sink 则允许 head 把大部分权重送到一个不产生输出的「水槽」，避免在无用的窗口里硬凑 100% 权重。作者引用的实验显示：32B 模型 128-token 窗口加 sink 后 MMLU 从 54.9% 升到 58.3%；Gemma 3 式 5:1 局部/全局混合在 needle-in-a-haystack 上并不比全注意力差。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">省内存的手段分三类：<b>压缩</b>（GQA/MLA）、<b>限域</b>（滑窗/固定记忆）、<b>学会不看</b>（sink/门控）；工程上的主流不是三选一，而是混合——少数 full-attention 层兜底，多数 local 层省钱。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：八类机制 + 一组采用率数字</h2>
+
+  <h3>1. 压缩 KV 缓存：GQA 与 MLA</h3>
+  <table>
+    <tr><th>方案</th><th>做法</th><th>原文给定数字</th></tr>
+    <tr><td>MHA</td><td>每个 query head 独占一组 K/V</td><td>embedding 5120 的基线，128k bf16 需 161.1 GB</td></tr>
+    <tr><td>GQA</td><td>一组 query heads 共享一个 KV head</td><td>DeepSeek LLM 67B：64 个 query heads / 8 个 KV heads → KV cache 为 MHA 的 1/8；同配置 128k 需 32.2 GB</td></tr>
+    <tr><td>MLA</td><td>每 token 缓存一个 512 维压缩 latent + 一个 64 维解耦 RoPE key，再解压回各 head 的 K/V</td><td>DeepSeek-V2，60 层，128k bf16 约 9.1 GB；2025–2026 年 135 个模型中采用率上升，但 GQA 仍最常见</td></tr>
+  </table>
+
+  <h3>2. 稀疏 MoE 的三种配套</h3>
+  <ul>
+    <li><b>细粒度专家</b>：把每个专家拆小（宽度减半），每个 token 选更多个，计算量近似不变而组合数大增；DeepSeekMoE 还引入 shared expert（每个 token 必经），来源是 Microsoft DeepSpeed-MoE；OLMoE 实测不用 shared expert 反而略好。</li>
+    <li><b>routing bias（无辅助损失均衡）</b>：选 top-k 前给每个 expert 的分数加一个小 bias，训练中提高使用不足者的 bias、降低过度者的 bias；Nemotron 3 Super 同时用了它和辅助损失。</li>
+    <li><b>quantile balancing</b>：用 batch 统计算出每个 expert 理想应得的 token 数（如 64×8÷256 = 2 个），把每个 token 的「路由余量」（专家分数减去第 k 名门槛）排序，用第 2、3 名余量决定 bias 增量；Marin 用它训练 32B 总参 / 5B 激活 / 326B tokens，未见 loss spike。</li>
+  </ul>
+
+  <h3>3. 训练-推理解耦：MTP 与并行投机解码</h3>
+  <ul>
+    <li><b>MTP</b>：Meta 版本用同一 hidden state 并行接多个独立 head 预测后续多个 token；DeepSeek-V3 改成常规 head 预测下一个，再把当前 hidden state 与下一 token 的 embedding 一起送进小 MTP 模块递归预测；预训练后可丢 heads，也可留作投机解码。</li>
+    <li><b>DFlash</b>：冻结原 LLM，用独立小 drafter 借主模型 hidden states，一次前向预测一个 block 的候选 tokens（block-diffusion drafting），替代逐 token 自回归 draft。</li>
+    <li><b>DSpark</b>：DeepSeek 在 DFlash 上改的 drafter，用小 output head 从左到右顺序选 token，让已选 token 影响后续概率；线上 serving 流量下，相同整体吞吐时每用户 tokens/s 比单步 MTP drafter 高 60%~85%。</li>
+  </ul>
+
+  <h3>4. 限制注意范围与门控</h3>
+  <ul>
+    <li><b>滑动窗口 + 全局层混合</b>：Gemma 3 27B 连续 5 层 1024-token 窗口配 1 层全局；135 个模型里 49 个在主 decoder 用了滑窗，其中 13 个 5:1、20 个 3:1；作者用 36 层小模型示意，5:1 配置在 2048 token 后 30 层 cache 停止增长，只剩 6 层继续涨。</li>
+    <li><b>learned attention sink</b>：每个 head 学一个额外 sink score 参与 softmax，sink 没有 value、不产生输出，只分走权重（例：sink 拿 80%，两个 token 各剩 10%）；若把 sink score 固定为 0，相当于分母加 exp(0)=1。Xiaomi 32B / 128-token 窗口的消融里，加 sink 后 MMLU 54.9%→58.3%。</li>
+    <li><b>gated attention</b>：attention 输出逐元素乘一个 0~1 的门（Trinity Large 写作 o = o * g）；Qwen 2025 年论文系统比较后发现紧接 scaled dot-product attention 后的 sigmoid gate 效果尤好，可稳定训练、减少「不管输入都盯第一个 token」的 attention sink 现象。</li>
+  </ul>
+
+  <h3>5. 其余五个方向（原文要点）</h3>
+  <table>
+    <tr><th>方向</th><th>机制与代表</th><th>关键数字</th></tr>
+    <tr><td>固定大小记忆</td><td>Gated DeltaNet：每个 recurrent head 维护固定 memory matrix，用当前 key 检索出 value，与实际 value 的差（delta）乘 update gate 修正，decay gate 决定保留多少旧记忆；KDA 让每个 channel 有自己的 decay</td><td>135 个模型中 13 个用 Gated DeltaNet、9 个用 KDA；Qwen3-Next 48 层里 36 层用 Gated DeltaNet</td></tr>
+    <tr><td>Looped Transformer</td><td>同一组 block 多次通过（如 22 个 block 跑 2 遍 = 44 次应用但只 22 组权重）；可学习每 token 的 pass 数</td><td>Geiping 等 2025：3.5B 模型 pass 从 1 增到 32，ARC-Challenge 24%→38%，GSM8K 0%→35%（CoT、严格匹配）</td></tr>
+    <tr><td>LatentMoE</td><td>路由前先把 token 向量投影到低维（latent）再送给专家，减少跨设备传输；NVIDIA Nemotron 3 系列提出，Kimi K3 改进采用</td><td>Nemotron 3 Super：4096 维投影到 1024 维，22 个专家各收 1/4 数值</td></tr>
+    <tr><td>Attention Residuals</td><td>把 residual connection 改成沿深度做 attention：每个 layer 自己决定给前面各层输出分多少权重；Block 版先按层组求和再 attention，省显存</td><td>较新、采用模型仍少；作者预计未来几年增多</td></tr>
+    <tr><td>n-gram embedding</td><td>为 bigram/trigram 学向量；词表 4096 时 pair 组合已近 1700 万，248320 个 token ID 时约 620 亿 → 用 multi-head hashing 压到小表，多组 hash 缓解碰撞</td><td>Qwen4-35B-A3B 采用；仍属较新概念</td></tr>
+  </table>
+
+  <h3>6. 采用率：135 个 2025–2026 年开放权重模型里谁成了默认项</h3>
+  <table>
+    <tr><th>组件</th><th>采用数 / 统计口径</th><th>占比</th></tr>
+    <tr><td>GQA</td><td>93 / 135</td><td><b>68.9%</b>（仍是多数开放权重模型的默认选择）</td></tr>
+    <tr><td>fine-grained expert routing</td><td>98 个 MoE 模型中绝大多数</td><td>绝大多数</td></tr>
+    <tr><td>routing bias</td><td>76 / 135</td><td>56.3%</td></tr>
+    <tr><td>投机解码（含可选 draft head）</td><td>76 / 135</td><td>56.3%</td></tr>
+    <tr><td>native MTP head</td><td>42 / 135</td><td>31.1%（2025 年 21.9% → 2026 Q3 50% → Q4 18.8%）</td></tr>
+    <tr><td>sliding-window attention</td><td>49 / 135</td><td>36.3%</td></tr>
+  </table>
+  <div class="step"><div class="t">核心结论</div><div class="d">架构传播不是单向的：RoPE、细粒度 MoE、MLA 从中国流向美国，GQA、滑动窗口、attention sink、LatentMoE 从美国流向中国，RMSNorm 与 delta rule 来自欧洲。真正被广泛采用的，几乎都是<b>不增加推理成本、又容易集成</b>的那一类改动。</div></div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：KV 缓存账本、门控与 sink、MoE 路由均衡（按原文流程整理的形式化表达，非原文照抄）</h2>
+  <p class="src">原文是个人技术综述，没有编号公式（只有零散示意式与数字）；以下三式按原文描述的机制与给定数字整理，用于统一理解，属按原文流程整理的形式化表达，非原文照抄，不可当作原文公式引用。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · KV 缓存容量：GQA 的共享与 MLA 的压缩（按原文数字与结构整理的形式化表达，非原文照抄）</div>
+    <div>\[ M_{	ext{MHA/GQA}} = 2\,L\,S\,igl(H_{	ext{kv}}\,d_{	ext{head}}igr)\ 	ext{bytes},\qquad M_{	ext{MLA}} = 2\,L\,S\,igl(d_c + d_Rigr)\ 	ext{bytes} \]</div>
+    <div class="exp">说人话：KV 缓存大小 = 2（K 和 V）× 层数 L × 序列长度 S × 每个 token 每层要存多少个数 × 每数占的字节（bf16 为 2）。MHA 里每个 query head 都有一套 K/V；GQA 让多个 query head 共享一套，于是 H_kv 从 64 降到 8，缓存直接除 8。MLA 换了个思路：每个 token 每层只存一个 d_c（512）维的压缩向量再加一个 d_R（64）维的位置 key，用的时候再解压回各 head。代入 DeepSeek-V2 的 L=60、S=131072、bf16：MHA（5120 维）约 161.1 GB，GQA 约 32.2 GB，MLA 约 9.1 GB——原文三个数字正好对应这三个式子。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · attention 输出门控与 learned sink（按原文示意式整理的形式化表达，非原文照抄）</div>
+    <div>\[ o' = o \odot g,\quad g\in[0,1]^{d},\qquad lpha_j = rac{e^{s_j}}{e^{s_{	ext{sink}}}+\sum_{i=1}^{S} e^{s_i}} \]</div>
+    <div class="exp">说人话：第一式是 gated attention——attention 算完的输出 o 逐元素乘一个 0 到 1 的门 g（Trinity Large 源码里就写作 o = o * g），门由模型自己学，决定这个 token 要采纳多少该 head 的观察结果；门可以压掉那些「不管输入都盯第一个 token」的异常值。第二式是 learned attention sink：给每个 head 多学一个分数 s_sink 放进 softmax 分母，但没有对应的 value，所以它不产出任何内容，只是把一部分总权重「吃掉」（原文举例 sink 拿 80%，两个 token 各只剩 10%），避免窗口里没有有用信息时还被迫把 100% 权重摊给它们。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · MoE 的路由偏置与 quantile balancing（按原文流程整理的形式化表达，非原文照抄）</div>
+    <div>\[ 	ilde{s}_e(t) = s_e(t) + b_e,\quad 	ext{TopK}igl(\{	ilde{s}_e(t)\}igr),\qquad b_e \leftarrow b_e + \gammaigl(ar{a}_e - a_eigr) \]</div>
+    <div class="exp">说人话：第一式是 routing bias——每个专家 e 有一个可学的偏置 b_e，加在路由分数上再选 top-k；训练中若某专家实际分到的 token 数 a_e 低于目标值（比如平均值，原文按 64×8÷256=2 个算），就把它的 bias 往上调，分多了就往下调，于是不需要额外的负载均衡损失也能让专家都吃到 token。原文的 quantile balancing 是同一思想的再进一步：对每个 token 计算它的「余量」——该专家分数减去第 k 名门槛的差，把某个专家在 batch 里的余量从大到小排序，想让前 N 个 token 选它就正好把 bias 加到让第 N、N+1 名余量跨过 0 的位置；原文在 Marin 32B/5B 激活/326B tokens 上没出现 loss spike。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一张好用的架构地图，但它是个人综述、统计范围自选</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>把散落在几十份技术报告里的组件放回同一张时间线</b>：RoPE 从 2021 年的 RoFormer 到几乎所有现代 LLM，GQA 从论文到两个月内被 Llama 2 采用，MLA 从 DeepSeek 扩散到 Kimi K2 与美国 AMD 模型——这比「某模型又刷新 SOTA」更能解释行业为什么长成今天这样。第二，<b>采用率数字可直接当选型参考</b>：135 个 2025–2026 年开放权重模型里 GQA 68.9%、routing bias 56.3%、投机解码 56.3%、native MTP head 31.1%、滑窗 36.3%，说明哪些已是默认配置、哪些还在早期。第三，<b>「训练期多花、推理期不花」这条隐线很实用</b>：MTP 丢 heads、routing bias 只在训练更新、quantile balancing 用当前步分数更新下一步偏置，读懂它就能预判哪些设计会被大规模采用。第四，<b>每个机制都给了可核对的具体数字</b>（8 个 KV heads、512+64 维、9.1/32.2/161.1 GB、5:1 与 3:1、MMLU 54.9→58.3、ARC 24→38 等），读技术报告时可以拿来对照。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>这是 Sebastian Raschka 发在 Substack 的个人技术梳理（公众号译文），不是同行评审论文，无第三方复现。</b>文中所有归因、预测（如「2027 年短卷积会更普遍」「超过一半新模型训练时会用 MTP」）都是作者个人判断；第 4 节三组公式是按原文流程整理的形式化表达，非原文公式，不可当作正式定义引用。</li>
+    <li><b>采用率来自作者自建的 LLM Architecture Gallery（2025–2026 年 135 个开放权重模型），样本自选、不等于全行业。</b>作者本人也说明统计不全面、没有包含所有模型与训练技术；像「MLA 采用率上升但仍不如 GQA」这类结论，只在该图库口径内成立。</li>
+    <li><b>虚线箭头是作者的推测，不是证实的影响关系。</b>Primer 与 Kimi Linear 的短卷积、部分跨团队相似设计，作者明确写「无法确认直接联系」；把这些读成「谁抄了谁」会过度解读。</li>
+    <li><b>部分数字是举例或示意。</b>例如 n-gram hash 示例里「(7,5) 哈希到第 12 行、得到 [0.2,-0.4]」作者写了是虚构数字；Looped Transformer 只对比了 pass 次数，没有同预算下「单次 pass」的 baseline，效果差异不能全归因于循环次数；采用率按季度样本量小（2026 Q4 仅 32 个模型）会剧烈波动。</li>
+    <li><b>讲的是 LLM 架构，不是具身智能方法。</b>文中的模型、公式与实验都来自语言模型，没有机器人数据、动作空间或控制评测；它对本项目的价值在于 VLA/世界动作模型常直接借用这些骨干与推理技巧（GQA、MLA、门控、投机解码），但不能当成具身系统的选型依据。另外时间线截止 2026 年 12 月，且作者是 LLM 教育者而非实验室内部人士，贡献归属可能简化。</li>
+  </ul>
+  <p><b>怎么用它。</b>读一份新的模型技术报告前，可以先拿这篇的三张清单对照：一是<b>成本清单</b>——它到底压了哪笔账（KV cache、attention 计算、专家通信、词表），用的是压缩、限域还是门控；二是<b>默认值清单</b>——GQA、细粒度 MoE、routing bias、投机解码这些是否已经直接沿用，新意在哪；三是<b>证据清单</b>——引用的数字来自同预算对照还是作者自评，采用率是行业统计还是单个图库口径。把这篇当作架构地图可以省很多翻阅时间，但引用具体数字与预测时要记住它是个人综述，不是评审过的定论。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《LLM 架构中的技术脉络，中美模型的相互借鉴》· 公众号 human five · 2026-12-19 · 原文为 Sebastian Raschka Substack 个人技术梳理（译文）</footer>
+</div>
+</body>
+</html>
