@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜InterHarness：让编码智能体写程序，一周造出 70 小时人形全身操作数据</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>InterHarness：让编码智能体写程序，一周造出 70 小时人形全身操作数据<span class="sub">仿真 harness · 技能库组合 · 物理验证抓取 · 稀疏全身跟踪器 · 视觉语言 Critic 把评语变成检查 · 穿透率 30–47% → 不足 1% · 漂浮率 10–35% → 至多 1% · G1 / H2 / SMPL-X 三种本体</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-18 · arXiv 2612.29980</div>
+    <div><b>关键词</b> 训练数据 · 合成数据 · 人形全身操作 · 技能库 · 编码智能体 · 物理验证抓取 · 稀疏跟踪 · 可执行检查</div>
+    <div><b>一句话</b> 用编码智能体在仿真里为 G1、H2 人形写任务程序，复用不断增长的技能库与可执行检查，一周产出超过 70 小时经过验证的全身操作数据，把手物穿透从 30–47% 帧压到不足 1%</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>人形全身操作数据难在「人做示范会穿模、脚会滑，遥操作又贵」。InterHarness 换了个思路：不让人教机器人，而是让编码智能体在仿真里写任务程序，调用一套在机器人自己手上验证过抓取、能稀疏跟踪全身的技能库，再用视觉语言 Critic 把「看起来不对」翻译成可执行检查。技能越积越多，新任务就越便宜——一周 60 多个任务程序、G1 上 70 多小时数据，穿透从 30–47% 帧降到不足 1%，靠的是把数据质量写成能自动判定的代码。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一个让编码智能体自己写程序、批量合成人形全身操作数据的仿真 harness</h2>
+  <p>论文《InterHarness: Agentic Synthesis of Diverse Dexterous Humanoid Loco-Manipulation》（Yufei Zhu、Runyi Yu、Yinhuai Wang 等 12 人；arXiv 2612.29980v1，cs.RO，2026-12-18 提交；正文抓取页未列机构，作者为跨机构合作）。</p>
+  <p>要让人形机器人在人类环境中做通用全身操作，需要大规模、多样、带灵巧手–物接触的全身交互数据。已有路线各有硬伤：遥操作依赖熟练操作员；把动作捕捉或视频重定向到机器人，会把人的接触关系强加到一副不同尺寸的身体上，结果手指插进物体、脚在地上打滑。InterHarness 的定位是一个<b>仿真 harness</b>：编码智能体在没有任务示范的情况下，通过给不断增长的技能库写程序，合成「本体原生」的数据。</p>
+  <table>
+    <tr><th>组成</th><th>做什么</th></tr>
+    <tr><td>编码智能体</td><td>读自然语言任务描述与技能库文档，写出任务程序 P，在物理仿真器里运行并拿到诊断，反复修改</td></tr>
+    <tr><td>技能库</td><td>每个技能 = 代码规划的运动学参考 + 机器人自己手上物理验证过的抓取 + 稀疏全身跟踪器 + 可执行检查 + 动作学细节（迈步、落脚投影）</td></tr>
+    <tr><td>两个工具</td><td>Tool I 在机器人手上生成并物理验证抓取（MuJoCo 保持测试）；Tool II 用稀疏关键点训练全身跟踪器（SMPL-X、G1、H2 各一个）</td></tr>
+    <tr><td>视觉语言 Critic</td><td>只看渲染出的 rollout，用自然语言指出问题；智能体把每条评语量化成测量指标、阈值与检查，加入共享检查套件</td></tr>
+    <tr><td>可执行检查</td><td>任务目标、接触（穿透/漂浮/自碰撞）、脚与平衡（滑移、抬脚、ZMP）、关节与力矩限制</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">InterHarness 把「数据生成」变成「写程序 + 写检查」：<b>技能库让新任务主要靠组合而不是从头造，Critic 让没想到的缺陷也能变成一条永久生效的检查</b>，于是通过的序列可以无人值守地大规模跑随机种子。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「重定向会穿模」推到「组合为什么能降低多样性的成本」</h2>
+
+  <h3>公理一：人体动作重定向到机器人，接触关系会错位，数据再干净也是物理上假的</h3>
+  <p>动作捕捉或视频重定向只搬身体关节，不保证手指与物体的接触在机器人身上成立：手会插进物体，脚会在地面滑动，物体可能悬空。论文实测 UMR 重定向的 GRAB / OMOMO 数据在 G1 与 H2 上，手–物穿透帧占比 29.6%–46.7%、运输期物体漂浮 10.4%–34.9%，OMOMO 上 H2 的抖动达 167 m/s³、脚滑 19.6 cm/s。这些误差不是靠后处理能修的，因为根因是「别人的身体接触关系」。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">要做人形操作数据，<b>抓取必须在机器人自己的手上重新验证、运动必须在机器人自己的动力学里成立</b>；直接重定向人类动捕只能当参考，不能当示范。</div></div>
+
+  <h3>公理二：遥操作太贵，而「会写代码的智能体 + 可验证检查」可以替代示范</h3>
+  <p>遥操作需要熟练操作员，规模化慢。InterHarness 的替代方案是：给智能体一个任务描述和一套已经验证过的技能，让它写程序把技能串起来；程序跑完由物理仿真与可执行检查判定，失败就把结构化的诊断（最差值、违规帧、责任关节或接触对）回传让它改。通过检查的序列才算数据，所以不需要人逐条看视频。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">合成的门槛不是「能生成动作」，而是<b>能自动判定动作是否物理合格</b>；先把检查写出来，规模化才有可能。</div></div>
+
+  <h3>公理三：组合降低多样性的成本——技能库与检查套件都会复利增长</h3>
+  <p>论文的核心洞察是「组合降低多样性的成本」：技能库越大，新复杂任务越多地复用已有技能与累积的检查，需要新写的代码和新的 Critic 评语就越少。长时程任务通过把上一技能的终端机器人构型与物体状态作为下一技能的初始状态来串联，不重写原子技能内部实现。论文的实测趋势是：6 个 G1 开发批次里，Critic 错误率从 24%（GRAB）/14%（OMOMO）降到 8%/4%，首次尝试通过率从 88%/56% 升到 98%/72%。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">这种数据工厂的产出随技能库增长呈<b>边际成本递减</b>；评估它别只看第一批任务花了多少代码，要看第 N 批新任务复用了多少旧技能与旧检查。</div></div>
+
+  <h3>公理四：事先想到的检查覆盖不了所有缺陷，需要 Critic 把「看起来不对」变成可测量的阈值</h3>
+  <p>可执行检查只能覆盖写代码时想到的缺陷，像「抓取时手腕扭转不自然」「预抓取时手指擦过货架」这类问题事先想不到。InterHarness 让一个独立的视觉语言 Critic 只看渲染出的 rollout，用自然语言指出问题；编码智能体把每条评语先变成量化指标，再在已接受的 rollout 上校准阈值（避免误拒历史有效序列），然后修技能或程序，并把这条检查加入共享检查套件。Critic 接口不区分评语来自 VLM 还是人类评审者。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">把定性评语转成<b>可执行、可复用、带阈值的检查</b>，是让 VLM 反馈真正进入数据生产闭环的关键；否则评语只是一次性建议，不会沉淀。</div></div>
+
+  <h3>公理五：物理验证过的抓取 + 稀疏全身跟踪器，是把「功能性任务」做对的底层积木</h3>
+  <p>每个技能能跑起来靠两个工具：Tool I 直接在机器人自己手上生成候选抓取，在 MuJoCo 里做保持测试（所有手指同时闭合、物体位移不超过 1 cm；随后能在 12 cm 提升、1.5 倍重力、31° 倾斜、晃动下保持），通过率极低——SMPL-X 双筒望远镜 4/455、G1 木椅 3/186、H2 落地灯 4/3240。Tool II 是每个本体一个的稀疏全身跟踪器：只依赖躯干位姿、左右手腕位姿、左右脚踝位置五个稀疏关键点，从 BONES-SEED 动作捕捉重定向训练而来（遵循 AnyBody 分阶段方案：先用 SuperMimic 训练全参考 teacher，再蒸馏成只依赖稀疏关键点的跟踪器）。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">合成数据的物理可信度来自<b>「抓取先物理验证 + 全身只跟踪稀疏关键点」</b>：前者保证接触成立，后者给运动学规划留出自由度，避免逐关节硬拟合人类动作。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：一个智能体循环、两个工具、一套检查、三类本体与一组实验数字</h2>
+
+  <h3>1. 智能体合成循环</h3>
+  <ol>
+    <li><b>输入</b>：自然语言任务描述（如「把椅子搬过楼梯」）与技能库文档（每个技能的输入、检查与限制）。</li>
+    <li><b>写程序</b>：编码智能体（实验中用 Claude Code + Claude Opus 5.5 / Fable 5.2）写出任务程序 P。</li>
+    <li><b>仿真与检查</b>：程序在物理仿真器运行，输出全身、手指与物体轨迹；任意检查失败就把结构化诊断（最差值、违规帧、责任关节或接触对）回传。</li>
+    <li><b>Critic 评审</b>：独立模型实例只看渲染出的 rollout，指出看起来错误的地方；智能体把每条评语变成量化指标 m_c、阈值 ε_c 与一条可复用检查，修复对应技能或程序。</li>
+    <li><b>无人值守扩产</b>：通过的序列保留，程序在多个随机种子、物体、场景与布局上规模化生成数据；同一 rollout 还可在 5 个 iTHOR 房间里重放，用 Blender Cycles 渲染第三人称与第一人称视角。</li>
+  </ol>
+
+  <h3>2. 单个技能里有什么</h3>
+  <table>
+    <tr><th>要素</th><th>细节</th></tr>
+    <tr><td>运动学参考</td><td>在目标本体自身形态上规划根路径、落脚点、手臂运动与手腕位姿；用姿态搜索（站姿、接近方向、身体姿势）选成本最低且 IK 有余量的站位</td></tr>
+    <tr><td>物理验证抓取</td><td>从 Tool I 检索该机器人手上的抓取；手臂沿接近轴后退 7 cm 经预抓取航点平滑运动，手指随手腕到达闭合、每指接触表面即停；抓取后物体随手腕刚性运动</td></tr>
+    <tr><td>稀疏跟踪目标</td><td>躯干位姿、左右手腕位姿、左右脚踝位置送入 Tool II 得全身动作</td></tr>
+    <tr><td>动作学细节</td><td>行走时在无碰撞骨盆路径上触发迈步；楼梯或斜坡上把落脚点投影到局部支撑几何；G1 平地漂移修正（脚可偏规划点最多 8 cm）保留 tracker 步态频率并对齐规划路径再 IK；楼梯用限幅弹簧–阻尼力辅助（相对 G1 的 327 N 体重保持小）；深蹲/弯/坐等超出 tracker 训练分布的姿态用运动学叠加</td></tr>
+    <tr><td>可执行检查</td><td>任务目标；接触（穿透深度、运输期漂浮、自碰撞、场景碰撞）；脚与平衡（滑移 0.08 cm/s、摆动抬升 4.9 cm 等示例，非 tracker 姿态还查 ZMP 在支撑多边形内）；关节角与速度限制、非 tracker 姿态下的逆动力学力矩检查</td></tr>
+  </table>
+
+  <h3>3. 数据规模与多样性</h3>
+  <ul>
+    <li><b>一周产出</b>：编码智能体写了超过 60 个任务程序，覆盖 G1（6-DoF BrainCo Revo2 手）、H2（22-DoF Sharpa Wave 手）、SMPL-X（MANO 手）；仅 G1 就产出超过 70 小时经过检查的数据；最长单次 rollout 为一次 190 秒拖三个房间的地。</li>
+    <li><b>核心物体交互语料</b>：8,171 条已验证 G1+Revo2 rollout、171 个任务集、73 个物体、54.3 小时（平均 23.9 秒）；其中 GRAB 小物体 4,845 条 / 31.0 h、OMOMO 大物体 1,985 条 / 13.8 h、BEHAVE 中物体 1,341 条 / 9.5 h。</li>
+    <li><b>接触模态</b>：右手 41.8%、左手 33.2%、双手 22.2%、脚踢 2.9%；代表性长任务如外卖配送 81.4 秒、洗衣房 83.7 秒。</li>
+    <li><b>代表动作</b>：平地、楼梯、斜坡行走，蹲、坐、抓、放、推、拉，以及开门、爬楼梯搬运、多房间拖地。</li>
+  </ul>
+
+  <h3>4. 实验：接触伪影与运动质量</h3>
+  <table>
+    <tr><th>本体 / 基准</th><th>来源</th><th>Pen2mm %↓</th><th>Float %↓</th><th>Jerk m/s³↓</th><th>Slide cm/s↓</th></tr>
+    <tr><td>SMPL-X / GRAB</td><td>Mocap → InterHarness</td><td>52.4 → 23.4</td><td>0.6 → 0.0</td><td>36 → 22</td><td>4.6 → 4.2</td></tr>
+    <tr><td>SMPL-X / OMOMO</td><td>Mocap → InterHarness</td><td>30.8 → 22.7</td><td>11.4 → 0.0</td><td>41 → 28</td><td>3.3 → 3.2</td></tr>
+    <tr><td>G1 + Revo2 / GRAB</td><td>UMR → InterHarness</td><td>45.5 → 0.5</td><td>10.4 → 0.0</td><td>34 → 31</td><td>4.6 → 4.0</td></tr>
+    <tr><td>G1 + Revo2 / OMOMO</td><td>UMR → InterHarness</td><td>29.6 → 0.9</td><td>34.9 → 1.0</td><td>207 → 41</td><td>22.7 → 0.3</td></tr>
+    <tr><td>H2 + Sharpa Wave / GRAB</td><td>UMR → InterHarness</td><td>46.7 → 0.7</td><td>12.3 → 0.0</td><td>32 → 29</td><td>4.6 → 4.1</td></tr>
+    <tr><td>H2 + Sharpa Wave / OMOMO</td><td>UMR → InterHarness</td><td>30.5 → 0.8</td><td>33.0 → 1.0</td><td>167 → 35</td><td>19.6 → 0.2</td></tr>
+  </table>
+  <p>摘要口径：相对 UMR 重定向的 GRAB 与 OMOMO，手–物穿透从 30–47% 帧降到不足 1% 帧，物体漂浮从 10–35% 运输帧降到至多 1%，两项改善均超过 30 倍。多样性方面（10 次时长匹配随机子采样均值）：GRAB 上每物体抓取数 8.3→9.5、Diversity 0.82→0.86、独立盲评 VLM 的 Human-like 评分 5.0→4.8；OMOMO 上抓取数 10.0→9.0、Diversity 0.81→0.85、Human-like 5.0→4.5。接触中心 t-SNE 的 15-NN 类别纯度 83.1%（打乱标签 18.2%）。</p>
+  <div class="step"><div class="t">核心结论</div><div class="d">InterHarness 证明了<b>编码智能体 + 技能库 + 可执行检查</b>可以在仿真里规模化造出接触成立的人形全身操作数据：穿透与漂浮降了一个数量级以上，多样性略高于动捕基线，代价是 SMPL-X 上的人类相似度评分略低。</div></div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>三组公式：通过检查的数据集定义、稀疏跟踪与辅助力、技能库与检查套件的增长（均来自原文式 (1)–(4)）</h2>
+  <p class="src">原文明确编号的公式为式 (1)–(4)，另有抓取锚点更新式（未编号）；以下按原文给出整理，公式含义按原文解释。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 通过检查的数据集定义（原文式 (1)）</div>
+    <div>\[ \mathcal{D}_{P}=\bigl\{\,\tau=P(\xi)\;\big|\;\xi\sim p_{P},\;\;m_{c}(\tau)\leq\epsilon_{c}\;\;\forall c\in\mathcal{C}_{P}\bigr\} \]</div>
+    <div class="exp">说人话：数据集 D_P 里的每一条轨迹 τ，都是任务程序 P 在随机场景 ξ（物体、布局、随机种子按分布 p_P 采样）下跑出来的；它要被保留，必须同时满足检查集合 C_P 里的每一条检查 c——违规度量 m_c(τ) 不超过阈值 ε_c。C_P 是该程序调用到的所有技能检查、任务目标检查、以及历次 Critic 评语转出来的检查的并集。这一条式子就是整个数据工厂的质量定义：不是人看视频打分，而是逐条可执行检查全部通过。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 稀疏全身跟踪与楼梯辅助力（原文式 (2)(3)）</div>
+    <div>\[ \hat{\mathbf{q}}_{1:T}=\Pi_{b}(\mathbf{u}_{1:T}),\quad \mathbf{u}_{t}=(\mathbf{T}^{0}_{t},\mathbf{T}^{\mathrm{l}}_{t},\mathbf{T}^{\mathrm{r}}_{t},\mathbf{p}^{\mathrm{l}}_{t},\mathbf{p}^{\mathrm{r}}_{t}),\qquad \mathbf{f}_{t}=\mathrm{clip}_{f_{\max}}\bigl(k_{p}(\mathbf{x}_{t}^{\mathrm{ref}}-\mathbf{x}_{t})+k_{d}(\dot{\mathbf{x}}_{t}^{\mathrm{ref}}-\dot{\mathbf{x}}_{t})\bigr) \]</div>
+    <div class="exp">说人话：第一式是 Tool II——本体 b 的跟踪策略 Π_b 只吃五个稀疏关键点：躯干位姿 T⁰、左右手腕位姿 T^l/T^r、左右脚踝位置 p^l/p^r，输出全身关节轨迹 q̂。因为输入稀疏，跟踪器只负责让全身动得自然，不强迫复刻人类逐关节动作。第二式是楼梯上用的辅助力：像一根限幅的弹簧–阻尼，把当前骨盆/摆动脚 x 往规划参考 x^ref 拉，k_p、k_d 是刚度与阻尼，clip 把力旋量限制在相对 G1 327 N 体重很小的范围内，避免跟踪器在楼梯上跟不上规划。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 技能库与检查套件的复利增长、抓取锚点更新（原文式 (4) 与抓取锚点式）</div>
+    <div>\[ \mathcal{L}_{k}=\mathcal{L}_{k-1}\cup\mathcal{S}^{\mathrm{new}}_{k},\qquad \mathcal{C}_{k}=\mathcal{C}_{k-1}\cup\mathcal{C}(R_{k}),\qquad \mathbf{T}_{\mathrm{anchor}} = (\mathbf{T}_{\mathrm{o}}^{\mathrm{settle}})^{-1}\mathbf{T}_{\mathrm{w}} \]</div>
+    <div class="exp">说人话：第一式说明技能库 L 每做第 k 个任务只增加新技能 S_new，旧技能全部保留；第二式说明检查套件 C 每轮把 Critic 评语 R_k 蒸馏出的检查 C(R_k) 永久并入——这正是「组合降低多样性成本」的数学表达：新任务可复用的积木与检查只增不减。第三式是抓取锚点更新：手指闭合接触时物体会轻微移动，于是记录物体相对手的稳定位姿 T_o^settle，再把存储的手腕目标锚点改为「物体稳定位姿的逆乘手腕位姿」，保证手指闭合时贴合物体表面且不穿透。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：把数据质量写成代码的合成工厂，但只造功能数据、还没验下游策略</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>接触质量有数量级提升</b>：在 G1 / H2 上相对 UMR 重定向，手–物穿透从 30–47% 帧降到不足 1%，漂浮从 10–35% 降到至多 1%，OMOMO 上 H2 的抖动 167→35 m/s³、脚滑 19.6→0.2 cm/s——对做人形全身操作数据的团队，这是直接可对照的基线。第二，<b>成本随技能库下降</b>：一周 60 多个任务程序、G1 超 70 小时数据，首次尝试通过率从 56%–88% 升到 72%–98%，Critic 错误率减半以上，说明组合确实在摊薄新任务成本。第三，<b>Critic-to-Check 是可复用范式</b>：把 VLM 的自然语言评语量化成指标、在已接受数据上校准阈值、再并入共享检查套件，这个闭环不局限于人形操作，任何合成数据管线都可以借用。第四，<b>工具链完整且开源承诺明确</b>：物理验证抓取（Tool I）、稀疏跟踪器（Tool II）、可执行检查、代码/数据/模型/训练配方均宣布发布。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>大量动作是运动学规划，不是物理跟踪生成。</b>作者自述超出跟踪器训练分布的全身动作（蹲、坐）以及大部分手臂运动都由运动学规划完成；楼梯上跟踪器还需要辅助力旋量才能跟上规划。这意味着数据的物理真实性是「检查约束下的近似」，不等于真实动力学可达性。</li>
+    <li><b>物体被抓取后刚性跟随手腕。</b>没有建模相对滑动、形变或再抓取，对柔性物体、手内操作、需要调整抓取的复杂任务，这类数据可能过于理想化。</li>
+    <li><b>只造「功能性」数据，造不了风格数据。</b>作者明确说无法合成风格驱动数据（如专业风格的人形网球），因为风格既难写成程序也难写成可执行检查。</li>
+    <li><b>没有验证下游策略。</b>论文只评估合成数据本身（穿透、漂浮、抖动、滑移、多样性、人类相似度），没有在这些数据上训练机器人策略或交互生成器；这些数据能否真的训出更强的策略仍是开放问题。</li>
+    <li><b>对比对 InterHarness 有利。</b>作者自己指出：InterHarness 的序列经过检查过滤，而 mocap 与 UMR 基线没有经过类似过滤；SMPL-X 上相对动捕的改善明显小于 G1/H2 上相对 UMR 的改善；OMOMO 上每物体抓取数（9.0 vs 10.0）与人类相似度（4.5 vs 5.0）略低于动捕。另外 Critic 与检查依赖 VLM/编码智能体，论文未量化整套流水线的算力与 API 成本，换模型或换仿真器的可迁移性也未测试。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你想搭合成数据管线，可以按三张单子核对：一是<b>接触单</b>——抓取是否在机器人自己手上做过物理保持测试，还是直接从人/其他本体搬过来；二是<b>检查单</b>——是否有一套自动判定任务、接触、脚与平衡、关节力矩的可执行检查，且 Critic 评语能沉淀成新检查；三是<b>验收单</b>——合成数据是否经过下游策略训练验证，而不是只看渲染与几何指标；第三项目前正是 InterHarness 自己还没做的。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《InterHarness: Agentic Synthesis of Diverse Dexterous Humanoid Loco-Manipulation》· arXiv 2612.29980 · 论文发布 2026-12-18 · 方向 训练数据</footer>
+</div>
+</body>
+</html>

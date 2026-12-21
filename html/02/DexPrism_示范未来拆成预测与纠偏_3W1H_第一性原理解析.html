@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜DexPrism：把示范的未来拆成两条监督，给灵巧 VLA 装上预测与纠偏</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>DexPrism：把示范的未来拆成两条监督，给灵巧 VLA 装上预测与纠偏<span class="sub">V-JEPA 2 灵巧潜空间 · 动作条件未来潜变量对齐 · 多模态特权流蒸馏 · 轻量残差适配器 · 推理零额外输入 · DexJoCo 11 任务 52.0%→62.6% · 跨本体 LinkerHand L20 33.9%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-18 · arXiv 2612.29869</div>
+    <div><b>关键词</b> 模型性能 · 灵巧操作 · VLA · 流匹配 · V-JEPA 2 · 特权信息蒸馏 · 残差适配器 · 未来预测</div>
+    <div><b>一句话</b> 训练时把示范的未来拆成两条监督——让 VLM 的因果特征预测未来动作潜变量，再用特权未来上下文蒸馏出流策略的速度纠偏，推理时全部丢掉，只留一个轻量残差适配器，DexJoCo 11 任务平均成功率 52.0%→62.6%</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>灵巧操作最难的不是把动作做出来，而是在接触前那几毫米就知道该往哪偏。只监督当前动作的 VLA 看不到「动作会怎么展开」，DexPrism 就在训练时给它加两双眼睛：一路让 VLM 的因果特征提前对齐未来的动作潜变量，另一路让流策略对比「知道未来」与「不知道未来」的速度差，把这份纠偏蒸馏进一个轻量残差适配器。部署时未来查询与特权输入全部拆掉，只剩原策略加小适配器，DexJoCo 11 任务成功率从 52.0% 升到 62.6%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一个在训练期加「未来监督」、推理期零开销的灵巧 VLA 训练框架</h2>
+  <p>论文《DexPrism: Decoupling Demonstration Futures into Latent Anticipation and Flow Correction for Dexterous VLAs》（Zhibo Zhang、Dongming Han、Changhong He、Jiahao Xie、Si Liu、Huaxia Xia、Xuetao Xing；arXiv 2612.29869v1，cs.RO，2026-12-18 提交；正文抓取页未列机构）。</p>
+  <p>背景：灵巧操作需要协调手臂搬运、手腕旋转与手指关节，而且全程穿过接触——接触前一点点误差就会导致抓空或卡住。标准的 VLA 策略用行为克隆训练，只从当前观测监督当前动作，既没有显式信号告诉策略「动作会怎么展开」，也没有告诉它「接触会如何改变所需的速度」。DexPrism 不改动基础策略的接口，而是在<b>训练阶段</b>把示范的未来拆成两条互补的监督路径，共享一个为灵巧操作适配过的 V-JEPA 2 潜空间：</p>
+  <table>
+    <tr><th>路径</th><th>训练时做什么</th><th>推理时是否保留</th></tr>
+    <tr><td>① 动作条件未来潜变量对齐（表征层）</td><td>在 VLM 前缀追加 N_q 个可学习未来查询 token，让因果 VLM 特征提前预测未来动作潜变量（由动作条件预测器给出），用对齐头投影后做余弦/均方误差对齐</td><td>全部移除（查询 token、对齐头、预测器、编码器）</td></tr>
+    <tr><td>② 多模态特权流蒸馏（动作层）</td><td>对同一流策略跑两次前向（因果观测 vs 因果观测 + 未来物理状态与未来视觉潜变量），用两次速度差作为目标，训练轻量残差适配器预测这份纠偏</td><td>只保留残差适配器，加在基础速度上</td></tr>
+    <tr><td>基础策略</td><td>OpenPI π0.5（Gemma-2B VLM LoRA + Gemma-300M Action-Expert LoRA），流匹配动作专家结构不变</td><td>保留</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">DexPrism 把「老师知道未来会怎样」变成两种可蒸馏的信号：<b>一路教视觉语言表征提前想一步，一路教动作流在小适配器里学会往正确方向偏</b>；两路都只在训练存在，部署时只留下小适配器。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「只看当前动作不够」推到「为什么用配对速度差而不是直接监督动作」</h2>
+
+  <h3>公理一：只监督当前动作，策略学不到动作如何展开、接触如何改变速度</h3>
+  <p>标准行为克隆的监督信号只有「当前观测 → 当前动作」。但灵巧操作里手臂搬运、手腕旋转、手指关节是耦合的，接触前的小偏差会放大成抓空或卡住。策略如果只记住「这个观测下动作长这样」，就缺少对动作未来走向与接触反馈的预判。DexPrism 的出发点是：示范里其实包含了未来信息（未来帧、物体状态、动作序列），训练时应当把这些信息用起来，而不是只用当前一步。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">要让策略在接触前几毫米更稳，<b>训练信号里必须显式包含「未来会怎样」</b>；只堆当前动作标签不够。</div></div>
+
+  <h3>公理二：未来的原始像素太吵，应该用「动作条件的未来潜变量」当预测目标</h3>
+  <p>直接让 VLM 预测未来像素既贵又容易被无关视觉细节带偏。DexPrism 先做两阶段潜空间适配：Stage 1 用 LoRA 把预训练 V-JEPA 2 编码器适配到灵巧操作轨迹，用一个轻量预测器把当前帧映射到未来帧的冻结嵌入、用余弦损失训练，完成后丢掉预测器、冻结编码器为 E_dex；Stage 2 在此空间上训练动作条件预测器，输入短历史视觉潜变量、机器人状态与演示动作（手臂搬运、手腕旋转、手指关节分组编码），用教师强制加短自回归 rollout 预测未来潜变量。这个预测出的未来潜变量才作为 VLM 的对齐目标。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">未来监督的目标要选<b>「编码了动作后果的低维潜变量」</b>而不是像素：它逼模型抓住与动作相关的未来变化，算力也可控。</div></div>
+
+  <h3>公理三：表征对齐只能间接影响动作，动作层还需要一条直接的速度纠偏信号</h3>
+  <p>路径 1 的对齐损失只更新未来查询嵌入、对齐头与共享 VLM 参数，通过条件化 Action Expert 的因果 VLM 特征间接塑造动作。要直接修正动作，DexPrism 加路径 2：同一个流策略做两次前向，共享权重、噪声动作 x_τ 与流时间 τ；基础前向只看因果观测，特权前向额外接收未来物理状态（物体位姿与关节状态）与未来视觉潜变量。两次速度相减就是「知道未来结果」带来的局部偏移。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">表征对齐管「想得对」，动作蒸馏管「做得对」；<b>两条路径互补</b>——消融里只对齐 55.6%、只蒸馏 57.5%，联合 62.6%。</div></div>
+
+  <h3>公理四：用「配对速度差」当目标比直接监督动作更省，因为差值就是控制变量</h3>
+  <p>论文给了一个条件方差分析：令 C 为因果上下文（噪声动作、流时间、当前观测），P 为 C 加特权未来上下文，u 为噪声与真实动作之差。由全期望性质，在给定 C 时对未来取期望的残差为零——所以「配对速度差」在条件均值上无偏，同时由于两次前向共享同一 (x_τ, τ)，用 v_priv − v_base 替代单样本目标可以产生控制变量效应，把条件方差逐分量降低（降低量为给定 P 时 u 的条件方差期望）。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">特权蒸馏不要直接回归动作，<b>回归「特权与基础的速度差」</b>：噪声被配对抵消，适配器学到的正是「知道未来时该往哪偏」。</div></div>
+
+  <h3>公理五：训练时能用未来，部署时不能用——所以要把未来信息压进一个因果可用的小模块</h3>
+  <p>真实部署时没有未来帧也没有模拟器物体状态。DexPrism 的设计让所有未来查询、视觉预测器、特权输入都在部署前移除，只留下残差适配器 f_res，它只看因果动作特征、噪声动作与流时间。输出层零初始化，保证训练从基础策略出发不破坏原有能力；每步 Euler 用基础速度加适配器增量。另外路径 1 的注意力掩码阻止因果观测 token 与 Action Expert 关注未来查询，保证推理时可以干净移除。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">训练期特权信息的正确归宿是<b>蒸馏进一个只用因果输入的模块</b>；任何推理时需要未来或特权输入的方案都不可部署。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：两阶段潜空间适配 + 双路训练 + 单适配器部署，11 个灵巧任务与跨本体验证</h2>
+
+  <h3>1. 训练与部署流程</h3>
+  <ol>
+    <li><b>Stage 1 视觉适应</b>：从预训练 V-JEPA 2 编码器出发，用 LoRA（rank=alpha=16，作用在 qkv、投影、FF 层；19.0M 可训练参数）适配灵巧操作轨迹；轻量预测器把当前帧映射到未来帧的冻结嵌入，用余弦损失训练 2 epoch，完成后丢弃预测器、冻结编码器为 E_dex。</li>
+    <li><b>Stage 2 动作条件预测</b>：在 E_dex 空间上训练 24 层、hidden 1024、16 头的动作条件预测器 20 epoch，输入短历史视觉潜变量、机器人状态与演示动作，教师强制与两步 rollout 等权；输出未来潜变量作为对齐目标与特权视觉上下文。</li>
+    <li><b>双路训练</b>：路径 1 在 VLM 前缀加 64 个可学习未来查询 token，经对齐头投影到 E_dex 空间，与预测未来潜变量做 L2 归一化后的均方误差对齐（权重 λ_align=0.1）；路径 2 用特权前向（物理上下文 32 维 z-score 向量投影成 4 个 token + 视觉上下文池化 8×8 跨视角拼成 64 个 token）与基础前向的速度差训练残差适配器（λ_res=1.0，λ_priv=0.1）。</li>
+    <li><b>基础策略与超参</b>：OpenPI π0.5，Gemma-2B VLM LoRA + Gemma-300M Action-Expert LoRA，batch 32、AdamW、梯度裁剪 1.0、1K 步 warmup 至 5e-5；单臂 30K、双臂 60K 更新；回溯帧距 Δ=15 帧（30 fps 下 0.5 秒），动作块 H=30。</li>
+    <li><b>推理部署</b>：移除 64 个未来查询 token、对齐头、V-JEPA 2 编码器、预测器与所有特权输入；每步 Euler 用基础速度加适配器增量，10 个 Euler 步，每步应用一次残差适配器；输入仍是标准 RGB、本体感知与语言。</li>
+  </ol>
+
+  <h3>2. 主结果：DexJoCo 11 个灵巧任务</h3>
+  <table>
+    <tr><th>设置</th><th>Base（π0.5）</th><th>DexPrism</th><th>变化</th></tr>
+    <tr><td>11 任务 rand-obj 均值</td><td>52.0 ± 0.7%</td><td><b>62.6 ± 1.5%</b></td><td>+10.6 个百分点</td></tr>
+    <tr><td>rand-full（全场景随机化）</td><td>34.1 ± 2.9%</td><td><b>39.4 ± 1.6%</b></td><td>+5.3</td></tr>
+    <tr><td>multi-task（多任务训练）</td><td>45.5 ± 1.5%</td><td><b>52.8 ± 1.5%</b></td><td>+7.3</td></tr>
+    <tr><td>单臂亮点</td><td>—</td><td>Pinch Tongs 18.7→38.0、Fold Glasses 66.0→80.7、Water Plant 84.0→92.0</td><td>唯一退步 Click Mouse 74.7→73.3</td></tr>
+    <tr><td>双臂五任务均值</td><td>15.7%</td><td><b>29.5%</b></td><td>Microwave/B 54.7→84.0、Hanoi/B 17.3→32.0、Assembly/B 1.3→8.0</td></tr>
+  </table>
+
+  <h3>3. 消融：两条路径缺一不可</h3>
+  <table>
+    <tr><th>配置（11 任务 rand-obj）</th><th>均值成功率</th><th>说明</th></tr>
+    <tr><td>Base（π0.5）</td><td>52.0 ± 0.7%</td><td>不加上任何未来监督</td></tr>
+    <tr><td>Align Only（仅路径 1）</td><td>55.6 ± 2.2%</td><td>只做表征对齐</td></tr>
+    <tr><td>Flow Only（仅路径 2，多模态）</td><td>57.5 ± 1.5%</td><td>只做特权流蒸馏</td></tr>
+    <tr><td>Physical Only / Visual Only</td><td>52.1% / 52.6%</td><td>只用物理特权或只用视觉特权，单模态不够</td></tr>
+    <tr><td><b>DexPrism（联合）</b></td><td><b>62.6 ± 1.5%</b></td><td>10/11 任务优于两条单路径；Photograph/B 上 Flow Only 掉到 48.0%，加路径 1 后翻到 66.7%</td></tr>
+  </table>
+
+  <h3>4. 跨本体与跨仿真器</h3>
+  <table>
+    <tr><th>设置</th><th>Base</th><th>DexPrism</th><th>对照</th></tr>
+    <tr><td>DexJoCoX LinkerHand L20（6 任务，20-DoF）</td><td>30.0 ± 2.4%</td><td><b>33.9 ± 1.4%</b></td><td>Causal Adapter 27.9%、PFD 10.9%、FLARE 32.0%、Align Only 30.2%</td></tr>
+    <tr><td>VTLA-Bench LinkerHand O6 单臂 Ball-to-Box（IsaacSim）</td><td>72.5%</td><td><b>87.5%</b></td><td>+15.0 个百分点；Flow Only 同为 87.5%</td></tr>
+    <tr><td>VTLA-Bench 双臂 Soft Paper-Cup Stacking</td><td>—</td><td>S_comp 94.6 ± 1.4</td><td>其他变体 82.7–92.6；最大杯壁变形 12.06 mm（其他最高 20.34 mm）</td></tr>
+  </table>
+  <div class="step"><div class="t">核心结论</div><div class="d">DexPrism 的增益来自<b>表征层提前想一步 + 动作层学会往哪偏</b>的组合：单独任一路都只有 3–5 个点，联合后 11 个任务平均 +10.6 个百分点，且在换手、换仿真器后仍成立。</div></div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>三组公式：潜空间适配与对齐、特权流残差蒸馏、训练总目标（均来自原文式 (1)–(7)）</h2>
+  <p class="src">原文明确编号的公式包括式 (1) 适配损失、(2) 动作条件预测、(3) 配对速度、(4) 残差目标、(5) 残差损失、(6) 对齐损失、(7) 总目标；以下按原文给出整理，公式含义按原文解释。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 潜空间适配与动作条件未来预测（原文式 (1)(2)）</div>
+    <div>\[ \mathcal{L}_{\mathrm{adapt}}=1-\cos\!\left(g_{\rho}(E_{\omega}(I_{t})),\operatorname{sg}\!\left(E_{\mathrm{pre}}(I_{t+\Delta})\right)\right),\qquad \mathcal{L}_{\mathrm{AC}}=\mathcal{L}_{\text{teacher-forcing}}+\mathcal{L}_{\text{rollout}} \]</div>
+    <div class="exp">说人话：第一式是 Stage 1——E_ω 是加了 LoRA 的编码器，g_ρ 是轻量预测器，它把当前帧 I_t 映射到未来帧 I_{t+Δ} 的冻结预训练嵌入空间（sg 表示不传梯度），用余弦距离让两者方向对齐；训完丢掉 g_ρ，只留冻结编码器 E_dex。第二式是 Stage 2——在 E_dex 空间上训练动作条件预测器，输入短历史视觉潜变量、机器人状态与演示动作，同时用教师强制和短自回归 rollout 两种方式监督，输出的未来潜变量 z_t+Δ^AC 就是路径 1 要对齐的目标，也是路径 2 的视觉特权上下文。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 特权流蒸馏与残差适配器（原文式 (3)(4)(5)）</div>
+    <div>\[ \mathbf{v}_{\mathrm{base}}=\mathbf{v}_{\theta}(\mathbf{x}_{\tau},\tau\mid\mathbf{o}_{t}),\quad \mathbf{v}_{\mathrm{priv}}=\mathbf{v}_{\theta}(\mathbf{x}_{\tau},\tau\mid\mathbf{o}_{t},\mathbf{c}_{t}^{\mathrm{priv}}),\qquad \mathbf{r}_{\mathrm{flow}}=\operatorname{sg}\!\left(\mathbf{v}_{\mathrm{priv}}-\mathbf{v}_{\mathrm{base}}\right) \]</div>
+    <div>\[ \mathcal{L}_{\mathrm{res}}=\left\|f_{\phi}^{\mathrm{res}}\!\left(\operatorname{sg}(\mathbf{h}_{\mathrm{act}}),\mathbf{x}_{\tau},\operatorname{sg}(\mathbf{e}_{\tau})\right)-\mathbf{r}_{\mathrm{flow}}\right\|_{2}^{2} \]</div>
+    <div class="exp">说人话：同一个流策略跑两次：基础前向只看当前观测 o_t，特权前向额外看未来上下文 c_t^priv（未来物体位姿/关节状态 + 未来视觉潜变量）；两次速度相减得到 r_flow，就是「提前知道结果」带来的速度修正方向。残差适配器 f_res 只看因果动作特征 h_act、当前噪声动作 x_τ 和流时间嵌入 e_τ，去回归这份修正，损失是平方误差；sg 表示目标不回传梯度，输出层零初始化保证从基础策略出发。因为两次前向共享同一组 (x_τ, τ)，噪声被配对抵消，条件均值上无偏，并带来控制变量式的方差降低——原文据此说明为什么用配对速度差而不是直接监督动作。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 未来潜变量对齐与训练总目标（原文式 (6)(7)）</div>
+    <div>\[ \mathcal{L}_{\mathrm{align}}=\frac{1}{N_{q}}\sum_{i=1}^{N_{q}}\left\|\nu\!\left(\Pi_{\eta}(\mathbf{h}_{Q,i})\right)-\operatorname{sg}\!\left(\nu(\widetilde{\mathbf{z}}_{t+\Delta,i}^{\mathrm{AC}})\right)\right\|_{2}^{2},\qquad \nu(\mathbf{z})=\frac{\mathbf{z}}{\|\mathbf{z}\|_{2}} \]</div>
+    <div>\[ \mathcal{L}_{\mathrm{total}}=\underbrace{\mathcal{L}_{\mathrm{FM}}^{\mathrm{base}}+\lambda_{\mathrm{res}}\mathcal{L}_{\mathrm{res}}+\lambda_{\mathrm{priv}}\mathcal{L}_{\mathrm{FM}}^{\mathrm{priv}}}_{\text{action level}}+\underbrace{\lambda_{\mathrm{align}}\mathcal{L}_{\mathrm{align}}}_{\text{representation level}} \]</div>
+    <div class="exp">说人话：第一式是路径 1——VLM 前缀里追加 N_q 个未来查询 token（默认 64 个），它们的隐藏状态 h_Q 经对齐头 Π_η 投影后再做 L2 归一化 ν，与预测出的未来潜变量 z^AC 逐 token 对齐（目标不传梯度）；注意力掩码阻止因果观测与 Action Expert 关注这些查询，所以推理时可干净删掉。第二式是总损失：动作层包含基础流匹配损失、残差损失（权重 λ_res=1.0）与特权前向的流匹配损失（λ_priv=0.1）；表征层是对齐损失（λ_align=0.1）。四块一起训练，但只有基础策略与残差适配器会留到部署。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：一条推理零开销的未来监督路线，但只在仿真里验证</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>思路干净、部署零额外输入</b>：训练时用未来帧、未来物体状态与未来潜变量，推理时全部移除，只留轻量残差适配器，保持 π0.5 原始 RGB + 本体感知 + 语言接口，不改动部署栈。第二，<b>两条路径各有分工且可拆分</b>：对齐管表征、流蒸馏管动作，消融显示单独任一路 55.6%/57.5%，联合 62.6%，多模态特权 57.5% 也明显优于单模态物理 52.1% / 视觉 52.6%。第三，<b>跨本体、跨仿真器有效</b>：DexJoCoX LinkerHand L20 30.0%→33.9%，VTLA-Bench LinkerHand O6 72.5%→87.5%，双臂纸杯堆叠 S_comp 94.6，说明不是只对某一双手或某一套仿真器有效。第四，<b>理论解释到位</b>：用条件期望与配对控制变量说明为什么回归速度差比直接回归动作方差更小，给这类特权蒸馏一个可复用的设计原则。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>没有真机部署。</b>验证只在三种灵巧手（DexJoCo、LinkerHand L20、LinkerHand O6）与两个物理引擎（MuJoCo、IsaacSim）上进行；真实机器人上的接触噪声、传感误差与延迟都未测试，作者把真机部署列为下一步。</li>
+    <li><b>依赖离线预计算与模拟器特权状态。</b>训练需要离线未来潜变量预计算、模拟器提供的物体位姿与关节状态，以及固定的 0.5 秒回溯窗口（Δ=15 帧）；真实场景没有现成的特权状态，需要额外用位姿跟踪器替代，作者也把「按接触阶段自适应调整回溯时域」列为未来方向。</li>
+    <li><b>并非所有任务都涨。</b>DexJoCo 11 任务中 Click Mouse 74.7→73.3 略有退步；跨本体 DexJoCoX 上 Pick Bucket 74.0→60.0（−14.0）明显退步；Assembly/B 虽然 1.3→8.0，绝对值仍很低；Flow Only 在 Photograph/B 上曾掉到 48.0%，说明单路径有时会伤性能，需要两路联合。</li>
+    <li><b>对比与统计口径有限。</b>每个任务 100 次试验左右、报告均值 ± 标准差；与已发表结果的比较（如 DexForesight 60.5%）骨干与试验预算不同（150 vs 100 次/任务），属跨系统参考；没有与其他未来预测式 VLA 或特权蒸馏方法做统一预算横向对比；论文抓取页未列作者机构。</li>
+    <li><b>适配器容量与训练成本未充分讨论。</b>论文未给出残差适配器的参数量与推理延迟数字，也未分析 λ_res、λ_priv、λ_align 的敏感性（只给了默认值）；两阶段潜空间适配与 20 epoch 预测器训练带来额外离线成本，换新本体时是否需要重训 E_dex 也未说明。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在训灵巧操作 VLA，可以按三张单子核对：一是<b>信号单</b>——训练时能不能拿到未来帧或未来物体状态，拿不到就先别套；二是<b>接口单</b>——特权信息能否蒸馏进一个只用因果输入的小模块，保证推理零额外输入；三是<b>验证单</b>——是否在换手、换仿真器与多任务设置下都验过，并检查有没有任务退步。三者都满足，DexPrism 的双路监督是一个低风险的增益来源。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《DexPrism: Decoupling Demonstration Futures into Latent Anticipation and Flow Correction for Dexterous VLAs》· arXiv 2612.29869 · 论文发布 2026-12-18 · 方向 模型性能</footer>
+</div>
+</body>
+</html>

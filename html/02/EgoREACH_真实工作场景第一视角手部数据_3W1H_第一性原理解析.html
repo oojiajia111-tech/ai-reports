@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜EgoREACH：433 小时真实工作场景第一视角数据，自动重建相机轨迹与 3D 手部姿态</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>EgoREACH：433 小时真实工作场景第一视角数据，自动重建相机轨迹与 3D 手部姿态<span class="sub">双目头显 + IMU · StereoREACH 自动标注流水线 · 49,967 个 episode · 37 种工作场所 · 558,106 条原子动作描述 · 手部 MPJPE 15.7 mm · 人类预训练让策略抗干扰 38.3% vs 30.5%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-10 · arXiv 2612.17667</div>
+    <div><b>关键词</b> 数采 · 第一视角 · 真实工作场景 · 3D 手部姿态 · 相机轨迹 · 双目几何 · 自动标注 · 人类预训练</div>
+    <div><b>一句话</b> 用双目头显在真实工作场所录下 433 小时工人操作，再用立体几何 + IMU + 因子图把相机轨迹和 3D 手部姿态自动重建到统一度量世界系，手部 MPJPE 15.7 mm，比单目基线 EgoHand 低 27%</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>真实工作场景的第一视角操作数据最稀缺，难点不在拍，而在给每一帧标出可信的 3D 手和相机位置。EgoREACH 用双目头显加 IMU 录下 433 小时非摆拍的真实劳动，再用立体深度定尺度、IMU 定重力、因子图把手部估计统一到相机轨迹定义的世界系，全自动产出 49,967 个 episode 的标注。手部误差降到 15.7 mm，预训练后策略面对未见干扰物的成功率 38.3%，比用 EgoDex 高 7.8 个百分点——规模与几何一致性，才是第一视角数据的真正门槛。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：一个真实工作场景的第一视角数据集，加一条全自动 3D 标注流水线</h2>
+  <p>论文《EgoREACH: A Real-World Egocentric Dataset of Actions, Camera Trajectories, and 3D Hand Poses at Work》（Jikai Wang、Tianrui Wang 等；arXiv 2612.17667v1，cs.CV / cs.RO，2026-12-10 提交；项目页 irvlutd.github.io/EgoREACH）。作者来自得州大学达拉斯分校、加州大学河滨分校、NVIDIA、康奈尔大学、DeepReach AI 等机构。</p>
+  <p>数据集记录真实劳动者在各自岗位上自然完成工作时的第一视角画面，每位参与者佩戴含<b>硬件同步双目 RGB 相机 + IMU</b> 的头戴设备，非摆拍、非脚本化，采集覆盖 33 个城市、3 个国家、至少 50 种职业（SOC 14 大类）。原始录制 609 小时，发布 <b>433 小时</b>已标定双目视频，切分为 <b>49,967 个 episode</b>，横跨 <b>37 种工作场所类型、8 个领域、198 个场景</b>。</p>
+  <p>与数据一起发布的是自动标注流水线 <b>StereoREACH</b>：不靠人工 3D 标注，而是把双目几何、相机跟踪、惯性测量与手部重建放进同一个优化框架，输出重力对齐、尺度为米的统一世界系下的相机轨迹、双手 3D 姿态（MANO）以及时间对齐的原子动作描述。</p>
+  <table>
+    <tr><th>数据维度</th><th>规模 / 覆盖</th></tr>
+    <tr><td>录制 / 设备</td><td>1,243 段录制 / 129 台设备；双目帧对 46.7M</td></tr>
+    <tr><td>场景与职业</td><td>8 领域、37 种工作场所类型、198 个场景；33 城、3 国、至少 50 种职业</td></tr>
+    <tr><td>任务标注</td><td>9,809 个定时任务（每次录制中位数 7 个）、3,703 种任务类型、18 个任务类别（工具使用 95 h、装配 92 h 居前）</td></tr>
+    <tr><td>语言标注</td><td>558,106 条原子动作描述，中位数每 episode 5 条，覆盖 93.9% 帧、99.6% episode；平均 10.8 词、2.6 秒；83.8% 唯一；60.6% 指明执行手</td></tr>
+    <tr><td>手部标注</td><td>至少一只手覆盖 98.3% 帧，双手 72.8%（左 84.5%、右 86.6%）；共 79.9M 只标注手；腕部深度中位数 0.33 m（p10–p90 0.23–0.47 m）；至少 67 段（16 h）为戴手套场景</td></tr>
+    <tr><td>episode 时长</td><td>中位数 13 秒，均值 31 秒</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">EgoREACH 把「真实工作场景里人怎么用手」变成了<b>带相机轨迹、带 3D 手、带时间对齐语言标签</b>的规模数据；它的核心资产不是视频本身，而是让 43 万秒视频在同一个米制世界系里可计算的自动标注流程。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「真实操作数据稀缺」推到「为什么必须用双目 + 因子图统一到世界系」</h2>
+
+  <h3>公理一：要学真实世界的操作技能，就必须记录真实世界里的人怎么干活</h3>
+  <p>论文的出发点是：捕捉真实环境中的多样化人类操作技能，对视觉理解与机器人学习都很关键，但大规模获得精确的 3D 运动标注一直很难。实验室摆拍或脚本化采集虽然干净，却丢掉了真实工作的多样性——不同职业、不同工具、不同布局、不同物体。EgoREACH 选择让工人按自己的方式自然操作，覆盖制造、物流、手工、个人护理、餐饮、维修、家政、零售、汽修 8 个领域。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">第一视角数据的价值上限由<b>场景与任务的多样性</b>决定；先解决「去哪里采」，再解决「怎么标」。</div></div>
+
+  <h3>公理二：单目手部重建有尺度歧义，双目几何是拿到「米制 3D」的必要条件</h3>
+  <p>从单张图估手的三维姿态，深度方向存在尺度–深度歧义：手看起来大一点，可能是手真的更大，也可能是离相机更近。作者用硬件同步的双目相机，先估计校正立体图的视差、用标定基线转成度量深度；在因子图里，立体基线直接约束手的大小与距离，于是每只手只需要估一个<b>跨整段录制共享的 MANO 形状参数</b>，同一只手的所有片段共享一致的米制骨架，不需要为每个人单独标定。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">要给人类视频的动作监督打 3D 标签，<b>深度必须可度量</b>；双目 + 共享形状参数比逐帧单目估计更稳，也解释了为什么手部 PA 尺度能接近 1.0。</div></div>
+
+  <h3>公理三：相机在动、手在动、人还可能低头抬头，只有统一到世界系才能把两者分开</h3>
+  <p>第一视角画面里，相机随头运动，手相对相机也在动，若不把相机轨迹先定下来，就无法区分「手在动」还是「相机在动」。StereoREACH 先估相机在世界系中的轨迹，再把每帧的手部观测通过位姿图优化变换到同一世界系，并用 IMU 加速度计对齐重力方向；手部的时序正则也放在这个世界系里做，从而把相机自运动与手运动分离。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">第一视角的「手部位姿」不是相机系里的坐标，而是<b>重力对齐世界系里的轨迹</b>；没有相机轨迹，手部标注无法直接迁移到机器人学习。</div></div>
+
+  <h3>公理四：真实录制一定有遮挡、模糊、只看到一只手，所以标注必须能表达「哪里没看到」而不是硬填</h3>
+  <p>流水线把观测分成三类帧：有可靠双目观测的、只有左目观测的、完全无观测的，用世界时序图联合优化并用立体锚点与单目先验加权；只在左右目观测一致时才桥接片段间隙，否则不标注。最终发布数据里，至少一只手标注覆盖 98.3% 帧、双手 72.8%，由世界时序图填补的手部帧按时长加权平均只占 2.3%。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">真实数据的标注质量靠<b>区分观测来源并如实给出置信度</b>；宁可不标，也不要用单目猜测硬填出假 3D。</div></div>
+
+  <h3>公理五：数据只有在下游任务上「可迁移」才算有用，所以必须验证到模型与策略层面</h3>
+  <p>论文不止报告标注误差，还做了两类下游验证：一是把 EgoREACH 混入训练数据微调手部姿态估计模型，看跨数据集迁移；二是用 EgoREACH 的 60 小时子集预训练 VITRA 策略（PaliGemma-2 3B + diffusion-transformer 动作头），再在 6 个 DexJoCo 仿真任务上微调，比较标准测试与加入未见干扰物的测试。前者看标注能否当训练监督，后者看它能否让策略更鲁棒。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">第一视角数据集的卖点不是「多大」，而是<b>能否替换或补充已有预训练数据并带来下游增益</b>；EgoREACH 在干扰物测试下 +7.8 个百分点，才是它的核心证据。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：双目定尺度、IMU 定重力、三张图把手部焊进世界系，再用两类下游任务验货</h2>
+
+  <h3>1. StereoREACH 标注流水线</h3>
+  <ol>
+    <li><b>度量深度</b>：对每对校正立体图用 Fast-FoundationStereo 估计视差，用标定立体基线转为度量深度。</li>
+    <li><b>相机轨迹</b>：用 DROID-W（面向动态场景的 DROID-SLAM 不确定性感知扩展）估计相机位姿，两处改动——用立体度量深度替代单目深度先验并在每次 bundle adjustment 中作为关键帧逆深度先验；引入有界关键帧缓冲控制数小时录制的内存。最后用加速度计把录制对齐到重力，剔除相机旋转与陀螺仪不一致的区间。</li>
+    <li><b>逐视图手部检测与姿态</b>：两幅校正视图上用 RTMDet-m 检测手框与左右手，RTMPose-m 预测 2D 关键点（在 HOI4D、WiLoR、HO-Cap、DexYCB、HOnnotate 上训练，含戴手套的手），每个检测用 WiLoR 估 MANO 姿态/形状参数与 2D 关键点。</li>
+    <li><b>穿戴者手关联</b>：不靠外观，用立体几何 + 解剖可达约束 + 时序一致性；按极线一致性匹配左右手并三角化掌心位置，在世界系跟踪每只手，剔除不合理腕部运动、偏好可达范围候选，前后向跟踪融合。</li>
+    <li><b>因子图优化（两阶段）</b>：Shape graph 在整个录制上用采样的可靠两视图观测最小化双目重投影误差，估每只手单一 MANO 形状参数 β；Pose graph 固定 β，对每个 clip 建时序连通因子图，节点为每帧腕部位置与 16 个关节旋转，一元因子是双目 2D 重投影与 WiLoR 旋转先验，时序因子惩罚速度与加速度，重投影权重按双目对应关键点的垂直视差估出的噪声确定。</li>
+    <li><b>世界时序图精化</b>：把 pose graph 结果变换到相机轨迹定义的世界系作为立体锚点，联合优化三类帧（有立体观测 / 仅左目 / 无观测），固定 β，优化世界系腕部位置、腕部朝向与 15 个局部关节旋转，桥接短间隙并抑制抖动。</li>
+    <li><b>语言标注</b>：多阶段 Gemini 流程基于左目视频 3 fps 生成定时步骤与原子动作描述，再人工逐条复核修正。</li>
+  </ol>
+
+  <h3>2. 标注精度验证（11 段桌面序列、53 分钟、独立多相机参考）</h3>
+  <table>
+    <tr><th>方法</th><th>相机 ATE (mm)↓</th><th>尺度（1=米制）</th><th>手部 MPJPE (mm)↓</th><th>PCK AUC↑</th><th>PA 尺度</th></tr>
+    <tr><td>ORB-SLAM3 / DROID-SLAM / DROID-W</td><td>45.6 / 11.1 / 32.1</td><td>0.695 / 0.930 / 0.635</td><td>—</td><td>—</td><td>—</td></tr>
+    <tr><td>WiLoR / HaMeR / EgoHand / HaWoR</td><td>—</td><td>—</td><td>29.3 / 29.9 / 21.6 / 42.3</td><td>0.442 / 0.436 / 0.570 / 0.274</td><td>1.08 / 1.08 / 1.08 / 1.07</td></tr>
+    <tr><td><b>StereoREACH</b></td><td><b>4.4</b></td><td><b>0.977</b></td><td><b>15.7</b></td><td><b>0.687</b></td><td><b>0.98</b></td></tr>
+  </table>
+  <p>立体深度把 DROID-W 的拟合尺度从 0.635 纠正到 0.977，ATE 降到 4.4 mm；手部平均 MPJPE 15.7 mm，比近期单目基线 EgoHand（21.6 mm）低约 27%，PA 尺度从 1.07–1.08 拉回 0.98。手部误差在 162,953 只参考手上取均值。</p>
+
+  <h3>3. 下游任务一：微调手部姿态估计</h3>
+  <table>
+    <tr><th>HaMeR 微调（PA-MPJPE，mm，10k 步统一预算）</th><th>HOT3D</th><th>ARCTIC</th><th>H2O</th><th>Mean</th></tr>
+    <tr><td>HaMeR 原版</td><td>8.86</td><td>10.02</td><td>7.06</td><td>8.65</td></tr>
+    <tr><td>仅原始数据微调</td><td>8.39</td><td>9.74</td><td>6.56</td><td>8.23</td></tr>
+    <tr><td><b>+ EgoREACH</b></td><td><b>7.63</b></td><td><b>9.46</b></td><td><b>6.57</b></td><td><b>7.89</b></td></tr>
+  </table>
+  <p>相对「仅原始数据」基线，HaMeR 平均 PA-MPJPE 降低 4.2%（8.23→7.89 mm）；跨数据集对比中，每次只加入一个数据集的 48k 只手，EgoREACH 在 HOT3D 的 PA-MPJPE 最低、在 ARCTIC 的根相对 MPJPE 最低。但收益依赖模型：WiLoR 在其未见过的 H2O 上没有增益。</p>
+
+  <h3>4. 下游任务二：人类数据预训练机器人策略（仿真）</h3>
+  <table>
+    <tr><th>6 个 DexJoCo 任务平均成功率</th><th>VITRA-VLA-3B（约 1M episode 预训练）</th><th>EgoDex 预训练</th><th>EgoREACH 预训练</th></tr>
+    <tr><td>Standard（与演示匹配）</td><td>58.7%</td><td>60.0%</td><td><b>62.8%</b></td></tr>
+    <tr><td>Distractors（加最多 4 个未见可移动干扰物）</td><td>29.6%</td><td>30.5%</td><td><b>38.3%</b></td></tr>
+  </table>
+  <p>预训练用锚帧数相同的 3.29M 样本：EgoREACH 的 60 小时子集 vs EgoDex（原始语言标注 + 拟合到 MANO 的 ARKit 关节），两者从同一 PaliGemma-2 权重与全新动作头开始，唯一差异是预训练数据；每个任务用 100 条遥操作演示微调。标准测试三者接近，干扰物测试 EgoREACH 平均 38.3%，比 EgoDex 高 7.8 个百分点、比 VITRA 高 8.7 个百分点，增益主要来自 Microwave 与 Hammer 两个任务。</p>
+  <div class="step"><div class="t">核心结论</div><div class="d">EgoREACH 的说服力在于<b>标注精度、数据规模、下游增益三件事同时成立</b>：双目 + 世界系因子图把 3D 手部误差压到 15.7 mm，433 小时真实工作数据在手部估计与策略抗干扰两项任务上都带来了可测的提升。</div></div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>三组公式：世界时序图联合优化、度量深度与重投影、策略/估计学习目标（后两式按原文流程整理的形式化表达）</h2>
+  <p class="src">原文第 4.4 节给出世界时序图损失式 (1)；立体视差转深度与姿态优化目标为按原文流程整理的形式化表达，非原文照抄。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 世界时序图（world temporal graph）联合优化损失（原文式 (1)）</div>
+    <div>\[ L_{\text{world}} = \langle\|\mathbf{x}_t - \mathbf{x}^{\text{pose}}_t\|^2\rangle_{\rho} + \lambda_m \langle\|R_t - \hat{R}_t\|^2\rangle_{\rho} + E_{\text{reproj}}^{L} + \sum_c \lambda_c \langle\|\Delta^4 \mathbf{c}_t\|^2\rangle_{a_t} + \lambda_{\text{acc}} E_{\text{acc}} \]</div>
+    <div class="exp">说人话：固定每只手的 MANO 形状 β 后，把所有帧的腕部位置、腕部朝向和 15 个局部关节旋转放在一起优化。第一项是立体锚点：世界系里的手部变量 x_t 要贴近位姿图给出的 x_t^pose；第二项是单目先验：腕部朝向 R_t 要贴近 WiLoR 预测的旋转；第三项是仅单目帧的左目重投影误差；第四项对关节旋转、累积手指链与指尖位置做四阶时序差分惩罚（抑制抖动，权重按可靠性 a_t）；第五项是腕部与关节二阶差分的弱加速度惩罚。尖括号表示按估计噪声尺度归一化并加权的平均，权重 ρ 由立体支持、重投影残差与场景深度推断的遮挡得到。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 双目视差到度量深度、以及共享形状参数的估计（按原文流程整理的形式化表达，非原文照抄）</div>
+    <div>\[ d = \frac{f\,b}{\Delta},\qquad \beta^{\star} = \arg\min_{\beta}\sum_{(u,v)\in\mathcal{R}}\bigl\|\pi\!\left(K\,T_{c}\,X_{\text{MANO}}(\beta,\theta)\right)-\mathbf{p}_{u,v}\bigr\|^2 \]</div>
+    <div class="exp">说人话：第一式是立体几何的底线——深度 d 等于焦距 f 乘基线 b 除以视差 Δ，所以只要有同步双目和标定基线，深度就是米制的，单目的尺度歧义被直接消掉。第二式是 Shape graph 在做的事：在所有采样的可靠两视图观测 R 上，找一组每只手共享的 MANO 形状参数 β，使得按相机位姿 T_c 投影到两幅校正视图后的关键点与检测到的 2D 关键点 p 的重投影误差最小；姿态参数 θ 与每帧位姿在后面优化，β 一旦估出就固定，保证同一只手所有片段是同一副骨架。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 下游学习目标：手部位姿估计与策略模仿（按原文流程整理的形式化表达，非原文照抄）</div>
+    <div>\[ \mathcal{L}_{\text{hand}} = \| \hat{\mathbf{J}} - \mathbf{J} \|_2^2 + \lambda_{\text{PA}}\,\mathrm{PA}(\hat{\mathbf{J}}, \mathbf{J}),\qquad \mathcal{L}_{\pi} = \mathbb{E}_{(o_t,\ell,s_t,a_{t:t+H})}\Bigl[\bigl\|\pi_\phi(o_t,\ell,s_t) - a_{t:t+H}\bigr\|^2\Bigr] \]</div>
+    <div class="exp">说人话：第一式是手部姿态模型（HaMeR/WiLoR 一类）的常规监督——预测关节位置与真值的直接误差，加上对齐后的 PA-MPJPE 项；论文用它在 HOT3D、ARCTIC、H2O 上衡量加入 EgoREACH 后的迁移效果。第二式是 VITRA 策略的模仿目标：输入自中心图像 o_t、语言指令 ℓ 与手部状态 s_t，输出未来 16 步的双手腕位姿与 MANO 关节角动作块，用示范动作的平方误差训练；EgoREACH 提供的是预训练阶段的示范，微调阶段换成每个任务 100 条遥操作演示。注意原文未给出这两式的显式写法，这里是按流程整理的形式化表达。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：真实工作场景第一视角数据的规模与标注双突破，但真机与遮挡场景还没验</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>数据规模与多样性都是真实工作场景</b>：433 小时、49,967 个 episode、37 种工作场所、8 个领域、198 个场景、33 城 3 国，且是非摆拍的自然操作——对做第一视角人类数据预训练的团队，这是直接可用的公开资产。第二，<b>自动标注把 3D 标签成本打下来</b>：StereoREACH 手部 MPJPE 15.7 mm（比 EgoHand 低 27%）、相机 ATE 4.4 mm、PA 尺度 0.98，且输出的是重力对齐、米制、统一世界系的相机轨迹 + 3D 手 + 时间对齐语言标签。第三，<b>下游验证扎实</b>：手部估计微调平均 PA-MPJPE 8.23→7.89 mm；策略预训练在干扰物测试下 38.3% vs 30.5%（EgoDex）vs 29.6%（VITRA），说明真实工作场景的多样性确实能转化成抗干扰鲁棒性。第四，<b>流水线可复用</b>：立体定尺度、IMU 定重力、Shape/Pose/世界时序三张图的组合，可以搬到自己的双目第一视角采集上。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>机器人实验全部在仿真里做，没有真机验证。</b>下游策略实验只跑了 DexJoCo 的 6 个仿真任务，论文自述真实机器人验证是未来工作；仿真里的干扰物鲁棒性提升能否迁移到真机仍是开放问题。</li>
+    <li><b>几何精度验证只在桌面实验室任务上做。</b>标注精度只用了 11 段桌面操作序列（53 分钟）对照多相机参考；在真实工作场景（汽修、制造、物流）里的遮挡、运动模糊、相机跟踪误差可能让标注缺失或不准，尤其是画面里出现他人手部时。</li>
+    <li><b>数据覆盖仍有边界。</b>作者自述 EgoREACH 未覆盖真实世界操作的全部多样性；筛选时剔除了步行与快速转头片段，导致腕部轨迹范围比 HOT3D/ARCTIC 更局限；戴手套场景只占 67 段、16 小时。</li>
+    <li><b>部分标注依赖自动生成 + 人工复核。</b>558,106 条原子动作描述由多阶段 Gemini 流程基于 3 fps 左目视频生成再人工复核；手部标注中约 2.3% 的帧由世界时序图填补，双手同时标注覆盖率只有 72.8%。语言标注的质量上限与成本（人工复核量）论文未量化。</li>
+    <li><b>下游增益依赖模型与任务。</b>手部估计微调对 WiLoR 在其未见基准 H2O 上没有增益；策略在 Fold、Pick、Assembly 等任务上提升有限甚至不如 EgoDex；论文只对比了一个人类预训练数据集 EgoDex，没有横向比较其他第一视角数据集，且 EgoREACH 与 EgoDex 的预训练样本数（3.29M 锚帧）刻意对齐，换成更大预训练规模结论可能变化。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你要采第一视角人类数据，可以按三张单子核对：一是<b>硬件单</b>——是否有硬件同步双目 + IMU 与标定基线，能否拿到米制深度与重力对齐；二是<b>场景单</b>——采集是否覆盖目标应用的真实场景与职业多样性，而不是只在实验室摆拍；三是<b>验证单</b>——标注精度是否用独立多相机参考验过、下游是否同时验了手部估计与策略鲁棒性。三者都成立，这类数据才值得进入预训练管线。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《EgoREACH: A Real-World Egocentric Dataset of Actions, Camera Trajectories, and 3D Hand Poses at Work》· arXiv 2612.17667 · 论文发布 2026-12-10 · 方向 数采</footer>
+</div>
+</body>
+</html>

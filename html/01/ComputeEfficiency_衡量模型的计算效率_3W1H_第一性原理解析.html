@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scaling 时代，应该如何衡量模型的计算效率？</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>Scaling 时代，应该如何衡量模型的计算效率？<span class="sub">用基准幂律反查算力倍数 · 固定 TPP 才有可比性 · 看趋势而不是单点 · 拟合误差会滚雪球 · Ripple v1.0→v1.6 约 1.7×、换数据混合超 7× · Mamba-3 的 BC Bias 个人复现</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-20</div>
+    <div><b>关键词</b> Compute Efficiency · Scaling Laws · TPP · 预训练 · 架构评估 · 幂律拟合 · OLMo 3 · Ripple · Mamba-3</div>
+    <div><b>说明</b> 原文为 Goomba Lab 技术博客（goombalab.github.io/blog/2026/compute-efficiency/）的公众号译介；属个人/实验室技术博客，非同行评审、无第三方复现；第 4 节公式按原文给出的幂律与计算效率定义整理，第三式为按原文数字整理的形式化表达</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>算力越堆越多，一篇论文只说自己「更好」已经不够用了：真正要回答的是，同样的效果它省了多少算力、这种省法能不能随规模继续放大。计算效率把基准模型的幂律曲线倒过来用——用对比方法达到的损失，反查基准要花多少 FLOPs，两者相除就是倍数。它比单点损失更能预测大规模表现：随算力上升仍稳定为正的倍数值得投入，不断缩小的倍数则是警告。前提是固定每参数 Token 数、把基准拟合准，否则 1.8% 的拟合偏差就能把结论从 20.8 倍压到 5.5 倍。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一个用「省了多少算力」衡量架构改动的指标</h2>
+  <p>原文是 Goomba Lab 团队发布在自家技术博客上的一篇方法论文章（公众号译介）。作者开门见山：过去几个月里，工业界在架构与模型研究上的大量实践经验没有渗透到学术界，尤其是预训练方案与 Scaling 方法论；而<b>计算效率（Compute Efficiency，CE）</b>正是工业界推动 Scaling 的关键指标，值得在学术论文里更普遍地使用。</p>
+  <p>先排除一个误会：CE 不是交叉熵（Cross-Entropy），虽然缩写撞了。它衡量的是<b>某个架构或训练改动在算力利用上的效果</b>——为了达到该改动取得的相同验证集 Loss，基准模型需要消耗多少倍的计算量。达到同样效果花的算力越少，CE 越大；正向 1.2× 表示基准要多花 20% 算力，负向 0.8× 表示基准只用实际算力的 80% 就能追平。</p>
+  <table>
+    <tr><th>概念</th><th>含义</th><th>原文给出的口径</th></tr>
+    <tr><td>计算效率 CE</td><td>基准模型追平对比方法所需算力 ÷ 对比方法实际算力</td><td>通常落在 1× 附近；0.95×–1.05× 可视为无明显差别</td></tr>
+    <tr><td>基准模型</td><td>固定架构/优化器/数据混合，按不同算力预算训练的一组模型</td><td>示例 Ripple v1.0 用 6 次训练实验拟合；常用前几个点拟合、留后面的点检验外推</td></tr>
+    <tr><td>TPP</td><td>每参数 Token 数（Tokens Per Parameter）</td><td>同一 Scaling 梯度里必须固定；Chinchilla 最优约 20 TPP，工业界常因部署与基础设施限制而过度训练（如 MAI 报告固定 625）</td></tr>
+    <tr><td>变体指标</td><td>MFU 调整版、实际耗时调整版</td><td>用于 BPTT 这类限制并行度、导致 MFU 下降的算法</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">CE 把「谁更好」翻译成「同样的损失，谁更省算力、省下的倍数随规模变大还是变小」——<b>它衡量的不是单点成绩，而是一条随算力变化的趋势线</b>。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「算力有限」推到「必须用斜率而不是单点评价改动」</h2>
+
+  <h3>公理一：算力永远是稀缺资源，所以任何改动的本质都是「用更少的算力换同样的损失」</h3>
+  <p>预训练一次 Frontier 模型代价极高，研究的目的本来就是在投入大量资源之前预测某个配置能不能成。作者设想过一个思想实验：如果有一台神奇设备，输入架构、优化器、训练轮数、数据就能零成本立刻生成模型参数，那没人会关心 Scaling Laws——遍历所有配置就行了。正因为这台设备不存在，才需要用少量实验拟合趋势、外推大规模表现。CE 就是把这笔「省下来的算力」直接标成倍数。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">评价一个架构改动，先问<b>它在多大的算力预算下、把基准的损失曲线往左推了多少</b>；只说「Loss 降了 0.01」无法回答值不值得放大。</div></div>
+
+  <h3>公理二：性能随算力呈可预测的幂律，所以基准曲线可以被「倒过来查」</h3>
+  <p>模型的验证集 Loss 与训练算力通常遵循可预测的幂律趋势，这就是 Scaling Laws。作者的做法是：在固定实验设置（架构、优化器、数据混合比例）下训练一组不同算力预算、但 TPP 相同的基准模型，用标准幂律函数拟合 Loss 随算力 C 的变化；对提出的新方法，测出它用算力 C′ 达到的 Loss L′，再对基准拟合函数求逆，得到基准达到 L′ 需要的算力，两者相除即得 CE。整个过程不需要把基准模型真的训练到 L′。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">只要基准曲线拟合得可信，<b>小规模实验就能换算成「相当于省了几倍算力」</b>，再据此决定是否投入下一阶段训练。</div></div>
+
+  <h3>公理三：单点比较会被「过度训练」误导，固定 TPP 才能让不同规模可比</h3>
+  <p>Chinchilla Scaling Laws 发现最优算力分配是参数量与 Token 预算按相同比例增长，因此固定 TPP 才能保证不同规模下参数与数据的相对配比一致。作者指出，学术界主流做法（训练 125M、350M、760M、1.3B 等规模，却固定 100B Tokens）会让小模型拥有更高的每参数 Token 数、实际上经历了更严重的过度训练；这种设置下的趋势有一个很大的前提限制——新改动在小模型上赢，不代表在大规模下还能赢。他承认学术界采用 20 TPP 完全合理，不必照搬工业界的 625 TPP，但口径必须统一。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">看到一个「固定 Token 数、只放大参数量」的实验，<b>先怀疑小模型是不是被过度训练了</b>；不同模型规模之间没有固定 TPP，CE 趋势就无从谈起。</div></div>
+
+  <h3>公理四：趋势比单点重要——收益随规模变大还是缩小，决定要不要继续投</h3>
+  <p>CE 的价值主要体现在跨 Scaling 阶段的趋势上。如果某项改动在多个规模下都呈现稳定正向的 CE，说明它很可能在更大规模继续有效；如果正向 CE 随着算力增加不断下降，就值得警惕，因为收益可能在某个规模后消失。原文用 Ripple 与 OLMo 3 的例子说明：有的改动（Pre-Norm、Global NoPE + Learning Rate Cooldown）收益随算力增大而扩大，有的（Value Residuals）CE 增益从 1.25× 降到 1.09×，还有的（Sigmoid Gated Attention）趋势里噪声很大。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">把多个规模的 CE 画成一条线：<b>线往上走 = 值得放大，线往下走 = 警惕，线在 0.95–1.05 噪声带里 = 看不出差别</b>。</div></div>
+
+  <h3>公理五：拟合误差会随外推距离放大，基准没拟合好时结论可以完全翻转</h3>
+  <p>原文演示了一个刺眼的反例：Ripple v1.0 若只用前 5 个点拟合、预测第 6 个点，Loss 预测比实际高 0.0217（1.8%）。看起来很小，但最大 v1.0 模型与最终训练方案的最大模型算力相差约 7 倍，误差被放大后：v1.0→v1.1 的 CE 从 1.09× 掉到约 0.8×，最终训练方案阶段的 CE 从 20.8× 掉到 5.5×。作者自己复现 Mamba-3 时也遇到同类问题：Llama-2 Tokenizer 下最初拟合得到无意义的不可约 Loss（E=0），预测 760M 基准 Loss 与实际差约 0.4%，对应 CE 只有约 0.93×，已经超出 0.95×–1.05× 的正常噪声带。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">报 CE 之前必须先交代<b>基准拟合用了哪几个点、留了哪个点检验外推、误差多少</b>；否则一个「20 倍」可能只是拟合没做好。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：五步流程 + 一个 Ripple 案例 + 一个 Mamba-3 个人复现</h2>
+
+  <h3>1. 计算 CE 的五个动作</h3>
+  <ol>
+    <li><b>建基准梯度</b>：固定架构、优化器、数据混合与 TPP，按不同算力预算训练基准模型（示例 Ripple v1.0 为 6 次实验）。</li>
+    <li><b>拟合幂律</b>：对基准的 Loss–算力点做幂律拟合；通常只用部分点拟合，剩下的点检验外推能力（原文示例为了演示用满 6 个点，作者自承这会牺牲外推能力）。</li>
+    <li><b>测对比方法</b>：在同一设置下训练改动后的模型，记录实际算力 C′ 与 Loss L′。</li>
+    <li><b>反查并相除</b>：对基准拟合函数求逆得到基准达到 L′ 所需算力，除以 C′ 得 CE；把多个规模的结果连成趋势线。</li>
+    <li><b>判读</b>：稳定正向且随规模扩大 → 值得纳入设计；正向但递减 → 警惕收益消失；落在 0.95×–1.05× → 视为噪声。</li>
+  </ol>
+
+  <h3>2. 案例一：Ripple 与 OLMo 3 的 CE 曲线</h3>
+  <table>
+    <tr><th>观察对象</th><th>原文数字 / 现象</th><th>解读</th></tr>
+    <tr><td>Ripple v1.1→v1.6 各项改动累计</td><td>CE 提升到 v1.0 的约 1.7×</td><td>逐项改进加起来，约等于省下 40% 算力</td></tr>
+    <tr><td>只换数据混合方案</td><td>CE 直接升到 7× 以上，相对 v1.6 提升 4× 以上，且随算力增加收益还在扩大</td><td>训练数据与超参（Batch Size、Learning Rate）的影响可以远超架构小改动</td></tr>
+    <tr><td>OLMo 3 相对 v1.0</td><td>算力约到 10^20 FLOPs 时 CE 大幅下降</td><td>不同配方在不同规模上的相对位置会变，趋势线比单点更能预警</td></tr>
+    <tr><td>Pre-Norm（v1.1→v1.2）</td><td>小预算下基本没影响，随算力增大收益逐渐扩大</td><td>典型「越大规模越值」的改动</td></tr>
+    <tr><td>Global NoPE + Learning Rate Cooldown（v1.5）</td><td>收益随算力增加不断扩大</td><td>同上，支持纳入最终配方</td></tr>
+    <tr><td>Value Residuals</td><td>CE 增益从 1.25× 降到沿梯度估算的 1.09×</td><td>收益递减信号，是否保留需要权衡</td></tr>
+  </table>
+  <p>作者提醒：这些拟合基于 Code dolma_stack 上的性能，该数据集不能代表实际训练分布、也可能不是唯一评估指标；剩余一些改动与 CE 趋势相关性不强，作者表示仍更愿意相信团队的决策，而不是完全依赖这张图。</p>
+
+  <h3>3. 案例二：Mamba-3 里 BC Bias 替代 Short Convolution 的个人复现</h3>
+  <ul>
+    <li><b>动机</b>：Mamba-3 提出用作用于 C 和 B 项的可学习 Bias 替代线性循环式注意力替代方案里的标准组件短卷积。作者想知道单独用 BC Bias 替代短卷积，在 Scaling 过程中到底表现如何。</li>
+    <li><b>设置</b>：三个变体——Vanilla Mamba-2 基准、移除短卷积的 Mamba-2、用 BC Bias 替代短卷积的 Mamba-2；规模 90M、125M、350M（部分到 760M，含 Embedding 参数）；90M–350M 用于拟合曲线，非 Embedding TPP 设 20 与 40；另在 Llama-2 与 Llama-3 两种 Tokenization 的 FineWeb-Edu 上分别跑。</li>
+    <li><b>结果</b>：BC Bias 在不同 TPP 与 Tokenizer 下都能较可靠地替代短卷积，尤其在 350M 附近；但没有带来超越短卷积的建模收益。只用 90M 与 125M 就能看到 BC Bias 的正向发展趋势，足以支持继续在 350M、760M 验证。</li>
+    <li><b>拟合质量</b>：Llama-3 Tokenizer 拟合很好——20 与 40 TPP 下 760M 的预测 Loss 与实际只差 0.002% 与 0.05%；Llama-2 Tokenizer 最初拟合出无意义的 E=0，调整后预测差 0.06%。</li>
+    <li><b>额外观察</b>：Llama-2 Tokenization（较小词表）下，无卷积版本 CE 随模型规模增加不断提升；Llama-3 Tokenization 下则趋于平台期，提示词表大小会影响结论。</li>
+  </ul>
+
+  <h3>4. 对学术界的几条建议（原文观点）</h3>
+  <ul>
+    <li><b>固定 TPP</b>，在不同模型规模下训练，减少混杂因素；学术界用 20 TPP 合理。</li>
+    <li><b>报告 CE</b>：模型按 Scaling 原则训练完后，计算 CE 几乎不需要额外成本。</li>
+    <li><b>尽量靠近工业界实践</b>：优化器设置（如 Muon + AdamW 混合）、超参搜索、MoE 利用方式等，能让学术结果更容易迁移到 Frontier 规模。</li>
+    <li><b>Embedding 口径</b>：TPP 是否计入输入/输出 Embedding 仍有争议（Kaplan 用非 Embedding 参数、Chinchilla 用总参数、PaLM 2 发现非 Embedding 拟合更好）；作者近期采用非 Embedding TPP，但强调口径统一即可，且算 FLOPs 时应把输出 Embedding 算进去。</li>
+  </ul>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：幂律拟合、计算效率定义、拟合误差放大（第三式为按原文数字整理的形式化表达）</h2>
+  <p class="src">原文博客给出的是幂律拟合与 CE 的文字定义（公式以图片呈现、未编号）；式 1、式 2 按原文定义整理，式 3 为按原文 5 点 vs 6 点拟合案例整理的形式化误差放大表达，非原文照抄。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 基准模型的幂律拟合与求逆（按原文定义整理）</div>
+    <div>\[ L(C) = E + A\,C^{-\alpha},\qquad C_{\text{base}}(L') = L^{-1}(L') = \left(\frac{L'-E}{A}\right)^{-1/\alpha} \]</div>
+    <div class="exp">说人话：基准模型在算力 C 下的验证 Loss 等于三块之和——再怎么训练也降不下去的不可约 Loss E、由规模系数 A 和指数 α 决定的幂律衰减项。C 通常按 FLOPs 计。第二式就是把这条曲线倒过来读：想知道「基准要达到 Loss L′ 需要多少算力」，把 L′ 代进反函数即可。注意拟合要求固定架构、优化器、数据混合与 TPP，否则这条曲线描述的就不是同一个基准。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 计算效率（Compute Efficiency）的定义（按原文定义整理）</div>
+    <div>\[ \mathrm{CE}(L') = \frac{C_{\text{base}}(L')}{C'},\qquad \text{其中 } L' = L_{\text{method}}(C') \]</div>
+    <div class="exp">说人话：对比方法花了 C′ 的算力、做到 Loss L′；把 L′ 代进式 1 的反函数，算出基准要做到同样 L′ 得花多少算力 C_base(L′)；两者相除就是 CE。CE = 1.2× 表示基准要多花 20% 算力才能追平；CE = 0.8× 表示基准只花实际算力的 80% 就能追平。把每个规模下的 CE 连起来看趋势：稳定正向且变大值得纳入设计，不断下降就要警惕收益消失，落在 0.95×–1.05× 之间一般当作噪声。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 拟合误差如何被外推距离放大（按原文 Ripple 案例数字整理的形式化表达，非原文照抄）</div>
+    <div>\[ \frac{\partial \ln \mathrm{CE}}{\partial L'} = -\frac{1}{\alpha\,(L'-E)},\qquad \Delta \ln \mathrm{CE} \approx -\frac{\Delta L'}{\alpha\,(L'-E)} \]</div>
+    <div class="exp">说人话：CE 对基准 Loss 的敏感度与幂律指数 α、离不可约 Loss 的余量（L′ − E）成反比——越接近 Loss 的下限，同样的 Loss 误差会被换算成越夸张的算力倍数误差。原文的具体演示：Ripple v1.0 只用前 5 个点拟合去预测第 6 个点，Loss 高了 0.0217（1.8%）；由于最大 v1.0 与最终方案的最大模型算力相差约 7 倍，误差滚雪球后，v1.1 的相对 CE 从 1.09× 变成约 0.8×，最终阶段的 CE 从 20.8× 缩到 5.5×。作者在 Mamba-3 复现中也看到：拟合出无意义的 E=0 时，760M 基准 Loss 预测只差约 0.4%，对应 CE 却只有约 0.93×，已经掉出 0.95×–1.05× 的正常噪声带。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一份能直接改实验设计的度量手册，但它是博客、不是评审论文，也不讲具身方法</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>把「谁更好」换成「省几倍算力」</b>：CE 把不同规模的结果归一成同一个可比的倍数，还能画成趋势线判断收益会不会随规模消失——这比报一个单点 Loss 有用得多。第二，<b>直接点出学术界评估协议的老问题</b>：固定 100B Tokens、只放大参数量会让小模型被过度训练，趋势不能外推；固定 TPP 是让结果可迁移的最低门槛。第三，<b>把拟合质量摆到台面上</b>：5 点拟合让 20.8× 变 5.5×、E=0 让 CE 掉到 0.93×，这些数字是给审稿人与读者的一把尺子——报 CE 必须同时报拟合点、外推检验与误差。第四，<b>给了一个可复现的个人案例</b>：Mamba-3 的 BC Bias 对比短卷积，从 90M/125M 的趋势就能决定是否放大到 350M/760M，说明 CE 不只是工业界大算力才玩得起。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>这是 Goomba Lab 的技术博客（公众号译介），不是同行评审论文，无第三方复现。</b>文中的建议（学术界应报告 CE、采用 20 TPP、靠近 Frontier 实践）是作者个人/团队观点；式 3 是按原文数字整理的形式化表达，非原文公式，不可当作正式定义引用。</li>
+    <li><b>案例结论依赖单一数据集与未调优的设置。</b>作者自己承认：Ripple/OLMo 的拟合基于 Code dolma_stack，不能代表实际训练分布，也可能不是唯一评估指标；剩余一些架构改动与 CE 趋势相关性不强，作者仍选择相信团队决策而非这张图。</li>
+    <li><b>Mamba-3 复现是「满足好奇心」级别的实验。</b>作者列了两个混杂因素：基准沿用原论文超参，Global Batch Size 很可能离临界 Batch Size 较远、Warmup 偏长，且 20 与 40 TPP 用同一套超参；Llama-2 Tokenizer 的基准拟合最初不稳健（E=0），调整后才降到 0.06%。因此「BC Bias 能替代短卷积但不超越」只在本文设置下成立。</li>
+    <li><b>CE 只算 FLOPs，不算真实时间与并行效率。</b>原文明确提到 BPTT 这类限制并行度、拉低 MFU 的算法需要 MFU 调整版或实际耗时调整版；另外 0.95×–1.05× 的噪声带是「听说一般认为」的经验口径，不同基准、不同数据集的噪声大小未必相同。</li>
+    <li><b>讲的是 LLM 预训练与架构评估方法，不是具身智能方法。</b>文中模型、公式与实验都来自语言模型预训练（Ripple、OLMo 3、Mamba-3），没有机器人数据、动作空间或控制评测。它对具身团队的价值在于 VLA / 世界动作模型的骨干训练同样要做 Scaling 决策——可以用同一套 CE 思路判断某个视觉编码器、动作头或数据混合改动是否值得放大，但不能当成具身系统的实验结论。另外 TPP 是否计入 Embedding 目前仍无共识，跨论文比较时口径不一致会直接改变结论。</li>
+  </ul>
+  <p><b>怎么用它。</b>读完这篇，做下一轮消融前可以先过三张单子：一是<b>协议单</b>——是否固定了 TPP、是否按多个算力预算训练了基准、有没有留点做外推检验；二是<b>报告单</b>——报 CE 时是否同时给出拟合点、外推误差、数据集与噪声带；三是<b>决策单</b>——CE 趋势是随规模变大还是变小，变大才投入下一阶段算力，变小就先别急着放大。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Scaling 时代，应该如何衡量模型的计算效率？》· 公众号 human five · 2026-12-20 · 原文为 Goomba Lab 技术博客</footer>
+</div>
+</body>
+</html>
