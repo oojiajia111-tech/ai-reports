@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MetHoR：面向第一视角视频的真实尺度三维手部运动重建</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>MetHoR：面向第一视角视频的真实尺度三维手部运动重建<span class="sub">27% 手帧有关节出画 · 边界框错觉让手腕深度翻倍 · TwinBox 成对裁剪断掉捷径 · CaliFlow 单步补全出画轨迹 · 未见数据世界系误差降 58%</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-21</div>
+    <div><b>关键词</b> MetHoR · 第一视角视频 · 三维手部重建 · TwinBox · CaliFlow · 度量尺度 · 灵巧手动作监督 · arXiv 2612.28413</div>
+    <div><b>说明</b> 原文为上海交通大学与 Sharpa Robotics 论文 MetHoR（arXiv 2612.28413，v1 提交 2026-12-17）的公众号解读；第 4 节公式按论文原文转写</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>用数万小时第一视角人类视频训练灵巧手，第一步是把视频里的手变成带真实尺度的三维轨迹。可手一走到画面边缘就被截断：七个基准里平均 27% 的手帧至少一个关节出画，可见关节掉到一半以下时，主流方法的手腕深度误差几乎翻倍。MetHoR 把两个环节拆开治：单帧用成对裁剪逼模型从局部看出完整手型，世界系用截断校准的残差流把抖动和缺口一起补齐，未见数据上世界系关节误差降了 58%。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 五组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：把被画面边缘切掉的手，补回真实尺度的三维轨迹</h2>
+  <p>MetHoR 全称 <b>Metric Hand Motion Reconstruction from Egocentric Videos</b>，是上海交通大学与 Sharpa Robotics 的工作（arXiv 2612.28413，v1 于 2026-12-17 提交）。它要解决的问题是：给定一段单目第一视角（头戴相机）视频，恢复出<b>带真实物理尺度（Metric Scale）的连续三维双手网格与关节轨迹</b>，而且要在手被画面边缘截断、甚至短暂完全出画的情况下依然成立。</p>
+  <p>为什么盯住「边缘截断」不放？原文给了三个数字：跨七个主流评测基准统计，平均近三成（约 27%）的标注手部帧存在关节出画，近距桌面操作数据中甚至接近一半；当可见关节降到不足一半时，主流方法沿光轴方向的手腕深度误差中位数接近翻倍（论文报告 HOT3D 上 HaWoR 为 2.11 倍、MINT 为 1.87 倍）；此外头戴设备多为广角鱼眼，矫正成针孔视角后视场大幅收缩，HOT3D Aria 上完全可见手的比例从 82% 掉到 60° 视场下的 20%。</p>
+  <table>
+    <tr><th>要素</th><th>原文内容</th><th>作用</th></tr>
+    <tr><td>输入</td><td>单目第一视角视频（广角鱼眼 → 虚拟针孔去畸变）</td><td>无动作标签的大规模人类视频，如 Web Ego 数万小时</td></tr>
+    <tr><td>输出</td><td>统一世界坐标系下、具备度量尺度的连续三维双手网格与关节轨迹</td><td>经手掌对齐与指尖目标拟合，重定向到 22 自由度 Sharpa Wave 灵巧手动作空间</td></tr>
+    <tr><td>单帧模块</td><td>TwinBox 成对裁剪监督 + 高召回检测 / SAM 3.1 masklet 补全 + 射线条件解码</td><td>从局部观测直接重建含画外关节的完整三维手</td></tr>
+    <tr><td>世界系模块</td><td>前景掩码视觉里程计（MegaSaM）+ MoGe-2 静态背景尺度锚定 + CaliFlow 残差流</td><td>解耦头部相机运动、修正边界漂移、补全出画空隙</td></tr>
+    <tr><td>下游</td><td>已用于处理数万小时 Web Ego 视频；基于此数据底座的灵巧操作基础模型 DexWLA 即将发布</td><td>把「人手视频」变成「灵巧手动作监督」</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">MetHoR 不是又一个手部网格回归器，而是<b>专门为「手被画面边缘切掉」设计的度量重建管线</b>：单帧把被切掉的部分补全，世界系把抖动的观测和断掉的轨迹接上。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「动作监督源头是人手」推到「必须在截断条件下做残差先验」</h2>
+
+  <h3>公理一：灵巧手要的是三维动作监督，而二维投影对齐不等于三维尺度正确</h3>
+  <p>用人类视频训练灵巧操作策略，核心是把原始视频转成统一的多指灵巧手动作空间。这件事对底层感知的要求是双重的：手指关节在二维图像上投影要对齐，还要在统一世界坐标系下恢复出<b>真实物理尺度</b>的连续三维双手。投影看起来对齐、但深度错了的手，重定向到真手之后动作幅度和位置全错，监督信号就是有害的。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">评价手部重建，<b>不能只看二维重投影误差</b>；要看相机系和世界系里的三维关节位置误差（RTE、MPJPE、W-MPJPE）和度量尺度是否稳。</div></div>
+
+  <h3>公理二：单目深度由投影几何决定，框越小手越远——手被截断时这条捷径就变成系统性偏差</h3>
+  <p>近似正对手掌时，投影尺寸 u 与焦距 f、手部物理尺寸 S、深度 z 满足 z 约等于 f 乘 S 除以 u：手离得越远，图像里的像素框越小。完整可见时，可见像素框和全关节框差不多大，回归器很容易学会「框越小、手越远」的隐式捷径。可当手移到画面边缘，真实深度没变，可见像素框却急剧缩小——依赖框尺度的模型就把三维手腕沿视线方向大幅推远，即便二维手指投影仍与图像轮廓重合。这就是原文说的<b>边界框错觉（Box Illusion）</b>。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">同一个截断的手，换一种裁剪框定义就换一个深度估计 → 说明模型在<b>靠框尺寸走捷径</b>，而不是靠手部解剖结构与相机射线推距离。</div></div>
+
+  <h3>公理三：头戴相机在动，单帧轨迹必须抬到世界系；而近景双手会破坏静态背景假设</h3>
+  <p>单帧重建给出的是相机坐标系下的手，要得到连续的世界系轨迹，必须解耦头部相机的 6 自由度运动。常规视觉里程计假设背景是静态的，但第一视角里近处快速移动的双手恰好违反了静态场景的对极几何约束。原文的处置是：先对前景手部像素加掩码再估相机位姿，并用静态背景几何锚定真实物理尺度，最后把双手轨迹抬升到共享世界坐标系。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">世界系误差可以拆成两部分：<b>相机位姿误差 + 手部重建误差</b>。要证明手部网络本身的净增益，必须在同一里程计下做控制变量对比。</div></div>
+
+  <h3>公理四：出画空隙两侧的帧本身大多是重度截断的，所以补全模型必须在「脏端点」上训练</h3>
+  <p>传统轨迹补全在干净轨迹上随机挖洞训练，默认洞口两侧的观测是准的。但第一视角里手完全出画前的最后几帧、重新入画后的最初几帧，本身就处于严重截断状态——位姿抖动、深度漂移都在这里最严重。拿干净端点训练的补全模型，去补一个两端都脏的缺口，自然修不好边界漂移。原文因此设计「截断校准的退化仿真」：根据每帧画外关节比例，动态放大系统偏置、时序相关漂移、尖峰噪声和连续丢帧。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">训练分布要匹配测试时的退化分布：<b>测试时端点有多脏，训练时的模拟器就要能造出多脏的端点</b>，否则补全只是在干净数据上好看。</div></div>
+
+  <h3>公理五：边界误差是系统性偏置加时序漂移，不是白噪声，所以要用条件残差先验而不是简单平滑</h3>
+  <p>边界处的误差有结构：每个窗口有固定偏置，还有随时间相关（AR(1)，相关系数 0.95）的漂移，再叠加白噪声和偶发尖峰。对这种误差，滑动平均或线性插值只能把轨迹抹平，无法知道「真实的手应该往哪走」。原文把问题写成「在条件上下文下预测真实轨迹相对线性基线的残差」，用条件矫正流（Rectified Flow）学习残差先验，并在测试时用单步前向直接输出条件期望——既修正偏置，又补出画外轨迹。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">只报「更平滑」没有意义，要报<b>在重度截断和缺口两端的误差降幅</b>；能单步推理才可能真正用于数万小时视频的批量处理。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：一条五段管线 + 两个核心模块（TwinBox / CaliFlow）+ 一张结果表</h2>
+
+  <h3>1. 端到端五段管线</h3>
+  <ol>
+    <li><b>高召回检测与补全</b>：放宽逐帧 WiLoR 检测阈值、按左右手做离线关联，边缘漏检区间用 SAM 3.1 视频手部 masklet 补齐，提升边缘残手的追踪覆盖率。</li>
+    <li><b>去畸变与射线条件解码</b>：用虚拟针孔旋转消除广角边缘透视畸变；以 SAM 3D Body 初始化，融合部分冻结的 DINOv3 特征与相机射线 Fourier 编码，经交叉注意力解码器回归度量级三维手部网格与关节，再拟合到 MANO 参数。</li>
+    <li><b>TwinBox 单帧重建</b>：训练时对自然截断的手同时提「紧贴可见像素的裁剪框」和「覆盖全部投影关节的完整框」，两个裁剪共享同一个完整三维目标（含画外关节）；推理时只用单个裁剪，无额外开销。</li>
+    <li><b>前景掩码世界系对齐</b>：先对手部像素加掩码，再用 MegaSaM 估计相机位姿，用 MoGe-2 静态背景几何锚定度量尺度，把双手轨迹抬到共享世界系。</li>
+    <li><b>CaliFlow 时序精修</b>：在滑窗上预测相对线性基线的残差；训练用截断校准模拟器造退化轨迹；推理经 Hampel 滤波 → 单步预测残差 → 重叠窗口混合 → 刚体对齐与 Whittaker 平滑。</li>
+  </ol>
+
+  <h3>2. TwinBox：同一只截断的手、两个裁剪、一个三维答案</h3>
+  <p>核心机制一句话：让网络看到「同样的手指，在两个不同尺度、不同中心的裁剪里，三维手腕位置必须一样」。这会阻断「用框尺寸当深度捷径」的依赖，迫使它从手部解剖结构、透视缩短和标定相机射线推断真实距离。原文的直观数字：在单张 OakInk2 手上把框从全关节收紧到可见像素，EgoHand 的腕误差增加 210.4 mm，MetHoR 只变化 1.4 mm；在三个未见数据集上切换九种盒约定，TwinBox 的偏差散布是 9.18 / 7.07 / 15.5 个点，而 EgoHand 为 49.3 / 46.1 / 68.8 个点、HaMeR 最高到 81.9 个点。</p>
+
+  <h3>3. CaliFlow：把「补全」写成「预测残差」</h3>
+  <ul>
+    <li><b>残差定义</b>：b 是抬升后、缺失段线性插值的基线轨迹，x 是真实轨迹，残差 r = x − b。模型学的不是绝对轨迹，而是「比线性基线该往哪偏」。</li>
+    <li><b>条件上下文</b>：逐帧拼接损坏的窗口首帧系关节、相机系腕、图像内关节比例、检测标志、相对相机位姿以及基线 b。</li>
+    <li><b>截断校准退化仿真</b>：给定出框关节比例 η(t)，对腕部距离、腕部平移、朝向、手指关节四个误差通道注入逐窗口偏置、AR(1) 漂移、白噪声与尖峰；再叠加连续丢帧、与 η(t) 成正比的丢失率、度量尺度抖动等。</li>
+    <li><b>单步推理</b>：训练时跨时间步优化残差流匹配，并显式混入 τ=0 样本，测试时无需多步 ODE 积分，单步输出条件期望残差。论文报告：8 步 ODE 采样反而让 Aria 的 W-MPJPE 退化 0.79 mm，16 次 ODE 平均才与单步相当但代价是 8 倍顺序步。</li>
+  </ul>
+
+  <h3>4. 关键结果（论文表 1～表 3 摘录）</h3>
+  <table>
+    <tr><th>评测</th><th>MetHoR</th><th>对比基线</th><th>说明</th></tr>
+    <tr><td>相机系 RTE（HOT3D Aria）</td><td>9.09 mm</td><td>HaWoR 11.58 / EgoHand 36.74</td><td>真值盒设置下</td></tr>
+    <tr><td>相机系四未见基准均值 RTE</td><td>22.74 mm</td><td>EgoHand 34.68 mm</td><td>ARCTIC 21.48 / H2O 13.08 / OakInk2 41.74 / SHOW3D 14.67</td></tr>
+    <tr><td>重度截断 SHOW3D（可见关节不足 50%）</td><td>49.38 mm</td><td>HaWoR 60.38 / EgoHand 82.75</td><td>越截断越能拉开差距</td></tr>
+    <tr><td>世界系 W-MPJPE（H2O 右手）</td><td>15.7 mm</td><td>HaWoR 37.4 mm</td><td>降 58%</td></tr>
+    <tr><td>世界系 W-MPJPE（OakInk2）</td><td>25.0 mm</td><td>HaWoR 42.9 mm</td><td>降 42%</td></tr>
+    <tr><td>端到端自检测 HOT3D（1 秒动作 MPJPE）</td><td>19.7 mm</td><td>HaWoR 49.8 mm</td><td>降 60%</td></tr>
+    <tr><td>推理速度</td><td>19.87 ms / 双手帧</td><td>空间 token 吞吐为 EgoHand 的 3.6 倍</td><td>单张 H20、batch 32</td></tr>
+  </table>
+
+  <h3>5. 消融与稳健性（论文表 4、表 6、表 A9、表 A10 摘录）</h3>
+  <ul>
+    <li><b>TwinBox 监督消融</b>：仅用可见部分盒训练平均 57.3 mm、仅用全关节盒 88.0 mm、TwinBox 58.5 mm（三个未见数据集均值）；HOT3D 上 TwinBox 与全关节盒训练差不超过 0.5 mm——即拿到了全关节监督的精度，但推理时只需可见像素框。</li>
+    <li><b>盒约定切换</b>：从可见盒切到全关节盒引起的腕部距离偏差，TwinBox 为 +1.2 / +0.3 / −4.0 个点，均匀抖动为 −3.5 / −4.8 / −9.6 个点。</li>
+    <li><b>模拟器消融（84k 步，两划分均值）</b>：仅平滑 27.9 mm；截断无关扰动 27.8 mm；截断校准流匹配 26.7 mm；直接回归 27.2 mm。说明「按截断程度校准」和「流匹配目标」各自都有贡献。</li>
+    <li><b>缺口填补（固定端点）</b>：内部缺口 199 段从 76.1 降到 69.7 mm；弯曲缺口 30 段从 134.1 降到 106.2 mm；起止边界 171 段从 114.8 降到 91.3 mm。</li>
+    <li><b>真实工厂零样本</b>：在涵盖手套、长袖、运动模糊与杂乱工位的 Egocentric-10K 视频上，MetHoR 的视线方向帧间手腕深度步长显著低于主流基线（该数据集无三维真值，只看稳定性）。</li>
+  </ul>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>五组公式：投影几何、单帧监督、残差流、截断退化模拟器、训练目标</h2>
+  <p class="src">以下公式按论文原文（arXiv 2612.28413v1）第 3 节转写，编号沿用原文：式 (1) 投影关系；式 (2) 手部重建损失；式 (3) 残差流前向；式 (4) 截断校准误差注入；式 (5) 时序先验训练目标。</p>
+
+  <div class="fml">
+    <div class="name">式 (1) · 投影几何与边界框错觉的来源（原文式 1）</div>
+    <div>\[ z \approx \frac{f\,S}{u} \]</div>
+    <div class="exp">说人话：z 是手腕到相机的深度，f 是焦距，S 是手掌的物理尺寸，u 是它在图像上的投影尺寸。手掌正对相机时，图像里手越大说明离得越近。问题在于：手完整可见时 u 对应整个手掌，被画面边缘切掉时可见像素框 u 变小而 S 没变——照这个式子算，深度就会被高估，这就是「边界框错觉」的几何根源。论文实测：同一只 OakInk2 手把框从全关节收紧到可见像素，EgoHand 腕误差增加 210.4 mm，MetHoR 仅 1.4 mm。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (2) · 单帧手部重建的监督损失（原文式 2）</div>
+    <div>\[ \mathcal{L}_{\text{hand}} = \mathcal{L}_{\text{rel\_vert}} + \mathcal{L}_{\text{rel\_joint}} + \lambda_{\text{abs}}\,\mathcal{L}_{\text{abs}} + \mathcal{L}_{\text{proj}} \]</div>
+    <div class="exp">说人话：四项各管一件事——手腕相对网格顶点的度量误差、手腕相对三维关节的度量误差、相机系下腕部绝对位置的度量误差（权重 λ_abs）、以及盒归一化后的二维重投影误差。TwinBox 的配对裁剪就是在这套损失下让两个裁剪共享同一个三维目标。注意：各项都是「度量 L1」或投影误差，没有单独的「框尺寸」输入分支，深度只能从几何与解剖里推。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (3) · CaliFlow 的残差流前向（原文式 3）</div>
+    <div>\[ r_\tau = \tau\,r + (1-\tau)\,\epsilon,\qquad \hat{r} = f_\phi(r_\tau,\ \tau,\ c) \]</div>
+    <div class="exp">说人话：r 是真实轨迹相对线性基线的残差，ε 是高斯噪声，τ 从 0 到 1 控制「掺多少噪声」。f_φ 是双向 Transformer，输入带噪残差 r_τ、时间 τ 和条件上下文 c，输出对干净残差的预测 r̂。τ=0 时输入就是纯噪声、输出就是条件期望残差——所以测试时可以只走一步，不用做多步 ODE 积分；上下文 c 包含损坏的首帧关节、腕部位置、图像内关节比例、检测标志、相对相机位姿和基线 b。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (4) · 截断校准的误差注入（原文式 4）</div>
+    <div>\[ e_k(t)=m_k(t)\Big(\beta_k + s_k^{\mathrm{ar}}\,z_k(t) + s_k^{\mathrm{w}}\,w_k(t)\Big),\qquad m_k(t)=\ell+\ell_t\,a_k\,\eta(t)^{\gamma_k} \]</div>
+    <div class="exp">说人话：第 k 个误差通道（腕部距离、腕部平移、朝向、手指关节）在 t 时刻的误差 e_k，由三块组成——逐窗口固定偏置 β_k、单位方差 AR(1) 漂移 z_k（相关系数 0.95）、白噪声 w_k；放大系数 m_k 又随该帧的出框关节比例 η(t) 以幂次 γ_k 增长，ℓ 与 ℓ_t 是随机窗口严重度尺度。翻译成一句话：<b>手被切得越狠，注进去的误差就越大、越有结构性</b>，这样训练出的补全模型才见过「脏端点」。模拟器还叠加连续丢帧、重尾尖峰和度量尺度抖动。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (5) · 时序先验的训练目标（原文式 5）</div>
+    <div>\[ \mathcal{L}_{\text{prior}} = \|\hat{r}-r\|_2^2 + \lambda_j\,\mathcal{L}_{\text{joint}} + \lambda_v\,\mathcal{L}_{\text{vel}} \]</div>
+    <div class="exp">说人话：第一项让预测残差逼近真实残差，后两项分别在窗口首帧相机系下约束关节位置的度量误差和速度误差（权重 λ_j、λ_v）。训练时跨时间步优化这个目标并混入 τ=0 样本，所以推理能单步输出；论文的消融也显示：固定只在 τ=0 训练会差 0.5 mm，跨 τ 训练相当于对 f_φ 做正则、避免过拟合上下文。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：把「边缘截断」当一等公民，是数据管线里真正卡脖子的那一环</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>问题选得准</b>：手部重建的论文很多，但把「视野边界截断 + 短暂出画」单独拎出来、并给出 27% 手帧有关节出画这个量化事实的很少；对要拿第一视角视频做灵巧手监督的团队，这一环直接决定重定向后的动作是否可信。第二，<b>TwinBox 是零推理开销的监督技巧</b>：训练时用两个裁剪共享一个三维目标，推理时仍只需单个裁剪，却能同时拿到全关节监督的精度和可见像素框的可用性（HOT3D 差不超过 0.5 mm）。第三，<b>CaliFlow 的设计对症</b>：把补全写成「相对线性基线的残差」、用截断校准模拟器造脏端点、单步输出条件期望，三点分别对应边界偏置、训练测试分布不匹配、部署效率。第四，<b>结果与下游闭环</b>：未见 H2O 世界系误差降 58%、OakInk2 降 42%、HOT3D 端到端降 60%，并已用于数万小时 Web Ego 处理、重定向到 22 自由度 Sharpa Wave，说明不是只刷榜的离线方法。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>世界系重建依赖离线组件与已知条件。</b>论文自述：仍依赖离线视觉里程计、已知相机内参和透视校正；短窗口未测试长期漂移与闭环；这意味着它不是「任意手机视频直接可用」，头戴设备的标定质量会直接影响结果。</li>
+    <li><b>部分主结果使用真值框与真值轨迹。</b>相机系主表是在真值检测框设置下报的，世界系主表也包含真值右手轨迹；端到端自检测下指标会变（论文报告 HOT3D Aria 上共享检测器时 W-MPJPE 从真值轨迹的 7.9 mm 级上升到 22.4 mm 甚至 38.3 mm 级）。看「降 58%」时要把评测条件一起看。</li>
+    <li><b>尺度歧义没有完全消除。</b>论文承认：手入画时运动历史少；陌生手尺寸在缺乏物体接触等线索时会带来尺度歧义。也就是说，单靠视频几何，绝对尺度并非在所有片段都可靠。</li>
+    <li><b>真实工厂视频没有三维真值。</b>Egocentric-10K 上只能展示「帧间深度步长更低、轨迹更稳」，无法证明深度精度真的更高——这是论文自己写明的局限，不能把稳定性当成精度。</li>
+    <li><b>下游泛化未验证。</b>重定向只针对 22 自由度 Sharpa Wave 一种灵巧手，跨手型、跨自由度的迁移没有实验；DexWLA 尚未发布，这套数据底座训练出的策略效果如何还看不到。</li>
+    <li><b>本文是公众号解读。</b>公式与数字按 arXiv 2612.28413v1 转写，未做独立复现；论文的代码与项目页虽已公开，但本文所有结论仍以论文自报为准。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你正在搭「人类视频 → 灵巧手动作」的数据管线，这篇可以直接当检查表：一是<b>数据单</b>——先统计你的视频里有多少手帧有关节出画、可见关节不足一半的占比多少；二是<b>评测单</b>——同时报相机系 RTE 和世界系 W-MPJPE，并注明用的是真值框还是自检测框；三是<b>部署单</b>——补全模块能不能单步跑、在无三维真值的真实视频上帧间深度步长是否稳定。三张单子过完，再决定要不要把 TwinBox 与截断校准模拟器搬进自己的训练流程。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《MetHoR：面向第一视角视频的真实尺度三维手部运动重建》· 公众号 human five · 2026-12-21 · 论文 arXiv 2612.28413</footer>
+</div>
+</body>
+</html>

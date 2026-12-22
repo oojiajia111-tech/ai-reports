@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜CORES：把机器人身体编码成 token，一种策略零样本换机</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>CORES：把机器人身体编码成 token，一种策略零样本换机<span class="sub">50 个真实机械臂拟合形态分布 · 86,000 种仿真 embodiment · 140 万条示范 · Gaussian copula 保相关性 · π0.5 + 流匹配 · 未见形态上成功率随规模从 10% 升到 61% 无饱和</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-18 · arXiv 2612.31577</div>
+    <div><b>关键词</b> 训练数据 · 跨本体 · 仿真数据生成 · 形态随机化 · embodiment token · 流匹配 · π0.5 · 零样本迁移</div>
+    <div><b>一句话</b> 用 50 个真实机械臂拟合形态分布，在仿真里生成 86,000 种 embodiment 的 140 万条示范，并把每种身体编码成 token 条件给策略，让单个 π0.5 策略零样本迁移到训练没见过的 TidyBot+xArm、TidyBot+Kinova 和 YAM</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>机器人基础模型想做到「任何机器人干任何活」，卡点之一是训练数据只覆盖极少数本体，换个机械臂、换个控制频率就失灵。CORES 的办法是把「身体」当成一种可采样的条件：先用 50 个真实机械臂拟合形态分布，在仿真里生成 86,000 种 embodiment 的 140 万条示范，再把每个本体的关节、质量、惯量、力矩、伺服增益编码成一个 token 喂给策略。结果单个策略零样本迁移到训练没见过的三种真机，YAM 上抓放达到 72%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 四组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">What</span>是什么：用仿真把「机器人形态」做成可扩展的训练数据维度</h2>
+  <p>论文《Scaling Embodiments for Robot Manipulation》（Bo Ai、Shresth Grover、Darin Djapri 等，含 Chelsea Finn；arXiv 2612.31577v1，cs.RO / cs.AI / cs.LG，2026-12-18 提交）。出发点是：机器人基础模型想要「控制任何机器人做任何任务」，但现有机器人数据集只覆盖很稀疏的一批本体，从根本上限制了跨本体迁移的广度。</p>
+  <p>作者提出的训练配方叫 <b>CORES（Cross-embOdiment generalization via Robot Embodiment Scaling）</b>：用仿真大规模生成「形态各异的机器人」的示范，并把每种形态编码成一个 <b>embodiment token</b> 作为策略的条件，让策略把控制信号学成「形态的显式函数」。训练数据是公开真实机器人数据 + 仿真生成的 <b>86,000 种 embodiment 的 140 万条示范</b>；策略从 π0.5 预训练初始化，在推理时零样本迁移到训练中没见过的机器人（TidyBot 移动底座 + xArm7、TidyBot + Kinova Gen3、固定底座 YAM）。</p>
+  <table>
+    <tr><th>要素</th><th>原文内容</th></tr>
+    <tr><td>基础模型</td><td>π0.5 扩展版；输入为图像、语言指令、机器人状态与 embodiment 编码，输出未来 H 步动作块</td></tr>
+    <tr><td>动作空间</td><td>关节位置命令（不假设逆运动学或任务结构）；在规范机器人模型坐标系中预测相对当前关节状态的增量；额外输出夹爪闭合度与移动底座平面速度</td></tr>
+    <tr><td>形态分布来源</td><td>50 个真实机械臂（按社区使用度排序，5–7 个旋转关节、带夹爪的刚性全驱动串联臂），离散变量用类别分布、连续变量用 KDE + Gaussian copula</td></tr>
+    <tr><td>训练数据</td><td>140 万条仿真示范（86,000 种生成 embodiment）+ 55 万条 MolmoBot 仿真轨迹 + 7.9 万条 DROID episodes；320K 梯度步、batch 2048</td></tr>
+    <tr><td>任务</td><td>抓放（pick-and-place）与整臂关抽屉（whole-arm drawer closing）</td></tr>
+    <tr><td>零样本测试平台</td><td>TidyBot++ + Kinova Gen3、TidyBot++ + UFactory xArm7、固定底座 YAM（训练均未见过）</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">CORES 把「换机器人」从<b>重新采数据、重新训练</b>变成<b>换一个条件 token</b>：身体参数进输入，策略学的是「给定这种身体，该输出什么关节指令」。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「本体太少」推到「把身体参数当条件、让形态数量可扩展」</h2>
+
+  <h3>公理一：跨本体失败不只是「长得不一样」，而是物理参数不同</h3>
+  <p>论文把本体差异拆成五个方面：<b>传感、运动学、动力学、驱动、控制接口</b>。两台相机里看起来相似的机械臂，关节限位、连杆质量与惯量、摩擦、力矩上限、伺服增益、控制频率可能完全不同；同一个动作指令发给它们，产生的运动差别很大。只靠视觉去猜「这是什么机器人」，在这些维度上存在根本歧义。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">要一个策略控制多种机器人，<b>必须把身体参数显式告诉它</b>；只扩大视觉数据而不提供本体信息，模型只能学到「平均机器人」。</div></div>
+
+  <h3>公理二：真实机器人数据覆盖的本体太稀疏，只能靠仿真扩展数量</h3>
+  <p>现实中可获得的机器人型号只有几十种，能采到示范的更少；只靠真实数据做跨本体，覆盖的本体数量上不去。仿真的价值在于：只要能为一种形态生成物理一致的参数模型与任务示范，就能以极低成本把本体数量放大几个数量级——论文最终用了 86,000 种生成 embodiment。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">跨本体的关键不是「仿真更真实」，而是<b>仿真能不能批量造出物理自洽、差异足够大的身体</b>；否则扩出来的只是换皮。</div></div>
+
+  <h3>公理三：形态不能乱采样，要从真实机械臂的统计分布里采，并保持参数间的相关性</h3>
+  <p>如果每个关节长度、质量、力矩都独立随机采样，会造出大量现实中不存在的畸形机器人，策略学到的可能是噪声。论文用 50 个真实臂建立统计模型：离散设计变量（关节布局、夹爪型号、控制频率、底座类型）按观测频率采样；连续变量（相机外参、连杆几何、质量分布、驱动、伺服响应）用核密度估计拟合，再用 Gaussian copula 保留变量之间的相关性；质量、惯量、力矩上限与控制器增益则按物理关系推导，并迭代到不动点，拒绝目标响应不可实现的形态。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">形态随机化要<b>「统计像真的、物理算得通」</b>：只随机不物理 → 学不到可迁移的控制；只物理不随机 → 覆盖不了未见本体。</div></div>
+
+  <h3>公理四：把形态当条件，策略才能把控制信号学成形态的显式函数</h3>
+  <p>论文的核心假设是：如果每种形态都有一个编码 e，并且 e 被拼进策略输入的 prefix，那么策略在大量形态上训练后，就能学到「给定 e 和观测，该输出什么动作」的映射，而不是记住某一台机器人的动作分布。为了让零样本迁移可行，作者还刻意用了两个设计：动作是关节位置命令（不依赖逆运动学），归一化统计量是全局的而不是每机器人一套（每机器人统计量会把形态信息泄漏成归一化常数，换机器人就失效）。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">跨本体策略的接口要<b>尽量不依赖本体专属模块</b>：能用关节位置就不用 IK，能用全局归一化就不用 per-robot 归一化。</div></div>
+
+  <h3>公理五：如果这是数据规模问题，那么形态数量翻倍时未见本体表现应该单调上升</h3>
+  <p>论文专门做了 scaling 实验：在嵌套的 embodiment 子集上训练，固定一个未见测试集。结果抽屉开启任务上，未见本体成功率随每次形态数翻倍单调上升——49 个形态时 10%，1,581 个时 61%，没有饱和迹象；已见形态从 55% 升到 82%，泛化差距从 45 个百分点缩到 21 个百分点。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">一条无饱和的 scaling 曲线，比单点 SOTA 更能说明方向对：<b>它意味着继续加形态数量还有收益</b>，跨本体可以像语言模型那样靠数据规模推进。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：采形态 → 造物理 → 生数据 → 编 token → 流匹配训练 → 零样本验货</h2>
+
+  <h3>1. 五步数据流水线</h3>
+  <ol>
+    <li><b>拟合真实形态分布</b>：收集 50 个真实机械臂的运动学与惯性模型、厂商规格、控制器参数、夹爪/底座/控制频率；离散变量用类别分布，连续变量用 KDE，相关性用 Gaussian copula。</li>
+    <li><b>物理推导生成形态</b>：按采样到的可达范围与比例缩放连杆几何 → 由几何与密度算质量惯量 → 按力矩裕度确定各关节峰值力矩 → 迭代求解到不动点 → 按带宽与阻尼比设控制器增益 → 拒绝目标响应不可实现的形态。</li>
+    <li><b>仿真生成示范</b>：从形态分布采样机器人，只保留任务可行且目标物体对相机可见的机器人；用运动规划器求解任务，由机器人自身控制器按采样控制频率执行；每条示范与它的 embodiment 编码配对。</li>
+    <li><b>编码 embodiment token</b>：每个控制维度一个向量（关节位置、轴、限位、所驱动质量与惯量、摩擦、力矩上限、伺服增益），最后一个向量是机器人级属性（总质量、整体尺寸、控制频率、夹爪开合范围）；把 e 追加到 π0.5 输入 prefix 的图像 token 与语言 token 之后。</li>
+    <li><b>联合训练</b>：仿真数据与真实数据合并，用流匹配训练动作块策略；动作掩码只在该机器人存在的动作维度上计误差。</li>
+  </ol>
+
+  <h3>2. 真实世界零样本迁移（图 4 与正文）</h3>
+  <table>
+    <tr><th>平台（训练均未见）</th><th>基线表现</th><th>CORES</th></tr>
+    <tr><td>TidyBot++ / Kinova Gen3</td><td>π0.5 0%；LAP 12%；OmniAct 0%；RAX 仅抓放成功</td><td>所有任务优于全部基线</td></tr>
+    <tr><td>TidyBot++ / UFactory xArm7</td><td>π0.5 0%；LAP 0%；OmniAct 0%；RAX 关抽屉失败</td><td>所有任务优于全部基线；能协调肘部推抽屉同时保持盘子平衡</td></tr>
+    <tr><td>YAM（固定底座）</td><td>π0.5 0%；LAP 16%；OmniAct 10%；RAX 仅抓放成功</td><td>抓放 72%（尽管该平台可达范围短、跟踪误差高）</td></tr>
+  </table>
+  <p>值得注意的是，OmniAct 等基线需要为每个平台标定相机外参，而 CORES 不需要外参；论文正文没有逐项列出 CORES 在 Kinova 与 xArm7 上的具体百分比，只报告「在每个平台、每个任务上优于所有基线」以及 YAM 的 72%。</p>
+
+  <h3>3. Embodiment 条件化消融（图 6）</h3>
+  <table>
+    <tr><th>设置</th><th>对比</th><th>已见形态</th><th>未见形态</th></tr>
+    <tr><td>抽屉开启（1,581 个形态：关节布局、尺寸、动力学、控制增益）</td><td>无条件 π0.5</td><td class="num">79%</td><td class="num">46%（骤降）</td></tr>
+    <tr><td>抽屉开启</td><td>CORES</td><td class="num">81%</td><td class="num">61%</td></tr>
+    <tr><td>抓放（仅随机化控制频率 5–50 Hz）</td><td>CORES</td><td>已见频率显著更高</td><td>几乎无性能下降</td></tr>
+  </table>
+
+  <h3>4. 形态数量 scaling（图 6 / 第 IV-C 节）</h3>
+  <ul>
+    <li><b>抽屉开启</b>：未见形态成功率从 49 个形态的 10% 单调升到 1,581 个的 61%，无饱和迹象；已见形态从 55% 升到 82%；泛化差距从 45 个百分点缩小到 21 个百分点。</li>
+    <li><b>抓放</b>：已见与未见控制频率上成功率均提升，且二者差距远小于抽屉开启任务。</li>
+    <li><b>定性</b>：无条件策略在抽屉开启时跟踪误差大、接触不到把手；抓放时动作时序错误、错过目标物体。</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">Formula</span>四组公式：形态生成、相关性采样、条件策略、流匹配损失</h2>
+  <p class="src">以下按论文原文转写：式 1、式 2 为原文编号公式（第 III-A 节）；条件策略与流匹配损失为第 III-B / III-C 节给出的无编号公式。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 形态生成（原文式 1）</div>
+    <div>\[ x = g(d,\ \xi),\qquad (d,\xi)\sim p(d)\,p(\xi\mid d) \]</div>
+    <div class="exp">说人话：x 是一台完整机器人的规格（全部运动学、惯性、驱动、控制参数）；d 是离散设计变量（关节布局、夹爪型号、控制频率、底座类型），ξ 是连续设计变量（可达范围、结构密度、相机外参等）；g 是确定性构造函数，按物理关系把 (d, ξ) 推成完整规格。注意论文只从数据估计 p(d) 与 p(ξ|d)，而 g 负责保证质量、惯量、力矩、增益之间物理自洽——这就是「统计像真的、物理算得通」。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 用 Gaussian copula 保留参数相关性（原文式 2）</div>
+    <div>\[ z\sim\mathcal{N}(0,\Sigma),\qquad \xi_j=F_j^{-1}\big(\Phi(z_j)\big) \]</div>
+    <div class="exp">说人话：先从一个相关矩阵为 Σ 的多元正态里采 z（Σ 从 50 个真实臂估计），再用标准正态 CDF 把每个分量压到 0–1，最后用第 j 个变量拟合边际分布的分位函数 F_j 的逆变换回原尺度。这样每个变量单独看分布是对的，变量之间的相关性（比如可达范围大的臂往往更重）也被保留下来；Σ 是相关矩阵而不是协方差，所以各变量尺度互不影响。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 以 embodiment 为条件的策略（原文第 III-B 节，无编号）</div>
+    <div>\[ \pi_\theta\left(A_t\mid o_t,\ \ell,\ q_t,\ e\right) \]</div>
+    <div class="exp">说人话：策略输出未来 H 步动作块 A_t 的分布，条件是当前相机图像 o_t、语言指令 ℓ、机器人状态 q_t，以及 embodiment 编码 e。e 被拼在 π0.5 输入 prefix 的图像 token 与语言 token 之后，所以它和视觉、语言一样是显式条件；动作是关节位置命令，在规范机器人模型坐标系里预测相对当前关节状态的增量，并用全局归一化统计量——这两点都是为「换一台没见过的机器人也能直接用」服务。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 4 · 流匹配训练目标（原文第 III-C 节，无编号）</div>
+    <div>\[ A_u=(1-u)A+u\epsilon,\qquad \mathcal{L}(\theta)=\mathbb{E}_{(c_t,A)\sim\mathcal{D},\,u,\,\epsilon}\Big[\big\|v_\theta(A_u,u,c_t)-(\epsilon-A)\big\|_W^2\Big] \]</div>
+    <div class="exp">说人话：A 是归一化后的动作块，ε 是高斯噪声，u 从 0 到 1 是流时间——A_u 就是在「真实动作」与「纯噪声」之间插值。网络 v_θ 学的是速度场，目标是噪声减动作（即从噪声指向动作的方向）；c_t 是条件（含产生这条示范的机器人的 embodiment token）。W 是动作掩码，只在该机器人真实存在的动作维度上计误差，避免把不存在的自由度算进损失。期望遍历仿真数据 D_sim 与真实数据 D_real 的并集。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">Worth</span>价值与局限：把「换本体」做成数据规模问题，但形态空间仍窄</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>思路干净</b>：跨本体不是靠改网络结构，而是靠「仿真批量造身体 + 把身体参数当 token」——策略学的是形态的函数，而不是某台机器人的动作记忆。第二，<b>消融直接证明条件化的价值</b>：同样在 1,581 个形态上训练，无条件策略在未见形态上从 79% 掉到 46%，CORES 保持 61%；控制频率实验里 CORES 在未见频率上几乎不降。第三，<b>有 scaling 曲线</b>：形态从 49 到 1,581 个，未见成功率 10%→61% 单调上升、无饱和，泛化差距 45→21 个百分点——这是「继续加形态还有收益」的直接证据，比单点成绩更有方向感。第四，<b>真实零样本迁移且部署假设更宽松</b>：不需要相机外参，就能迁移到 TidyBot+Kinova、TidyBot+xArm7 与 YAM，YAM 抓放 72%。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>形态空间只覆盖一类机器人。</b>论文明确限定：5–7 个旋转关节的刚性全驱动串联臂 + 夹爪，固定底座或全向移动底座；双臂、欠驱动、高自由度人形等形态没有覆盖。因此「Scaling Embodiments」目前是「Scaling 这一类机械臂」，不能直接外推到任意本体。</li>
+    <li><b>统计基础只有 50 个真实机械臂。</b>作者自己指出估计它们的联合分布不可行，因为只有几十个真实臂；用 KDE + copula 拟合出的形态分布是否代表真实世界的多样性，取决于这 50 个臂的选取（按社区使用度排序），存在选择偏差。</li>
+    <li><b>物理推导会过滤掉一部分形态。</b>目标响应不可实现的 embodiment 被直接拒绝，只保留任务可行且目标物体对相机可见的机器人——采样分布因此被截断，论文没有量化这部分偏差。</li>
+    <li><b>仿真到现实的差距靠混合训练缓解。</b>论文把 sim-to-real 列为相关工作的两大挑战之一，做法是从 π0.5 预训练初始化并与真实数据（MolmoBot、DROID）联合训练；因此 CORES 不是纯仿真训练，真实数据仍是配方的一部分。</li>
+    <li><b>关键消融规模小、在仿真里做。</b>条件化与 scaling 实验用的是更窄的形态分布、更小的数据规模（抽屉开启 1,581 个形态），并非完整真实世界规模；正文也没有逐项给出 CORES 在 Kinova 与 xArm7 上的具体成功率，只给了「优于所有基线」与 YAM 的 72%。</li>
+    <li><b>刻意不用每机器人归一化是把双刃剑。</b>全局归一化统计量是为了零样本迁移，但可能牺牲单平台的最优性能；论文没有量化这一取舍。另外动作是关节位置命令，对只有末端位姿接口的机器人需要额外的接口适配。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做跨本体策略或想扩展现有 VLA 的本体覆盖，这篇可以当三张单子：一是<b>形态单</b>——你的目标机器人是否落在「5–7 关节串联臂 + 夹爪」这个分布里，超出这个范围要重新评估；二是<b>条件单</b>——策略输入里有没有显式的身体参数（关节限位、惯量、力矩、控制频率），还是只靠图像猜；三是<b>规模单</b>——形态数量增加时未见本体表现是否还在涨，如果已经饱和，继续造形态的收益就有限。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Scaling Embodiments for Robot Manipulation》· arXiv 2612.31577 · 2026-12-18</footer>
+</div>
+</body>
+</html>
