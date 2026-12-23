@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜EgoWhale：第一视角人手视频转机器人数据，吞吐做到 100 FPS</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>EgoWhale：第一视角人手视频转机器人数据，吞吐做到 100 FPS<span class="sub">七个节点重组成依赖图 · 三路并发分支 + 跨 episode 重叠 · 六个节点驻留 GPU · IK 攒成 5184~8640 条大批求解 · 同预算比串行快 6 倍以上（4×L20 约 15 倍）· 质量通过率不掉</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-21 · arXiv 2612.35170</div>
+    <div><b>关键词</b> 训练数据 · Ego2Robot · 第一视角视频 · 数据合成流水线 · 异步流水线并行 · GPU 批处理 IK · cuRobo · 吞吐</div>
+    <div><b>一句话</b> 把 Ego2Robot 的七节点串行管线重组成依赖图：深度、分割、补背景、手到夹爪、基座搜索与 IK、渲染、合成三路并发且跨 episode 重叠，模型常驻显存复用，IK 批量上 GPU；8 卡端到端超 100 FPS，同 GPU 预算比串行快 6 倍以上、质量通过率相当</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>第一视角人手视频便宜量大，但人手和机械臂长得不一样，得先转成机器人数据才能训策略。已有转换管线是串行的：分割、补背景、估深度、解 IK、渲染一帧帧排队，数据一多就堵死。EgoWhale 把七个节点重组成依赖图、让不同 episode 的步骤重叠跑，把逆运动学查询攒成大批扔上 GPU，六个节点全部驻留显存。八卡配置端到端超过 100 FPS，同预算比串行基线快六倍以上，质量通过率不掉。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 四组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：把「Ego2Robot」从串行脚本改造成高吞吐数据工厂</h2>
+  <p>EgoWhale 是一条 7 节点的数据合成流水线，输入是<b>带手部位姿标注的第一视角视频</b>加目标机器人资产，输出是<b>多形态机器人的合成操作视频与动作数据</b>。它不改变 Ego2Robot 的数据转换语义，只改变执行方式：把原来一个接一个跑的七个节点重组成依赖感知的有向无环图（DAG），拆成三条互不依赖的分支，再跨 episode 做流水线重叠。</p>
+  <table>
+    <tr><th>分支</th><th>节点</th><th>作用</th></tr>
+    <tr><td>场景深度</td><td>Depth（Depth Anything 3）</td><td>估每帧深度，供后续合成与几何校验</td></tr>
+    <tr><td>人类手臂移除</td><td>Segment（SAM 3 + Cutie）+ Inpaint（STTN 或 ROI-ProPainter）</td><td>把画面里的人手抹掉并补出背景</td></tr>
+    <tr><td>机器人手臂合成</td><td>Hand-to-Gripper + Base+IK（cuRobo）+ Render（EGL）</td><td>把人手动作重定向成机器人夹爪动作并渲染</td></tr>
+    <tr><td>汇合</td><td>Composite</td><td>把三路结果合成最终视频与动作，只在此处做一次显存到主存的传输</td></tr>
+  </table>
+  <p>资源上，4 卡配置用 4 GPU / 57 actors / 78 CPU，8 卡配置用 8 GPU / 88 actors / 124 CPU；六个上游计算节点全部驻留 GPU，中间张量与运动学状态全程留在显存里，只在最终合成边界做一次设备到主机的交接。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">EgoWhale 不是新模型，而是<b>把数据合成当分布式系统来设计</b>：拆依赖、重叠执行、批处理、模型常驻——它优化的是「每秒能产出多少帧合格的机器人数据」。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「串行管线吃不满 GPU」推到「吞吐是数据规模的乘数」</h2>
+
+  <h3>公理一：串行管线的墙钟时间等于各节点耗时之和，GPU 大部分时间在等</h3>
+  <p>Ego2Robot 的七个节点一个接一个执行：分割完才补背景，补完才估深度，估完才解 IK，解完才渲染。每一步只用到 GPU 的一小部分能力，剩下时间在等 CPU 调度、等 I/O、等上一节点的结果。数据量一大，吞吐就卡在「最慢的那个串行环节」上，而不是卡在算力上。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">要提速先要<b>拆依赖</b>：把七节点重排成依赖图后，深度、分割补背景、机器人合成三条分支互不依赖，可并发；跨 episode 的同类节点也能首尾相接，墙钟时间从「和」变成「最大值」。</div></div>
+
+  <h3>公理二：不同 episode 长度不一，按整段排队会让快车道空等慢车道</h3>
+  <p>真实第一视角视频长短参差（25 / 48 / 60 帧等），如果等一个 episode 全部节点跑完再进下一个，短的早就好了却要陪长的等。EgoWhale 让多个活跃 episode 同时驻留，按节点就绪状态异步出队：一个 episode 跑完某节点，调度器立刻把就绪的 episode 填进这个槽位。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">吞吐提升要靠<b>调度粒度从「整段」降到「节点 × episode」</b>：空槽立刻填、不同长度异步出队，才能让每张卡每个 actor 都不空转。</div></div>
+
+  <h3>公理三：每个 episode 都重新加载模型，开销全花在搬运权重上</h3>
+  <p>如果每个 episode 单独起进程、重新加载 SAM 3、DA3、STTN、cuRobo 的权重，显存与时间都被反复的模型加载吃掉。EgoWhale 用<b>持久 worker</b>：每个节点一个常驻 actor，模型加载一次跨 episode 复用；GPU actor 还可按显存份额共享同一张卡（如 8 卡配置里 Segment 用 2 卡跑 6 个 actor，每个占 0.33 份额）。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">数据管线的固定开销必须<b>摊到尽可能多的 episode 上</b>；常驻 worker + 显存份额切分，让同一张卡同时服务多个模型节点。</div></div>
+
+  <h3>公理四：IK 是逐帧、逐候选基座、逐 episode 的重复小查询，天生适合批处理上 GPU</h3>
+  <p>原版用 MuJoCo 在 CPU 上逐条解 IK，每个 episode 要试几十上百个基座候选。EgoWhale 换成 cuRoboV2-fast，并把多个 episode 的查询攒成一个大批：批大小 = 并行 episode 数 × 基座候选数 × 基座数量。8 卡配置下用 32 个 episode × 135 个候选 × 2 个基座 = 8640 条查询一起解。帧内按序求解、每帧以上一帧关节配置作初值，保证时序连续。结果 EgoDex 上 IK 吞吐从约 50 FPS 提到约 350 FPS（7 倍），位置 RMSE 从约 55 mm 降到约 7 mm，动作平滑度从 0.065 降到 0.013。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">GPU 要吃饱得靠<b>批量暴露并行度</b>：把「很多小查询」攒成「一个大 batch」，再用上一帧解做初值保住时序连续性——速度和动作质量可以同时改善，不是二选一。</div></div>
+
+  <h3>公理五：提速不能以掉质量为代价，必须定义可量化的质量闸门</h3>
+  <p>数据合成提速最怕「快出来的都是废帧」。EgoWhale 用三级筛选定义合格：L1 几何有效性（MuJoCo 重放，末端与源手抓取中心容差 0.05 m；交叉臂接触超 1 次或机器人掩码覆盖超 70% 判该帧无效；无效帧占比低于 60% 才通过）；L2 统计运动异常（对动作与状态的一到三阶差分设上下界，阈值在 400 条双 Piper 轨迹上按百分位标定）；L3 语义一致性（Qwen3.5-4B 以 4 FPS 给合成视频打分，检查动作/物体/目标位置/任务是否与指令一致）。三级通过率与串行基线相当。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">吞吐数字只有配上<b>质量通过率</b>才有意义；三级闸门（几何 → 统计 → 语义）是这条管线的验收标准，也是它敢砍候选基座数、换更快修复模型的底气。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：DAG 重组 + 三路并发 + 节点级优化 + 三级质量闸门</h2>
+
+  <h3>1. 执行架构（原文 3.1 节）</h3>
+  <ol>
+    <li><b>DAG 重组</b>：七节点拆成三条数据无关的并发分支（深度 / 分割补背景 / 机器人合成），汇合到 Composite。</li>
+    <li><b>跨 episode 重叠</b>：持久 worker 复用已加载模型；依赖感知调度把就绪任务在阶段间、episode 间重叠。</li>
+    <li><b>全 GPU 驻留</b>：中间张量与运动学状态留在显存，仅在 Composite 边界做一次设备到主机传输。</li>
+  </ol>
+
+  <h3>2. 节点级优化（原文 3.2 节）</h3>
+  <ul>
+    <li><b>分割</b>：每 10 帧跑一次 bf16 SAM 3 刷新状态，Cutie 在中间帧传播掩码，短边 480 px；比全帧 SAM 3 吞吐约快 4 倍，与参考 IoU 相近。</li>
+    <li><b>修复</b>：默认 STTN（时空注意力，加宽窗口并拉开中心间距、限制每窗参考帧数），吞吐 34.96~37.46 FPS 最高；ROI-ProPainter 的 LPIPS/FID 最低（感知质量最好）——吞吐优先选 STTN，质量优先选 ROI-ProPainter。</li>
+    <li><b>深度</b>：DA3 三尺度 × 两精度交叉验证，最终选 GIANT-fp32（真实感与速度折中）。</li>
+    <li><b>手部重建（可选）</b>：WiLoR 估每手 21 个 3D 关键点，但该节点显著拉低吞吐，论文建议上游直接给手部标注并关掉它。</li>
+    <li><b>基座搜索与 IK</b>：cuRoboV2-fast 替换 MuJoCo；候选基座数量主动削减以平衡吞吐与质量（4 卡 81 个、8 卡 135 个）。</li>
+  </ul>
+
+  <h3>3. 关键结果（原文 4.2 节，Figure 4~9 摘录）</h3>
+  <table>
+    <tr><th>项目</th><th>EgoWhale</th><th>串行 Ego2Robot</th><th>说明</th></tr>
+    <tr><td>8×RTX 4090 端到端吞吐</td><td>&gt; 100 FPS（4 卡约 60 → 8 卡约 120，近线性）</td><td>收益递减</td><td>同预算约 6 倍以上</td></tr>
+    <tr><td>4×L20 吞吐提升</td><td>约 15 倍</td><td>基线</td><td>匹配 GPU 预算</td></tr>
+    <tr><td>质量通过率（L1/L2/L3）</td><td>与基线相当</td><td>基线</td><td>三级闸门逐项对比</td></tr>
+    <tr><td>IK 节点（EgoDex）</td><td>约 350 FPS / 位置 RMSE 约 7 mm / 平滑度 0.013</td><td>约 50 FPS / 约 55 mm / 0.065</td><td>cuRobo 替换 MuJoCo</td></tr>
+    <tr><td>分割节点</td><td>约 4 倍吞吐（稀疏 SAM3 + Cutie）</td><td>全帧 SAM 3</td><td>边界 F-score 略降</td></tr>
+  </table>
+  <p>实验协议：EgoDex / TACO / ViTRA 各 500 个 48 帧 episode，统一 30 FPS；三套配置 4×L20、4×RTX 4090、8×RTX 4090。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>四组公式：吞吐定义、流水线加速、批大小关系、质量闸门</h2>
+  <p class="src">原文没有编号公式（系统型论文，只有定义与配置关系）。以下四式为<b>按原文流程整理的形式化表达，非原文照抄</b>：式 (1) 是原文 4.1 节吞吐定义；式 (2)(3)(4) 是按原文 DAG 调度、批大小配置与三级筛选整理的写法，用于把定性描述变成可检验的量。</p>
+
+  <div class="fml">
+    <div class="name">式 (1) · 吞吐的操作定义（原文 4.1 节原文定义）</div>
+    <div>\[ \mathrm{FPS}=\frac{N_{\text{valid frames}}}{T_{\text{wall}}} \]</div>
+    <div class="exp">说人话：吞吐 = 成功处理的帧数除以端到端墙钟时间。注意分子是「有效帧」而不是「输入帧」——被 L1/L2/L3 判废的帧不计入，所以提速必须配质量闸门一起看，否则靠多产废帧也能把数字刷高。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (2) · 串行 vs 流水线的墙钟时间（按原文 DAG 调度整理）</div>
+    <div>\[ T_{\text{serial}}=\sum_{e=1}^{E}\sum_{k=1}^{7} t_{e,k},\qquad T_{\text{pipe}}\approx\max_{k}\sum_{e=1}^{E} t_{e,k}\;+\;T_{\text{fill}} \]</div>
+    <div class="exp">说人话：串行是「每个 episode 七个节点耗时求和，再对所有 episode 求和」；流水线近似等于「最慢那个节点的总耗时，加上灌满流水线的启动时间」。加速比大致就是各节点耗时之和除以最慢节点的耗时——所以节点之间负载越均衡、分支并行度越高，提速越明显。原文没有写这个式子，但它解释了为什么拆成三路并发 + 跨 episode 重叠能到 6 倍以上。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (3) · GPU 批处理 IK 的批大小（原文 Appendix A 表 2 脚注）</div>
+    <div>\[ B = E_{\parallel}\times C_{\text{base}}\times N_{\text{robot}} \]</div>
+    <div class="exp">说人话：批大小 = 并行 episode 数 × 基座候选数 × 机器人数量。原文 8 卡配置的实数是 32 × 135 × 2 = 8640 条 IK 查询一起解；4 卡配置是 32 × 81 × 2 = 5184。批越大 GPU 越吃饱，但候选越多越慢，所以原文主动把候选数从更多削到 81/135 来平衡吞吐与质量；帧内按序求解、以上一帧关节配置作初值来保证连续性。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (4) · 三级质量闸门与 episode 接受条件（按原文 Appendix B 整理）</div>
+    <div>\[ \text{Accept}(e)=\mathbb{1}\!\left[\frac{N_{\text{invalid}}^{L1}(e)}{N(e)}&lt;0.6\right]\cdot\mathbb{1}\!\left[\frac{N_{\text{flag}}^{L1+L2}(e)}{N(e)}&lt;0.6\right]\cdot\mathbb{1}\!\left[\text{score}_{L3}(e)\ge \tau\right] \]</div>
+    <div class="exp">说人话：一个 episode 要同时过三关——L1 无效帧占比低于 60%（MuJoCo 重放，末端与源手抓取中心容差 0.05 m，交叉臂接触超 1 次或机器人掩码覆盖超 70% 判该帧无效）；L1 无效帧加 L2 统计异常标记帧合计低于 60%（一到三阶差分越界，阈值按 400 条双 Piper 轨迹的百分位区间向两侧扩 3 倍标定）；L3 语义打分达到阈值（Qwen3.5-4B 以 4 FPS 对比源指令，检查动作/物体/目标位置/任务是否一致）。三个指示函数相乘，任何一关不过就整段丢弃——这就是「提速不掉质量」的具体含义。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：数据管线的瓶颈往往不在模型，而在「每秒能过多少帧」</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>把数据合成当系统问题解</b>：不换模型、不改语义，只靠 DAG 重组 + 跨 episode 重叠 + 模型常驻 + GPU 批处理，就拿到同预算 6 倍（4×L20 约 15 倍）的吞吐，8 卡超 100 FPS 且接近线性扩展。第二，<b>IK 是性价比最高的改造点</b>：cuRobo 替换 MuJoCo 同时带来吞吐 7 倍、位置误差 55 → 7 mm、平滑度 0.065 → 0.013，速度和动作质量一起改善，说明原版的 CPU 逐条求解是真正的瓶颈。第三，<b>提速有质量闸门兜底</b>：L1 几何、L2 统计、L3 语义三级筛选都给了明确阈值，通过率与基线相当——这让「吞吐」这个数字可信。第四，<b>工程细节可复用</b>：显存份额切分让一张卡同时服务多个模型 actor；帧内按序 + 上一帧初值保时序连续；STTN 与 ROI-ProPainter 的取舍给了「要速度还是要背景真实感」的明确选项。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>只管「转换」这一段。</b>流水线不包含数据采集、语义标注、下游质量评估与策略训练；论文没有验证合成数据在下游策略训练中到底带来多少增益——「质量通过率相当」不等于「训练出来的策略一样好」。</li>
+    <li><b>手部标注是硬前提。</b>原文明确：手部重建节点显著拉低吞吐，建议上游直接提供手部标注并关掉该节点；也就是说这套吞吐数字建立在「输入已带手部姿态」的条件上。</li>
+    <li><b>质量是取舍而非无损。</b>STTN 用背景真实性换速度；分割边界 F-score 低于全帧 SAM 3；cuRobo IK 在 EgoDex 与 ViTRA 上姿态 RMSE 略有上升；候选基座数量被主动削减——这些都在原文里写明。</li>
+    <li><b>测试范围有限。</b>只测了 4×L20、4×RTX 4090、8×RTX 4090 三套配置，每数据集 500 个 48 帧短片段，帧率统一 30 FPS；更长 episode、更高分辨率、其他 GPU 型号的扩展性没有数据。</li>
+    <li><b>强依赖特定硬件与资源分配。</b>全部上游节点驻留 GPU、依赖 EGL Host 渲染，actor/CPU/显存份额表是按特定机型调出来的，换硬件要重新配平。</li>
+    <li><b>无解析性能模型。</b>论文没有给出流水线 makespan 或吞吐的数学建模，加速比全部来自实测；公式节的式 (2)(3)(4) 是按原文流程整理的形式化表达，不是原文公式。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在搭第一视角人手视频转机器人数据的管线，这篇可以当一份改造清单：一是<b>先画依赖图</b>——哪些节点互不依赖可以并发，哪些能跨 episode 重叠；二是<b>查固定开销</b>——模型是不是每个 episode 重载、中间结果是不是反复在主存显存间搬；三是<b>找可批处理的碎查询</b>——IK、检测、渲染里逐帧逐样本的小调用能不能攒成大批上 GPU；四是<b>定质量闸门</b>——先定义几何/统计/语义三级阈值，再谈吞吐数字。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《EgoWhale: High-Throughput Ego2Robot Data Synthesis》· 方向：训练数据 · arXiv 2612.35170 · 论文发布 2026-12-21</footer>
+</div>
+</body>
+</html>

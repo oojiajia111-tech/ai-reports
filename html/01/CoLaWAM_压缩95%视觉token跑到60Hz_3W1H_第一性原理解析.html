@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从密集特征到紧凑隐空间，中科院工业人工智能研究所提出 60Hz 实时世界动作模型 CoLa-WAM</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>从密集特征到紧凑隐空间，中科院工业人工智能研究所提出 60Hz 实时世界动作模型 CoLa-WAM<span class="sub">2712 个视觉 Token 压到 128 个 · 按指令决定看哪里 · 0.5B 参数单卡 16.5ms 出动作块 · 比像素级 WAM 快约百倍 · LIBERO 98.8% / 零样本 LIBERO-Plus 87.4%</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-22</div>
+    <div><b>关键词</b> CoLa-WAM · 世界动作模型 WAM · 任务感知时空压缩 TASC · 混合 Transformer MoT · 隐空间扩散 · 实时闭环 · arXiv 2612.26488</div>
+    <div><b>说明</b> 原文为 arXiv 2612.26488（v1 提交 2026-12-16，中科院工业人工智能研究所徐凯团队 PAI Lab 联合国防科技大学等）的公众号解读；第 4 节公式按论文原文转写，编号沿用原文</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>世界动作模型想靠「预测未来」来选动作，可像素级方法要先合成未来画面，一次推理要一两秒；隐空间方法不生成画面了，却仍要处理上千个覆盖全场景的视觉 Token，照样快不起来。CoLa-WAM 抓住一个朴素事实：机器人干活时真正要紧的视觉信息只占一小块，而且随指令和操作阶段变。它用语言和机器人状态把每帧视觉特征压到 32 个 Token，总量砍掉 95%，0.5B 参数在单张 4090D 上跑到 60Hz，LIBERO 与零样本 LIBERO-Plus 双榜第一。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 五组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：把「看全场景」改成「按任务只看该看的那几块」的实时世界动作模型</h2>
+  <p>CoLa-WAM 全称 <b>Learning Compact Task-Aware Latents for Real-Time World Action Models</b>，由中国科学院工业人工智能研究所徐凯研究员带领的物理智能团队（PAI Lab）联合国防科技大学等单位完成（arXiv 2612.26488，v1 于 2026-12-16 提交）。它属于<b>世界动作模型（WAM）</b>家族：既预测「做了这个动作，世界会变成什么样」，又同时输出「现在该执行的动作块」。</p>
+  <p>它的差异化只有一个词：<b>紧凑（Compact）</b>。输入是双视角、三帧历史的多视角图像，经冻结的 DINOv3（物体语义）与 Depth Anything 3（三维几何）提取出 2712 个密集 Token；CoLa-WAM 用语言指令和机器人状态把这些 Token 压成 128 个任务相关的紧凑 Token（压缩约 21 倍，原文口径为视觉 Token 减少约 95%），再在这条「窄通道」上联合去噪未来特征残差与 16 步连续动作块。部署时未来预测分支和解码器直接省掉，只跑动作分支，单张 RTX 4090 D 上约 16.5 ms 出一个动作块，即约 60 Hz。</p>
+  <table>
+    <tr><th>要素</th><th>原文内容</th><th>作用</th></tr>
+    <tr><td>输入</td><td>双视角图像 × 3 帧（当前、t−8、t−16）+ 语言指令 + 机器人状态</td><td>同时给出空间布局、运动历史与任务条件</td></tr>
+    <tr><td>视觉编码</td><td>冻结 DINOv3（每图 196 个语义 Token）+ 冻结 DA3（每图 256 个几何 Token）</td><td>物体语义与三维几何互补，不微调主干</td></tr>
+    <tr><td>压缩模块</td><td>TASC：每路每图 32 个 Token（16 网格池化 + 16 任务感知查询）+ 时序门控融合</td><td>把 2712 压到 128，且保留任务相关细节</td></tr>
+    <tr><td>预测模块</td><td>混合 Transformer（MoT）：物体专家 / 几何专家 / 动作专家，掩码联合注意力</td><td>隐空间扩散，联合去噪未来残差与动作块</td></tr>
+    <tr><td>部署</td><td>省去未来残差分支与重建解码器，视觉专家每步只前向一次并缓存 K/V</td><td>约 60 Hz 闭环，无需蒸馏与量化</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">CoLa-WAM 不是把世界模型做小，而是<b>先把视觉输入按任务筛成一小把 Token，再让世界预测和动作生成在这把 Token 上同时发生</b>——速度快来自「少看」，泛化好也来自「少看无关背景」。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「预测未来才能选对动作」推到「按任务压缩是实时与泛化的同一个解」</h2>
+
+  <h3>公理一：动作选得好，前提是知道动作的后果；而像素级预测未来太贵</h3>
+  <p>VLA 直接把观测与指令映射成动作，缺了对动作后果的显式建模；WAM 补上这一块，却要付出推理延迟的代价。像素级 WAM（如 Cosmos Policy、Fast-WAM）要在像素空间合成未来帧，实测一次推理 1.4~4.5 秒，对需要 10 Hz 以上重规划的闭环控制来说完全不可用。把预测搬到预训练视觉模型的隐空间，就绕开了画面合成——但换来的问题是 Token 数量：全场景的密集特征里，大部分与当前操作无关。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">实时闭环的瓶颈不在「预测未来」这个想法本身，而在<b>参与预测的视觉 Token 数量</b>：延迟随 Token 数超线性增长，必须从压缩输入下手，而不是靠事后蒸馏或量化。</div></div>
+
+  <h3>公理二：视觉信息对操作的重要性不均等，且随指令与操作阶段变化</h3>
+  <p>同一张桌面图，指令说「把碗放到盘子上」时，盘子边缘与碗沿是信号，墙上的花纹是噪声；指令换成「放到炉灶」时，注意力的落点立刻转移。原文用注意力可视化验证了这一点：固定相机画面与机器人状态，仅改指令目标，松爪相关注意力峰值在动作生成前就从盘子移到炉灶；在抓取与搬运两个阶段，动作 Token 的注意力分别集中在被操作物体和放置区域。既然重要性不均等，就不该对所有 Token 一视同仁。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">压缩必须是<b>任务条件化</b>的：同一个压缩器，输入不同指令要给出不同的 Token 集合。固定池化或随机采样做不到这一点，必须引入可学习查询并让指令与状态参与查询生成。</div></div>
+
+  <h3>公理三：只保留全局布局不够，只保留任务细节也不够，两路要分开做再拼</h3>
+  <p>网格平均池化给的是「哪里有什么」的粗布局，对视角变化稳健但会抹掉小物体；任务感知注意力给的是「跟这件事有关的细节」，但可能漏掉背景约束导致误判。CoLa-WAM 的 TASC 把每路每图固定切成 16 个池化 Token + 16 个任务感知 Token，再把物体流与几何流拼成 128 个。消融显示：只留池化（去掉可学习查询）平均掉 5.3 个点，完全去掉压缩掉 5.5 个点，两条视觉流缺一不可（仅 DINOv3 86.5%、仅 DA3 84.5%、双流 87.4%）。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">压缩不是「越狠越好」，而是<b>在固定预算下把信息分成布局与任务两半</b>；预算本身也是超参：128 个 Token 比 64 个好、比 256 个差得不多，但 256 个的延迟代价换不回精度。</div></div>
+
+  <h3>公理四：压成这么少的 Token，必须给压缩器额外的监督，否则细节丢了没人知道</h3>
+  <p>把 2712 个 Token 压成 128 个，仅靠下游动作损失回传梯度太稀疏：压缩器可以偷懒只保留颜色这类易拟合特征。原文加了两道辅助监督——一是轻量解码器把压缩 Token 重建回原始归一化特征（特征重建损失），保证信息不丢；二是<b>夹爪事件区域监督</b>：把示范轨迹未来 64 步内下一次合爪与松爪时末端的三维位置投影回当前画面，用圆形掩码告诉对应的任务感知 Token「交互就发生在这里」，直接指定 4 个查询里 2 个盯合爪、2 个盯松爪。消融里去掉事件损失平均掉 6.6 个点，是所有单项里最大的。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">「任务相关」不能只靠语言指令隐式学出来，还要用<b>物理上确定会发生交互的位置</b>做显式锚定；这也是为什么这个压缩器是为操作任务定制的，而不是通用视觉压缩器。</div></div>
+
+  <h3>公理五：联合注意力掩码让干净的上下文 Token 与带噪的预测 Token 解耦，于是缓存就能提速</h3>
+  <p>MoT 的注意力掩码规定：上下文 Token 只能读上下文，未来残差 Token 可读上下文与未来，动作 Token 三者都能读。这个看似技术细节的设计带来一个结构性好处——上下文 Token 的计算与噪声水平无关，去噪多步时它的 K/V 可以缓存复用；视觉专家每一步只前向一次，动作分支在缓存上迭代去噪即可。加上部署时直接砍掉未来残差分支与重建解码器，延迟才从 60.3 ms（去掉压缩的版本）降到 16.5 ms。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">速度不是单点优化出来的，而是<b>压缩（少 Token）+ 掩码解耦（缓存复用）+ 部署裁剪（不预测未来）</b>三层叠加的结果；论文也提示：去掉压缩模块，延迟涨 3.7 倍、平均成功率掉 5.5 个点，两个代价同时出现。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：三段管线（TASC 压缩 → MoT 联合去噪 → 缓存推理）+ 一组关键数字</h2>
+
+  <h3>1. 端到端三段管线</h3>
+  <ol>
+    <li><b>双流特征提取</b>：DINOv3 ViT-B/16 与 DA3-BASE 均冻结；LIBERO 设为 agent view + wrist 两路 224×224，历史偏移为 −16、−8、0 三帧。</li>
+    <li><b>TASC 任务感知时空压缩</b>：每路每图 16 个 4×4 网格池化 Token + 16 个任务感知 Token（查询由语言嵌入与机器人状态经 MLP 调制），再经带 tanh 门控的交叉注意力融合历史帧，双流拼成 128 个 Token。</li>
+    <li><b>MoT 联合建模与部署</b>：三专家隐空间扩散，同一噪声水平 τ 同时加噪未来残差与动作块；训练联合优化四类损失（动作、世界预测、特征重建、夹爪事件）；部署时只保留上下文与动作分支，缓存视觉 K/V，16 步动作块执行前 8 步后重规划。</li>
+  </ol>
+
+  <h3>2. 关键结果（论文表 1～表 4 摘录）</h3>
+  <table>
+    <tr><th>评测</th><th>CoLa-WAM-B（0.5B）</th><th>最强对比基线</th><th>说明</th></tr>
+    <tr><td>推理延迟（RTX 4090 D）</td><td>16.5 ms ≈ 60 Hz</td><td>JEPA-WAM 76 ms / LaWAM 187 ms / Fast-WAM 486 ms / 像素级 WAM 1.4~4.5 s</td><td>无需蒸馏或量化</td></tr>
+    <tr><td>LIBERO 平均成功率</td><td>98.8%</td><td>LaWAM 98.6% / Cosmos Policy 98.5%</td><td>四子集：99.4 / 100.0 / 98.8 / 97.0</td></tr>
+    <tr><td>LIBERO-Plus 零样本平均</td><td>87.4%</td><td>ACoT-VLA 86.6% / π0.5+JEPA 86.3% / Fast-WAM 51.5%</td><td>7 类扰动、10030 个实例、不微调</td></tr>
+    <tr><td>双臂真机（G2，每任务 20 次）</td><td>76.7%（叠碗 80% / 倒水 60% / 整理桌面 90%）</td><td>π0.5 60.0% / Fast-WAM 48.3%</td><td>三相机、同一批示范训多任务策略</td></tr>
+    <tr><td>容量对比</td><td>S 0.3B 84.3% / B 0.5B 87.4% / L 1.0B 87.5%</td><td>延迟 15.5 / 16.5 / 22.7 ms</td><td>0.5B 之后增益边际，延迟涨 38%</td></tr>
+  </table>
+
+  <h3>3. 消融与稳健性（论文表 3 摘录）</h3>
+  <ul>
+    <li><b>去掉压缩模块</b>：平均 81.9%（−5.5），延迟 60.3 ms（×3.7）；<b>去掉可学习查询</b>：82.1%（−5.3）。</li>
+    <li><b>去掉夹爪事件损失</b>：80.8%（−6.6），单项损失最大；再去掉重建损失 80.5%，说明重建项贡献小、事件监督是关键。</li>
+    <li><b>视觉表征</b>：DINOv3+DA3 87.4% &gt; DINOv3+SigLIP 86.8% &gt; 仅 DINOv3 86.5% &gt; 仅 DA3 84.5%。</li>
+    <li><b>抗干扰画像</b>：相机视角 97.9%、语言 96.5%、传感器噪声 98.5% 三项领先；但机器人初始状态扰动仅 61.9%，低于 ACoT-VLA 的 82.6% 与 π0.5+JEPA 的 82.0%；布局扰动 78.6% 也低于基线——强项在「看」，弱项在「初始状态变化」。</li>
+    <li><b>注意力定性</b>：七类环境干扰（视角偏移、暗光、深色背景、传感器模糊等）下，动作 Token 仍保持「抓取前看目标碗 → 搬运时看目标盘」的阶段切换。</li>
+  </ul>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>五组公式：双流特征、任务感知压缩、事件监督、隐空间去噪目标、联合损失</h2>
+  <p class="src">以下公式按论文原文（arXiv 2612.26488v1）第 3 节转写，编号沿用原文：式 (1) 双流特征；式 (3)(4) 空间压缩与任务感知注意力；式 (5) 夹爪事件区域监督；式 (8)(9)(10) 未来潜残差与去噪目标；式 (12) 总损失。</p>
+
+  <div class="fml">
+    <div class="name">式 (1) · 双流视觉特征提取（原文式 1）</div>
+    <div>\[ F_{t+\delta}^{\mathrm{o}}=f_{\mathrm{dino}}\!\left(\{I_{t+\delta}^{v}\}_{v=1}^{V}\right),\qquad F_{t+\delta}^{\mathrm{g}}=f_{\mathrm{da}}\!\left(\{I_{t+\delta}^{v}\}_{v=1}^{V}\right) \]</div>
+    <div class="exp">说人话：对 t+δ 时刻的多视角图像集合（V 路相机），分别用冻结的 DINOv3 提物体语义特征、用 Depth Anything 3 提三维几何特征，得到两条流 F 的 o 与 g。它们都还没有压缩：每路每图分别 196 与 256 个 Token，三帧双视角合计 2712 个。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (3)(4) · 空间压缩与任务感知注意力（原文式 3、4）</div>
+    <div>\[ Z^{m}=\operatorname{Proj}^{m}\!\left(\operatorname{Concat}\!\left(\operatorname{Pool}(F^{m}),\,R^{m}F^{m}\right)\right) \]</div>
+    <div>\[ R_{kj}^{m}=\operatorname{softmax}_{j}\!\left(\frac{(q_{k}^{m}+\phi^{m}(e_{\ell},s_{t}))^{\top}\kappa_{j}^{m}}{\sqrt{d_{q}}}+B_{kj}^{m}\right) \]</div>
+    <div class="exp">说人话：第一式说压缩后的 Token 由两半拼成——池化那一半给出全局布局（4×4 网格平均，16 个），注意力那一半由 R 矩阵对原始特征加权得到（16 个任务感知 Token）。第二式说注意力权重怎么算：每个可学习查询 q_k 先加上由语言嵌入 e_ℓ 与机器人状态 s_t 经 MLP 调制出来的向量 φ，再与特征 κ_j 做缩放点积、加空间先验 B、softmax 归一。意思是<b>同一张图、不同指令，会算出不同的加权方式</b>，这就是「任务感知」四个字的数学含义。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (5) · 夹爪事件区域监督（原文式 5）</div>
+    <div>\[ \mathcal{L}_{\mathrm{event}}=-\mathbb{E}\!\left[\log\!\left(\frac{1}{2}\sum_{k\in\mathcal{Q}_{e}}\sum_{j}R_{kj}^{m}M_{e,j}^{m}\right)\right] \]</div>
+    <div class="exp">说人话：M_e 是事件区域掩码——把示范轨迹未来 64 步内下一次合爪、下一次松爪时末端的三维位置投回当前画面，与半径 21 像素圆盘相交的 patch 记为 1；Q_e 是 16 个任务感知 Token 里的前 4 个（2 个负责合爪、2 个负责松爪）。这个损失就是要求这几个 Token 的注意力权重落在事件区域上，把「该看哪里」直接教给压缩器。这也是消融里贡献最大的一项。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (8)(9)(10) · 未来潜残差与去噪目标（原文式 8、9、10）</div>
+    <div>\[ \Delta Z_{t}^{m}=Z_{t+H}^{m}-Z_{t}^{m},\qquad x_{\tau}=(1-\tau)x+\tau\epsilon \]</div>
+    <div>\[ \mathcal{L}_{\mathrm{world}}=\sum_{m\in\{\mathrm{o},\mathrm{g}\}}\mathbb{E}\!\left[\operatorname{MSE}\!\left(\widehat{c}^{m},-\Delta Z_{t}^{m}\right)\right] \]</div>
+    <div class="exp">说人话：世界预测的目标不是绝对未来特征，而是<b>未来减当前的特征残差</b> ΔZ；关键细节是未来帧也用「当前帧算出来的那套空间聚合权重」来压缩，否则跨帧注意力漂移会制造虚假特征差。第二式是标准扩散加噪：把目标 x（残差或动作块）按噪声水平 τ 掺入高斯噪声 ε。第三式说模型预测的是 c = −x（干净目标的负值），对两条视觉流的残差分别算均方误差——τ 在同一批里对残差与动作共用，视觉上下文 Token 则不加噪。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (12) · 联合训练总损失（原文式 12）</div>
+    <div>\[ \mathcal{L}=\mathcal{L}_{\mathrm{action}}+\lambda_{1}\mathcal{L}_{\mathrm{world}}+\lambda_{2}\mathcal{L}_{\mathrm{rec}}+\lambda_{3}\mathcal{L}_{\mathrm{event}} \]</div>
+    <div class="exp">说人话：动作去噪损失是主项，世界预测、特征重建、夹爪事件三项是辅助，权重分别是 0.1、0.1、0.02。训练时冻结视觉与语言编码器，端到端只更新 TASC、重建解码器与 MoT（CoLa-WAM-B 可训练参数 299M，加冻结骨干共约 0.47B）。注意部署时 L_world 对应的分支与重建解码器都不跑，所以训练时的「预测未来」能力变成了推理时的「免费」辅助——这是这套设计最省算力的地方。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：把「世界模型太慢」归因到 Token 数，是一个干净的问题重述</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>问题定位准</b>：像素级 WAM 慢是因为合成画面，隐空间 WAM 慢是因为 Token 多——把延迟归因到「输入带宽」而不是「模型规模」，才可能让 0.5B 的模型跑出 60 Hz，而不是把大模型蒸馏小。第二，<b>压缩器有物理锚点</b>：夹爪事件监督把「哪里会发生交互」用未来 64 步的末端投影直接标出来，比纯语言条件更可靠，消融也证明它是最大贡献项（−6.6）。第三，<b>速度与泛化同源</b>：去掉压缩后背景干扰从 82.2% 掉到 67.4%、视角干扰从 97.9% 掉到 92.1%，说明压缩不只是省算力，还是在滤除任务无关背景；这点对要上真机的团队比榜单数字更有参考价值。第四，<b>工程闭环完整</b>：掩码解耦 + K/V 缓存 + 部署裁剪三步叠加，16.5 ms 是编译后实测而非理论估计，并在 G2 双臂真机上做了叠碗、倒水、整理桌面三类多任务验证（76.7% 对 π0.5 的 60.0%）。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>强项在「看」、弱项在「初始状态变」。</b>LIBERO-Plus 七类扰动里，机器人初始状态扰动只有 61.9%，明显低于 ACoT-VLA（82.6%）与 π0.5+JEPA（82.0%），布局扰动 78.6% 也低于多数基线；相机视角与噪声则是强项。用这张表判断它适合什么场景，比看平均分 87.4% 更靠谱。</li>
+    <li><b>没有跨本体预训练。</b>论文自述：尚未在大规模跨本体数据上预训练，单模型不能泛化到多种本体；真机实验只在一台 G2 双臂机器人上做，三个任务各 20 次，统计量偏小。</li>
+    <li><b>细粒度可变形物体仍不可靠。</b>论文承认尚不能可靠建模细粒度可变形物体；而「夹爪事件」监督假设交互由开合动作触发，对持续接触、无明确开合的任务（如擦拭、旋拧）如何迁移没有实验。</li>
+    <li><b>压缩假设依赖「任务相关区域少」。</b>当任务需要同时关注多个分散区域（如多物体整理、遮挡下的长程操作）时，128 个 Token 是否够用，论文只在 LIBERO 与三类桌面任务上验证，没有给出 Token 预算随任务复杂度变化的曲线。</li>
+    <li><b>真机对比缺同等条件基线。</b>真机表里对比的是 π0.5 与 Fast-WAM，未包含同为隐空间 WAM 的 JEPA-WAM / LaWAM，也未报多次训练的方差；「稳定超越」是原文表述，按 20 次试验的粒度，单任务 10~20 个百分点的差距需要更多重复才能确认。</li>
+    <li><b>本文是公众号解读。</b>公式按 arXiv 2612.26488v1 转写，数字取自论文表格，未做独立复现；项目主页已给出（colawam.github.io），结论仍以论文自报为准。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做实时 VLA / WAM 的推理加速，这篇可以当一份对照清单：一是<b>先量 Token 数</b>——你的视觉输入有多少 Token，压到 1/20 后延迟与成功率各掉多少；二是<b>压缩要有监督</b>——有没有重建损失、有没有交互位置的显式锚定，消融里事件监督值 6.6 个点；三是<b>看抗干扰画像</b>——不要只比平均分，把视角、背景、初始状态三类扰动分开看，确认自己场景的短板是否被覆盖。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《从密集特征到紧凑隐空间，中科院工业人工智能研究所提出 60Hz 实时世界动作模型 CoLa-WAM》· 公众号 human five · 2026-12-22 · 论文 arXiv 2612.26488</footer>
+</div>
+</body>
+</html>

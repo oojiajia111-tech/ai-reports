@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenAI GPT-Ada 在 RoboColiseum II 公布方案中以 58.4 分位列榜首</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>OpenAI GPT-Ada 在 RoboColiseum II 公布方案中以 58.4 分位列榜首<span class="sub">五套方案同台：GPT-Ada + Open-RUA 无练习 58.4 · HexaShell 定制框架 54.1 · Gemini / Claude 走 Agent2Act 11.8~24.4 · 比的是「模型 × 执行框架」而不是裸模型 · 评测从「会动手」扩到「会推演、会判断」</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-22</div>
+    <div><b>关键词</b> RoboColiseum II · GPT-Ada · Open-RUA · Agent2Act · HexaShell · 模型×执行框架 · 本体迁移 · 主动感知 · 操作/世界/价值三类评测</div>
+    <div><b>说明</b> 原文为 RoboColiseum 平台方发布的榜单解读（无 arXiv 论文）；原文没有编号公式，第 4 节是按原文流程整理的形式化表达，非原文照抄</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>同一个通用大模型，换一套机器人控制框架，成绩能差一倍——RoboColiseum II 这一轮榜单最值得看的不是 58.4 分，而是它比的是「模型 × 执行框架」的组合。GPT-Ada 搭 Open-RUA、评测前没练过拿到 58.4；另一套用定制框架加任务级操作指导的方案只有 54.1；三个走公开 harness 的模型掉到 11.8~24.4。文章把话说透了：具身评测正从「比哪个模型强」转向「比哪套接口能把通用智能落成动作」。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 四组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一张把「模型 + 控制框架」绑在一起打分的具身榜单</h2>
+  <p>2026 年 12 月 21 日，OpenAI 正式发布 Voyager 计划，并披露前沿模型 GPT-Ada 在具身智能仿真评测平台 RoboColiseum II 上的成绩：采用 Open-RUA 框架、正式评测前未经练习，拿到 58.4 分，在公布的五套方案中排名第一。RoboColiseum 由 Hugging Face、NVIDIA、清华大学等全球近 20 家高校、企业与科研机构联合发起，第二赛季围绕灵巧操作、全身协同、精细操作与本体迁移四大赛道设置 50 项任务。</p>
+  <p>这篇文章不是论文解读，而是平台方对榜单结果的解读。它的核心论点有三个：一，榜单比较的是<b>模型与机器人控制软件（harness）组合后的综合表现</b>，不是单纯模型能力；二，<b>无练习高分</b>更能说明在线规划与泛化，而非对题面的预演适配；三，评测维度要从「任务完不完成」扩展到操作、世界、价值三类模型，分别对应行动、推演与判断。</p>
+  <table>
+    <tr><th>公布方案</th><th>模型</th><th>控制框架</th><th>评测前练习</th><th>分数</th></tr>
+    <tr><td>GPT-Ada</td><td>GPT-Ada</td><td>Open-RUA</td><td>无</td><td><b>58.4</b></td></tr>
+    <tr><td>HexaShell</td><td>GPT-6.2 Astra</td><td>定制执行框架</td><td>有，并为任务制定操作指导</td><td>54.1</td></tr>
+    <tr><td>Gemini 4 Neon</td><td>Gemini 4 Neon</td><td>Agent2Act</td><td>公开 harness 路径</td><td>24.4</td></tr>
+    <tr><td>Claude Fable 5.2</td><td>Claude Fable 5.2</td><td>Agent2Act</td><td>公开 harness 路径</td><td>18.3</td></tr>
+    <tr><td>Claude Opus 5.5</td><td>Claude Opus 5.5</td><td>Agent2Act</td><td>公开 harness 路径</td><td>11.8</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这张榜不是在给「哪个基础模型最会控制机器人」排名，而是在给<b>「模型 + 感知—推理—动作接口」这套系统栈</b>排名——同模型换框架、同框架换模型，成绩都会变。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「语言理解不等于物理执行」推到「评测必须覆盖行动、推演、判断」</h2>
+
+  <h3>公理一：把目标说对是一回事，在接触、遮挡、位姿误差下做对是另一回事</h3>
+  <p>纯软件任务里，模型输出文本就算完成；机器人任务里，语言与视觉理解必须先转成受物理约束的动作序列。接触力、遮挡、位姿误差、时序约束这些因素不会因为模型「懂了」就自动消失。所以基础模型与控制系统怎么配合，才是决定实际表现的关键变量——这也解释了为什么同一个模型换一套 harness，分数会差出几倍。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">评测必须把<b>模型与控制栈绑在一起</b>打分，否则测出来的只是「语言规划能力」，不是「物理执行能力」。</div></div>
+
+  <h3>公理二：无练习高分说明的是泛化，不是背题</h3>
+  <p>原文用两条证据支撑这一点：第一，GPT-Ada 在无练习条件下拿到公布方案最高分，更偏向说明在线规划与泛化能力；第二，HexaShell 在工程侧投入了定制框架并为任务制定操作指导，分数仍低于无练习的 GPT-Ada + Open-RUA。这意味着在这套仿真任务上，长程推理与通用代理能力可能比「为每题写操作说明」更关键。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">比较方案时必须把<b>评测前是否练习、是否给任务级指导</b>一起列出来；只报分数不报条件，等于把泛化能力和工程预适配混为一谈。</div></div>
+
+  <h3>公理三：完成预设任务只是起点，未见过的物体、布局与扰动才是分水岭</h3>
+  <p>抓固定位置的杯子不等于能处理形状、重量、摩擦系数都变的物体；沿预设轨迹走一遍不等于环境扰动后还能自主改线重试。RoboColiseum II 的四条赛道正是按这个逻辑设计的：灵巧操作、全身协同、精细操作、本体迁移。其中<b>本体迁移</b>产业含义最突出——不同机器人在运动学结构、传感器布局、末端执行器与动力学响应上差异显著，同一任务在观测空间与动作空间往往并不对齐。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">若系统能更多在<b>任务空间</b>而非单一关节空间里规划，再借控制栈映射到不同硬件，就能降低「一任务一策略、一硬件一模型」的重复开发成本；这是本体迁移赛道存在的理由。</div></div>
+
+  <h3>公理四：主动感知是「判断信息不够，然后去拿信息」，不只是消费已有输入</h3>
+  <p>原文举的实验室演示（明确说明不是 RoboColiseum 分数的构成项）：从 3D 打印机取花瓶，机器人抬起后发现姿态倾斜，没有机械执行原计划，而是抬起另一只手臂用腕部相机取侧面视角，再据此调整放置。技术要点不是「最终扶正成功」，而是出现了主动感知——系统评估当前观测不足，主动改变观察位形去获取决策所需信息。开放环境里遮挡、视角受限、状态不确定是常态，这一步决定了系统能不能从「执行脚本」变成「会求助」。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">评测若要覆盖这种能力，任务里必须<b>故意留信息缺口</b>（遮挡、视角受限、状态不确定），否则被动消费输入的模型也能拿高分。</div></div>
+
+  <h3>公理五：只会行动是脚本，能预测后果、能判断策略是否合理才是闭环智能</h3>
+  <p>传统机器人评测只看任务完没完成、成功率多少。对有自主决策能力的系统，这不够：还要看它是否理解行动将如何改变环境，以及能否判断当前策略是否仍然合理。RoboColiseum 因此形成三类评测方向——操作模型看「能不能把任务理解成可执行动作」，世界模型看「对动作后果的状态预测是否与环境一致」，价值模型看「能否评估过程质量与结果优劣、是否盲目坚持错误策略」。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">三类评测对应<b>行动、推演、判断</b>三种能力；只测第一类，系统永远停在「会动手的脚本」水平。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：一条「失败 → 反馈 → 仿真搜索 → 真机复核」的闭环 + 两层评测设计</h2>
+
+  <h3>1. 研发闭环：把「从失败到下一版策略」的时间压短</h3>
+  <ol>
+    <li><b>策略层</b>：任务分解、重试逻辑、失败诊断由通用模型参与；</li>
+    <li><b>试验层</b>：在仿真中生成并筛选候选轨迹或参数；</li>
+    <li><b>执行层</b>：力控、安全约束、实时控制与硬件可靠性仍高度依赖工程系统。</li>
+  </ol>
+  <p>原文给的钢琴案例：真机演奏漏音后，研究者给出类似教师的文本反馈；模型在仿真中尝试不同手部轨迹，再回真机验证；某段落从 59 音中漏 12 音到全部弹对，用时不到 20 分钟。流程写成一句话就是：<b>真机误差 → 语言反馈 → 仿真搜索候选动作 → 真机复核</b>。它的含义是，当模型能参与失败定位、候选生成与仿真筛选，瓶颈可能部分从「单次成功率」转向「单位时间内有效实验次数」。</p>
+
+  <h3>2. 评测结构：赛季二 50 项任务 + 三大评测方向</h3>
+  <table>
+    <tr><th>维度</th><th>内容</th><th>考察什么</th></tr>
+    <tr><td>赛季二赛道</td><td>灵巧操作 · 全身协同 · 精细操作 · 本体迁移（共 50 项任务）</td><td>从指令跟随、空间理解推进到长程操作、精细接触、跨硬件迁移</td></tr>
+    <tr><td>操作模型</td><td>能否把任务理解为可执行动作</td><td>执行失败、卡住、接触错误</td></tr>
+    <tr><td>世界模型</td><td>对动作后果的状态预测是否与环境一致</td><td>物理幻觉、错误因果</td></tr>
+    <tr><td>价值模型</td><td>能否评估过程质量与结果优劣</td><td>是否盲目坚持错误策略</td></tr>
+    <tr><td>平台规模</td><td>自开放以来逾百支团队参与</td><td>统一协议下比较不同技术路线</td></tr>
+  </table>
+
+  <h3>3. 原文给出的两个技术要点</h3>
+  <ul>
+    <li><b>在线规划 vs 预演适配</b>：无练习拿最高分，说明高分更可能来自在线规划与泛化；而定制框架 + 任务级指导的方案分数更低，提示长程推理与通用代理能力可能更关键。</li>
+    <li><b>sim-to-real 仍是硬约束</b>：仿真有效的策略必须经真机验证；随着高保真仿真、代理框架与控制栈更紧密结合，sim-to-real 的迁移效率本身会成为影响研发节奏的关键变量。原文也明确：从仿真榜单到规模化真机应用，仍需跨越实时性、安全性、长期稳定性与复杂环境适应等门槛。</li>
+  </ul>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>四组公式：组合打分、任务空间映射、闭环迭代成本、三类评测的加权</h2>
+  <p class="src">原文没有编号公式（平台榜单解读，非论文）。以下四式<b>按原文流程整理的形式化表达，非原文照抄</b>，只用于把文章里的定性判断写成可检验的量。</p>
+
+  <div class="fml">
+    <div class="name">式 (1) · 榜单比较的是「模型 × 框架」的组合分（按原文「模型与 harness 组合后的综合表现」整理）</div>
+    <div>\[ S_{\text{combo}}=\frac{1}{T}\sum_{i=1}^{T} s\!\left(M,\ H,\ \mathcal{I}_i\right),\qquad \text{其中 } \mathcal{I}_i\in\{\text{无练习},\ \text{有练习+任务指导},\ \text{公开 harness}\} \]</div>
+    <div class="exp">说人话：分数是 50 项任务（T）上的平均，每一项的成绩同时取决于模型 M、控制框架 H 和评测条件 I。同一模型换框架会变分，同一框架换条件也会变分——所以榜单读法是「组合 + 条件」，不是「模型排名」。原文 58.4 / 54.1 / 24.4 / 18.3 / 11.8 这五个数就对应五种组合。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (2) · 本体迁移的接口抽象（按原文「在 task space 而非关节空间规划」整理）</div>
+    <div>\[ a_{\text{joint}} = J^{-1}(q)\,\dot{x}_{\text{task}},\qquad \dot{x}_{\text{task}}=\pi_\theta(o,\ \ell) \]</div>
+    <div class="exp">说人话：策略 π 不直接输出关节指令，而是输出任务空间里的期望运动 x_dot（比如末端该往哪走）；再由各本体自己的雅可比逆 J 的逆映射到关节空间。这样换一台机器人，只需换映射这一层，策略本身不用重训——这就是原文说「降低一任务一策略、一硬件一模型重复开发成本」的数学含义。注意原文并未给出该式，是按它的论述整理。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (3) · 闭环迭代的单位时间有效实验（按原文「瓶颈从单次成功率转向单位时间有效实验次数」整理）</div>
+    <div>\[ R_{\text{prog}}=\frac{N_{\text{valid}}}{T_{\text{cycle}}}=\frac{N_{\text{valid}}}{t_{\text{diag}}+t_{\text{sim}}+t_{\text{real}}} \]</div>
+    <div class="exp">说人话：进步速度 R_prog 等于单位周期内有效实验次数。周期由三段时间组成：失败诊断 t_diag（模型参与）、仿真搜索 t_sim（模型参与）、真机复核 t_real（工程系统）。钢琴案例把漏音段从漏 12 音到全对压到 20 分钟内，压的正是前两段；原文判断瓶颈可能从单次成功率转向 R_prog，含义是「谁能让失败到下一版策略更快，谁就迭代得更快」。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (4) · 三类评测的加权（按原文「行动、推演、判断」三分法整理）</div>
+    <div>\[ S_{\text{total}}=\alpha\,S_{\text{act}}+\beta\,S_{\text{world}}+\gamma\,S_{\text{value}},\qquad \alpha+\beta+\gamma=1 \]</div>
+    <div class="exp">说人话：总分由操作（行动）、世界（推演）、价值（判断）三块加权。传统评测只取 α 那一项；原文主张三项都要测，因为只会行动的系统「更接近会动手的脚本」，补上后果预测与过程评价才接近可纠错的闭环智能。权重 α、β、γ 原文未给，这里只是形式化示意。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：榜单是平台方自己发的，数字要看条件，判断可以带走</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>「模型 × 框架」这个比较口径是对的</b>：同一模型换 harness 成绩差几倍，说明把具身能力归给裸模型是错的，评估时必须把控制栈算进去。第二，<b>「无练习」被单列出来</b>：这是对「预演适配」与「在线泛化」的区分，比只看分数有信息量。第三，<b>本体迁移的接口思路清楚</b>：在任务空间规划、由控制栈映射到硬件，是降低跨硬件重复开发成本的正路。第四，<b>评测从一维扩到三维</b>：操作 / 世界 / 价值分别对应行动、推演、判断，给后续做评测的人一份可借用的框架。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>这是平台方自己发布的榜单解读，属厂商/平台口径，无同行评审、无第三方复现。</b>文章由 RoboColiseum 一方撰写，结尾还带「平台诚邀全球高校、科研机构、企业及开发者携模型参与评测」的招募语；分数由平台自报，任务集、评分细则、提交记录都未公开，不能当独立评测结论引用。</li>
+    <li><b>「无练习最高分」的证据链不完整。</b>五套方案里只有 GPT-Ada 标「无练习」，HexaShell 标「有练习 + 任务指导」，三个 Agent2Act 方案只写「公开 harness 路径」——不同方案用的模型版本、框架成熟度、提示工程投入都没有披露，58.4 对 24.4 的差距不能简单归因于「模型更强」或「在线规划更关键」。</li>
+    <li><b>实验室演示明确不计入分数。</b>花瓶主动感知、钢琴 20 分钟纠错都是 OpenAI 在 Voyager 材料里展示的案例，原文自己写了「不是 RoboColiseum 分数的构成项」——它们是能力方向示意，不是可比的评测结果。</li>
+    <li><b>缺少绝对基线。</b>文中没有给随机策略、纯遥操作、经典 MPC 等基线的分数，也没有给同一模型在「有练习」条件下的对照，所以「58.4 分算高还是低」无法从文章本身判断。</li>
+    <li><b>仿真到真机的差距原文自己承认。</b>实时性、安全性、长期稳定性、复杂环境适应四道门槛都还没跨；文章也写「产业落地仍强依赖硬件工程、真实场景数据、工艺与失败模式知识以及安全认证」，榜单成绩不能直接推出落地能力。</li>
+    <li><b>公式是我们整理的形式化表达。</b>原文无编号公式，第 4 节四式均为按原文流程整理、非原文照抄；其中式 (2) 的雅可比逆映射、式 (4) 的权重 α/β/γ 原文均未给出，只作理解辅助，不可当平台官方定义引用。</li>
+  </ul>
+  <p><b>怎么用它。</b>看这类榜单时按三步走：一是<b>先看条件列</b>——有没有练习、有没有任务级指导、用的哪版框架，再比分数；二是<b>看赛道而不是总分</b>——灵巧操作、全身协同、精细操作、本体迁移四条赛道，哪条对应你的场景；三是<b>看评测维度</b>——只测操作成功率的榜，说明不了世界模型和价值判断能力，要自己补测。对做具身系统的团队，这篇文章最实用的结论是：<b>把 harness 当一等公民做工程，而不是等模型变强</b>。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《OpenAI GPT-Ada 在 RoboColiseum II 公布方案中以 58.4 分位列榜首》· 公众号 human five · 2026-12-22 · 来源为 RoboColiseum 平台榜单解读（无 arXiv 论文）</footer>
+</div>
+</body>
+</html>

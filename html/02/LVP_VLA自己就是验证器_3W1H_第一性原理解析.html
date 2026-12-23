@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜LVP：VLA 自己就是验证器，多采样几条轨迹再让它自评</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>LVP：VLA 自己就是验证器，多采样几条轨迹再让它自评<span class="sub">把动作候选投回 2D 画面 · 用多选题「差到优」打分 · 选项 token 似然算期望分数 · 无需训练、无需外部验证器 · 自回归与扩散/流匹配都能用 · 真机成功率 50.0%→68.8%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-22 · arXiv 2612.36153</div>
+    <div><b>关键词</b> 模型性能 · 测试时扩展 TTS · 视觉提示 · 自验证 · token 似然 · 多选题 VQA · 注意力剪枝 · VLA</div>
+    <div><b>一句话</b> 把 VLA 采样出的每条动作候选按透视相机投影成 2D 画面叠加层，再让 VLA 用多选题给这条轨迹打分，取选项 token 似然的期望作为质量分排序；免训练、免外部验证器，自回归与扩散/流匹配模型都适用，16 候选时验证延迟从 811ms 压到 359ms</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>给 VLA 多采样几条动作候选，再挑一条最好的，是测试时扩展最直接的思路——但现有方法要么得额外训练一个验证器，要么只支持自回归解码器。LVP 发现 VLA 自己就是验证器：把每条候选轨迹投影回 2D 画面叠在图上，用多选题问它「这条轨迹从差到优打几分」，用选项 token 的似然算出期望分数来排序。不用训练、扩散和流匹配模型也能用；16 个候选时验证阶段延迟从 811ms 压到 359ms，真机成功率涨 18.8 个点。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 五组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一种「免训练、免外部验证器」的 VLA 测试时扩展框架</h2>
+  <p>LVP（Likelihood-Based Visual Prompting）由韩国研究团队提出（arXiv 2612.36153，v1 提交 2026-12-22）。它不训练任何新模块，也不调用外部大模型，只在推理时做三件事：<b>多采样</b>候选动作、把候选<b>投影成 2D 视觉提示</b>叠在观测图上、让 VLA 自己用<b>多选题的 token 似然</b>给候选打分排序。</p>
+  <table>
+    <tr><th>阶段</th><th>做什么</th><th>关键点</th></tr>
+    <tr><td>1 多采样</td><td>从策略分布采样 N 个候选动作块</td><td>自回归与扩散/流匹配策略都支持</td></tr>
+    <tr><td>2 透视投影</td><td>把 6-DoF 末端增量 + 夹爪状态投到 2D 图：轨迹连成橙线、终点画三轴 RGB 坐标系</td><td>利用相机外参与内参，含透视除法</td></tr>
+    <tr><td>3 自验证</td><td>把动作评估改写成多选题 VQA（Poor / Fair / Good / Excellent），用选项 token 的局部 softmax 概率算期望分数</td><td>不用额外训练；模型充当零样本奖励模型</td></tr>
+    <tr><td>4 加速</td><td>注意力引导的视觉 token 剪枝：按动作→视觉注意力与提示差异两路取 top-M'，并集保留</td><td>16 候选时验证延迟 811ms → 359ms</td></tr>
+  </table>
+  <p>适用面很宽：论文在自回归的 MolmoAct / MolmoAct2 与流匹配的 GR00T N1.7 上都做了实验，仿真（SimplerEnv、LIBERO-Plus-Long）与真机（UR10e）都有提升。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">LVP 的洞察是<b>「VLA 既能生成动作，也能评价动作」</b>——只要把候选从参数空间搬回它擅长的 2D 视觉空间，它自己的语言头就能当验证器，不用再训第二个模型。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「多采样必须有人挑」推到「自验证优于外部验证器」</h2>
+
+  <h3>公理一：测试时扩展的关键不是多采样，而是「谁来挑」</h3>
+  <p>多采样 N 条候选再选一条，理论上限由候选池里最好那条决定（论文表 6：Oracle 选择 86.3%），但实际拿到多少取决于打分器。外部验证器（V-GPS、RoboMonkey、TACO）要额外训练一个模型，还会过拟合到训练分布——论文实测 RoboMonkey 在 GR00T WidowX 上让平均成功率从 55.0% 掉到 44.8%（−10.2）。自不确定性方法（SCALE、MG-Select）要么只能用于自回归，要么要微调 VLA。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">理想的打分器要<b>免训练、能跨解码器架构、不掉链子</b>；既然策略本身就在同一分布上，让它自己打分天然避开「验证器过拟合」。</div></div>
+
+  <h3>公理二：VLA 的 VLM 底座擅长 2D 空间推理，动作解码器却只在有限机器人数据上训练——这是动作-感知表征鸿沟</h3>
+  <p>论文把这个现象命名为「action-perception representation gap」：VLM 主干经过网络规模多模态预训练，具备细粒度 2D 空间推理与语义接地能力；而动作头（MLP 或流匹配网络）只在受限机器人数据上训练，很难把连续 3D 轨迹精确映射。结果单条动作可能空间错位，但 VLM 对「这张图里这个轨迹画得对不对」其实有判断力。消融给了直接证据：把动作以原始数值文本喂给模型（变体 A）只提升 0.6%，而投影成图像（完整 LVP）提升 5.0%。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">验证必须在<b>VLM 原生擅长的 2D 视觉空间</b>里做，而不是在动作参数空间里回归——所以要把 3D 候选投影回图像当视觉提示。</div></div>
+
+  <h3>公理三：打分问题要问成「有序多档选择」，而不是「行不行」的二选一</h3>
+  <p>如果只问 yes/no（变体 D），概率差在 GR00T WidowX 上是 −0.9%，比基线还差；如果只取 argmax 选项（变体 E），得 57.1%，且候选池里平均 14.82 次并列（tie），选择塌缩成随机。完整 LVP 用四档（Poor / Fair / Good / Excellent）的期望分数：S 等于各档概率乘效用之和，得 60.0%，tie 降到 1.18。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">打分要保留<b>细粒度连续信息</b>：用多档选项的期望代替硬分类，既避免二值信息太少，也避免 argmax 的并列塌缩。</div></div>
+
+  <h3>公理四：每个候选都叠一张图，视觉 token 数线性增长，验证阶段会成新瓶颈</h3>
+  <p>N 个候选就是 N 张带叠加层的图，每张 392 或 64 个视觉 token，全喂给 VLA 验证开销很大：论文测到 16 候选时验证延迟 811 ms。LVP 的剪枝不训练任何模块：一路用动作生成阶段记录的动作→视觉注意力挑任务相关 token（top-M'），另一路用「加提示前后 token 嵌入的 L2 差异」挑被提示改变的区域（防止把叠加的轨迹剪掉），两路并集保留。剪完延迟 811 → 359 ms（2.26 倍加速），性能几乎不掉（Pruned 与 Full 互有胜负）。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">加速必须<b>保住「提示区域」</b>：只按注意力剪会把刚画上去的轨迹剪没，所以要有第二路按提示差异保留；两路取并集是这套剪枝的关键设计。</div></div>
+
+  <h3>公理五：自验证的分数是「软信号」，不是真值，候选越多越容易混进高分假阳性</h3>
+  <p>论文表 6 的候选级分析很诚实：LVP 平均分 ≥0.5 的候选成功率 57.6%，低于 0.5 的 56.1%，池平均 56.6%，确实正相关；但 top 选择 55.0% 距 Oracle 86.3% 仍有 31 个点。作者解释：候选池扩到 16 个后，采到「分数高但其实不行」的噪声样本概率上升；提出未来用「按验证分数软采样」替代严格 argmax 来缓解。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">测试时扩展有<b>边际递减</b>：N 越大越好是理想情况，实际要防高分假阳性；评价 TTS 方法时除了平均成功率，还要报「分数与成功率的单调性」和「tie 数量」。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：三阶段 + 一路剪枝 + 六张结果表</h2>
+
+  <h3>1. 三阶段流程（原文 3.1~3.4 节）</h3>
+  <ol>
+    <li><b>多采样</b>：从策略采样 N 条候选（实验取 N=2~16，真机 N=4）。</li>
+    <li><b>透视投影与渲染</b>：把每条 6-DoF 增量 + 夹爪状态转成相对变换，乘当前末端位姿得未来位姿，经相机外参转相机系、内参投影、透视除法得像素坐标；平移路径画成橙色折线（历史部分渐透明），终点画三轴 RGB 坐标系（轴长 0.05）。</li>
+    <li><b>自验证与剪枝</b>：把叠加图与问题（含任务指令与四个档位选项）喂给 VLA，取下一 token logits 在选项集上的局部 softmax，算期望效用选最优；验证时按注意力 + 提示差异剪到 M' 个视觉 token（MolmoAct 392→28，GR00T 64→8）。</li>
+  </ol>
+
+  <h3>2. 关键结果（论文表 1~表 4 摘录）</h3>
+  <table>
+    <tr><th>基准</th><th>基线</th><th>+ LVP</th><th>说明</th></tr>
+    <tr><td>SimplerEnv · MolmoAct 零样本</td><td>70.5%</td><td>79.1%（Full，+8.6）</td><td>超过外部验证器 SCALE 的 78.1%</td></tr>
+    <tr><td>SimplerEnv · MolmoAct 微调</td><td>71.6%</td><td>81.5%（Pruned，+9.9）</td><td>开抽屉 60.0% → 77.3%（+17.3）</td></tr>
+    <tr><td>SimplerEnv · GR00T N1.7 WidowX（流匹配）</td><td>55.0%</td><td>60.0%（Full，+5.0）</td><td>RoboMonkey 同期 −10.2</td></tr>
+    <tr><td>SimplerEnv · GR00T Google Robot</td><td>35.7%</td><td>41.8%（Full，+6.1）</td><td>Pruned 41.3（+5.6）</td></tr>
+    <tr><td>LIBERO-Plus-Long（七类扰动）</td><td>MolmoAct2 67.6 / GR00T 54.7</td><td>69.5（+1.9）/ 56.5（+1.8）</td><td>Layout 扰动 GR00T +10.3</td></tr>
+    <tr><td>真机 UR10e（GR00T N1.7，N=4）</td><td>无扰动 50.0% / Layout 31.3% / Camera 21.9%</td><td>68.8%（+18.8）/ 46.9%（+15.6）/ 33.3%（+11.4）</td><td>96 条示教，每任务 24 次 rollout</td></tr>
+  </table>
+
+  <h3>3. 延迟与消融（原文 4.3 节、表 5、表 6）</h3>
+  <ul>
+    <li><b>生成阶段</b>（OpenVLA，prefix KV 缓存 + 批量并行解码）：N 从 2 到 16，延迟约 240 ms → 262 ms，近乎恒定。</li>
+    <li><b>验证阶段</b>（N=16）：注意力引导剪枝把延迟从 811 ms 降到 359 ms，加速 2.26 倍。</li>
+    <li><b>消融（GR00T WidowX）</b>：原始动作数值 55.6（+0.6）｜只平移 55.1｜只旋转 57.0｜二元 VQA 54.1（−0.9）｜argmax 选择 57.1｜完整 LVP 60.0（+5.0）。</li>
+    <li><b>候选级分析（10 状态 × 16 候选 × 8 种子）</b>：Oracle 86.3%｜候选池平均 56.6%｜LVP 选择 55.0%｜LLaVA-7B 验证器 51.3%｜二元 VQA 53.8%｜argmax 53.4%；并列数 LVP 1.18、argmax 14.82。</li>
+    <li><b>部分负增益</b>：GR00T 在 Language（−0.5）、Background（−2.8）、Noise（−1.8）扰动上 Full 版本略降；MolmoAct Pruned 在 Move near 上 −3.4。</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>五组公式：多采样与选择、透视投影、期望效用、注意力剪枝</h2>
+  <p class="src">以下公式按论文原文（arXiv 2612.36153v1）第 3 节与 Appendix A.2 转写，编号沿用原文：式 (1) 多采样；式 (2) 投影；式 (3) 选择；式 (4) 坐标变换链；式 (6) 局部 softmax；式 (7) 期望效用；式 (8)(9) 剪枝。</p>
+
+  <div class="fml">
+    <div class="name">式 (1)(2)(3) · 多采样 → 视觉投影 → 取最优（原文式 1、2、3）</div>
+    <div>\[ \{a_i\}_{i=1}^{N}\sim\pi_\theta(\cdot\mid I,g),\qquad \{I_i\}_{i=1}^{N}=\Pi(\{a_i\}_{i=1}^{N}, I),\qquad a^{*}=\arg\max_{a_i}\mathcal{S}(a_i) \]</div>
+    <div class="exp">说人话：第一式从策略采样 N 条候选动作；第二式把每条候选投到观测图 I 上得到带提示的图 I_i；第三式用打分函数 S 选分数最高的那条。整个 LVP 就是围绕第三式的 S 怎么算展开的——不训练新参数，只靠模型自己的似然。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (4) · 透视感知的坐标变换链（原文式 4）</div>
+    <div>\[ \mathcal{F}_{\text{robot}}\xrightarrow{\mathbf{T}_{\text{camera}}^{\text{robot}}}\mathcal{F}_{\text{camera}}\xrightarrow{\mathbf{K}}\mathcal{U} \]</div>
+    <div class="exp">说人话：候选动作 a 是 6-DoF 末端增量加夹爪状态；先用当前末端位姿乘相对变换得未来位姿，再经相机外参转到相机系，最后乘内参 K 并做透视除法得到像素坐标。附录给了完整链条：末端位姿是 4×4 齐次变换，轴点取原点与三个 0.05 单位的轴向点，投影后连成橙色轨迹线、终点画 RGB 三轴——这就是「视觉提示」长什么样的数学来源。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (6) · 选项 token 的局部 softmax（原文式 6）</div>
+    <div>\[ P_{\theta}(v_k\mid I_i,q)=\frac{\exp\left(\text{logits}(v=v_k\mid I_i,q)\right)}{\sum_{v_j\in\mathcal{V}}\exp\left(\text{logits}(v=v_j\mid I_i,q)\right)} \]</div>
+    <div class="exp">说人话：给 VLA 一张带轨迹提示的图 I_i 和一个问题 q（含任务指令与选项集 V = Poor / Fair / Good / Excellent），模型在下一 token 位置对各选项 logits 做局部 softmax。这里只看选项集合内部归一化，所以不需要模型生成完整答案，只要一次前向就能拿到四档概率——这是「免训练」能成立的关键：把评估问题变成多选题，用概率读出来。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (7) · 期望效用分数（原文式 7）</div>
+    <div>\[ S(a_i)=\sum_{v_k\in\mathcal{V}}\mathcal{W}(v_k)\cdot P_{\theta}(v_k\mid I_i,q) \]</div>
+    <div class="exp">说人话：W 是给每档赋的效用值，S 就是四档概率的加权平均，论文称它为「隐式零样本奖励」。相比只取概率最大的那一档（argmax，tie 高达 14.82），期望值保留了概率分布的形状信息，tie 降到 1.18；相比二值 yes/no，它信息更细——消融里完整 LVP +5.0%、argmax +2.1%、二元 VQA −0.9%，差距就来自这个式子。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (8)(9) · 注意力引导的视觉 token 剪枝（原文式 8、9）</div>
+    <div>\[ \mathbf{X}_{\text{vis}}^{\text{attn}}=\text{Top-}M'\left(\{x_j^v\}_{j=1}^M,\mathbf{A}\right),\qquad \mathbf{X}_{\text{vis}}^{\text{prompt}}=\text{Top-}M'\left(\{x_j^v\}_{j=1}^M,\;\|\mathbf{X}_{\text{vis}}-\mathbf{X}_{\text{vis}}^{\text{original}}\|_2\right) \]</div>
+    <div>\[ \mathbf{X}_{\text{vis}}^{\text{pruned}}=\mathbf{X}_{\text{vis}}^{\text{attn}}\cup\mathbf{X}_{\text{vis}}^{\text{prompt}} \]</div>
+    <div class="exp">说人话：第一式按动作生成阶段记录的动作到视觉注意力 A 挑出任务相关的 M' 个视觉 token；第二式按「加提示前后视觉 token 嵌入的 L2 差异」挑出被提示改变的 M' 个——这一路专门保住刚画上去的轨迹，防止被剪没。两路取并集作为最终保留的视觉 token（MolmoAct 392→28，GR00T 64→8）。16 个候选时验证延迟从 811 ms 降到 359 ms，性能与全量 token 互有胜负，这就是「用 2.3 倍加速换几乎无损」的来源。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：免训练自验证是 TTS 里成本最低的一档，但天花板也看得见</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>把验证器变成「免费的」</b>：不训练新模型、不调用外部大模型，直接用 VLA 自己的选项似然打分，同时支持自回归与扩散/流匹配两类解码器（现有 TTS 方法做不到）。第二，<b>投影回 2D 是关键一跳</b>：动作数值直接喂给模型只 +0.6%，投影成图 +5.0%，证明 VLM 的空间推理能力在图像里比在参数里好用得多。第三，<b>真实世界提升明显</b>：UR10e 真机无扰动 +18.8 个点、布局扰动 +15.6、相机扰动 +11.4，且只需 N=4 个候选——不是靠堆算力换来的。第四，<b>工程上可用</b>：生成阶段延迟随 N 几乎不变（240 → 262 ms），验证阶段靠剪枝压到 359 ms，整套东西能塞进闭环。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>离 Oracle 还很远。</b>论文表 6 自报：LVP 选择 55.0% 对 Oracle 86.3%，仍有 31 个点差距；作者承认候选池变大后高分假阳性概率上升，分数只是「强零样本排序信号」不是真值。</li>
+    <li><b>部分场景负增益。</b>GR00T 在 Language（−0.5）、Background（−2.8）、Noise（−1.8）扰动下 Full 版略降，MolmoAct Pruned 在 Move near 上 −3.4；LIBERO-Plus 上整体提升也只有 +1.8~1.9，远小于 SimplerEnv。</li>
+    <li><b>剪枝有代价、且依赖解码器内部。</b>Pruned 在 MolmoAct 微调上最好（81.5%），在 GR00T WidowX 上却低于 Full（58.4 vs 60.0）；剪枝要用到动作生成阶段记录的自注意力权重，对不暴露注意力的策略接口不友好。</li>
+    <li><b>只验证了桌面操作与少数平台。</b>仿真用 SimplerEnv 与 LIBERO-Plus-Long，真机只测一台 UR10e、四个任务、96 条示教；双臂、移动操作、长程任务都没有实验。</li>
+    <li><b>问题模板与档位是人为设计的。</b>四档选项（Poor~Excellent）与效用权重 W、提示样式（橙线 + RGB 三轴）都是设计选择，论文未系统探索档位数、措辞、W 取值的敏感性；换任务是否需要重新设计问题模板没有说明。</li>
+    <li><b>附录部分内容未能完整读取。</b>本次抓取在 Appendix A.2 处被截断，Appendix E 的局限章节与部分补充表（Table 7/8）未能读到，以上局限主要来自正文与表 3~表 6。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你手上已有能多采样的 VLA，想低成本提升成功率，这篇可以当一份实施清单：一是<b>先确认接口</b>——策略能不能采样 N 条候选、能不能拿到动作到视觉的注意力（剪枝需要）；二是<b>投影参数</b>——相机内外参与末端位姿是否可靠，投影错了打分全是噪声；三是<b>问题设计</b>——用四档期望而不是 yes/no 或 argmax，实测差距 5~7 个点；四是<b>预算</b>——N=4 在真机已有效，N=16 要配剪枝，否则验证阶段比生成还慢。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Vision-Language-Action Models are Inherent Verifiers: Test-Time-Scaling via Likelihood-Based Visual Prompting》· 方向：模型性能 · arXiv 2612.36153 · 论文发布 2026-12-22</footer>
+</div>
+</body>
+</html>

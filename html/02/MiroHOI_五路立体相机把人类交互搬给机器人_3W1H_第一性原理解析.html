@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜MiroHOI：四个外视角加一个第一视角，把人类交互搬给机器人</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>MiroHOI：四个外视角加一个第一视角，把人类交互搬给机器人<span class="sub">不用标定板、不穿标记服，约 1.2K 美元 · 五路相机自动对齐到同一米制世界系 · 98.25 小时人-物交互 · 人形成功率 76.7% · 只给一半真实示范，VLA 真机成功率 36%→84%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-19 · arXiv 2612.32280</div>
+    <div><b>关键词</b> 数采 · 第一视角立体相机 · 无目标标定 · 全身运动重建 · 物体 6DoF 跟踪 · 跨形态重定向 · VLA</div>
+    <div><b>一句话</b> 用 4 个外置立体相机 + 1 个第一人称立体相机，不摆标定板自动把五路相机对齐到统一米制坐标系，重建人体运动、物体网格与场景几何，再按「保留接触意图」重定向到人形/灵巧手/夹爪臂，产出可直接训练 VLA 的示范数据</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>从人类视频学机器人技能，卡在第一步：怎么用一套便宜设备，把人体、手、物体、场景同时放进同一个米制坐标系。MiroHOI 用四个外置立体相机加一个第一人称立体相机，不摆标定板、不穿标记服，靠视觉对应把五路相机自动对齐到同一世界系，重建全身运动、物体网格与轨迹，再按「保留接触意图」重定向到人形、灵巧手和夹爪臂。真机上只给一半真实示范，成功率从 36% 提到 84%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 四组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一套「无标记、可搬走」的人到机器人数据采集系统</h2>
+  <p>MiroHOI 由 4 个外置（exocentric）立体相机 + 1 个第一人称（egocentric）立体相机组成，全部 1920×1080、统一 30 Hz，用场景音频做互相关同步。硬件总成本约 1.2K 美元：对比 HOI4D 约 0.6K（无全身）、BEHAVE 约 21.6K（4 台 Kinect，无第一视角、无手）、ARCTIC 至少 300K（需 Vicon）、OakInk2 约 50K、SHOW3D 约 45K（8 kg 背包 + OptiTrack，无全身）。</p>
+  <p>系统输出四样东西：统一米制世界系下的<b>全身运动</b>（SMPL-X：身体 + 双手）、<b>物体网格与 6DoF 轨迹</b>、<b>场景几何</b>，以及重定向到三类机器人（人形 Unitree G1、灵巧手、夹爪机械臂 AgileX Piper）的示范数据。目前已录制 98.25 小时人类-物体交互，覆盖日常操作与移动操作、实验室与普通室内环境。</p>
+  <table>
+    <tr><th>环节</th><th>做法</th><th>关键数字</th></tr>
+    <tr><td>无目标标定</td><td>VGGT 初始化外参 → RoMaV2 建立静态对应 → 立体深度反投影 → 最小化刚体对齐损失；第一视角用单次刚体变换接入世界系</td><td>旋转误差 0.95°、位置误差 7.65 cm（54/54 位姿可用）</td></tr>
+    <tr><td>全身运动重建</td><td>扩散 Transformer 在 AMASS 上预训练运动先验，多视角重投影损失做 loss-guided 精化</td><td>MPJPE 39.70 mm、抖动 3.45 mm（较 MAMMA 抖动降 80%）</td></tr>
+    <tr><td>物体重建与跟踪</td><td>ProbeSDF 建网格 + FoundationPose 多视角共享位姿跟踪 + 遮挡感知轮廓精化</td><td>位置误差 23.88 mm、旋转 19.98°（较纯多视角降 16.3%）</td></tr>
+    <tr><td>跨形态重定向</td><td>意图重定向：保留接触关系与任务结果，几何参考引导 PPO 适配运动学与物理约束</td><td>灵巧手 Pass 92.73% / 夹爪臂 VLA 真机 84.0%</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">MiroHOI 不是单个算法，而是<b>「采集硬件 + 自动标定 + 重建 + 重定向 + 渲染增广」的完整数据生产线</b>：把「人类随手做一件事」变成三类机器人能直接拿来训策略的示范。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「人手和机械臂长得不一样」推到「必须保接触意图而不是抄关节角」</h2>
+
+  <h3>公理一：第一视角人类数据便宜量大，但人手和机械臂的图形差距让直接训练效果打折</h3>
+  <p>第一视角人手数据采集容易、规模大，可拿它直接训机器人策略会遇到外观与运动学的双重错位：画面里是人类手臂，动作空间是人的关节。要把人类示范变成跨形态可用的策略，前提是先把人体、手、物体、场景放进<b>同一个米制坐标系</b>并完整重建交互，再迁移到不同形态。便携、无标记的采集方案在这一点上长期做不到。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">数据系统的第一道关不是「拍到」，而是<b>多路相机能否自动对齐到同一把尺子</b>；尺子不统一，重建出来的人与物在空间里对不上，重定向必然错位。</div></div>
+
+  <h3>公理二：外置相机看得全、第一人称看得清手，两者必须共享一个世界系</h3>
+  <p>外置立体相机视野覆盖全身与桌面，但手部常被自身遮挡；第一人称相机贴近手部、细节清楚，却只有局部视角且自身在动。MiroHOI 的做法是：外置相机用 VGGT 初始化 + RoMaV2 对应 + 立体深度反投影做固定视角标定；第一人称相机自带视觉惯性 SLAM，只需估计<b>一个刚体变换</b>把它接入世界系，同时保留 SLAM 轨迹的相对运动与度量尺度。再按第一视角测得的重力方向定义场景坐标系（地面原点与朝向）。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">标定要<b>免标定板、免标记服</b>才可能搬进普通家庭与办公室；用「静态场景对应 + 立体深度」就能替代 AprilTag，代价是精度要靠多时间戳聚合来换。</div></div>
+
+  <h3>公理三：单目手部估计抖动大，多视角扩散先验 + 重投影引导才能同时要平滑与精度</h3>
+  <p>纯单目方法在遮挡和手部快速运动时抖动明显（原文对比表里 GVHMR 抖动 12.49 mm、SAM3DBody 27.80 mm）。MiroHOI 用扩散 Transformer 在 AMASS 上预训练运动先验，采样时用多视角重投影损失做 loss-guided 精化——只更新身体与手指旋转，根位姿、体型、相机保持固定，且只在后期低噪声步引导。结果是 MPJPE 39.70 mm（MAMMA 42.89）、抖动 3.45 mm（MAMMA 17.25），即精度小幅领先、平滑度大幅领先。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">扩散先验负责「像人」，重投影负责「对得上画面」；两者分开优化、只在后期耦合，才不会把先验拉坏。评价时也必须同时报<b>精度与抖动</b>，只报 MPJPE 会漏掉能不能用于训练的平滑性问题。</div></div>
+
+  <h3>公理四：物体位姿要跨视角共享，否则不同相机各自漂移，重定向时手和物对不上</h3>
+  <p>单视角跟踪物体在遮挡下会漂。MiroHOI 让每个视角的跟踪器输出候选位姿，转到世界系后用「渲染网格、跨视角比较掩码」给候选打分，选最佳作为共享位姿，下一帧所有跟踪器都从共享位姿起步；再用遮挡感知轮廓精化（收缩掩码惩罚漏覆盖、扩张掩码惩罚溢出）微调。结果：位置误差从 28.53 mm 降到 23.88 mm，角加速度误差从 9566 降到 942 度每二次方秒——平滑带来的收益最大。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">物体轨迹质量要看<b>二阶量（加速度/角加速度）</b>而不只是位置误差：位置差 2 cm 可能只是平移，加速度差 10 倍才会让重定向出来的抓取动作抖成一团。</div></div>
+
+  <h3>公理五：重定向不能抄关节角，要抄「接触意图」——保物体运动与任务结果，让策略自己去适配形态</h3>
+  <p>人手 27 个自由度、机械臂 7 个自由度加一个夹爪，关节空间根本对不上。MiroHOI 的做法是「意图重定向」：人形用 GRAIL/GMR 把重建运动转成运动学参考，再在冻结的 SONIC 控制器前加一个物体感知 PPO 适配器输出残差；灵巧手用带手掌对齐与 Interaction Mesh 的几何 IK 初始化，再训一个参考条件 PPO，把物体运动跟踪与指尖接触一致性耦合；夹爪臂用 cuRobo 生成可行参考，再共享 PPO 策略适配。评价指标是成功率、物体误差和进度——全是任务级指标。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">跨形态迁移的验收标准只能是<b>任务结果与接触是否保持</b>，不是关节角误差；这也是它能同时覆盖人形、灵巧手、夹爪三种形态的原因。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：一条五段生产线 + 五张关键数字表</h2>
+
+  <h3>1. 五段管线</h3>
+  <ol>
+    <li><b>采集</b>：4 外置 + 1 第一视角立体相机，1920×1080@30Hz，音频互相关同步，FoundationStereo 估深度，已知基线定尺度。</li>
+    <li><b>无目标标定与配准</b>：固定视角 VGGT + RoMaV2 + 立体深度刚体对齐；第一视角用单次刚体变换接入；按重力方向定义场景坐标系。</li>
+    <li><b>多视角全身运动扩散重建</b>：MAMMA 提 512 个 SMPL-X 地标 + ViTPose 提 2D 手部关节；扩散先验 + 重投影引导精化。</li>
+    <li><b>多视角物体重建与跟踪</b>：环绕视频 + ProbeSDF 建网格；FoundationPose 共享位姿跟踪；遮挡感知轮廓精化；时间平滑两遍。</li>
+    <li><b>跨形态重定向与数据生成</b>：人形 / 灵巧手 / 夹爪臂三路重定向；把人类与机器人轨迹对齐到公共时间轴；用 VLM 生成外观参考、Blender 重渲染做外观增广（材质、纹理、光照变化）。</li>
+  </ol>
+
+  <h3>2. 关键结果（论文表 2～表 7 摘录）</h3>
+  <table>
+    <tr><th>评测</th><th>MiroHOI</th><th>对比基线</th><th>说明</th></tr>
+    <tr><td>无目标标定（54 位姿）</td><td>0.95° / 7.65 cm</td><td>Epipolar+scale 0.84° / 10.42 cm；COLMAP 2.70° / 14.30 cm（仅 11/54 可用）</td><td>立体精化把位置误差降 27%</td></tr>
+    <tr><td>物体跟踪（11684 段）</td><td>23.88 mm / 19.98°</td><td>多视角 FoundationPose 28.53 mm / 21.24°</td><td>位置降 16.3%、旋转降 5.9%</td></tr>
+    <tr><td>人体重建（RICH 49 段）</td><td>MPJPE 39.70 / 抖动 3.45 mm</td><td>MAMMA 42.89 / 17.25；GVHMR 61.18 / 12.49</td><td>抖动较 MAMMA 降 80%</td></tr>
+    <tr><td>人形交互跟踪（G1）</td><td>SR 76.72% / 进度 87.69%</td><td>MAMMA 64.94% / 72.21%；MoCap 上界 85.33% / 92.62%</td><td>离参考上界仍有 8.6 个点</td></tr>
+    <tr><td>灵巧手重定向（GRAB / OakInk2）</td><td>Pass 92.73% / 75.40%</td><td>ManipTrans 3.64% / 17.41%</td><td>Acc5 88.19% / 72.99%</td></tr>
+    <tr><td>VLA 真机（AgileX Piper，π0.5 微调）</td><td>匹配布局 84.0% / OOD 63.3%</td><td>纯遥操作 36.0% / 24.4%</td><td>30 真实 + 30 仿真，真实示范减半</td></tr>
+  </table>
+
+  <h3>3. 消融与工程细节</h3>
+  <ul>
+    <li><b>标定消融</b>：双目精化使位置误差 10.42 → 7.65 cm，但旋转误差略升（0.84° → 0.95°）；右视权重除以 4 得 0.87° / 7.72 cm；主方法未针对评估用 AprilTag 调参。</li>
+    <li><b>跟踪消融</b>：+ 平滑贡献最大（位置 27.67 → 23.53 mm，角加速度 9882 → 1621）；+ 轮廓精化再降二阶误差（1620.6 → 942.1）。</li>
+    <li><b>人形交互</b>：相对 MAMMA，成功率 64.94% → 76.72%、进度 72.21% → 87.69%、MPJPE 20.86 → 11.31 cm、物体误差 11.70 → 6.42 cm。</li>
+    <li><b>VLA 数据配比</b>：Teleop-only 每任务 60 条真实示范（共 180）；Mixed 为 30 真实 + 30 仿真（来自 30 条人类示范），总数同为 180。匹配布局 36% → 84%，OOD 布局 24.4% → 63.3%。</li>
+    <li><b>成本</b>：整套硬件约 1.2K 美元，4 个外置 + 1 个第一视角立体相机，无穿戴设备、无标记。</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>四组公式：第一视角配准、扩散训练目标、重投影引导、轮廓精化</h2>
+  <p class="src">以下公式按论文原文（arXiv 2612.32280v1）第 3 节转写，编号沿用原文：式 (1) 扩散训练损失；式 (2) 重投影残差；式 (3) loss-guided 精化；式 (4) 遮挡感知轮廓损失；第一视角配准的刚体变换为原文 3.2 节文字公式。</p>
+
+  <div class="fml">
+    <div class="name">式 (0) · 第一视角接入世界系（原文 3.2 节）</div>
+    <div>\[ T^{W}_{C_e,t} = T^{W}_{S}\, T^{S}_{C_e,t} \]</div>
+    <div class="exp">说人话：第一视角相机在它自己的 SLAM 坐标系 S 里给出轨迹 T，要把它搬进固定相机的世界坐标系 W，只需要乘一个刚体变换 T。因为相机基线已知、SLAM 自带米制尺度，所以这一步同时把「位置」和「尺度」都对齐了——不用标定板，只要用 RoMaV2 匹配第一视角与固定视角之间的静态场景点，就能解出这个变换。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (1) · 运动先验的扩散训练目标（原文式 1）</div>
+    <div>\[ \mathbf{x}_n = \sqrt{\bar{\alpha}_n}\,\mathbf{x}_0 + \sqrt{1-\bar{\alpha}_n}\,\bm{\epsilon},\qquad \widehat{\mathbf{x}}_0^{(n)} = f_\theta(\mathbf{x}_n, n, c) \]</div>
+    <div>\[ L_{\mathrm{diff}} = \mathbb{E}_{\mathbf{x}_0, n, \bm{\epsilon}}\!\left[\frac{\sum_t a_t \|\widehat{\mathbf{x}}_{0,t}^{(n)} - \mathbf{x}_{0,t}\|_2^2}{D \sum_t a_t}\right] \]</div>
+    <div class="exp">说人话：x 是整段动作序列（每帧 306 维：21 个身体关节 + 30 个手指关节的 6D 旋转）。第一行是扩散加噪：按噪声步 n 把干净动作掺成 x_n；网络 f 看带噪动作、噪声步 n 和条件 c（射线、体型、各相机位姿、可见性），预测干净动作。第二行是损失：按帧加权（a_t 屏蔽无效帧）算预测与真值的均方误差，D 是特征维度。条件里最关键的是<b>相机射线</b>：每帧观测被编码成相机系单位光线，所以同一个动作在不同机位下都能对上。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (2) · 多视角重投影残差（原文式 2）</div>
+    <div>\[ \mathbf{r}_{tvm}(\mathbf{x}) = \pi_{tv}\!\left(\mathbf{X}_{tm}(\mathbf{x})\right) - \mathbf{u}_{tvm} \]</div>
+    <div>\[ L_{\mathrm{rep}}(\mathbf{x}) = \frac{\sum_{t,v,m} w_{tvm} \sum_{d=1}^{2} \rho_{\delta}\!\left(r_{tvm,d}(\mathbf{x})\right)}{2 \sum_{t,v,m} w_{tvm}} \]</div>
+    <div class="exp">说人话：X 是 SMPL-X 解码出来的世界空间地标或手部关节，π 是标定好的投影，u 是图像上实际观测到的像素，两者相减就是残差 r；损失对时间 t、视角 v、地标 m 加权求和，ρ 是 Smooth-L1（对离群点不敏感），w 只给可靠、深度为正的观测。直观上就是「预测的三维人体投到每张图上，都要压在观测点上」。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (3) · loss-guided 扩散精化（原文式 3）</div>
+    <div>\[ \mathbf{g}^{(\ell)} = \nabla_{\mathbf{y}} L_{\mathrm{rep}}(\mathbf{y})\big|_{\mathbf{y}=\mathbf{y}^{(\ell)}},\qquad \mathbf{y}^{(\ell+1)} = \Pi_{B_n}\!\left[\mathbf{y}^{(\ell)} - \eta_n A_\ell(\mathbf{g}^{(0:\ell)})\right] \]</div>
+    <div class="exp">说人话：先拿扩散模型去噪出来的结果当起点（阻断梯度），然后在每一步做 L 次梯度下降，用重投影损失把动作往「画面能对上」的方向推；A 是 Adam 方向、η 是步长、Π 把它约束在起点邻域内，防止走太远。关键设计：梯度只更新身体与手指旋转，根位姿/体型/相机固定；而且只在后期低噪声步引导——先验决定大致姿态，引导只负责收尾对齐。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (4) · 遮挡感知的轮廓精化（原文式 4）</div>
+    <div>\[ L(\mathbf{q}) = \sum_{t,v}\Big[\lambda_c\,\ell_{\mathrm{cov}}\!\left(\widehat{M}_{tv}(\mathbf{q}), C_{tv}\right) + \lambda_s\,\ell_{\mathrm{spill}}\!\left(\widehat{M}_{tv}(\mathbf{q}), P_{tv}\right)\Big] + R(\mathbf{q}) \]</div>
+    <div class="exp">说人话：q 是对物体位姿的有界微调（位置 + 朝向），M 帽 是渲染出来的物体掩码。C 是「收缩后、去掉遮挡像素」的可靠前景——渲染掩码要盖住它（漏覆盖罚）；P 是「扩张后的允许区域」——渲染掩码不能溢出去（溢出罚，离得越远罚越重）。R 是正则，保证调整幅度小、相邻时间戳变化平滑。直观上就是：让物体的渲染轮廓在遮挡边界附近既不缺一块、也不多一块。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把「采集硬件」做成 1.2K 美元的产品，是这条路最缺的一环</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>硬件便宜到能复制</b>：1.2K 美元、无标记、无标定板、可搬走，对比动辄 5 万到 30 万美元的动捕棚，这是让「人-物交互数据规模化」变得现实的前提。第二，<b>标定做成了纯视觉</b>：外置用静态对应 + 立体深度，第一视角只解一个刚体变换，还顺带把重力方向和场景坐标系定下来。第三，<b>重定向抄意图不抄关节</b>：三类形态用同一套重建结果，灵巧手 Pass 从 ManipTrans 的 3.64% 提到 92.73%，人形成功率 76.72% 逼近 MoCap 参考上界 85.33%。第四，<b>下游有真机证据</b>：π0.5 微调时真实示范减半（30 真实 + 30 仿真），匹配布局 36% → 84%、OOD 24.4% → 63.3%，说明这套数据不是只做重建指标。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>数据量离基础模型还很远。</b>论文自述：训练全身移动操作基础模型所需的数据量远超目前收集的 98.25 小时，当前仍属早期阶段。</li>
+    <li><b>观测信号不完整。</b>作者承认人类行为还由运动与几何之外的因素驱动，计划补充触觉与注视（gaze）；现在这套数据里没有接触力与视线信息。</li>
+    <li><b>方法是离线的。</b>时间平滑与轮廓精化都用前后帧（两遍），不能实时产出；物体网格还要预先用环绕视频重建后跨录像复用，新物体进场景需要额外录制。</li>
+    <li><b>标定在部分序列未收敛。</b>RoMa 版有 3 段序列达到计算上限、MASt3R 变体 9 段未收敛；第一视角依赖设备自带的相机-IMU 标定与视觉惯性 SLAM，设备更换会引入新变量。</li>
+    <li><b>人形结果仍低于参考上界。</b>成功率 76.72% 对 MoCap 上界 85.33%，进度 87.69% 对 92.62%，MPJPE 11.31 cm 对 5.17 cm——重建与重定向的误差在闭环里仍会累积。</li>
+    <li><b>VLA 实验规模小。</b>真机只用一个机械臂平台、三个任务、每种条件 50 次（OOD 30 次）评估，没有多平台复现；「混合数据优于纯遥操作」的结论在更多任务上是否成立还未知。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在搭人类示范数据管线，这篇可以当一张采购与验收清单：一是<b>硬件</b>——外置立体 + 第一视角立体能否覆盖全身与手部，总价是否在可复制区间；二是<b>标定</b>——能不能免标记自动对齐，位置误差是否在 10 cm 内、旋转误差 1° 内；三是<b>重建</b>——除了 MPJPE 还要看抖动（mm 级）和物体加速度误差；四是<b>下游</b>——用一半真实示范混一半仿真，真机成功率有没有提升、OOD 布局掉多少。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《MiroHOI：From Multi-View Human-Object Interaction to Cross-Embodiment Robot Learning》· 方向：数采 · arXiv 2612.32280 · 论文发布 2026-12-19</footer>
+</div>
+</body>
+</html>
