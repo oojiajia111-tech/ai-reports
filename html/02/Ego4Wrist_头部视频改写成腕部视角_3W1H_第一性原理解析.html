@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜Ego4Wrist：把头部第一视角视频改写成腕部视角</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>Ego4Wrist：把头部第一视角视频改写成腕部视角<span class="sub">腕部视角数据稀缺 · 用点云几何渲染当条件 · 4D 位置编码跨视角对应 · 手部中心特征补边界细节 · 合成视角能直接预训练策略</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-22 · arXiv 2612.37306</div>
+    <div><b>关键词</b> 训练数据 · 腕部视角 · 视频生成 · 几何条件 · 4D RoPE · 手物交互 · 策略预训练 · 数据增强</div>
+    <div><b>一句话</b> 把头部第一视角视频、重建出的场景点云按目标腕部位姿重投影，连同 4D 位置编码与手部中心特征一起喂给预训练视频扩散模型，合成高保真腕部视角视频；用它预训练 SmolVLA，LIBERO-Object 成功率从 84.2% 提到 86.3%</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>机器人策略最缺的是腕部视角数据，而人类第一视角视频几乎全是头戴相机拍的。Ego4Wrist 不重新采集，而是把已有头部视频改写成腕部视角：先重建场景点云并按腕部相机位姿重投影成稀疏控制视频，再配一套带世界坐标的 4D 位置编码解决大视角变化，最后用冻结的 DINOv3 补手部边界细节。合成出来的腕部视频拿去预训练策略，成功率从 84.2% 升到 86.3%，逼近真实腕部相机的 88.8%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 五组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：用头部第一视角视频合成腕部视角视频的数据生成框架</h2>
+  <p>Ego4Wrist（arXiv 2612.37306，v1 提交 2026-12-22，作者来自 Keio 大学与 CMU 等）解决的是一个数据缺口：机器人操作策略普遍用腕部相机视角，这类视频却很少；人类第一视角视频很多，但绝大多数拍自头戴相机。它把「头部视频 → 腕部视角」做成条件视频生成：给定头部视频、源与目标相机内参、相机轨迹，合成<b>同一段动作从手腕看出去的画面</b>，而且推理时不需要目标视角的任何 RGB 画面。</p>
+  <table>
+    <tr><th>要素</th><th>原文内容</th><th>作用</th></tr>
+    <tr><td>输入</td><td>头戴第一视角视频、源/目标相机内参、相机轨迹（共享度量世界坐标系）</td><td>头戴视频本身作为条件，不用重新采集</td></tr>
+    <tr><td>输出</td><td>目标腕部视角的视频序列（81 帧窗口，30 fps）</td><td>可作为机器人策略的额外训练视角</td></tr>
+    <tr><td>条件一</td><td>重建点云按目标腕部位姿渲染出的稀疏控制视频（几何感知条件 GAC）</td><td>告诉模型「腕部相机该看到什么几何」</td></tr>
+    <tr><td>条件二</td><td>几何感知 4D RoPE：时间戳 + 世界坐标 3D 点</td><td>跨视角 patch 对应同一 3D 位置时位置编码一致</td></tr>
+    <tr><td>条件三</td><td>手部中心视觉条件 HC：冻结 DINOv3 特征经交叉注意力注入</td><td>手占画面仅约 14%，专门补手与物体的边界</td></tr>
+    <tr><td>骨干</td><td>预训练视频扩散 LTX-2 + IC-LoRA，可训练参数约 222M（约 1%）</td><td>只需 LoRA 与适配器微调</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">Ego4Wrist 的立场是<b>「同一段动作的手腕视角已经被头部视频里的几何决定了」</b>——重建点云、按腕部位姿投影、用世界坐标位置编码对齐，视频扩散模型只需要在几何骨架上补清晰外观与纹理。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「腕部数据稀缺」推到「几何条件 + 世界坐标位置编码 + 手部中心条件」</h2>
+
+  <h3>公理一：腕部视角的观测密度远高于头部视角，却恰好是最稀缺的训练数据</h3>
+  <p>腕部相机贴近手指，能看清手物接触的细节，所以机器人操作策略广泛使用；但人类第一视角视频多数由头戴相机拍摄，腕部视角数据相对稀少。既然头部视频里已经包含着同一双手、同一堆物体的完整动作，用生成模型把它「转译」成腕部视角，比重新装机采集便宜得多。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">数据增强的方向应是<b>改写已有视频的观测视角</b>，而不是只做像素扰动（颜色、噪声、时域抖动）。</div></div>
+
+  <h3>公理二：大视角变化下，朴素视频生成会「重新编一段视频」，必须用几何把目标视角约束住</h3>
+  <p>头部相机与腕部相机之间不是简单平移或轻微旋转，而是视角与朝向都大幅变化。直接拿视频扩散模型从源视频生成目标视频，模型缺少「目标视角应该看到什么」的约束，容易生成与动作不一致的内容。Ego4Wrist 用已有几何重建与投影做控制信号：静态背景点云 + 逐帧动态重建，按目标腕部相机位姿投影成稀疏彩色视频，作为强条件输入。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">跨视角生成的关键不是更大的生成模型，而是<b>把几何作为条件显式给出</b>；生成模型负责补点云渲染缺失的外观。</div></div>
+
+  <h3>公理三：常规空间 RoPE 隐含「同像素坐标 = 同位置」，跨视角时会错位</h3>
+  <p>视频 Transformer 的空间位置编码假设同一图像坐标对应同一场景位置——这在「源视频与目标视角共享」时不成立：头部画面里某个坐标可能是桌面，腕部画面同一坐标可能是正在抓的杯子。Ego4Wrist 因此把每个 patch 的位置编码换成世界坐标（3D 点 + 时间戳）制作的 4D RoPE：两个 patch 若对应同一个三维点，相对相位接近零，注意力自然对齐。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">跨视角生成的相对位置编码应以<b>场景的 3D 坐标</b>为基准，而不是各自图像平面的像素坐标。</div></div>
+
+  <h3>公理四：手只占画面约 14%，全帧指标会掩盖手部与接触边界的误差</h3>
+  <p>论文实测：加手部中心条件后，手部掩码边界附近（内外各 15 像素带）PSNR 提升 0.70 dB，背景区域只提升 0.04 dB；而 Hoi! 数据集中手部平均仅占画面约 14% 面积，所以全帧平均指标看起来增益不大。差异图显示增益集中在手轮廓与被操作物体上——这恰好是腕部视角存在的意义。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">评价视角合成数据，不能只看全帧 PSNR/LPIPS；<b>要单独看手部区域、物体边缘与时序光流</b>这些下游策略真正依赖的区域。</div></div>
+
+  <h3>公理五：合成视角能否替代真实腕部相机，必须用下游策略训练来验证</h3>
+  <p>论文把生成的腕部视频加进 EgoPro 的 60 小时预训练数据里训练 SmolVLA，再在 LIBERO-Object 上微调评测：只用头部视角 84.2%、头 + 合成腕部 86.3%、头 + 真实采集腕部（上界参考）88.8%。位置误差 64.4 → 63.6 mm、旋转 MAE 0.288 → 0.283 rad。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">视角合成的价值要用<b>下游策略成功率</b>结算：它拿到上界差距的三分之一左右，说明有用，但还远不是「等于真腕部相机」。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：几何重建 → 腕部位姿渲染 → 世界坐标 4D RoPE → 手部中心条件 → LoRA 微调</h2>
+
+  <h3>1. 五步流程</h3>
+  <ol>
+    <li><b>静态点云</b>：按 0.5 fps 采样帧，用 MegaSaM 估深度；把像素重投影到下一采样帧计算刚性流，与光流对比，丢掉残差超过 5 度的动态像素与手部像素；其余点反投影到世界系并按 1 cm 体素平均，得到静态场景点云。</li>
+    <li><b>动态重建与融合</b>：用 VGGT-Ω 估计逐帧深度与相机位姿，对齐到共享世界坐标系后反投影成帧特定点云，再与静态点云合并。</li>
+    <li><b>几何渲染</b>：用目标腕部相机位姿与内参把合并点云投影成稀疏彩色控制视频；编码源视频、控制视频与（训练时的）目标视频隐变量，按上下文条件方式拼接后送进 LTX-2 骨干。</li>
+    <li><b>4D RoPE</b>：每个 patch 取时间中点与世界坐标 3D 点（沿射线在点云上取距离）；缺失时用 patch 内有效中位数、再不行用整帧中位数兜底；以该坐标生成旋转相位，跨视角对应同一点的 token 相对相位为零。</li>
+    <li><b>手部中心视觉条件与微调</b>：用估计的手部轨迹在原视频裁出手—物体区域，冻结 DINOv3 编码成参考特征，在四个 Transformer 块的交叉注意力适配器注入；训练目标为流匹配，30 步 Euler 采样；训练时冻结骨干、只训 LoRA 与适配器（约 222M / 22B，约 1%）。</li>
+  </ol>
+
+  <h3>2. 关键结果（论文表 1~表 5 摘录）</h3>
+  <table>
+    <tr><th>评测</th><th>Ego4Wrist</th><th>对比基线</th><th>说明</th></tr>
+    <tr><td>Hoi! 全帧生成（PSNR / SSIM / LPIPS / tOF）</td><td>23.41 / 0.774 / 0.303 / 1.441</td><td>LTX-2 18.53 / 0.647 / 0.467 / 2.731；EgoX 22.21 / 0.720 / 0.263 / 1.504</td><td>PSNR、tOF 最好；LPIPS 不及 EgoX</td></tr>
+    <tr><td>EgoPro 全帧生成（PSNR / SSIM / LPIPS / tOF）</td><td>16.69 / 0.620 / 0.491 / 2.907</td><td>LTX-2 16.18 / 0.593 / 0.460 / 4.965；Ego2Wrist 16.30 / 0.590 / 0.444 / 2.969</td><td>PSNR、SSIM 领先；LPIPS 略差</td></tr>
+    <tr><td>与已发布 Ego2Wrist 比（EgoPro 未见子集，574 窗口 / 12 takes）</td><td>PSNR 17.07 / tOF 2.577</td><td>Ego2Wrist 16.40 / 2.713</td><td>SSIM 0.617 vs 0.583；LPIPS 0.488 vs 0.465</td></tr>
+    <tr><td>表 2 · 手部中心条件增益（Hoi! 分区域）</td><td>手边界带 22.79（+0.70 dB）</td><td>无 HC 22.09；背景 24.18 → 24.22（+0.04）</td><td>增益几乎全在手的轮廓附近</td></tr>
+    <tr><td>表 5 · SmolVLA 预训练（60 小时 EgoPro → LIBERO-Object）</td><td>头 + 合成腕部 86.3%</td><td>仅头部 84.2%；头 + 真实腕部 88.8%</td><td>位置误差 64.4 → 63.6 mm，旋转 MAE 0.288 → 0.283</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>五组公式：静态点云筛选、腕部投影、条件拼接、4D 位置编码、流匹配训练</h2>
+  <p class="src">以下公式按论文 arXiv 2612.37306v1 第 3 节转写，编号沿用原文（式 1~9，按主题合并展示）。</p>
+
+  <div class="fml">
+    <div class="name">式 (1)(2) · 静态几何筛选与腕部视角投影（原文式 1、2）</div>
+    <div>\[ r_k(\mathbf{u})=\frac{1}{f}\left\|\mathbf{f}_k(\mathbf{u})-\mathbf{f}_k^{\mathrm{rig}}(\mathbf{u})\right\|_2,\qquad \mathbf{x}_c=(T_i^w)^{-1}\mathbf{x},\qquad \mathbf{u}_i^w=\pi\!\left(K^w\mathbf{x}_c\right) \]</div>
+    <div class="exp">说人话：先判像素动没动——把像素按已知相机位姿投到下一采样帧得到「刚性流」，与真实光流一比，残差大于阈值（论文用 5 度）的像素说明它自己动了（人或物体），丢掉不用，剩下的才拼成静态背景点云。然后做腕部投影：把世界点 x 用目标腕部相机位姿 T 的逆变到腕部相机系，乘内参 K 并做透视除法 π 得到像素坐标——这一步就是「如果相机装在手腕上，会看到这个点在画面哪里」，也是控制视频的来源。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (3) · 上下文条件序列拼接（原文式 3）</div>
+    <div>\[ \mathbf{Z}_\sigma=\left[\mathbf{E};\,\mathbf{G};\,\mathbf{X}_\sigma\right],\qquad \mathbf{X}_\sigma=(1-\sigma)\mathbf{X}_0+\sigma\boldsymbol{\epsilon} \]</div>
+    <div class="exp">说人话：E 是源头部视频的隐变量，G 是几何渲染控制视频的隐变量，X_σ 是被加噪的目标腕部隐变量；三者拼成一条序列送进 Transformer 做双向注意力。训练时三路都有，推理时冻结 E 和 G、只从高斯噪声迭代去噪 X。这把「跨视角改写」变成了「在既定上下文里补全目标隐变量」，模型不必从零想象场景。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (4)(5) · 几何感知的 4D 旋转位置编码（原文式 4、5）</div>
+    <div>\[ \mathbf{p}_i=(t_i,\,\mathbf{c}_i+\lambda_i\mathbf{d}_i),\qquad \left(R(\mathbf{p}_i)\mathbf{q}_i\right)^{\!\top}\!\left(R(\mathbf{p}_j)\mathbf{k}_j\right)=\mathbf{q}_i^{\top}R(\mathbf{p}_j-\mathbf{p}_i)\mathbf{k}_j \]</div>
+    <div class="exp">说人话：每个 patch 的位置不是「第几帧、第几行第几列」，而是「什么时刻、世界坐标里哪个 3D 点」（由相机中心 c 沿射线方向 d 走 λ 距离得到；λ 来自控制点云深度，缺了就用邻域或整帧中位数）。注意力内积因此只依赖两个 3D 点的相对位移 p_j − p_i：源视频里看到杯子表面的 patch 与腕部视角里同一个 3D 点的 patch 相对位置接近零，注意力天然把它们绑在一起——这就是「跨视角对应」在位置编码层面的来源。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (6)(7) · 手部中心视觉条件的注入（原文式 6、7）</div>
+    <div>\[ T_{e\leftarrow r,i}=(T_i^e)^{-1}T_i^w T_{w\leftarrow r},\qquad \mathbf{h}\leftarrow\mathbf{h}+b_k\,g(\mathbf{h},\sigma)\left(\mathbf{u}W_O\right) \]</div>
+    <div class="exp">说人话：第一式把「手根相对腕部相机的固定变换」和同步相机位姿串起来，得到手根在头部相机系下的位姿，据此裁出跟着手走的图像区域；第二式是在 Transformer 中间层插入的交叉注意力适配器：h 是当前 token，u 是注意 DINOv3 手部特征的结果，W_O 是输出投影，g 是随扩散噪声水平 σ 变化的门控，b_k 指示该帧有没有有效手部参考。论文实测这个条件让手边界附近 PSNR +0.70 dB、背景仅 +0.04 dB。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (8)(9) · 流匹配训练目标（原文式 8、9）</div>
+    <div>\[ \mathbf{X}_\sigma=(1-\sigma)\mathbf{X}_0+\sigma\boldsymbol{\epsilon},\qquad \mathbf{u}=\boldsymbol{\epsilon}-\mathbf{X}_0,\qquad \mathcal{L}=\mathbb{E}\left[\frac{1}{Nd_z}\left\|\mathbf{v}_\theta^w(\mathbf{X}_\sigma,\sigma;\mathcal{Q})-\mathbf{u}\right\|_F^2\right] \]</div>
+    <div class="exp">说人话：标准的流匹配——把干净目标隐变量按随机噪声水平 σ 掺入高斯噪声，让网络预测「从噪声点指向干净点的速度」u = ε − X_0；损失只在目标隐变量 token 上算（N 个 token、维度 d_z=128），条件集合 Q 包括源视频、控制视频、位置编码和手部参考特征。推理用 30 步 Euler 从纯噪声积分到干净，每步只更新目标隐变量。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：给「数据不够就合成」提供了一条几何紧扣的路，但细节与实时性都有代价</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>问题选在数据瓶颈上</b>：腕部视角是策略训练里最缺的观测，而头部第一视角视频存量最大，把后者改写成前者等于凭空扩出训练数据。第二，<b>几何条件 + 世界坐标位置编码是通用技巧</b>：不只是手腕视角，任何「把已有视频换一个机位看」的任务（多机位、第三人称 ↔ 第一视角）都能借用这套「点云渲染当条件 + 3D 坐标做 RoPE」的组合。第三，<b>手部中心条件打在了刀刃上</b>：手只占 14% 面积，全帧指标不显眼，但手边界 +0.70 dB 是腕部视角最要紧的区域。第四，<b>下游验证做到策略层</b>：合成数据预训练 SmolVLA 把 LIBERO-Object 从 84.2% 抬到 86.3%，逼近真实腕部相机 88.8% 的上界——不是停在 PSNR 上自说自话。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>细节被 VAE 软化。</b>LTX-2 的视频 VAE 空间下采样 32×32、时间下采样 8×，论文自述仅编解码就会把手的纹理和小物体细节抹糊，生成的腕部视频里手部纹理与背景物体仍可模糊。</li>
+    <li><b>手小、手远、遮挡物易出错。</b>手离头戴相机较远或尺寸很小时可能生成错误手型；可变形物体（如部分被遮挡的线缆）可能被凭空补出形状与排布——这类幻觉在策略训练里可能教坏模型。</li>
+    <li><b>不能实时合成。</b>需要先做点云重建与渲染，论文明确说尚不支持实时腕部视角合成，因此策略推理时用的仍是真实采集的腕部图像——它只解决训练数据，不解决部署观测。</li>
+    <li><b>质量上限受制于重建几何。</b>EgoPro 里手腕相机装在手掌侧，手掌与物体表面常被头部视角遮挡，点云覆盖差、边界差；作者承认此时几何条件可能让画面发糊、LPIPS 变差（EgoPro 上 LPIPS 0.491 不如 Ego2Wrist 的 0.444）。</li>
+    <li><b>下游增益有限。</b>LIBERO-Object 上只比「仅头部」高 2.1 个点，距真实腕部上界 88.8% 还差 2.5 个点；评测仅在 LIBERO-Object 这一个基准、SmolVLA 一个策略上，其他任务与策略架构是否同样受益未知。</li>
+    <li><b>评测数据集规模不大。</b>Hoi! 仅 56.5 分钟、EgoPro 测试集 37 takes，合成数据的规模化效果（需要更多小时）没有系统给出。</li>
+    <li><b>结果来自论文自报，未独立复现。</b>视频扩散骨干（LTX-2 + 多组件重建链路）集成复杂，复现成本高；本文数字均取自 arXiv 2612.37306v1 正文表格。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你手上有一批头戴第一视角人类视频、又缺腕部视角的机器人示范，这篇可以当实施清单：一是<b>先查点云覆盖</b>——目标腕部视角在原视频里是否被遮挡，遮挡多就先把重建质量提上来，否则条件反而帮倒忙；二是<b>指标分区域看</b>——全帧 PSNR 之外单独看手区与手物边界的误差、以及时序光流误差；三是<b>下游小规模验证</b>——先在小任务上比「仅头部 vs 加合成腕部 vs 加真实腕部」三档，确认真实差距再决定是否扩大合成比例。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Ego4Wrist: What the Wrist Sees from Egocentric Videos》· 方向：训练数据 · arXiv 2612.37306 · 论文发布 2026-12-22</footer>
+</div>
+</body>
+</html>

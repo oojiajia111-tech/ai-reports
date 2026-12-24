@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜Ordered Action Transport：动作 token 的位置编码应该知道自己走了哪一步</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>Ordered Action Transport：动作 token 的位置编码应该知道自己走了哪一步<span class="sub">RoPE 只记步距不记动作 · 用动作生成正交旋转矩阵 · 按执行顺序连乘当前缀 · VLA 与 WAM 四个骨干全涨 · 真机三任务 65→80 / 20→75 / 20→90</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-22 · arXiv 2612.37738</div>
+    <div><b>关键词</b> 模型性能 · 位置编码 · RoPE · 动作块 · 生成式策略 · VLA · 世界动作模型 · 旋转矩阵 · 非交换</div>
+    <div><b>一句话</b> 把每个含噪动作变成一组正交旋转矩阵，按动作块的执行顺序连乘成前缀，作为动作 token 的位置编码：token 之间不只知道「隔几步」，还知道「中间执行了哪些动作、什么顺序」。LIBERO 与 RoboTwin 上四个 VLA/WAM 骨干全部提升，仅增加几万个参数</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>生成式机器人策略一次去噪一整块动作，块里的 token 靠位置编码区分彼此，可现在的编码只知道「你俩隔几步」，不知道「中间走了哪些动作、按什么顺序走」。Ordered Action Transport 让每个含噪动作先生成一个正交旋转矩阵，再按执行顺序连乘当前缀，token 的位置就是「到它为止做过哪些动作的组合」。旋转不可交换，顺序才真正进了编码：四个 VLA/WAM 骨干全部涨点，真机上三个任务从 65%、20%、20% 提到 80%、75%、90%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 五组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：让动作块的位置编码携带「执行了哪些动作、按什么顺序」</h2>
+  <p>Ordered Action Transport（论文 arXiv 2612.37738，v1 提交 2026-12-22）针对的是生成式机器人策略（VLA 与世界动作模型 WAM）里的一个细节：策略一次生成一整块未来动作，块内每个未来步一个 token，共享同一套旋转位置编码 RoPE。RoPE 让两个 token 只按「相距多少步」旋转，<b>完全不管这中间走过什么动作、动作的先后顺序</b>。AT-RoPE 的改法很直接：每一步的旋转矩阵不再固定，而是由当前这个含噪动作自己生成一个正交矩阵，按执行顺序连乘成前缀，前缀之差就是两个 token 之间的位置关系。它只改位置编码，不改骨干、不改动作头、不改训练目标。</p>
+  <table>
+    <tr><th>要素</th><th>原文内容</th><th>作用</th></tr>
+    <tr><td>改哪里</td><td>动作 token 的旋转位置编码；VLA 对动作专家 token，WAM 同时作用于视频与动作分支</td><td>即插即用，保留原 mask / 位置编码 / 训练目标</td></tr>
+    <tr><td>怎么算</td><td>含噪动作 u_i → 系数 c_i → 反对称矩阵的和 → 矩阵指数 exp 得正交算子 U_i → 前缀 P_i = P_{i-1} U_i</td><td>正交保证范数不变，反对称保证可表示一般旋转</td></tr>
+    <tr><td>两条通路</td><td>Token 传输通路（h_i → M_i h_i）与 Query-Key 局部调制通路（q_i, k_i 各乘 D_i）</td><td>VLA 用 token 传输；WAM 额外用 Q/K 通路</td></tr>
+    <tr><td>结构化关键</td><td>U_i 一般不可交换，所以前缀能区分动作顺序；步长无关时退化回 RoPE 式旋转</td><td>「有序」二字来自非交换的乘积</td></tr>
+    <tr><td>并行化</td><td>前缀连乘用并行扫描（Hillis–Steele / associative scan），前缀深度从 O(H) 降到 O(log H)</td><td>不因加编码把延迟拉爆</td></tr>
+    <tr><td>代价</td><td>Fast-WAM 增 47,378 参数、查询延迟 190→216 ms；π0.5 增 11,375 参数、66.5→69.9 ms</td><td>参数增量约 0.0008% / 0.0003%</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">AT-RoPE 把动作 token 的位置编码从「<b>按步数旋转</b>」改成「<b>按动作自身生成的旋转逐级搬运</b>」——位置不再只是序号，而是执行过的动作组成的一段路程。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「动作块是联合去噪的序列」推到「位置编码必须带顺序与动作内容」</h2>
+
+  <h3>公理一：动作块里的 token 是联合精炼的，位置编码决定了它们怎么互看</h3>
+  <p>VLA 与世界动作模型一次生成一整块动作，块内每个未来步一个 token，去噪过程联合精炼这些 token。RoPE 让第 i 个 token 和第 j 个 token 的注意力按「相隔几步」旋转：相隔 1 步就转一格，相隔 5 步就转五格。但对一段连续动作来说，从第 i 步到第 j 步之间「有没有先抬再转」「有没有中途就夹住」，直接决定了两步位姿差异是什么样，而 RoPE 对此一无所知——它只记距离，不记路径。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">动作 token 的位置编码应当<b>由动作内容与它们的顺序共同决定</b>，而不是固定的步距函数。</div></div>
+
+  <h3>公理二：想让顺序进编码，运算就必须非交换；标量相加或固定旋转做不到</h3>
+  <p>若把每步动作变成一个旋转，再按顺序「乘起来」（矩阵乘法），那么先执行 U₁ 再执行 U₂ 与先 U₂ 再 U₁ 一般是两个不同的矩阵——顺序因此被保留。反过来，如果把每一步的变换写成指数相加 exp(A₁+A₂)，因为 exp(A₁)exp(A₂) = exp(A₁+A₂) 只对可交换情形成立，就会丢顺序。论文的消融正好印证：就近似的求和前缀（Sum-prefix）在 RoboTwin 只拿 40.9%，局部不用前缀 40.5%，而完整按序连乘 41.7%。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">位置编码的「有序」要靠<b>非交换的算子乘积</b>来编码；任何退化成求和/平均的方案都会把顺序抹平。</div></div>
+
+  <h3>公理三：旋转必须可微、可算、且不把特征范数炸掉</h3>
+  <p>用反对称矩阵生成的矩阵指数 exp(A) 天然是正交矩阵：转置乘自己等于单位阵，所以对输入向量的长度不变，不会因为连乘很多步把特征放大到溢出。同时矩阵指数按块并行计算，不用真的物化 D×D 大矩阵；块宽 p=4 时它是小矩阵的指数，稳定又便宜。作者也说明：正交性只作用于算子与算子乘积，门控残差混合本身不保范——这是设计取舍，不是漏洞。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">用正交群参数化「按顺序累积的变换」既稳又可微；<b>但要清楚哪一段保持范数、哪一段不保持</b>。</div></div>
+
+  <h3>公理四：两处可以塞动作信息——传给后面 token 的隐状态，和 query-key 匹配本身</h3>
+  <p>VLA 里，动作条件通过 M_i 作用在隐状态 h_i 上，再让更新后的 token 进原有 decoder；WAM 里，动作与视频两侧还多一条 query-key 通路：给 query / key 各乘一个局部残差算子 D_i = I + α_i(U_i − I)，于是两个动作之间的 logit 直接依赖「被比较的这两个动作」。消融显示：只用 token 通路 41.0%、只用 Q/K 通路 40.5%、两者都用 41.7%（基线 39.9%）——两条通路互补，不是冗余。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">动作信息既应<b>顺着序列传递</b>（token 通路），也应在<b>注意力比较当下</b>可见（Q/K 通路）；只做一边会漏掉另一半收益。</div></div>
+
+  <h3>公理五：任何对位置编码的改动都必须过「同一预算下的控制变量」关，且不能被伪装成泛化奇迹</h3>
+  <p>论文的协议是所有骨干从官方 checkpoint 初始化，除 AT-RoPE 模块外数据、优化器、学习率、步数、解码调度、评测完全一致，每组 5 次运行。结果也确实有「反向」：π0.5 在 LIBERO-Pro 的 Object 扰动上从 96.0% 掉到 87.0%。作者自己在正文里写明：提升取决于底层策略与扰动类型，不能把平均提升解读成解决了 clean-to-random 泛化（Fast-WAM 随机场景也才 3.3%）。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">评价编码类改进要<b>按骨干 × 扰动逐格报</b>，并明说负增益；平均值涨不等于泛化问题被解决。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：动作生成器 → 正交算子 → 有序前缀 → 门控传输 / Q-K 调制 → 并行扫描</h2>
+
+  <h3>1. 计算流程（论文第 3 节）</h3>
+  <ol>
+    <li><b>由动作生成算子系数</b>：对当前含噪动作 u_i 做 LayerNorm 与仿射投影，得到 K 个系数 c_i（K=4）。</li>
+    <li><b>构造反对称生成器</b>：把特征通道按宽度 p（p=4）分块；每块里用 K 个可学习矩阵 B_m 作反对称化、按 c_i 加权求和并除以根号 p，把未触及通道置零后拼成反对称矩阵 A_i。</li>
+    <li><b>指数化成正交算子</b>：U_i = exp(A_i)，按块计算，不物化全宽矩阵；U_i 正交，对向量不改变长度。</li>
+    <li><b>按顺序连乘当前缀</b>：P_0 = I，P_i = P_{i-1} U_i；居中的变换取 M_i = P_{i-1} exp(A_i / 2)，使 token 站在自己那段变换的中点。</li>
+    <li><b>注入两条通路</b>：token 传输用门控残差 ĥ_i = h_i + β_i(M_i h_i − h_i)（VLA 用，β 由 h、动作、时间去噪级别共同门控）；WAM 另在每层对 query/key 乘局部残差算子 D_i，再做原生 RoPE。</li>
+    <li><b>并行扫描</b>：前缀连乘用 Hillis–Steele 或 jax.lax.associative_scan 把串行深度从 O(H) 降到 O(log H)，实测 Fast-WAM CUDA Graph 91.14 → 40.96 微秒（2.23 倍）。</li>
+  </ol>
+
+  <h3>2. 主结果（论文表 1~表 5 摘录）</h3>
+  <table>
+    <tr><th>基准 / 骨干</th><th>基线</th><th>+ AT-RoPE</th><th>说明</th></tr>
+    <tr><td>LIBERO 均值 · π0.5（VLA）</td><td>96.9</td><td>97.4</td><td>Long 92.4 → 94.2</td></tr>
+    <tr><td>LIBERO 均值 · StarVLA-π（VLA）</td><td>95.4</td><td>97.3</td><td>Long 88.4 → 93.8</td></tr>
+    <tr><td>LIBERO 均值 · Fast-WAM（WAM）</td><td>97.6</td><td>98.6</td><td>Long 95.2 → 97.2</td></tr>
+    <tr><td>LIBERO 均值 · OpenWAM-α（WAM）</td><td>99.3</td><td>99.4</td><td>Rand 场景仍 3.3% 一档</td></tr>
+    <tr><td>RoboTwin 2.0 均值 · π0.5</td><td>58.4</td><td>59.5</td><td>Clean 70.7 → 72.1，Random 46.0 → 46.8</td></tr>
+    <tr><td>RoboTwin 2.0 均值 · Fast-WAM</td><td>39.9</td><td>41.7</td><td>Clean 77.8 → 80.1，Random 1.9 → 3.3</td></tr>
+    <tr><td>RoboTwin 2.0 均值 · OpenWAM-α</td><td>69.0</td><td>69.9</td><td>Clean 89.4 → 90.5，Random 48.7 → 49.4</td></tr>
+    <tr><td>LIBERO-Pro 均值 · π0.5</td><td>53.2</td><td>59.4</td><td>Task 0.8 → 26.4；但 Object 96.0 → 87.0 下降</td></tr>
+    <tr><td>LIBERO-Pro 均值 · Fast-WAM</td><td>40.9</td><td>45.9</td><td>Env 30.1 → 43.1</td></tr>
+    <tr><td>真机三任务（π0.5 / Fast-WAM）</td><td>65% / 20% / 20%</td><td>80% / 75% / 90%</td><td>装箱 / 动态抓取 / 圆柱插入，每任务 20 次</td></tr>
+  </table>
+
+  <h3>3. 消融与代价（论文表 4、表 6~表 9 摘录）</h3>
+  <ul>
+    <li><b>前缀组合方式（Fast-WAM，RoboTwin 均值）</b>：局部不复用前缀 40.5｜求和前缀 40.9｜完整有序连乘 41.7（Clean 80.1 / Random 3.3）。</li>
+    <li><b>两条通路</b>：都不用 39.9｜只 token 41.0｜只 Q/K 40.5｜两者都用 41.7。</li>
+    <li><b>平滑性</b>：LIBERO 400 条轨迹上末端曲率平均降 23.16%、高频能量比降 8.85%（Long 高频 −0.47% 除外）。</li>
+    <li><b>对比其他 RoPE 方案</b>：匹配数据与训练设定下，LIBERO 均值超过 CoPE / CARoPE / LieRE / SoPE 9.45~23.20 个百分点。</li>
+    <li><b>计算成本</b>：Fast-WAM 参数 +47,378、延迟 190 → 216 ms（已占 500 ms 执行间隔的 43.2%）、训练 +33 分钟、峰值显存 +1.80 GiB/设备；π0.5 延迟 66.5 → 69.9 ms。</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>五组公式：反对称生成器与正交算子、有序前缀、门控 token 更新、Q-K 局部调制、退化与并行</h2>
+  <p class="src">以下公式依据论文 arXiv 2612.37738v1 第 3~4 节转写，核心式编号沿用原文（式 2~7），定义式与退化性质为本篇按原文整理。</p>
+
+  <div class="fml">
+    <div class="name">式 (1)(2) · 从含噪动作生成反对称矩阵，再过矩阵指数得正交算子（原文式 2）</div>
+    <div>\[ \mathbf{c}_i=f(\mathbf{u}_i)\in\mathbb{R}^{K},\qquad \mathbf{A}_i^{(b)}=\sum_{m=1}^{K}c_{im}\,\frac{\mathbf{B}_m^{(b)}-(\mathbf{B}_m^{(b)})^{\top}}{\sqrt{p}},\qquad \mathbf{U}_i=\exp(\mathbf{A}_i),\qquad \mathbf{U}_i^{\top}\mathbf{U}_i=\mathbf{I}_D \]</div>
+    <div class="exp">说人话：先把当前含噪动作 u_i 压成 K 个系数 c（K=4）；每条通道按 p 维分块，块内用 K 个可学习矩阵 B 做「减去转置」变反对称，加权求和除根号 p，未触及通道置零，拼成反对称矩阵 A。因为 A 的转置等于负 A，exp(A) 转置乘自己就是单位阵——U_i 是正交矩阵，乘在任意向量上长度不变。动作不同、系数不同，旋转就不同；这就是「编码由动作决定」的源头。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (2)(3) · 有序前缀与居中变换（原文式 3、4）</div>
+    <div>\[ \mathbf{P}_0=\mathbf{I}_D,\qquad \mathbf{P}_i=\mathbf{P}_{i-1}\mathbf{U}_i,\qquad \mathbf{M}_i=\mathbf{P}_{i-1}\exp\!\left(\tfrac{1}{2}\mathbf{A}_i\right)=\mathbf{P}_i\exp\!\left(-\tfrac{1}{2}\mathbf{A}_i\right) \]</div>
+    <div class="exp">说人话：从单位阵出发，把每一步的正交算子按执行顺序乘上去，得到前缀 P_i = U_1 U_2 … U_i——注意矩阵乘法不可交换，所以先做哪步、后做哪步结果不同，顺序信息就在这里被编进去了。M_i 取「前半段前缀 × 当前变换的一半」，相当于把第 i 个 token 放在自己那段旋转的正中间，与常见的「居中 RoPE」同构；它也等于 P_i 再往回退半步。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (5) · Token 传输通路的门控更新（原文式 5）</div>
+    <div>\[ \hat{\mathbf{h}}_i=\mathbf{h}_i+\beta_i\left(\mathbf{M}_i\mathbf{h}_i-\mathbf{h}_i\right),\qquad \beta_i=s_h\,\sigma\!\left(b_h(\mathbf{h}_i)+b_a(\mathbf{u}_i)+b_\tau(\mathbf{e}_\tau)\right) \]</div>
+    <div class="exp">说人话：动作 token 的隐状态 h_i 乘上它专属的旋转 M_i，再用门 β 与原来的 h_i 做残差混合。门 β 是 sigmoid：由 token 自身特征（b_h）、当前动作（b_a）、时间去噪级别（b_τ）三路标量相加再乘尺度上界 s_h 得到；VLA 里只启用 token 项（动作与时间项置零）。这一步就是「把沿着前面动作 rotate 过的信息，按需搬进当前位置」；作者明确说：正交的是 M_i，不是这个残差混合，所以不承诺范数守恒。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (6)(7) · Query-Key 局部调制通路（原文式 6、7）</div>
+    <div>\[ \mathbf{D}_i^{(\ell)}=\mathbf{I}_d+\alpha_i^{(\ell)}\left(\mathbf{U}_i^{\mathrm{qk}}-\mathbf{I}_d\right),\qquad \widehat{\mathbf{z}}_i^{(\ell)}=\mathbf{D}_i^{(\ell)}\mathbf{R}_i\mathbf{z}_i^{(\ell)},\qquad s_{ij}^{(\ell)}=\frac{1}{\sqrt{d}}(\mathbf{q}_i^{(\ell)})^{\top}\mathbf{R}_i^{\top}(\mathbf{D}_i^{(\ell)})^{\top}\mathbf{D}_j^{(\ell)}\mathbf{R}_j\mathbf{k}_j^{(\ell)} \]</div>
+    <div class="exp">说人话：WAM 的每个注意力层里，query 和 key 在原有 RoPE（R_i）之外，还各乘一个由该动作生成的局部算子 D_i（幅度 α_i 由动作与时间去噪级别门控）。把上式代进注意力打分，会出现 D_i 转置乘 D_j 这一项——<b>打分直接依赖被比较的那两个动作</b>，而不只是它们的步距。设计上不动 value、不动 mask、不动 softmax，也不需要再做一次前缀扫描；query 与 key 共用同一个局部算子与同一道门。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">性质 · 退化关系与非交换性（原文第 3 节）</div>
+    <div>\[ \mathbf{U}_i\mathbf{U}_j-\mathbf{U}_j\mathbf{U}_i\neq\mathbf{0}\ \ (\text{一般情形}),\qquad \text{步长无关时}\ \ \mathbf{P}_i\ \text{退化为固定旋转},\qquad \text{可交换时}\ \ \exp(\mathbf{A}_i)\exp(\mathbf{A}_j)=\exp(\mathbf{A}_i+\mathbf{A}_j) \]</div>
+    <div class="exp">说人话：这三条把「AT-RoPE 到底新在哪」说清楚了——一般情形下 U_i 与 U_j 不对易，乘积顺序有意义，所以前缀编码了路径；如果动作不参与（每步同一个固定旋转），它就退化成普通 RoPE；如果算子恰好都可交换，乘积塌缩成指数里求和，就变成消融里那个「求和前缀」。从 CoPE、CARoPE 到 LieRE，本质上都在做动作相关的旋转，差别就在于是「每步查表 / 固定生成器」还是「由当前动作生成、按序合成」；论文实测后者在 LIBERO 上领先 9.45~23.20 个点。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：不换骨干、只改一行位置编码的增益很干净，但天花板与代价都写在表里</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>改动极小、收益普适</b>：不动骨干结构、动作头与训练目标，四个骨干（π0.5、StarVLA-π、Fast-WAM、OpenWAM-α）在 LIBERO 与 RoboTwin 2.0 上全部提升，参数增量仅 1~5 万（相对 60 亿级骨干约 0.0008%）。第二，<b>把「位置」的语义从序号升级为路径</b>：这种「按执行顺序合成非交换变换」的思路可迁移到视频动作 token、多步规划、长程动作块等同样「顺序有意义」的序列建模。第三，<b>真机有实打实的提升</b>：三个真机任务从 65→80、20→75、20→90，且末端速度频域分析显示高频抖动成分下降，不是只在仿真里刷分。第四，<b>对照诚实</b>：同一预算、5 次重复、逐骨干逐套件报数，连负增益和成本都写清楚了。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>不是泛化问题的解药。</b>Fast-WAM 随机场景从 1.9% 到 3.3%、OpenWAM 从 48.7% 到 49.4%，作者明确说不能把均值提升解读成解决了 clean-to-random 泛化；LIBERO-Pro 里 π0.5 Object 扰动还从 96.0% 掉到 87.0%。</li>
+    <li><b>增益对骨干与扰动类型敏感。</b>StarVLA-π 整体只 +1.9，OpenWAM-α 只 +0.1；π0.5 在 Pos./Swap 上 20.8 → 28.7 看似大涨、绝对值仍低。换数据集、换本体需重测。</li>
+    <li><b>开销不能忽略。</b>Fast-WAM 查询延迟 +26 ms（190 → 216 ms），已占 500 ms 执行间隔的 43.2%；额外显存 +1.80 GiB/设备、训练多 33 分钟。实时高控制频率任务里，编码可能变成瓶颈。</li>
+    <li><b>Q/K 通路的范数不保。</b>正交性只在算子层，门控残差与局部 Q/K 调制都会改幅度与方向（论文自己指出 D_i 非正交，可影响幅度与方向，不限于相位）；对需要严格等距注意力的架构要重新验证。</li>
+    <li><b>VLA 侧只启用了部分通道。</b>表 6 显示 VLA 的局部 Q/K 调制未使用、token 门的时间与动作项置零、前缀派生 query token 也关闭；这些能力仅在最简单的形式下被评估，完整组合是否更强未给出。</li>
+    <li><b>评测范围与附录覆盖有限。</b>仿真只覆盖 LIBERO / LIBERO-Pro / LIBERO-Plus / RoboTwin 2.0，真机只测 FR3 + XHand 与三个任务；论文抓取在附录 B.4 后截断，LIBERO-Plus 全量结果与附录 C.3 统计未读到。</li>
+    <li><b>结果来自论文自报，未独立复现。</b>本文数字均取自 arXiv 2612.37738v1 正文与表格，作者称每组 5 次运行、基准均值标准差 0.06~0.30 个百分点。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你的策略是一次生成整块动作（VLA 或 WAM 都行），这篇可以当实施清单：一是<b>先确认骨干暴露了旋转注意力</b>——原生 RoPE 的 Q/K 才能直接插 D_i；二是<b>从 token 通路起步</b>——VLA 只开 token 传输就拿到 41.0 对 39.9 的那一档增益，实现最简单；三是<b>算清延迟</b>——训练时把 m_i 的矩阵指数按块实现，推理时用并行扫描，并实测你的控制周期里 +26 ms 是否可接受；四是<b>按扰动分格验收</b>——别只看均值，逐套件看有没有像 Object 96→87 那样的回落。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Ordered Action Transport for Generative Robot Policies》· 方向：模型性能 · arXiv 2612.37738 · 论文发布 2026-12-22</footer>
+</div>
+</body>
+</html>

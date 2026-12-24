@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>忆生科技联合香港大学提出 JoHan: 基于视频条件的联合2d-3d手部运动生成式重建</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>忆生科技联合香港大学提出 JoHan: 基于视频条件的联合2d-3d手部运动生成式重建<span class="sub">遮挡时不再单帧猜 · 2D 轨迹与 3D 姿态共享同一条生成流 · 每个采样步二维反过来引导三维 · 对应点 PnP 求全局位姿 · 相机系误差 53.5→32.8 mm</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-23</div>
+    <div><b>关键词</b> JoHan · 手部运动重建 · 2D-3D 联合生成 · 流匹配 · PnP · 第一视角视频 · 动作监督 · arXiv 2610.10512</div>
+    <div><b>说明</b> 原文为忆生科技、香港大学、UC Berkeley 论文 JoHan（arXiv 2610.10512，v1 提交 2026-10-07）的公众号解读；第 4 节公式依据论文方法节整理，编号为本篇自排，非原文照抄</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>手一藏到杯子后面，单帧估计就只能靠猜：食指这一帧弯了多少、下一帧露出来又跳到哪。JoHan 把二维关节轨迹和三维手指姿态放进同一条生成流联合采样，每个采样步先用当前的二维预测去引导三维分支，训练时再把三维关节投影回图与二维对齐，最后拿两套对应点用 PnP 解出整只手在相机里的位置和朝向。局部误差几乎不变，相机系误差从 53.5 mm 降到 32.8 mm，加速度误差 2.69 米每二次方秒为表中最低。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 五组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：从一段单目视频里，同时生成对齐的 2D 关节轨迹与 3D 手部姿态</h2>
+  <p>JoHan 的论文题目是 <b>Video-Conditioned Generative Joint 2D–3D Hand Motion Recovery</b>（arXiv 2610.10512，v1 提交 2026-10-07），作者来自忆生科技、香港大学与 UC Berkeley（Chen Xu、Yunqi Li、Binbin Huang、Brent Yi、Shenghua Gao、Yi Ma）。它给定一段单目 RGB 视频、手的左右侧别和检测器给的逐帧手部掩码，输出<b>逐帧、逐关节对应的两套运动</b>：一份是图像平面上的 21 个 2D 关节位置（外加每个关节的可见性概率），另一份是局部 MANO 三维手部姿态与形状；再利用这两套结果之间学到的对应关系，解出整只手相对相机的全局朝向与平移。</p>
+  <table>
+    <tr><th>要素</th><th>原文内容</th><th>作用</th></tr>
+    <tr><td>输入</td><td>单目视频帧序列 V、左右手标注 h、检测器掩码序列 m、相机内参 K</td><td>无需三维真值，直接从视频条件采样</td></tr>
+    <tr><td>输出一</td><td>局部 2D 状态：归一化关节坐标 u（21×2）与可见性 v（21）</td><td>直接吃图像的时空证据</td></tr>
+    <tr><td>输出二</td><td>局部 3D 状态：MANO 姿态 θ、形状 β，映射成 21 个三维关节 J</td><td>受手部解剖与运动先验约束</td></tr>
+    <tr><td>输出三</td><td>全局朝向 R 与平移 Γ（经 PnP 求解）</td><td>补上没有网络去学的「整只手在哪」</td></tr>
+    <tr><td>关键约束</td><td>2D 与 3D 共享同一条 flow 生成时间线 s，2D 预测每一步都去引导 3D 分支</td><td>让两份轨迹在采样中互相校正</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">JoHan 不是「先逐帧估 2D、再抬成 3D」的串联流水线，而是把<b>二维轨迹与三维姿态放进同一个生成过程里一起采样</b>，再用它们之间的对应点把整只手钉进相机坐标系——遮挡期间由运动先验补，而不是每帧各自猜。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「遮挡处单帧不可辨识」推到「联合生成 + 几何求解全局位姿」</h2>
+
+  <h3>公理一：遮挡与自遮挡让对方位姿在单帧上根本不可辨识，只能靠整段时序缩小可能性</h3>
+  <p>拿起杯子时，镜头能看到拇指贴住杯壁、手腕带着杯子上移，但杯身背后的食指从哪一帧开始弯、中指弯了多少，单独看这一帧有若干种姿势都能解释眼前的像素。把动作连起来看，遮挡前指尖靠近杯子的方向、遮挡后手指重新露出的位置，会把中间的可能动作框住。这正是生成式建模的立足点：从数据里学「抓握时各指节怎么协同」的先验，再以整段视频为条件，采样与线索相符的运动。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">手部重建必须用<b>时序条件生成</b>而不是逐帧回归；评价时除了平均误差，还得看加速度这类动力学生真程度。</div></div>
+
+  <h3>公理二：串联流水线会把单帧的错误当成硬条件传下去，误差还会被放大成抖动</h3>
+  <p>已有方法先在每帧定位二维关节、再把轨迹交给三维模型。杯沿挡住食指时，二维估计器可能把旁边可见的中指误认成食指；下一帧食指重新露出，预测的指尖就在两个位置之间跳。这段偏移随即成为三维模型的输入，于是重建出的手也跟着跳。原文的处理是把二维轨迹也放进生成过程，让模型在采样推进中更新指尖位置，再用这些估计去引导三维姿态，而不是把一次性的 2D 结果当既定事实。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">2D 与 3D 不能当两阶段硬串联；<b>要做联合建模，而且要让 2D 的中间估计随采样持续修订</b>。</div></div>
+
+  <h3>公理三：二维和三维各带一半约束，必须让它们在同一个生成时间里互相约束</h3>
+  <p>画面能清楚交代指尖往哪边移动，三维手部结构则约束手指能怎样弯、几个指节如何协同。JoHan 学习的是两者在给定视频下的<b>联合分布</b>，每次采样都得到一对逐帧、逐关节对应的结果；训练时还把生成的三维关节投回图像，与同一次采样得到的二维关节比较——以食指指尖为例，两条分支对它的预测最终应落在画面的同一处。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">联合建模要成立，必须有<b>跨模态的一致性监督</b>（重投影对齐损失），否则两条分支各说各话，还会退化成显式分解的两阶段。</div></div>
+
+  <h3>公理四：局部姿态再像也不等于把手放对了位置——全局位姿是几何问题，不该再学一个网络</h3>
+  <p>一只重建出来的手可以把手指弯得很像，却整体悬在杯子前方几厘米。这种偏差在局部姿态指标里容易被忽略，因为评测会先把两只手对齐；要还原视频里的抓握，还必须确定整只手在相机空间中的朝向与位置。JoHan 已有食指指尖在局部三维模型中的位置，也知道它该落在图像的哪个像素；结合手腕与其他指节的对应点、给定相机内参，就能用 PnP 求出一组旋转与平移，让三维关节的投影尽量贴合预测的二维位置——省掉了单独预测全局位姿的网络。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">手部重建要同时报<b>对齐后的局部误差与相机坐标系误差</b>；后者才是决定「重定向到机器人手上动作对不对」的那一项。</div></div>
+
+  <h3>公理五：抖动来自采样之间不共享时序结构，而时间保真度要靠动力学指标来量</h3>
+  <p>在 HOT3D 这类会转头、相机也在动的第一人称视频里，局部姿态接近的方法不一定给出平滑的相机系轨迹。JoHan 的结果显示，它与最强局部基线在 PA-MPJPE 上几乎持平（4.75 对 4.76 mm），但加速度误差 2.69 米每二次方秒，明显低于 HandFlow 的 4.18，在表中最低——预测出的关节加速、减速幅度更接近真实动作。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">评价手部运动重建不能只看静态姿态误差；<b>要看世界系轨迹误差与加速度误差</b>，否则「看起来对但抖」的方法会被漏掉。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：视频条件编码 → 共享时间线的双分支流匹配 → 2D 引导 3D → 重投影对齐 → PnP 求全局位姿</h2>
+
+  <h3>1. 端到端流程（论文方法节）</h3>
+  <ol>
+    <li><b>视觉条件构造</b>：把 DINOv3 的全帧 patch 特征与 CNN 编码的手部掩码特征相加，得到逐帧视觉条件 F；训练时按 classifier-free guidance 的策略随机丢掉单帧掩码条件。</li>
+    <li><b>联合流匹配采样</b>：从噪声出发，沿共享的生成时间 s 同时演化 2D 状态（归一化关节 u 与可见性概率 c）和 3D 状态（15 个 MANO 姿态 token + 1 个形状 token）。两个分支读同一份视频特征 F、同一时间 s 与手侧别 h。</li>
+    <li><b>每一步 2D 重新引导 3D</b>：2D 分支先给出该步的干净预测，经可见性加权与 Fourier 编码 + MLP 变成引导 G_s，与 3D 侧的噪声姿态 token 拼接后送入去噪器——引导每个采样步都重算，3D 始终跟着最新的 2D 估计走。</li>
+    <li><b>重投影一致性监督</b>：训练时把 3D 分支的干净关节预测按其真值全局位姿投回图像、在同一套逐轴归一化坐标里与生成的 2D 位姿比较，梯度同时回传两个分支。</li>
+    <li><b>PnP 恢复全局位姿</b>：推理时用轻量 bbox refiner 校正检测框的尺度与位移、Kalman 滤波抑抖，把生成的局部 2D 姿态反归一化回图像坐标，再与生成的局部 3D 关节做 PnP，求旋转 R 与腕部平移，换算成 MANO 的全局参数。</li>
+  </ol>
+
+  <h3>2. 关键结果（公众号原文表 1~表 3 摘录）</h3>
+  <table>
+    <tr><th>评测</th><th>JoHan</th><th>对比基线</th><th>说明</th></tr>
+    <tr><td>HO3Dv3 二维关节误差（像素）</td><td>4.19</td><td>ViTPose++ 21.23</td><td>遮挡与快速运动下的逐帧 2D 偏移</td></tr>
+    <tr><td>HO3Dv3 局部 PA-MPJPE（mm）</td><td>7.0</td><td>HaMeR 7.4 / WiLoR 7.2</td><td>对齐后局部姿态接近</td></tr>
+    <tr><td>HO3Dv3 相机系 MPJPE（mm）</td><td>32.8</td><td>HaMeR 54.7 / WiLoR 53.5</td><td>与 WiLoR 局部仅差 0.2 mm，相机系差 20.7 mm</td></tr>
+    <tr><td>HOT3D 局部 PA-MPJPE（mm）</td><td>4.75</td><td>UniHand 4.76 / HandFlow 5.49</td><td>150 帧片段，结合 HaWoR 相机轨迹抬到世界系</td></tr>
+    <tr><td>HOT3D 世界系 W-MPJPE（mm）</td><td>55.05</td><td>HandFlow 43.00 / HaWoR 57.18 / UniHand 63.97</td><td>低于 HaWoR，但不如 HandFlow</td></tr>
+    <tr><td>HOT3D 世界系 WA-MPJPE（mm）</td><td>20.36</td><td>HandFlow 16.17 / UniHand 25.24</td><td>整段轨迹对齐后仍不及 HandFlow</td></tr>
+    <tr><td>HOT3D 加速度误差（m/s²）</td><td>2.69</td><td>HandFlow 4.18 / UniHand 4.93 / HaMeR 12.52</td><td>表中最低，动作更接近真实加减速</td></tr>
+  </table>
+  <p>论文还报告：在 HO3Dv3 重遮挡样例上换随机种子多次采样，都能还原画面里的抓握动作，被遮住的指节呈现几种合理弯曲姿态——这正是生成式建模相对确定性回归的差别。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>五组公式：联合分布、共享时间线的流匹配、2D 引导、重投影对齐、PnP 求位姿</h2>
+  <p class="src">以下公式依据论文 arXiv 2610.10512v1 方法节（问题形式化、联合 flow matching、2D 引导融合、训练目标、PnP 求解）整理，编号为本篇自排，<b>非原文照抄</b>；符号沿用论文。</p>
+
+  <div class="fml">
+    <div class="name">式 (1) · 问题定义：学一个视频条件下的 2D–3D 联合分布</div>
+    <div>\[ C=(V,m,h),\qquad V=(I_1,\dots,I_T),\qquad p_\phi\!\left(X^{\mathrm{2D}},X^{\mathrm{3D}}\mid C\right),\qquad X^d=(x_1^d,\dots,x_T^d) \]</div>
+    <div class="exp">说人话：C 是条件——整段视频 V、逐帧手部掩码 m、左右手标注 h；要学的是给定条件时，2D 轨迹与 3D 姿态的<b>联合分布</b>。为了让两部分专注「运动」而不是「整只手在哪」，3D 侧只保留 MANO 的姿态 θ 与形状 β，2D 侧把关节坐标按逐轴边界归一化并带上可见性标签，位置与尺度都摘出去——留给最后一步几何求解。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (2) · 共享时间线的联合流匹配（原文方法节）</div>
+    <div>\[ X_s^d = s\,X^d + (1-s)\,\epsilon^d,\quad s\in[0,1],\qquad \mathbf{v}_{\phi,s}=\left(\mathbf{v}_{\phi,s}^{\mathrm{2D}},\,\mathbf{v}_{\phi,s}^{\mathrm{3D}}\right),\qquad \mathbf{v}_{\phi,s}^d=\frac{\hat{X}_s^d-X_s^d}{1-s} \]</div>
+    <div class="exp">说人话：s 是「已经去噪到多干净」的生成时间，两个模态、所有帧共用同一个 s。每个分支各自预测干净结果（带帽符号），速度就是「干净结果减当前状态、再除以剩余噪声比例」。关键在 3D 分支的速度不只依赖自己的状态——它还吃当前 2D 分支的预测，形成有向耦合，于是 2D 与 3D 在同一条时间线上齐步走向干净数据。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (3) · 2D 引导融合：把预测的二维关节变成 3D 分支的条件</div>
+    <div>\[ G_{t,j,s}=g(\hat{u}_{t,j,s},\hat{c}_{t,j,s})=\hat{c}_{t,j,s}\,E_{\mathrm{2D}}\!\left(\gamma(\hat{u}_{t,j,s})\right),\qquad z_{t,k,s}^{\mathrm{pose}}=\bigl[\theta_{t,k,s};\,G_{t,j(k),s}\bigr] \]</div>
+    <div class="exp">说人话：第 t 帧第 j 个关节的引导 G，等于「该关节被看见的概率 c 乘上（Fourier 编码 γ 后的归一化 2D 坐标过一层 MLP）」——看不见的关节权重自然低。第 k 个 MANO 姿态 token 的输入，是它自己当前含噪姿态与对应二维关节引导的拼接。每个采样步都重算，所以 3D 分支始终拿着最新的 2D 几何，而不是一次性的 2D 结果。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (4) · 三项训练损失：2D、3D 与跨模态重投影对齐</div>
+    <div>\[ \mathcal{L}_{\mathrm{2D}}=\operatorname{MSE}(\hat{u},u^*)+\lambda_c\,\operatorname{BCE}(\hat{c},v^*),\qquad \mathcal{L}_{\mathrm{3D}}=\lambda_\theta\|{\hat{\theta}-\theta^*}\|^2+\lambda_\beta\|{\hat{\beta}-\beta^*}\|^2+\lambda_J\|{\hat{J}^{\mathrm{cam}}-J^{\mathrm{cam},*}}\|^2 \]</div>
+    <div>\[ \mathcal{L}_{\mathrm{reproj}}=\operatorname{MSE}\!\left(\left\{\operatorname{Norm}\!\left(\Pi_{K_t}(\hat{J}_t^{\mathrm{cam}});\,\ell_t^*,r_t^*\right)\right\}_{t=1}^{T},\,\hat{u}\right),\qquad \mathcal{L}=\mathbb{E}\!\left[\mathcal{L}_{\mathrm{2D}}+\mathcal{L}_{\mathrm{3D}}+\lambda_{\mathrm{reproj}}\mathcal{L}_{\mathrm{reproj}}\right] \]</div>
+    <div class="exp">说人话：前两项各自监督 2D 位置与可见性、以及 3D 姿态 / 形状 / 相机系关节；第三项是让两条分支服气的关键——把 3D 预测关节用内参 K 投影回图像、按真值边界归一化后，与同一次采样生成的 2D 姿态比均方误差，梯度同时传给两个分支。所以「2D 说指尖在这、3D 投影也得在老地方」是在训练里被硬性对齐的，而不只是论文里一句口号。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (5) · 全局位姿：用生成的 2D–3D 对应点解 PnP</div>
+    <div>\[ (\hat{R}_t,\hat{\bm{\tau}}_t)=\arg\min_{R\in\mathrm{SO}(3),\,\bm{\tau}\in\mathbb{R}^3}\;\sum_{j\in\mathcal{I}_t}\left\|\Pi_{K_t}\!\left(R(\hat{J}_{t,j}-\hat{o}_t)+\bm{\tau}\right)-\hat{q}_{t,j}\right\|_2^2 \]</div>
+    <div class="exp">说人话：J 帽是生成的局部三维关节，o 帽是局部腕部位置，q 帽是反归一化回图像坐标的二维关节（边界由 refiner 校正 + Kalman 滤波），I_t 是拿来对齐的关节集合。要解的只有旋转 R 和平移 τ：让「以腕部为原点的手型」经旋转平移后投影到画面上，尽量贴住 2D 预测。解完再把平移换算回 MANO 约定（Γ = τ − o）。这一步纯几何、没有可学参数——局部姿态来自生成模型，整只手在哪由对应点决定。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：把「2D 与 3D 必须一起想」落成了可跑的生成模型，但世界系轨迹并不是它最强的一项</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>问题抓在真痛点上</b>：手部动作是人类视频变成机器人动作监督的第一道关口，而遮挡与快速运动下的「指尖跳点」正是数据管线里最脏的信号；JoHan 用联合生成 + 逐步 2D 引导把这件事从单帧回归改成了时序采样。第二，<b>相机系误差的改进是实打实的</b>：HO3Dv3 上局部误差与 WiLoR 只差 0.2 mm，但相机系误差 32.8 对 53.5 mm，差距 20.7 mm 来自用生成的 2D–3D 对应点做 PnP，而不是多训一个全局位姿网络。第三，<b>时间保真度最高</b>：HOT3D 上加速度误差 2.69 对 HandFlow 4.18、UniHand 4.93、HaMeR 12.52，说明生成的轨迹加减速幅度更接近真手。第四，<b>架构可复用</b>：视频特征 + 双分支去噪器 + 跨模态引导，这套结构对其他「稀疏观测补全连续物理量」的任务（如物体位姿、工具轨迹）有直接借鉴意义。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>世界系轨迹指标并非最强。</b>HOT3D 上 W-MPJPE 55.05 mm 高于 HandFlow 43.00 mm，WA-MPJPE 20.36 mm 高于 HandFlow 16.17 mm；论文强调的加速度优势不能替代世界系位置误差——它比 HaWoR（57.18）好，但仍落后于 HandFlow。</li>
+    <li><b>依赖外部检测框与相机内参。</b>2D 结果要反归一化回图像坐标，靠的是 bbox refiner 与 Kalman 滤波处理检测框；边界估计错了，后面 PnP 求解的全局位姿就跟着错。第一人称视频里换内参、变焦、鱼眼畸变时表现如何，公众号材料没有交代。</li>
+    <li><b>世界系评测借了别人的相机轨迹。</b>HOT3D 的 150 帧片段里，JoHan 只恢复手相对相机的位姿，抬到世界坐标系再结合 HaWoR 估计的相机轨迹——手部世界系误差里混着相机轨迹误差，不能全算在手上。</li>
+    <li><b>单手、固定 MANO 模型。</b>输入条件里手侧别是左或右二选一，形状 β 也来自 MANO；双手交互、手持物体（工具）与大幅度手腕旋转（形状歧义）未在材料里展开。</li>
+    <li><b>结果均来自自报，未独立复现。</b>本文依据公众号原文与 arXiv 摘要 / 方法整理，数字来自论文表格；遮挡下多次采样的「几种合理姿态」也说明了单段视频在遮挡段本就存在多解，业务上若要求确定性输出还需自行设阈值或投票。</li>
+    <li><b>下游效应未验证。</b>公众号材料停在重建精度，没说把 JoHan 的轨迹重定向到灵巧手后策略成功率涨多少——对做具身数据管线的人来说，「手部重建更准」能否转化成「策略更好」仍是下一步要验证的。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在把第一视角人类视频转成手部动作监督，这篇可以当三问检查表：一是<b>输入条件</b>——你有没有稳定的手部检测框和相机内参？没有的话 PnP 这一环会拖后腿；二是<b>验收指标</b>——别只报 PA-MPJPE，要同时报相机系 MPJPE 与世界系轨迹误差、加速度误差；三是<b>取舍</b>——若你的下游吃的是世界系轨迹，JoHan 在平滑度上强、在 W-MPJPE 上不及 HandFlow，需要按用途二选一或做融合。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《忆生科技联合香港大学提出 JoHan: 基于视频条件的联合2d-3d手部运动生成式重建》· 公众号 human five · 2026-12-23 · 论文 arXiv 2610.10512</footer>
+</div>
+</body>
+</html>

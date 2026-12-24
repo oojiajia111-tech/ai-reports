@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜Touch-AoE：在同一张手网格上，把几何与触觉一起读出来</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>Touch-AoE：在同一张手网格上，把几何与触觉一起读出来<span class="sub">手部接口四件套：姿态 · 表面交互场 · 接触 · 相对触觉响应 · 四帧 RGB 同时预测双手 · 戴手套与裸手双向配对 · 两千年小时自动标注喂给灵巧手</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-22 · arXiv 2612.37032</div>
+    <div><b>关键词</b> 数采 · 第一视角视频 · 触觉手套 · 表面交互场 SIF · 接触标签 · 触觉响应 · FeelFormer · 数据标注</div>
+    <div><b>一句话</b> 定义 Ego Hand Interface（姿态 / 表面交互场 / 接触 / 相对触觉响应四个场，定义在同一张手网格上），用 FeelFormer 从四帧 RGB 与相机内参同时预测双手的四个场；靠裸手—手套外观双向配对与分区对比学习把「戴手套测的触觉」迁移到任意视频，产出 2000 小时自动标注</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>人类第一视角视频很多，但机器人要学灵巧手，光知道手在三维哪里不够——还得知道手何时靠近物体、哪块皮肤压上去、接触后触觉怎么变。触觉只能在戴手套时测到，而手套又改变手的模样。Touch-AoE 把姿态、表面交互场、接触、触觉响应四件事定义在同一张手网格上，让裸手画面与手套画面互相当作对方的标签，再用对比学习对齐，于是任意一段手视频都能读出「哪里在碰、碰得多重」。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 五组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一套定义在同一手网格上的四场手部接口 + 从视频预测四场的 FeelFormer</h2>
+  <p>Touch-AoE（arXiv 2612.37032，v1 提交 2026-12-22，蚂蚁数科与中科院自动化所、CHINGMU、Tachin 等合作）提出的不是单一检测器，而是一套<b>数据接口 + 标注引擎 + 标注数据</b>：它把第一视角视频里机器人学习需要的监督拆成四个共享同一张手网格的场，统称 Ego Hand Interface（EHI）。</p>
+  <table>
+    <tr><th>场</th><th>原文定义</th><th>物理含义</th></tr>
+    <tr><td>P · 手部姿态</td><td>每只手 21 个关节、778 个顶点的手部模型</td><td>手在哪、手指怎么弯</td></tr>
+    <tr><td>S · 表面交互场（SIF）</td><td>手表面每点到最近物体表面的方向与距离</td><td>手离物还有多远、朝向哪边靠近</td></tr>
+    <tr><td>C · 接触</td><td>手表面哪些顶点正碰着物体（0 / 1）</td><td>接触何时开始、发生在哪一块</td></tr>
+    <tr><td>R · 相对触觉响应</td><td>归一化到 0~1 的触觉强度，按手区顶点给出</td><td>接触之后压力怎么变、哪块更重</td></tr>
+    <tr><td>FeelFormer</td><td>输入 4 帧连续 RGB（+ 可选相机内参 K），同时输出双手的 P / S / C / R</td><td>把四个场的标注自动化</td></tr>
+    <tr><td>数据规模</td><td>14 个公开数据集，3165 万帧、约 293 小时；FeelFormer Annotations 约 2000 小时（4 个来源各约 500 小时）</td><td>训练与评测覆盖 12 个域内、2 个留出域外</td></tr>
+    <tr><td>高精度真值</td><td>两套自建系统：动捕给几何 128 万帧；触觉手套给触觉 132 万帧（约 12.19 小时、406 段、131.6 万帧）</td><td>Touch-AoE GT 用来独立评测</td></tr>
+  </table>
+  <p>需要说明：第 4 节里能对应到论文公式的项写明出处，项目页只给文字描述的对比损失与评测口径按流程写成形式化表达并标注「非原文照抄」，具体见 s4 开头说明。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">Touch-AoE 的立场是<b>「触觉不是另一条模态，而是同一只手网格上的另一层属性」</b>——姿态、离物距离、接触、触觉强度都挂在同一套顶点上，于是几何监督与触觉监督能互相补位。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「机器人学动作不只要位置」推到「裸手与手套必须互相翻译」</h2>
+
+  <h3>公理一：从人类视频学灵巧操作，需要的是「靠近—碰上去—压多深」的完整监督，不是只有手的位置</h3>
+  <p>第一视角人类视频规模巨大，但机器人想从中学手物操作，需要的监督至少有三段：手怎么靠近物体、接触从哪一刻开始、接触过程中触觉响应怎么变。只给三维手姿，模型知道手在动却不知道什么时候真的碰上了；只给接触标签，模型知道碰上却不知道压了多深、哪块更重。Touch-AoE 因此把四件事一次性定义出来，让它们在同一次前向里被预测。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">数据采集不该只标注手骨点；<b>要同时产出几何与触觉两层监督</b>，且定义在同一几何载体（手网格）上，才能对齐。</div></div>
+
+  <h3>公理二：触觉只能靠手套测，可手套会改变手的画面——训练与部署之间存在外观域差</h3>
+  <p>真实压力数据只能来自触觉手套，但人日常视频里大多数是裸手。模型在戴手套的画面上见过触觉标签，就会把「手套纹理」当成触觉的捷径；一到裸手视频就失效。论文的处置是<b>双向外观配对</b>：同一只手、同一次抓握，既有裸手画面又有（编辑或真实）手套画面，让两者共享同一份标签——模型必须学会从几何关系与接触状态判断触觉，而不是认手套纹理。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">触觉标注要泛化到裸手视频，<b>必须主动做跨外观配对监督</b>；否则学到的只是「手套检测器」。</div></div>
+
+  <h3>公理三：单个场都有观测缺口，只有绑在同一张网格上让它们互相约束才稳</h3>
+  <p>几何侧有遮挡：手背被挡、深度不全；触觉侧有覆盖：手套传感器只贴在掌侧的部分指尖与掌面。单看任何一层都有大量「看不见」。把 SIF、接触、响应都定义在手表面的同一批顶点上，几何能告诉模型「手离物体这么近应该在哪些顶点接触」，触觉能反过来校正「手到底有没有贴上」——缺口由另一层补。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">多模态监督要共享<b>几何索引（顶点 / 区域）</b>，才能做局部对齐；按整图拼模态学不到「哪块皮肤」。</div></div>
+
+  <h3>公理四：真实触觉标注极贵，唯一可持续的扩量方式是「用少量真值训练、再自动标注海量视频」</h3>
+  <p>两套高精度采集系统（动捕 + 触觉手套）加起来只有十几小时级真值，撑不起策略训练；论文把它只当评测与训练种子，主训练信号是 14 个公开数据集共 293 小时，再用 FeelFormer 自动产出约 2000 小时 FeelFormer Annotations（4 个来源各约 500 小时）。标注成本从「每帧戴设备」变成「一次前向」。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">数据采集方案要分两档：<b>少量真值做锚点、模型自动标注做规模</b>；评价自动标注是否配得上，要看它喂给下游能不能涨。</div></div>
+
+  <h3>公理五：触觉标注有没有用，不能只看预测指标，必须在真实灵巧手上验证能否改善预测</h3>
+  <p>论文做了机器人迁移：同样的机器人示范数据、同样的 1000 步微调，对比「不做 FeelFormer 标注预训练」与「先在这些标注上预训练」，在 SharpaDex 620 个测试回合、Xp-Teleop 106 段、MedTac 168 个回合上看手姿与触觉响应预测——摘要明确说「第一视角预训练同时改善了真实灵巧手的手姿与触觉响应预测」。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">自动标注的价值要由<b>下游真机（或真实灵巧手）的迁移增益</b>来结算，而不是宣称「标注量大」。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：四场接口 → FeelFormer 双解码器 → 部分监督与双向配对 → 分区对比学习 → 自动标注与真机迁移</h2>
+
+  <h3>1. 模型与训练流程</h3>
+  <ol>
+    <li><b>输入与骨干</b>：4 帧连续 RGB 加可选相机内参 K（经校准 MLP 注入），视觉主干用 V-JEPA 2.1（ViT-B/16），后接共享时序注意力；输出分成几何解码器（P 姿态、S 表面交互场）与表面解码器（C 接触、R 相对触觉响应），左右手同时预测。</li>
+    <li><b>部分监督交替</b>：几何批次与触觉批次交替进训练，每个数据源只监督它真正观测到的场与手区；中间态不计入，评估取窗口最后一帧。</li>
+    <li><b>双向配对视图</b>：同一帧的两种外观（裸手 / 手套，真实或编辑生成）共享空间变换与标定，主视图拿完整原生监督，四分之一批次加入第二视图做辅助监督。</li>
+    <li><b>分区对比学习</b>：每只手按 MANO 划分 16 个区域（掌、拇指 / 食指 / 中指 / 无名指 / 小指各三节 + 指根等）；同区域同状态（接触 / 未接触）在两视图或跨录制中做正样本，其它录制中同区域但状态相反做负样本；要求区域内至少 4 个有效顶点与一定覆盖率才计入。</li>
+    <li><b>总目标与算力</b>：L = L_native + 0.05 L_eq + 0.10 L_aux + β L_contrast，β 在 1000 步内升到 0.05；所有变体训 308,256 步。</li>
+    <li><b>自动标注与迁移</b>：用训练好的 FeelFormer 在约 2000 小时第一视角视频上产出标注；再把这些标注用于真实灵巧手下游（1000 步微调，对比 0 小时预训练基线）。</li>
+  </ol>
+
+  <h3>2. 关键结果（论文表 I、表 II、表 IV.D 与项目页摘录）</h3>
+  <table>
+    <tr><th>评测</th><th>FeelFormer-Full</th><th>对比</th><th>说明</th></tr>
+    <tr><td>裸手编辑画面响应 cIoU（Glove2Hand）</td><td>25.20</td><td>FeelFormer-Naive 16.16</td><td>+9.04 个点，来自配对 + 对比学习</td></tr>
+    <tr><td>戴手套对齐关节误差（HumanTouch）</td><td>PA-MPJPE 18.91 mm；MPJPE 30.59 mm</td><td>Naive 20.93 / 31.07 mm</td><td>摘要称对齐关节误差降约 2.0 mm</td></tr>
+    <tr><td>戴手套手腕误差（HumanTouch）</td><td>89.10 mm</td><td>Naive 74.19 mm</td><td>反而更差 14.91 mm，是明确取舍</td></tr>
+    <tr><td>SIF 端点误差 EPE（AoE 留出集）</td><td>93.76 mm</td><td>SIF-R50 39.79；Naive 105.77</td><td>Full 优于 Naive，但远不及专用 SIF 基线</td></tr>
+    <tr><td>触觉响应 vIoU（AoE 集）</td><td>12.57%</td><td>TactoHand 10.34%；TouchAnything 6.50%；Naive 11.17%</td><td>绝对值仍低，但领先触觉专用模型</td></tr>
+    <tr><td>接触 AUROC（ID 域内）</td><td>87.13%</td><td>Naive 85.60%；EgoTac 61.18%；TouchAnnotator 54.12%</td><td>接触预测显著强于旧方法</td></tr>
+    <tr><td>真实灵巧手迁移（SharpaDex 620 回合等）</td><td>预训练 + 1000 步微调优于 0h 基线</td><td>0 h 基线不做 FeelFormer 标注预训练</td><td>手姿与触觉响应预测均改善</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>五组公式：四场定义、FeelFormer 映射、总损失、分区对比、评测口径</h2>
+  <p class="src">论文正文以定义与流程为主，本文按 arXiv 2612.37032v1 与项目页（ant-research.github.io/Touch-AoE）整理；总损失权重取自项目页文字（0.05 / 0.10 / β），<b>第 (4)(5) 式是按原文描述整理的形式化表达，非原文照抄</b>，编号为本篇自排。</p>
+
+  <div class="fml">
+    <div class="name">式 (1) · 手部接口四场的定义（按原文 EHI 定义整理）</div>
+    <div>\[ \mathbf{P}\in\mathbb{R}^{21\times 3}\ (\text{或 }778\text{ 顶点}),\qquad \mathbf{S}(\mathbf{p})=\bigl(\mathbf{d}(\mathbf{p}),\,d(\mathbf{p})\bigr)\in\mathbb{S}^2\times\mathbb{R}_{\ge 0},\qquad C(\mathbf{p})\in\{0,1\},\qquad R(\mathbf{p})\in[0,1] \]</div>
+    <div class="exp">说人话：四个场全挂在同一张手网格的手表面对应点上。P 是 21 个关节（网格 778 顶点）的位置；S 是「从这点朝最近物体表面的方向 d、以及还差多少距离 d」，像给每块皮肤配一支指向物体的箭头加一根量尺；C 就是「碰上了吗」的一位判断；R 是「压得有多重」的 0~1 读数。几何（P、S）先告诉你「快碰到了」，接触 C 说「现在碰上了」，响应 R 说「碰上之后变了多少」。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (2) · FeelFormer 的映射：四帧 RGB → 双手四场</div>
+    <div>\[ \left(\widehat{\mathbf{P}},\,\widehat{\mathbf{S}},\,\widehat{\mathbf{C}},\,\widehat{\mathbf{R}}\right)=\mathcal{F}_{\theta}\!\left(I_{t-3},I_{t-2},I_{t-1},I_t;\,K\right),\qquad \widehat{\mathbf{S}}(\mathbf{p})=\bigl(\hat{\mathbf{d}}(\mathbf{p}),\hat{d}(\mathbf{p})\bigr) \]</div>
+    <div class="exp">说人话：模型一次吃 4 帧连续画面（给一点时序，才看得出「正在靠近」还是「正在离开」），相机内参 K 可选（有就经校准 MLP 注入）；主干是 V-JEPA 2.1 ViT-B/16 加共享时序注意力，后头分成几何解码器（输出 P、S）与表面解码器（输出 C、R），左右手一起出。同一个编码器同时读四个场，这是「几何帮触觉、触觉校正几何」能在特征层发生的前提。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (3) · 总训练目标：原生监督 + 等变 + 辅助 + 分区对比</div>
+    <div>\[ \mathcal{L}=\mathcal{L}_{\mathrm{native}}+0.05\,\mathcal{L}_{\mathrm{eq}}+0.10\,\mathcal{L}_{\mathrm{aux}}+\beta\,\mathcal{L}_{\mathrm{contrast}},\qquad \beta:0\to 0.05\ (\text{前 }1000\text{ 步线性爬升}) \]</div>
+    <div class="exp">说人话：L_native 是各数据源对自己观测得到的场做的原生监督（只算看见的部分）；L_eq 是等变损失——把输出搬到变换后的坐标系里，要求与「先变换再输出」一致，逼模型懂坐标变换；L_aux 是第二视图（配对视图）的辅助监督；L_contrast 是下面那个分区对比项。权重 0.05 / 0.10 / β 直接来自项目页的公示公式，功能是让配对视图与对比学习只当「加分项」，不压过原生监督。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (4) · 分区对比学习（按原文描述整理的形式化表达，非原文照抄）</div>
+    <div>\[ \mathcal{L}_{\mathrm{contrast}}=-\sum_{r\in\mathcal{R}}\ \sum_{k\in\mathcal{K}_r}\log\frac{\exp\!\left(\mathrm{sim}(\mathbf{z}_k,\mathbf{z}_{k^+})/\tau\right)}{\exp\!\left(\mathrm{sim}(\mathbf{z}_k,\mathbf{z}_{k^+})/\tau\right)+\sum_{n\in\mathcal{N}_k}\exp\!\left(\mathrm{sim}(\mathbf{z}_k,\mathbf{z}_{n})/\tau\right)} \]</div>
+    <div class="exp">说人话：把每只手分成 16 个解剖区域 r（掌、四指三节、指根等）。对区域内某个顶点的特征 z：正样本 k⁺ 是「同一区域、同一接触状态」在配对视图里（或别的录制里）的对应点；负样本 N 是「别的录制里同一区域、但状态相反（碰 vs 没碰）」的点。这样一个区域的特征被拉成两簇：碰到的一簇、没碰到的一簇，且跨裸手 / 手套、跨录制都认得出——这就是「只看几何与状态、不认手套纹理」在损失函数上的落点。区域内有效顶点太少（<4 或覆盖率不足）不计入，避免噪声标签污染。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (5) · 评测口径（按论文表注整理的形式化表达，非原文照抄）</div>
+    <div>\[ \mathrm{cIoU}=\frac{\sum_{\mathbf{p}\in\mathcal{V}}C(\mathbf{p})\,\widehat{C}(\mathbf{p})}{\sum_{\mathbf{p}\in\mathcal{V}}\max\!\bigl(C(\mathbf{p}),\widehat{C}(\mathbf{p})\bigr)},\qquad \mathrm{vIoU}=\frac{\sum_{t,\mathbf{p}}\min\!\bigl(R_t(\mathbf{p}),\widehat{R}_t(\mathbf{p})\bigr)}{\sum_{t,\mathbf{p}}\max\!\bigl(R_t(\mathbf{p}),\widehat{R}_t(\mathbf{p})\bigr)} \]</div>
+    <div class="exp">说人话：cIoU 是接触顶点集合的交并比——预测碰上的点与真值碰上的点重合多少，只在「被观测到的顶点」上算；vIoU 把相对响应看成沿时间与顶点铺开的体积（每点 0~1 的高度），算预测体积与真值体积的交并比。两者都只统计观测到的顶点，避免拿没传感器的掌背当 0 分。看结果表时要注意：接触响应阈值 0.5 会作为响应输出的门，接触预测错了响应也谈不上准。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把「触觉标注」从奢侈品做成可扩量流水线，但响应预测还远不够准</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>接口设计比模型更值钱</b>：姿态、离物距离与方向、是否接触、压得较重四件事定义在同一张手网格上，任何下游任务（重定向、奖励、接触规划）都能直接按顶点取值，不用各自另起炉灶。第二，<b>裸手 ↔ 手套双向配对是这类数据的通用解法</b>：触觉标签天生只存在于戴设备的画面，配对 + 分区对比把「设备外观」从信号里剥掉——裸手编辑画面响应 cIoU 从 16.16 提到 25.20，说明迁移确实发生。第三，<b>规模与真值分开算账</b>：14 个公开数据集共 3165 万帧、293 小时做训练底盘，另用两套自建系统（动捕 128 万帧 + 触觉手套 132 万帧）做独立真值集，再用模型自动标出约 2000 小时——「小真值 + 大自动标注」的分工很清楚。第四，<b>下游验证到真机</b>：同样的 1000 步微调下，先在这些标注上预训练能同时改善真实灵巧手的手姿与触觉响应预测，不是只报离线指标。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>触觉响应预测的绝对值仍很低。</b>即便最好的 FeelFormer-Full，在 AoE 留出集上响应 vIoU 只有 12.57%，区域 cIoU 在 ID 域内 25.57%、留出域外 19.15%；论文自己也在表里并列了 MAE 0.0187~0.0584，说明「压得多重」目前只是粗粒度相对量，不足以直接当力反馈真值。</li>
+    <li><b>戴手套时手腕位置误差反而变差。</b>表 II 里 FeelFormer-Full 在 HumanTouch 上手腕误差 89.10 mm，比 FeelFormer-Naive 的 74.19 mm 差 14.91 mm——加入配对与对比把局部关节和触觉做上去的同时牺牲了手腕的绝对位置，下游若依赖手腕定位需要重新权衡变体（论文本身把 Full 与 Naive 的取舍放在表里，没有两头都赢）。</li>
+    <li><b>表面交互场（SIF）明显弱于专用基线。</b>AoE 集 SIF EPE：Full 93.76 mm，而 SIF-R50 专用模型只有 39.79 mm；说明「把几何与触觉塞进一个模型」时几何精度打了折扣，S 场目前更适合当辅助监督而不是精确的接近度量。</li>
+    <li><b>触觉真值本身依赖手套。</b>132 万帧触觉真值全部来自戴手套采集，手套自身的力传递、标定与传感器分布决定标签上限；「相对响应 0~1」也是归一化后的相对量，跨手套换设备需要重新校准。</li>
+    <li><b>表面交互场假设物体表面可重建且为刚体。</b>SIF 是「到最近物体表面的方向与距离」，依赖高精度几何系统给出的物体表面；物体变形、手被完全遮挡、场景点云缺失时会失真，论文未展开软体与极端遮挡。</li>
+    <li><b>迁移实验规模有限。</b>下游只做了 1000 步微调与若干灵巧手上的预测任务（SharpaDex 620 回合 / Xp-Teleop 106 段 / MedTac 168 回合），没有端到端策略训练成功率的对比；「标注对抓取策略有多值」还需实证。</li>
+    <li><b>结果来自论文与项目页自报，未独立复现。</b>训练成本 308,256 步（多组变体）、依赖 V-JEPA 2.1 主干与两套自建真值系统，第三方复现代价高；第 (4)(5) 式是按文字描述整理的形式化表达，非原文公式照抄。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在搭「人类视频 → 灵巧手监督」的数据管线，这篇可以当检查表：一是<b>先看要不要触觉层</b>——只做位置跟踪，几何就够；要教接触时刻与力度，就按 EHI 四场补标注；二是<b>照搬配对思路</b>——只要某种监督只能靠穿戴设备采集，就设计裸手 / 设备双向配对与分区对比，否则模型只会认设备；三是<b>指标分层看</b>——接触 AUROC 与 cIoU、响应 vIoU、SIF EPE 分开看，别只看综合分；四是<b>先小规模验真机</b>——在自有灵巧手上用 1000 步微调比一比「有 / 无预训练」，确认迁移有效再扩大自动标注量。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Touch-AoE: Joint Tactile and Geometric Modeling of Egocentric Hand Manipulation》· 方向：数采 · arXiv 2612.37032 · 论文发布 2026-12-22</footer>
+</div>
+</body>
+</html>
