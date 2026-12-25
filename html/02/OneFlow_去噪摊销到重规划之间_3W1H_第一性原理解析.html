@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜OneFlow：把去噪摊到重规划之间，一次前向生成动作块</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>OneFlow：把去噪摊到重规划之间，一次前向生成动作块<span class="sub">流匹配策略的延迟在迭代去噪 · 去噪摊销到重规划步 · N 个不同噪声水平的动作块并行一次前向 · 流式对齐补齐新时域 · 局部固定端点 + 闭式权重矩阵重建 · 训练无关、模型无关 · OneFlow+ 引擎把加速从 1.9–4.9× 推到 10.3–30.3×</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-22 · arXiv 2612.37079</div>
+    <div><b>关键词</b> 模型性能 · 流匹配 · 扩散策略 · 动作生成延迟 · 并行去噪 · 滚动时域 · 流式对齐 · CUDA graphs · GR00T · RoboTwin · 测试时计算</div>
+    <div><b>一句话</b> 把「同一次前向内串行 N 步去噪」改成「跨 N 个重规划步摊销」：每步用一次前向并行评估 N 个处于不同噪声水平的候选块，再按闭式权重矩阵重建各块，训练无关地达到多步质量；配合执行引擎，端到端动作生成加速 1.9–4.9×（纯算法）到 10.3–30.3×（带引擎）</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>流匹配策略的动作质量靠多步迭代去噪，但步数就是延迟：真机动态任务里几十毫秒的差距决定能不能接住一个球。已有三条路——少步求解器、蒸馏、特征缓存——要么牺牲质量、要么要重训、要么加速有限。OneFlow 换了个角度：去噪不必在同一次前向里串行做完，可以摊到相邻的重规划步之间。它让 N 个处于不同噪声水平的动作块每次前向一起算，用流式对齐补出新时域，再用闭式权重一次性重建各块。不改权重、训练无关，一次前向换到多步质量；加执行引擎，延迟降 10.3–30.3 倍。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一个训练无关的「滚动并行去噪」框架，加一套把加速落到工程的执行引擎</h2>
+  <p>OneFlow（arXiv 2612.37079，v1 提交 2026-12-22，清华大学与 Velabot AI）要解决的是流匹配 / 扩散策略在闭环执行中的延迟问题。现有方法分三类：<b>求解器类</b>（如 ParaSolver，用自适应积分少走几步，但少步区间的离散化误差掉任务性能）、<b>蒸馏类</b>（Consistency Policy、One-step Diffusion Policy，要针对策略重新训练且优化不稳定）、<b>缓存类</b>（ActionCache 等复用中间特征，激进的近似限制可达加速比）。论文的问题句是：有没有一种免费午餐，能保留任意预训练流策略的多步质量、同时只付单步延迟？</p>
+  <table>
+    <tr><th>要素</th><th>原文内容</th><th>意义</th></tr>
+    <tr><td>核心思想</td><td>把序列去噪在重规划步之间摊销：每次前向并行推进连续 N 个动作块（各处于不同噪声时间 t_i）</td><td>依赖关系从「垂直」变「对角」：前向内并行、跨步串行</td></tr>
+    <tr><td>前提</td><td>滚动时域执行：每步执行块的前 E 个动作后重规划，相邻块有 H−E 个控制步重叠</td><td>重叠区就是可复用的「中间态」</td></tr>
+    <tr><td>训练需求</td><td>无：预训练策略不改架构、不改权重；每步选块后只输入单一噪声水平</td><td>与训练分布一致，模型感觉不到自己在被并行</td></tr>
+    <tr><td>每步计算</td><td>初始化（k=0）后 NFE=1：一次前向评估 N 个候选</td><td>理论吞吐 N 倍，但需正确重建</td></tr>
+    <tr><td>系统引擎</td><td>OneFlow+：CUDA graphs、观测共享计算、算子融合、kernel 自动调优</td><td>算法之外再省一个数量级</td></tr>
+    <tr><td>测试对象</td><td>流匹配 MLP 策略（RoboMimic）、VLA：Xiaomi Robotics 0、GR00T N1.7（SimplerEnv）、世界动作模型 Fast-WAM / OpenWAM（RoboTwin 2.0 50 任务）</td><td>覆盖策略 / VLA / WAM 三类</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">OneFlow 的立场是<b>「去噪的串行性可以被时间摊销，不必被计算压缩」</b>：不是想办法少算，而是把「算过的中间块」保留下来反复用，每次只用最新的观测去校正它们，于是每一步只进行一次前向，却拥有一个含 N 个噪声阶段的多步流水线。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「去噪步数即延迟」推到「重建比更新更重要」</h2>
+
+  <h3>公理一：流策略的质量来自多步去噪，而串行依赖让它没法在一次前向里压缩</h3>
+  <p>离散化的 Euler 采样是 X_{i+1} = X_i + h_i·v(X_i, t_i, o)：每一步都要等上一步的结果，所以 N 步就是 N 次前向。求解器想少走几步、蒸馏想把 N 步并成 1 步，都在「质量与延迟」之间硬碰；而滚动执行本身就带着 H−E 步的重叠——同一段动作时域会被连续几次重规划看到。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">既然重叠区里的动作已经被上一步算过，就该<b>把「已算出的中间态」当资产保留</b>，而不是每步从噪声重新开始。</div></div>
+
+  <h3>公理二：每个候选块只需保持「单一噪声水平」，就能原样喂给预训练策略</h3>
+  <p>并行采样器（ParaDiGMS、ParaSolver、RTI-DP）之所以要多次前向，是因为它们让同一个样本在时间维上做迭代精化；OneFlow 反过来给每个块固定一个噪声水平——第 i 个块永远停在 t_i，块与块之间构成一条时间网格。于是模型输入仍落在它的训练分布里，不需要改架构、也不需要微调。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">想让并行化不改模型，必须<b>让每个样本的输入分布保持合法</b>（单一噪声水平），而不是让模型去适应混合噪声。</div></div>
+
+  <h3>公理三：保留的块讲的还是旧观测——不更新它们，误差会一直累积</h3>
+  <p>滚动复用带来一个隐患：上一重规划步算出的块对应观测 o_{k-1}，而现在已经是 o_k。如果只把候选块直接往下推（或只更新最终输出端点），中间块就带着过期信息进入下一轮。论文的消融把这条钉得很死：去掉 parallel reconstruction，Google Robot 上 VM 成功率从 89.24% 崩到 6.65%、VA 从 75.87% 崩到 8.67%；「只保留源与端点状态」则让 VA 从 75.9% 掉到 29.0%。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">缓存复用的成败不在「省了多少算」，而在<b>有没有用最新观测重估中间态</b>；否则流水线只会把旧误差往下游传。</div></div>
+
+  <h3>公理四：把端点一次算完、再用闭式权重重建，才能既有更新又只有一次前向</h3>
+  <p>若对每个块分别做一次 Euler 更新（X_{i+1} = C_i + h_i·V_i），会从各自的对齐状态出发，观测修正传不到后面的块上去。OneFlow 用「局部固定端点近似」：先用一次前向算出所有候选端点 D_i = C_i + r_i·V_i（r_i 为剩余去噪时间），再固定这些端点、把第 i 块朝它所对应的端点按比例推进；因为比例系数与更新矩阵只依赖去噪时间网格，可以预计算成下三角矩阵，重建所有块就是一次矩阵乘法。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">并行重建要成真，必须找到一个<b>可闭式展开的递归</b>（这里是把 α_i = r_{i+1}/r_i 连乘写成权重矩阵）；否则「更准的串行更新」和「一次前向」只能二选一。</div></div>
+
+  <h3>公理五：算法只拿到 1.9–4.9×，剩下的一个数量级在系统层</h3>
+  <p>实例里 OneFlow 纯算法只比原生实现快 1.88–4.88 倍；加上引擎（把计算图捕获成 CUDA graphs 重放、每个重规划步只编码一次观测特征并在 N 个块间共享、相邻算子融合、按负载自动调优 kernel）后变成 10.34–30.30 倍。也就是说：并行使单次前向的算力更密集，但真正的延迟还被 kernel launch、观测编码重复、CPU-GPU 数据搬运吃掉。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">做机器人策略的低延迟，算法侧的「少算」与系统侧的「不空转」必须一起做；只测算法层加速比会低估可达到的实时性上限。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：初始化 → 流式对齐 → 并行重建 → 执行引擎</h2>
+
+  <h3>1. 原生初始化（k=0）</h3>
+  <p>第 0 个重规划步仍按原生方式串行去噪 N 步，把一路上的 X_0（纯噪源）、X_1…X_{N-1}（中间块）与 X_N（去噪结果）全部保留，构成滚动状态 X_k = {X_i^k}_{i=0..N}。这一步是流水线的预热——不预热就没有不同噪声阶段的中间块可用。</p>
+
+  <h3>2. 流式对齐（流：Streaming Alignment）</h3>
+  <ul>
+    <li><b>平移源</b>：上一步执行了前 E 个动作，于是把剩余 H−E 个动作向量连同它们对应的源 Z_{k-1} = X_0^{k-1} 一起往前平移，尾部补新采样的噪声 ε_k（长度为 E）。</li>
+    <li><b>扩展各中间块</b>：保持每个块与其源的配对关系——用「块的最后一个位置减去按剩余时间缩放的源」得到残差 R，把残差铺到新位置上，再按同一个尺度 r_i 加入同一份新噪声 ε_k。所有块共用同一个 ε_k，这样源块 C_0 正好等于平移后的 Z_k。</li>
+  </ul>
+
+  <h3>3. 并行重建（Parallel Reconstruction）</h3>
+  <ol>
+    <li><b>一次前向</b>：把 N 个对齐候选 C_i 打包成一批，在最新观测 o_k 下算出速度 V_i = v_θ(C_i, t_i, o_k)，得到端点估计 D_i = C_i + r_i·V_i（i=0…N−1）。</li>
+    <li><b>闭式重建</b>：从 X_0' = C_0 出发，按 X_i' = b_i·C_0 + Σ_{j&lt;i} M_ij·D_j 重建全部块；其中源权重 b_i = r_i、矩阵 M_ij = h_j·r_i /(r_j·r_{j+1})（j<i<N），全部可预计算。因为 r_N = 0，最后一块自动等于 D_{N-1}——也就是说「执行的那一块」与独立更新一致，但<b>被重建的中间块把观测修正带到了后续重规划步</b>。</li>
+    <li><b>等价视角</b>：每个重建块都位于 C_0 与聚合端点 D̄_i 之间、在 o_k 下的线性流匹配路径上（权重和为 1，位置权重和为 t_i）；修正后的有效速度等于 V_i 减去「重建块与候选块之差除以剩余时间」。</li>
+    <li><b>适配其他调度</b>：对「下降噪声」型调度（Fast-WAM、OpenWAM）把 r_i 换成归一化尺度 σ_i/σ_0、端点改为 D_i = C_i − σ_i·V_i，α_i 用 σ_{i+1}/σ_i；动作 padding（如 XR0 的 8×32、GR00T 的 40×132、OpenWAM 的 32×20）只平移/扩展活跃时域，填充项保持不变。</li>
+  </ol>
+
+  <h3>4. OneFlow+ 执行引擎（四层）</h3>
+  <table>
+    <tr><th>层</th><th>做法</th><th>效果（原文分项）</th></tr>
+    <tr><td>Runtime</td><td>把计算图捕获为 CUDA graphs 重放、复用缓冲、精简 CPU–GPU 传输</td><td>XR0 12.17→3.66 ms、OpenWAM 57.95→20.63 ms</td></tr>
+    <tr><td>共享计算</td><td>只依赖去噪网格的量预计算；每个重规划步只算一次观测相关的条件特征</td><td>XR0 3.66→3.61 ms、OpenWAM 20.63→19.91 ms</td></tr>
+    <tr><td>I/O 优化</td><td>减少设备间数据搬运</td><td>XR0→2.02 ms、OpenWAM→16.80 ms</td></tr>
+    <tr><td>算子融合 + kernel 自动调优</td><td>融合批处理计算中的相邻算子，按工作负载自动调优</td><td>融合后 XR0 1.22 ms、OpenWAM 10.12 ms、Fast-WAM 16.81 ms；调优后 XR0 0.99 ms（25.3×）、OpenWAM 9.77 ms（11.4×）、Fast-WAM 16.62 ms（30.3×）</td></tr>
+  </table>
+
+  <h3>5. 结果：一次前向达到多步质量，延迟降低 1–1.5 个数量级</h3>
+  <table>
+    <tr><th>场景</th><th>结果（原文数字）</th><th>对照</th></tr>
+    <tr><td>流匹配策略（RoboMimic，state / RGB）</td><td>OneFlow 单次前向 61.3 / 64.7；OneFlow+ 61.1 / 65.1</td><td>原生 1 步 4.0 / 43.6；原生 10 步 53.2 / 61.2；ParaSolver 53.2 / 60.8；ParaDiGMS 52.4 / 60.8；SFP 24.4 / 54.0</td></tr>
+    <tr><td>VLA（SimplerEnv）</td><td>XR0：OneFlow 81.25 / OneFlow+ 79.19；GR00T N1.7：62.47 / 62.14</td><td>XR0 原生 5 步 72.03；GR00T 原生 4 步 59.87；ParaSolver / ParaDiGMS 单步在 GR00T 上掉到 23.35</td></tr>
+    <tr><td>世界动作模型（RoboTwin 2.0，50 任务）</td><td>Fast-WAM：OneFlow 90.98 / OneFlow+ 91.10；OpenWAM：88.33 / 87.45</td><td>同模型 1 步原生 40.81 / 48.38；10 步原生 89.39 / 82.13</td></tr>
+    <tr><td>测试时计算的收益</td><td>Fast-WAM 的 Handover 任务：N 从 1 增到 10，成功率 18%→88%，延迟几乎不变（119.3–126.2 ms）</td><td>「在单次前向内扩展测试时计算」的直接证据</td></tr>
+    <tr><td>跨策略加速（端到端）</td><td>OneFlow 1.88–4.88×；OneFlow+ 10.34–30.30×</td><td>XR0 25.05→0.99 ms；OpenWAM 111.73→9.77 ms；Fast-WAM 447.08→16.62 ms</td></tr>
+    <tr><td>真机动态操作（GR00T N1.7 + RTX 4090，每任务 50 episodes）</td><td>OneFlow+：Hockey 66 / Bottle 72 / Conveyor 30 / Car 54，延迟 11.97 ms</td><td>原生：66 / 18 / 0 / 12，46.99 ms；OneFlow 纯算法：34 / 44 / 22 / 24，27.98 ms</td></tr>
+    <tr><td>动作平滑性（FM 策略，RoboMimic）</td><td>块内动作变化 −15.3%、重规划边界跳变 −32.3%</td><td>相对 8 步原生，5 个任务均有改善</td></tr>
+  </table>
+  <div class="step"><div class="t">消融要点（同 checkpoint、一次前向，XR0 on Google Robot）</div><div class="d">完整 OneFlow：VM 89.24 / VA 75.87；去掉滚动流水线：42.22 / 28.95；去掉并行去噪（N 从 5 减到 1）：84.5 / 70.7；去掉流式对齐：84.13 / 62.24；去掉并行重建：6.65 / 8.67。<b>最关键的组件是并行重建</b>——它的缺失不是掉几个点，而是整条流水线失效。</div></div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：Euler 去噪、流式对齐、闭式重建（原文公式转写）</h2>
+  <p class="src">原文第 3 节与附录 A 给出这些公式；以下按原文表述转写，符号沿用原文：t_i 为去噪时间、r_i = 1 − t_i 为剩余时间、h_i = t_{i+1} − t_i、上标 k 为重规划步、下标 i 为噪声阶段。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 原生串行去噪与滚动状态（原文式 (1)(2)）</div>
+    <div>\[ X_{i+1}=X_i+h_i\,v_\theta(X_i,t_i,o),\qquad h_i=t_{i+1}-t_i;\qquad \mathcal{X}_k=\{\,X_i^k\,\}_{i=0}^{N} \]</div>
+    <div class="exp">说人话：第一式就是流匹配策略的标准 Euler 采样——从噪声出发，每一步沿速度场 v 走一小段 h_i，N 步后才拿到动作块 A = X_N，所以原生延迟随 N 线性增长。第二式是 OneFlow 的状态：每个重规划步 k 手里握着 N+1 个完整动作块，下标 i 表示它停在第 i 个噪声阶段（i=0 是纯噪声源、i=N 是已去噪的成品），下轮还要接着用。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 流式对齐：平移 + 补新噪声 (原文式 (3)(4)(5))</div>
+    <div>\[ Z_k = Z_{k-1}[E{:}H]\ \|\ \epsilon_k,\qquad R_{k-1,i}=X_i^{k-1}[H-1]-r_i\,Z_{k-1}[H-1] \]</div>
+    <div>\[ C_i^k = X_i^{k-1}[E{:}H]\ \|\ \big(\mathbf{1}_E\,R_{k-1,i}^{\top} + r_i\,\epsilon_k\big) \]</div>
+    <div class="exp">说人话：执行掉前 E 个动作后，剩下的 H−E 个动作还能用，于是把源块 Z 和每个中间块都往前平移 E 位（X[E:H] 就是留下那段）。空出来的 E 个新位置怎么填？不能随便补零——每个块要维持「它自己那个噪声水平」。所以先算残差 R：块在最后一位的值，减去「按剩余时间 r_i 缩放后的源值」，这个差就是该块相对源的「内容偏移」；把该偏移铺到新位置上，再加上尺度 r_i 的新噪声 ε_k。所有块共用同一份 ε_k，保证源块与平移后的源严格一致（C_0 = Z_k）。这一步全在 CPU/GPU 上逐元素完成，不花前向。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 并行重建：一次前向算端点，一次矩阵乘法重建全部块（原文式 (6)(7)(8) 与附录 A.2）</div>
+    <div>\[ V_i=v_\theta(C_i,t_i,o_k),\quad D_i=C_i+r_iV_i;\qquad X_i'=b_i Z+\sum_{j=0}^{N-1}\mathcal{M}_{ij}D_j \]</div>
+    <div>\[ b_i=r_i=1-t_i,\qquad \mathcal{M}_{ij}=\frac{h_j\,r_i}{r_j\,r_{j+1}}\ (0\le j&lt;i&lt;N),\qquad \mathcal{M}_{i,N-1}=\mathbf{1}\ (i=N) \]</div>
+    <div class="exp">说人话：第一行是「一次前向」的全部代价——把 N 个候选块拼成一批，用当前观测 o_k 算速度，再一步外推到各自终点 D_i（这一步近似假设端点不再随块状态变化，即「局部固定端点」）。第二行是重建：第 i 个块等于源乘一个权重、再加前面若干端点按矩阵 M 加权求和；权重有闭式解（源权重就是剩余时间 r_i，M 只由时间网格决定），所以可以事先算好一个下三角矩阵，每一步只做一次矩阵乘。妙处在于 r_N = 0 使最后一块恒等于 D_{N-1}（保证执行的动作正确），而中间块被「朝最新观测的端点」拉近了一截，把这步的修正如期传给下一步。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把「测试时计算」做成了滚动摊销，但预热、重叠假设与真机稳定性要留意</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>换了一个维度做加速</b>：不压缩 N 步去噪，而是把 N 个噪声阶段平行排布、跨重规划步流式推进——训练无关、模型无关，连预训练权重都不动，这是它相比蒸馏/求解器路线最大的优势（FM/VLA/WAM 三类模型都能套）。第二，<b>把「测试时计算」变成了可控旋钮</b>：Fast-WAM 的 Handover 任务里 N 从 1 到 10、成功率 18%→88%，而延迟基本不变；这意味着「多花算力换质量」在部署时可按需调，而不必重训一个更慢的模型。第三，<b>消融把每条设计的必要性说清楚了</b>：并行重建去掉后 VA 从 75.87 掉到 8.67，说明「用最新观测重估中间块」是命门；而流式对齐去掉只掉 13.6 个点——两者量级差得很远，读者据此知道哪一环最不能省。第四，<b>给出了系统层的完整账</b>：从 1.9× 到 30× 的四个层级优化（CUDA graphs、共享计算、I/O、融合+调优）各自贡献多少毫秒都有表，这对做真机部署的人比单看一个「30 倍」更有参考价值。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>第一条重规划步要「预热」：k=0 仍得原生串行跑 N 步。</b>也就是说启动瞬间还是慢的；在任务极短、或观测突变频繁需要重置流水线的场景，摊销窗口太短，收益会打折。原文也未量化预热对响应性（首步延迟）的影响。</li>
+    <li><b>依赖动作时域重叠（E &lt; H）与固定计算图。</b>若 E = H（不留重叠）就没东西可平移复用；OneFlow+ 的引擎要求张量形状固定，对 padding（XR0 8×32、GR00T 40×132、OpenWAM 32×20）与不同调度（上升时间 vs 下降噪声）都要逐一适配，换模型要重新实现。</li>
+    <li><b>真机上纯算法版本并不稳定。</b>GR00T N1.7 真机表里 OneFlow（无引擎）在 Hockey 上只有 34（原生 66），Bottle 44（原生 18）——同一算法在不同任务上一升一降；只有 OneFlow+ 才出现全面优势（66/72/30/54）。作者的解释方向是预热与流水线节拍，但这意味着实际部署要调 N、H、E 三个量，不保证一改就灵。</li>
+    <li><b>关键近似未在可读部分证明完。</b>并行重建依赖「局部固定端点近似」（把 D_i 视为不随块状态变化），原文在附录 A.2 用定点收敛性与三种并行更新的对比来支撑，但该附录在可读页面被截断，缺少定量误差界；数学上闭环稳定性主要靠实验而非定理。</li>
+    <li><b>论文数字有一处对不上，需注意。</b>原文摘要与第 4.2 节写「reducing latency to 9.77 ms for GR00T N1.7 and 16.62 ms for Fast-WAM」，但表 4 的数值对应关系是 9.77 ms 属 OpenWAM、16.62 ms 属 Fast-WAM（GR00T 对应 12.68 ms）；本文结果表按表 4 行数据取值并标出，引用时以表格为准。另外评测大多是仿真（LIBERO/RoboMimic/SimplerEnv/RoboTwin），真机只在 GR00T 上做了 4 个任务的 50 episodes。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你的策略是流匹配/扩散结构、且以滚动时域闭环执行，这条路线值得试，但按三步评估：①先量你自己的块重叠（E/H）与重规划频率——重叠越小、频次越高，摊销越划算；②再单独验证<b>并行重建</b>这一环：把 N 个候选块在最新观测下重估端点，看中间块是否真的比直接沿用旧块更准（这是原文消融里唯一不能省的组件）；③最后看系统账：单看算法加速只有 2–5 倍，要把延迟压到真机可用的十几毫秒量级，必须同时做计算图捕获、观测特征共享与算子融合——跳过系统层，就只剩一个「理论上更快」的方案。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Parallelizing Flows for One-Pass Action Generation》· arXiv 2612.37079 · v1 2026-12-22 · 模型性能方向</footer>
+</div>
+</body>
+</html>

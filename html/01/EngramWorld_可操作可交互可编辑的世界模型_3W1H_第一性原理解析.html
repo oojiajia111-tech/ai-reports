@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>忆生科技发布物理世界模型范式 EngramWorld：可操作、可交互、可编辑</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>忆生科技发布物理世界模型范式 EngramWorld：可操作、可交互、可编辑<span class="sub">可操作 · 可交互 · 可编辑三条硬标准 · CUPID 单图联合还原物体与相机 · SPOON 四视角全局编排 · STRUCTPARTS 部件级解耦 · Alchemy3D 1.23 秒改资产 · 一条从真实现场到仿真靶场的 Real-to-Sim 流水线</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-24</div>
+    <div><b>关键词</b> 世界模型 · Real-to-Sim · 仿真就绪资产 · 三维重建 · 部件级生成 · 可控三维编辑 · 关节动力学 · CUPID · SPOON · STRUCTPARTS · Alchemy3D</div>
+    <div><b>说明</b> 原文为忆生科技发布稿（厂商自评口径），文末附四篇论文 arXiv 号（2510.20776 / 2609.39590 / 2610.21850 / 2609.34271）与两项底层理论工作；第 4 节公式是按论文方法脉络重新整理的形式化表达，非原文照抄，作者未逐篇核对论文全文；无同行评审、无第三方复现</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>世界模型的竞争正在从「生成得像不像」转向「机器人能不能走进去用」。EngramWorld 把这句话拆成三条可验收的标准：可操作（一只苹果、一个碗都有独立身份与碰撞体）、可交互（带重力、摩擦与运动关节，推演动作后果）、可编辑（一句话换一把椅子，其余陈设纹丝不动）。它不是单一模型，而是四篇论文拼成的一条流水线：CUPID 从单图联合还原物体与相机，SPOON 把多个物体摆进同一个无漂移坐标系，STRUCTPARTS 拆出把手与抽屉，Alchemy3D 在 1.23 秒内改局部而不伤全局。本质是把三维资产从「给人看的画面」改造成「可以拿去仿真的结构化文件」。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一套「仿真就绪」的物理世界模型范式，加四篇支撑论文</h2>
+  <p>EngramWorld 是忆生科技 2026 年 12 月 24 日发布的物理世界模型范式。发布稿的立论很直白：现有世界模型「好看却不好用」——视频生成模型只懂二维像素规律、频发物理幻觉；传统三维生成把整个房间糊成一团「死网格」，机器人伸不进手、抓不起杯、拉不开抽屉。它给出的替代品是一句话：<b>世界模型不是给人看的风景画，而是供机器人走进去、抓起来、改得动的数字靶场</b>。</p>
+  <table>
+    <tr><th>标准</th><th>原文定义</th><th>对应做法</th></tr>
+    <tr><td><b>可操作</b> Actionable</td><td>场景解耦为独立物体，再拆出可动部件，每个对象带碰撞结构与物理属性</td><td>物体级 / 部件级身份；苹果按物理属性下落、与碗和桌面接触后稳定；可直接导入仿真器</td></tr>
+    <tr><td><b>可交互</b> Interactive</td><td>三维结构之上叠加物理属性与运动关节，行动前就能推演后果</td><td>物理交互与仿真导入：机器人在仿真餐厅开柜门、从柜内取物、桌面摆放</td></tr>
+    <tr><td><b>可编辑</b> Editable</td><td>物体级与部件级的受控编辑，改局部不伤全局</td><td>选中餐椅平移旋转；输入「把它换成一把红木官帽椅」只替换该物体，餐桌与陈设保持原布局</td></tr>
+  </table>
+  <table>
+    <tr><th>支撑论文</th><th>会议标注（原文口径）</th><th>解决的那一步</th><th>原文给出的关键数字</th></tr>
+    <tr><td><b>CUPID</b></td><td>CVPR 2026 Highlight</td><td>单图同时还原完整 3D 物体与拍摄相机视角，给物体标准坐标系（Canonical Pose）</td><td>Toys4K 重渲染 PSNR 30.05 dB；GSO 可见几何误差较 OpenLRM 降 51.3%；两基准六项指标第一</td></tr>
+    <tr><td><b>SPOON</b></td><td>ICLR 2027</td><td>无标定多视角下把多个独立生成的 3D 资产编排进同一全局空间（Guide–Route–Reconcile）</td><td>ARSG-110K / MIDI-3D-Front 四视角十项指标第一；场景布局 IoU 0.662，较强基线 MV-SAM3D 相对提升 13.2%</td></tr>
+    <tr><td><b>STRUCTPARTS</b></td><td>NeurIPS 2026</td><td>部件级解耦生成：细小部件保留局部高清尺度，同时锚定整物装配关系</td><td>约 3.6 万对象、8 张 H200 微调；PartObjaverse-Tiny 三项第一，部件几何距离 0.107（较 X-Part 降 6.1%）；推理期支持 Split / Merge</td></tr>
+    <tr><td><b>Alchemy3D</b></td><td>ICLR 2027</td><td>百万级数据驱动的局部三维编辑，覆盖添加/移除/替换/外观等七类操作</td><td>138 万对编辑样本；GEdit3D-Bench 编辑成功率 89.55%（最强基线 3DEditFormer 58.90%）；人评偏好 70.7%；Turbo 版单张 H200 平均 1.23 秒</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">发布稿真正的论点是<b>「世界模型的验收标准要换成工程指标」</b>：不看生成视频有多真，看它能不能拆成物体、绑上关节、改一个局部、导进仿真器并跑起来。四篇论文分别负责「形神兼备的单体」「无漂移的全局布局」「细到把手的部件」「不伤全局的编辑」。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「像素不懂物理」推到「可控编辑是数据引擎」</h2>
+
+  <h3>公理一：视频生成模型学的是像素规律，不是物理；机器人要的是能算的几何与物理量</h3>
+  <p>纯视频生成可以「看起来像」，但重力、摩擦、机械约束不在它的损失函数里，所以会出现物体凭空消失、穿模、动作后果与推演不符。EngramWorld 的做法是把表征退回到三维：几何、碰撞结构、质量/惯量、关节类型与轴，这些才是仿真器能读的输入。世界模型若不能给出这些量，对机器人来说只是插画。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">判断一个「具身世界模型」有没有用，先问它输出的是<b>像素</b>还是<b>可实例化的三维结构 + 物理属性</b>；只输出前者，策略没法在上面训练。</div></div>
+
+  <h3>公理二：整场糊成一块「死网格」，机器人在语义上不知道动作作用于谁</h3>
+  <p>机器人要抓的是一只杯子，不是一个房间。EngramWorld 要求场景解耦成独立物体对象，并进一步拆出可动部件——同一张餐桌上，苹果、玻璃杯、餐具各自带独立碰撞体与物理属性。这决定了后续抓取、搬运、摆放的位置与可操作区域，也决定了仿真里「谁会被撞、谁会挡路」。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">场景表示的最小单位不是<b>点云或网格</b>，而是<b>带身份的物体与部件</b>；没有身份，就没有交互，也没有编辑。</div></div>
+
+  <h3>公理三：单视角重建天生缺背面，而纯三维生成丢视角——两者必须联合建模</h3>
+  <p>CUPID 的出发点是这一对结构性矛盾：忠实于画面的重建没有背面，能生成背面的三维模型又和原图对不上。它把「三维对象」和「拍摄视角」放进同一次生成：先生成粗几何与像素对应反解相机参数，再把原图语义与纹理投回三维空间细化。顺带得到的收益是标准坐标系（Canonical Pose），这是机器人通用抓取策略能复用同一物体资产的前提。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">单图资产能不能进机器人管线，看它是否完成了<b>「相机位姿 + 物体规范坐标系」的联合求解</b>，而不只是网格好看。</div></div>
+
+  <h3>公理四：多物体的难点不是单个物体精度，而是把独立生成的资产放进同一坐标系不漂移</h3>
+  <p>每张多视角照片单独生成的物体，尺度和摆放位置很难统一；遮挡又让某些视图不完整。SPOON 用三步机制拆这个题：先用几何引导做对齐（Guide），再筛出高完整度的可靠视图（Route），最后对相机与物体做联合校正（Reconcile）。四视角评测里场景布局重合度 IoU 达 0.662 是对这步的量化。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">从「单个资产」到「一个可仿真的场景」，瓶颈在<b>联合校准</b>；只堆单物体生成质量，场景级误差会成倍放大。</div></div>
+
+  <h3>公理五：策略泛化最烧钱的是重复搭场景，所以「可控编辑」才是真正的数据引擎</h3>
+  <p>发布稿把训练泛化的成本点说得很直接：为测试不同把手、材质与干扰物反复搭新场景。如果改一把椅子要重做整个场景，数据规模就被人工成本卡死；Alchemy3D 把「改什么」与「保留什么」塞进同一个生成过程，使一份场景能裂变成 N 个训练场。1.23 秒的单资产编辑耗时，决定了这条路能不能跑到分钟级高通量衍生。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">世界模型对训练数据的价值，不取决于能生成多少新场景，而取决于<b>能对已有场景做多少次「局部可控改动」</b>——这直接决定域随机化的成本曲线。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：一条四段流水线 + 一层工程接口</h2>
+
+  <h3>1. 场景还原：CUPID 与 SPOON（把现场搬进数字世界）</h3>
+  <ul>
+    <li><b>CUPID（单图 → 完整物体 + 相机）</b>：联合建模三维对象与拍摄视角；先生成粗几何与像素对应关系反解相机参数，再把原图语义与纹理投射回三维空间细化；输出带 Canonical Pose 的物体。原文给的结果：Toys4K 重渲染 PSNR 30.05 dB，GSO 可见几何误差较 OpenLRM 降 51.3%，两基准六项指标全面最优。</li>
+    <li><b>SPOON（多视角 → 连贯布局）</b>：Guide（几何引导对齐）→ Route（筛选高完整度可靠视图）→ Reconcile（相机与物体联合校正），把独立生成的 3D 资产编排进连贯无漂移的全局空间；ARSG-110K 与 MIDI-3D-Front 四视角评测十项指标第一，布局 IoU 0.662，较 MV-SAM3D 相对提升 13.2%。</li>
+  </ul>
+
+  <h3>2. 部件解耦：STRUCTPARTS（把把手与抽屉从整物里拆出来）</h3>
+  <p>难点是小部件与整物的尺度悬殊：整物生成会丢细节，孤立生成会破坏装配关系。它的做法是让同一部件同时在「局部高清尺度」与「全局装配尺度」上协同计算——为细小部件建局部坐标保细节，再用交替注意力锚定整物装配关系。推理阶段原生支持 <b>Split（拆分）与 Merge（合并）</b>，可以按任务需要随时调部件粒度。原文给的数据：约 3.6 万对象、8 张 H200 微调；PartObjaverse-Tiny 三项指标登顶，部件几何距离降到 0.107（较 X-Part 降 6.1%）。</p>
+
+  <h3>3. 可控编辑：Alchemy3D（改局部，不伤全局）</h3>
+  <p>把「改什么」和「保留什么」放进同一生成过程，在结构、几何、材质每一阶段持续锚定源资产特征，覆盖添加、移除、替换与外观修改等七类操作。训练数据是团队自建的 <b>Alchemy3D-1M</b>（138 万对编辑样本）。结果：GEdit3D-Bench 多模态编辑成功率 89.55%，高于最强基线 3DEditFormer 的 58.90%（原文表述为领先 30.65 个百分点）；人评偏好率 70.7%；Turbo 版在单张 H200 上平均 1.23 秒。</p>
+
+  <h3>4. 工程封装：把上面三段接到仿真器上</h3>
+  <table>
+    <tr><th>环节</th><th>输入</th><th>输出</th><th>验收点</th></tr>
+    <tr><td>还原</td><td>单图 / 多视角照片</td><td>带规范坐标系的物体网格</td><td>重渲染一致性、可见几何误差</td></tr>
+    <tr><td>编排</td><td>多个独立物体</td><td>同一坐标系下的连贯场景</td><td>布局 IoU、无漂移</td></tr>
+    <tr><td>解耦</td><td>整物</td><td>部件级网格 + 装配关系</td><td>部件几何距离、可 Split/Merge</td></tr>
+    <tr><td>绑定物理</td><td>部件网格</td><td>物理属性、关节动力学、碰撞体、仿真接口</td><td>能否导入仿真器并跑开门/取放</td></tr>
+    <tr><td>编辑衍生</td><td>已就绪场景</td><td>换物、加减件、改材质后的新场景</td><td>成功率、人评偏好、单次耗时</td></tr>
+  </table>
+  <p class="src">注：发布稿把「物理属性、关节动力学与仿真引擎接口」归为 EngramWorld 工程体系，未给出对应论文编号或量化指标；四篇论文分别对应还原、编排、解耦、编辑四步。</p>
+  <div class="step"><div class="t">技术底盘</div><div class="d">发布稿把这条线接到团队更底层的理论上：MCR²（最大编码率缩减）回答高维物理信息如何压成紧凑有区分力的结构化表征，CRATE（白盒 Transformer）把优化过程展开为可解释计算。属叙事性归因，未给出与 EngramWorld 各组件的消融对照。</div></div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：联合重建、场景编排、局部编辑（按论文方法脉络整理的形式化表达，非原文照抄）</h2>
+  <p class="src">原文是发布稿，不含编号公式，只给结果数字与机制描述；以下三式按原文描述的四个工作的方法脉络整理，用于把「可操作/可交互/可编辑」写成可优化的目标，属形式化整理，非原文照抄，不可当作论文公式引用。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 单图联合重建：把物体与相机一起解（形式化整理，非原文照抄）</div>
+    <div>\[ (\hat{\Theta},\hat{T}) = \arg\min_{\Theta,\,T\in SE(3)} \; \mathcal{L}_{\text{render}}\big(\pi(T,\Theta);\,I\big) + \lambda_g\,\mathcal{L}_{\text{geo}}(\Theta) + \lambda_s\,\mathcal{L}_{\text{scale}}(\hat{\Theta}) \]</div>
+    <div class="exp">说人话：同时求物体形状 Θ 和拍照时的相机位姿 T，让「按 T 把 Θ 投影出来、重新渲染」的画面尽量等于输入那张图（第一项），再用几何项约束看不见的背面别乱长（第二项）、尺度项把物体拉回统一量纲（第三项）。之所以要联合求解，是因为只求形状会把视角误差算进几何里，只求视角又补不出背面。做出来之后物体有标准坐标系，下游抓取策略换场景不用重新学朝向。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 场景编排：多物体与相机的全局一致性（形式化整理，非原文照抄）</div>
+    <div>\[ \min_{\{T_i\},\,\{T^{c}_{j}\}} \sum_{j}\sum_{i\in\mathcal{V}_j} \rho\Big(\big\|\, \pi\big(T^{c}_{j},\, T_i,\, \mathcal{G}_i\big) - \mathcal{O}_{j,i} \,\big\|\Big),\qquad \mathrm{IoU}=\frac{\mathrm{Vol}(\mathcal{B}\cap\mathcal{B}^{*})}{\mathrm{Vol}(\mathcal{B}\cup\mathcal{B}^{*})} \]</div>
+    <div class="exp">说人话：每个物体有自己的摆位 T_i，每张照片有相机位姿 T_j^c；把物体按相机位姿投到第 j 张图上，应和那帧里看到的轮廓 O 重合，残差用稳健函数 ρ 汇总。Guide 先给初始对齐、Route 只留完整度高的可靠视图、Reconcile 再把相机和物体一起微调，就是为了让这个和尽量小且不漂移。右边的 IoU 是验收指标：生成的三维包围盒 B 与真值 B* 的体积重合度，原文报 0.662（越高越好）。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 局部可控编辑：改目标、保其余（形式化整理，非原文照抄）</div>
+    <div>\[ \min_{\mathcal{A}'}\;\; \mathcal{L}_{\text{edit}}\big(\mathcal{A}',\,\mathcal{A}^{\text{tgt}};\,\Omega\big) + \lambda\,\mathcal{L}_{\text{keep}}\big(\mathcal{A}',\,\mathcal{A};\,\bar{\Omega}\big),\qquad \mathrm{SR}=\frac{1}{N}\sum_{k=1}^{N}\mathbf{1}\big[\text{judge}(\mathcal{A}'_k,\mathcal{A}^{\text{tgt}}_k)=1\big] \]</div>
+    <div class="exp">说人话：Ω 是被指定的编辑区域（要从场景里换掉的那把椅子），Ω̄ 是其余全部内容（餐桌、地面、墙）。第一项要求区域里改得像指令要求的样子，第二项要求区域外尽量不动——这就是发布稿说的「改局部不伤全局」。右式是他们的验收口径：由多模态模型当裁判判断编辑是否成功，成功率 SR 原文报 89.55%（对照最强基线 58.90%）。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：标准提得准，但是厂商发布稿，四篇论文的「Highlight」与排名需自行核对</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>把世界模型的验收标准从「生成质量」改成三条工程可测的能力</b>——可操作、可交互、可编辑，这三条能直接转成检查表：有独立物体与部件身份吗？带关节与物理属性、能导进仿真器吗？能局部替换而不动其余吗？第二，<b>它指出了一个被忽视的粒度问题</b>：几何分解与运动学分解不必同粒度——抽屉由多个可见部件构成，却可以作为一个刚体连杆运动，而小锁扣才是独立连杆。这条洞见对 real-to-sim 资产建库很实用。第三，<b>给的数字可对照</b>：Toys4K PSNR 30.05 dB、布局 IoU 0.662、部件几何距离 0.107、编辑成功率 89.55% 对 58.90%、单张 H200 1.23 秒，至少能当基线参考。第四，<b>它承认「可编辑」是数据引擎而非炫技</b>：把域随机化从「重搭场景」变成「就地改一个物体」，这是降低仿真训练边际成本的正路。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>这是厂商发布稿，属自评口径，无同行评审、无第三方复现。</b>EngramWorld 作为「范式」没有任何独立评测：没有对外报告端到端成功率（比如生成场景后训练策略真机提升多少），没有与 Cosmos、World Labs 等方案的对照实验，也没有算力与工时成本。发布会式的表述（「直击行业分水岭」「彻底升级」）不能当作结论。</li>
+    <li><b>「CVPR 2026 Highlight / ICLR 2027 / NeurIPS 2026」是发布稿自述的录用状态</b>，且 2027 年的会议标注在时间上属预印本阶段；本文未逐篇核对论文全文与评审结果，引用前应自行查 arXiv 版本（2510.20776 / 2609.39590 / 2610.21850 / 2609.34271）。</li>
+    <li><b>四个数字各来自不同论文、不同基准，不能拼成一个「EngramWorld 整体性能」。</b>PSNR 来自单物体重建、IoU 来自多视角布局、几何距离来自部件生成、成功率来自三维编辑，基准互不相同；把它们并列只能说明「每一步都有各自的证据」，不能说明「整条流水线串起来还能保持」。发布稿也没给串联后的误差累积数据。</li>
+    <li><b>演示以单例视频为主，缺少规模化证据。</b>苹果下落、开柜门、换官帽椅都是单场景演示，没有批量成功率、失败模式统计、编辑后物理属性是否仍正确（例如换完椅子后质量与关节参数是否重算）的说明；「可交互」目前只演示了几段脚本化动作，不等于策略能在上面学到技能。</li>
+    <li><b>第 4 节三组公式是按方法脉络整理的形式化表达，不是原文公式。</b>原文未给损失函数；式中的渲染损失、几何项、编辑判别器等具体形式本文作者自拟，只用来说明「这三条标准各自在优化什么」，不可作为论文定义引用。另外这是<b>三维生成与世界模型方向</b>的技术发布，不是 VLA 策略方法：它对本项目的价值在于为具身训练提供仿真场景与资产，但仿真资产能不能等价替代真机数据，发布稿没有回答。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当作一张「real-to-sim 资产流水线」的路线图：先看目标资产经历还原→编排→解耦→绑物理→编辑五步中哪一步是瓶颈；再看每一步对应的论文与指标（PSNR / IoU / 部件距离 / 编辑成功率）是否与自己的数据分布匹配；最后自己补上发布稿没做的那件事——<b>串联后的端到端验证</b>：用生成的场景训练一个策略，在真机上测成功率，比任何单点指标都更能说明这条路值不值得走。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《忆生科技发布物理世界模型范式 EngramWorld：可操作、可交互、可编辑》· 公众号 human five · 2026-12-24 · 厂商发布稿，第 4 节公式为形式化整理</footer>
+</div>
+</body>
+</html>

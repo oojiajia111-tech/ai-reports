@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜From Parts to Sim：先拆部件再绑连杆，自回归生成仿真就绪的关节资产</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>From Parts to Sim：先拆部件再绑连杆，自回归生成仿真就绪的关节资产<span class="sub">几何粒度与运动学粒度解耦 · 细粒度部件 → 刚性连杆 → 关节运动链 · 因果 VQ-VAE 部件几何 · Mobility-PhyX 与 43 万 + 3 万异构联合训练 · token 家族均衡损失 · 直接导出 USD / URDF 并用生成资产微调 π0.5 迁到真机</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-23 · arXiv 2612.39800</div>
+    <div><b>关键词</b> 训练数据 · 仿真就绪资产 · 关节物体生成 · 部件级生成 · 运动学树 · 物理属性 · VLM 标注 · Isaac Sim · sim-to-real · π0.5</div>
+    <div><b>一句话</b> 把仿真就绪资产写成「布局 → 连杆 → 关节」的自回归 token 序列：细粒度部件只管几何，刚性连杆管运动，关节管类型/轴/限位与阻尼刚度；配 Mobility-PhyX 数据管线与 token 家族均衡损失，PartNet-Mobility 上几何与关节精度全面领先，资产可直接导出 USD/URDF 并用于微调策略、迁移真机</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>仿真里最贵的不是算力，是资产：一个能进物理引擎的关节物体，要同时有几何、部件归属、刚体连杆、关节类型与轴、质量惯量、关节阻尼与刚度。现有生成方法要么先整体后来猜关节，要么把几何粒度与运动学粒度绑在一起（细节一多结构就爆炸）。From Parts to Sim 把两件事拆开：细粒度部件只负责几何，刚性连杆负责运动，关节负责运动学与物理；再按「布局 → 连杆 → 关节」的自回归序列生成，导出即可加载。配 43 万 part-aware 与 3 万 sim-ready 联合训练，几何与关节精度大幅领先，生成的资产还能拿去微调 π0.5 并迁到真机。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：用一条结构化自回归序列，从图像/文本直接生成「可实例化」的关节资产</h2>
+  <p>From Parts to Sim（arXiv 2612.39800，v1 提交 2026-12-23，复旦、上海人工智能实验室、同济、中科大、港大、上交、浙大、上海创智学院等）要解决的是<b>仿真资产的制造</b>问题：现有生成式 3D 资产大多是静态模型，进不了物理模拟，也就没法用于具身学习。它把「仿真就绪」定义成六件事齐全——几何形状与外观；哪些部件共享同一刚体运动；刚性连杆如何连成运动链；每个连杆的惯性/质量/材料/碰撞；关节类型、父子坐标系、轴向、限位；关节动态参数（阻尼 damping 与刚度 stiffness）。</p>
+  <table>
+    <tr><th>组成</th><th>原文定义</th><th>通俗解释</th></tr>
+    <tr><td>部件 C</td><td>N 个细粒度几何部件 c_i = (b_i, z_i)：b_i 为全局位置与范围，z_i 为局部几何码</td><td>看得见的每一块小零件（把手、抽屉面板、锁扣）</td></tr>
+    <tr><td>连杆 L</td><td>K 个刚性连杆，每根连杆由若干部件并集而成</td><td>会一起运动的那一组零件（抽屉面板 + 抽屉盒 = 一根连杆）</td></tr>
+    <tr><td>分配 π</td><td>π: [N] → [K]，每个部件恰属于一个连杆、每个连杆至少一个部件，故 K ≤ N</td><td>「哪些零件焊在一起」的归属表</td></tr>
+    <tr><td>运动学树 K</td><td>以根连杆 r 为根的有向树，边定义父子连杆与关节</td><td>谁连着谁、绕哪条轴转</td></tr>
+    <tr><td>物理属性 Φ^L / Φ^J</td><td>连杆级（质量、材料、碰撞等）与关节级（damping、stiffness 等）</td><td>仿真器真正要读的「手感参数」</td></tr>
+  </table>
+  <table>
+    <tr><th>评测（PartNet-Mobility 测试集，图像条件）</th><th>From Parts to Sim</th><th>最强对照</th><th>说明</th></tr>
+    <tr><td>重渲染 PSNR ↑ / 倒角距离 CD ↓ / F-score ↑</td><td>12.17 / 0.02 / 0.52</td><td>8.899 / 0.06 / 0.45（PhysX-Anything）；SINGAPO CD 0.08、Articraft F 0.33</td><td>CD 越低越好</td></tr>
+    <tr><td>尺度误差 Scale ↓ / 材质 Material ↑ / 运动学 Kinematic ↑</td><td>0.19 / 10.01 / 0.88</td><td>0.68 / 8.27 / 0.77（PhysX-Anything）；Articraft Kinematic 0.86</td><td>—</td></tr>
+    <tr><td>可加载率 Load ↑ / 关节类型准确率 ↑</td><td>100.0 / 0.92</td><td>100.0 / 0.90（Articraft）；URDF-Anything 96.7 / 0.77</td><td>Load 100 为普遍水平</td></tr>
+    <tr><td>关节轴误差 Axis ↓ / 原点 Origin ↓ / 限位 Limit ↓</td><td><b>3.4</b> / 0.21 / <b>0.03</b></td><td>SINGAPO 11.52 / 0.27 / 0.16；URDF-Anything 44.78 / 0.53 / 0.21</td><td>轴误差差距最悬殊（3.4 对 11.5–44.8）</td></tr>
+    <tr><td>物理参数误差 Mass ↓ / Damping ↓ / Stiffness ↓</td><td>0.07 / 0.09 / 0.05</td><td>PhysX-Anything 仅报 Mass 0.21，未报阻尼/刚度</td><td>显式预测关节动态参数是本文独有</td></tr>
+    <tr><td>文本条件生成 PSNR ↑ / Kinematic ↑ / CLIP-T ↑</td><td>10.71 / 0.80 / 22.8</td><td>Articraft 8.754 / 0.80 / 20.8</td><td>文本条件只有这一家对照</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这篇论文真正的立场是<b>「几何细节和运动结构不是一回事，别用同一层去表示」</b>：部件负责好看、连杆负责能动、关节负责物理——三者写进一条自回归序列，生成出来的不是网格，而是一份能直接交给 USD/URDF 的仿真资产。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「静态网格进不了仿真器」推到「自底向上序列 + 异构联合训练」</h2>
+
+  <h3>公理一：仿真就绪是六类信息，缺任何一类都只能看不能用</h3>
+  <p>一个能进物理引擎的关节资产，必须同时说清几何形状、部件归属、刚体连杆、连杆惯性、关节运动学、关节动态参数。现有生成式三维资产多数止步于第一类——网格漂亮但仿真器读不懂「哪块会动」。这直接卡住了整个 real-to-sim-to-real 的循环：没有可仿真的场景与物体，就无法在仿真里收集专家轨迹、也无法做域随机。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">判断一个「3D 生成资产能不能用于具身训练」，先看它是否带<b>连杆归属 + 关节轴与限位 + 质量/阻尼/刚度</b>；只有网格的资产，训练价值几乎为零。</div></div>
+
+  <h3>公理二：几何粒度与运动学粒度不必一致——捆在一起就会两头受气</h3>
+  <p>论文点出既有方法的两条路线：要么先生成整体几何再恢复关节（等于从成品里反推小部件，难），要么让几何部件与运动链共用同一层级（分辨率和运动复杂度被绑死）。后者的问题很具体：为了保住细节就得让结构变复杂，为了结构简单又会删掉功能性部件。论文的反例很生动：抽屉由多个可见部件组成，但这些部件可以作为一个刚性连杆共同运动，而一个小锁扣可能是独立连杆。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">资产表示要做<b>两级解耦</b>：用细粒度部件保几何，用粗粒度连杆描述运动，中间靠「分配映射 π」连接——这样细节与结构才能各调各的。</div></div>
+
+  <h3>公理三：小部件与整物尺度悬殊，部件几何必须先有一套共享的「局部形状先验」</h3>
+  <p>把手和柜体差着数量级；孤立生成丢装配关系，整物生成丢小部件。论文的做法是把部件归一到局部立方体（中心化、按最大边长的一半缩放），只在局部形状空间里建模，与全局位置和真实尺度解耦；再用一个全因果的几何 VQ-VAE 把部件压成离散码，支持任意前缀长度的自回归解码，从而同一套码本既能存极小的部件也能存整块面板。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">要让模型同时学会「小把手」与「大柜体」，表示必须是<b>尺度归一化 + 可变长度码</b>；把绝对尺寸写进输入，模型就没法把小部件学细。</div></div>
+
+  <h3>公理四：sim-ready 监督极少（仅约 3 万），只能靠异构联合训练把几何知识借过来</h3>
+  <p>只含几何与部件感知的资产约 43 万，而完整仿真就绪的只有约 3 万——因为后者要多标连杆分组、关节与物理参数。论文的解法是异构联合训练 + 任务条件语法（part-aware 任务生成完几何就停，sim-ready 任务继续生成长连杆与关节记录），并针对「几何 token 多、连杆/关节 token 少」的不平衡引入 token 家族均衡损失（按 family 各自平均再求和）。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">监督稀缺时，正确做法不是砍任务，而是<b>让两类数据共享部件表示与几何 tokenizer、用任务 token 隔离停止行为、用按家族平均的损失防止稀疏结构 token 被几何 token 淹没</b>。</div></div>
+
+  <h3>公理五：物理参数没法逐件称量，只能当前验——所以要么用 VLM 接地、要么标注不可信</h3>
+  <p>质量、阻尼、刚度在真实物体上没有现成真值。论文用 VLM 从类别、形状、功能推断材料、密度与质量，并对直接网格体积计算不可靠的问题引入启发式体积校准；关节阻尼与刚度也由 VLM 按物体类别、关节类型、功能角色给可行标注，再区分「非复位关节」与「复位关节」各用不同物理公式推导。论文伦理声明也明确：这些物理属性应被解释为<b>可信且可编辑的先验</b>，不是真实物品的测量值。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">生成资产的物理参数必须标注<b>置信度与来源</b>：可以当仿真初始化，不能当测量真值；给下游的安全边界是「先验证/可修改再用」。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：部件码本 → 结构序列 → Mobility-PhyX 数据工厂 → 联合训练 → 导出与下游验证</h2>
+
+  <h3>1. 部件几何表示（因果 VQ-VAE + 码本索引）</h3>
+  <ol>
+    <li><b>归一化</b>：对带包围盒中心 m、边长 e 的部件网格，取半边长 α 为三轴最大边长的一半，把顶点做「减中心再除以 α」，于是所有部件都落在 [-1,1]³ 的局部形状空间里，与全局位置与绝对尺度解耦。</li>
+    <li><b>编码</b>：从表面采样点（坐标 + 可选法线等属性），编码器用表面 token 与 L_max 个可学习 latent query 做交叉注意力（latent 之间用因果自注意力），得到 L_max 个隐向量。</li>
+    <li><b>量化</b>：用<b>球面向量量化</b>（按余弦相似度取最接近的码本向量，而非普通最近邻欧氏距离），每个隐向量换成一个码本索引，一个部件就是一个离散码序列 z。</li>
+    <li><b>解码</b>：给定码前缀与空间查询点，解码器输出符号距离值（SDF），对零等值面做 marching cubes 得到重构网格。因为是因果解码，同一套码本可以任意前缀长度解码——这正好喂给后面的自回归生成。</li>
+  </ol>
+
+  <h3>2. 序列化：怎么把一台「抽屉柜」写成一条 token 串</h3>
+  <p>整条序列以特殊 token 分段：先出部件布局，再进连杆段，再进关节段。规则只有两条但很关键：<b>连杆按运动学深度优先（kinematic DFS）遍历</b>；每个连杆内部的部件按「连接感知的空间顺序」排列（结合网格接触与部件尺寸构造排序）。每个 CreateLink 记录结束前一部件块并附带连杆级物理属性，随后的 CreateJoint 连接父子连杆、给出关节运动学与动态参数。断开的部件只通过辅助收缩过程调整排序图，不改原始几何。</p>
+
+  <h3>3. Mobility-PhyX：把 3 万条 sim-ready 监督放大</h3>
+  <table>
+    <tr><th>手段</th><th>做法</th><th>解决什么</th></tr>
+    <tr><td>检索式部件几何增强</td><td>从外部 3D 资产集检索语义对应部件，替换程序化资产的选定部件，按类别支撑点对齐</td><td>保留语义与功能角色的同时引入形状变化</td></tr>
+    <tr><td>双向运动学树增强</td><td>给定 URDF 树里选定的关节，支持「子运动学树替换」与「父运动学树替换」</td><td>迁移连杆几何、父子层级、语义组织与关节类型；依赖几何的位置与关节参数重新程序化生成</td></tr>
+    <tr><td>VLM 粗到细物理属性接地（连杆）</td><td>VLM 标注材料组成、密度、质量；配启发式体积校准，再按材料属性与尺寸估质量</td><td>直接网格体积算质量不可靠</td></tr>
+    <tr><td>VLM 物理属性接地（关节）</td><td>按物体类别、关节类型、功能角色给交互力与运动时长，再转成阻尼/刚度；区分复位与非复位关节用不同公式</td><td>关节既不"过刚"也不"过柔"</td></tr>
+  </table>
+
+  <h3>4. 训练与产出验证</h3>
+  <ul>
+    <li><b>训练</b>：约 43 万 part-aware 资产与约 3 万 sim-ready 资产联合训练；输出支持 <b>USD 与 URDF</b> 两种格式；附录 L 描述确定性 USD/URDF 导出与 Isaac Sim 可执行性检查（含 link specification、关节规格与物理参数解析）。</li>
+    <li><b>评测</b>：见 S1 表格——几何（PSNR/CD/F-score/Scale）、材质、运动学（Kinematic 指标、类型准确率、轴/原点/限位误差）、物理参数（质量/阻尼/刚度）；几何条件下另与 SIMART、ArtLLM、Particulate、URDF-Anything 等用网格或点云输入的方法单独比较。</li>
+    <li><b>下游策略学习（sim-to-real）</b>：从多个生成资产收集专家轨迹，只用仿真轨迹微调 π0.5，再在留出的仿真环境与真实物体上测。原文给的结果是：预训练 π0.5 在同样的真实任务上所有评估试验、所有任务均未成功；微调后的策略能泛化到未见仿真实例并迁移到真实物体（每个任务、每个域 20 次试验）。</li>
+  </ul>
+  <div class="step"><div class="t">技术要点</div><div class="d">这条流水线最值钱的两处设计是：<b>把「运动链 DFS 顺序 + 连接感知部件排序」变成了语法的先验</b>（模型不用自己猜哪块跟哪块），以及<b>任务 token + token 家族均衡损失</b>（让稀疏的关节 token 不会被海量几何 token 的梯度吃掉）。</div></div>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：正向运动学、任务条件损失、球面量化（原文公式，按原文表述转写）</h2>
+  <p class="src">原文第 3、5 节与附录给出了这些表达式，本文按原文表述转写并统一解释。注意：几何条件与消融数值在原文附录 G 中，但该附录正文未取到，故本节不含消融公式。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 从部件到连杆的正向运动学：同一份几何，靠树结构动起来（原文第 3 节）</div>
+    <div>\[ G_k^0=\bigcup_{i\in I_k} M_i^0,\quad I_k=\pi^{-1}(k);\qquad G(\mathbf{q})=\bigcup_{k=1}^{K}\mathbf{T}_k(\mathbf{q})\,\mathbf{T}_k(0)^{-1}\,G_k^0 \]</div>
+    <div class="exp">说人话：第一式是把部件并成连杆——第 k 根连杆在静止构型下的几何 G_k^0，就是分给它的那些部件网格的并集（I_k 是 π 的逆映射）。第二式是正向运动学：给定关节构型 q（每个关节转到多少度），第 k 根连杆的位姿 T_k(q) 相对静止位姿 T_k(0) 的「位移量」作用到它的静止几何上，再全部并起来，就是整台物体在 q 下的样子。这两式说明为什么「连杆」这个层级是必需的：如果只有部件没有连杆，机器人的每个动作都要去改每个零件的坐标，没有统一的运动学树可算。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 任务条件自回归 + token 家族均衡损失（原文第 5 节与附录 D）</div>
+    <div>\[ p_\theta(\mathbf{s}_d\mid x,\tau_d)=\prod_{t=1}^{T}p_\theta(s_t\mid\mathbf{s}_{&lt;t},x,\tau_d),\qquad \mathcal{L}_d(\mathbf{s})= -\frac{1}{|\mathcal{F}_d|}\sum_{f\in\mathcal{F}_d}\frac{1}{|\Omega_f(\mathbf{s})|}\sum_{t\in\Omega_f(\mathbf{s})}\log p_\theta(s_t\mid\mathbf{s}_{&lt;t},x,\tau_d) \]</div>
+    <div class="exp">说人话：第一式就是普通的自回归——给定输入 x（文本或图像）与任务 token τ_d（part-aware 或 sim-ready），序列里每个 token 的概率依赖前面所有 token。第二式是这篇的关键改进：不把所有 token 的损失一平均了事（那样几何 token 有几百个、关节 token 只有几个，关节几乎学不到），而是<b>按 token 家族分别求平均</b>——布局、几何、连杆、关节四族各自算平均对数似然，再在激活的家族之间等权求和。part-aware 任务只激活布局与几何两族，sim-ready 激活全部四族。这就是为什么 3 万条 sim-ready 数据能撑起关节与物理参数的学习。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 球面向量量化：用余弦而不是欧氏距离选码（原文第 3 节）</div>
+    <div>\[ z_t=\arg\max_{v\in[V]}\left\langle\frac{\mathbf{h}_t}{\|\mathbf{h}_t\|_2},\ \frac{\mathbf{e}_v}{\|\mathbf{e}_v\|_2}\right\rangle,\qquad t=1,\dots,L_{\max} \]</div>
+    <div class="exp">说人话：编码器给出每个隐向量 h_t 后，把它和码本里每个向量 e_v 都归一化成长度 1，再取内积最大（也就是方向最接近）的那个码下标 z_t。用方向而不是距离，意味着码本只关心「这个局部形状长什么样」而不受模长影响——配合前面的尺度归一化，同一个把手无论装在多大的柜子上、被放大到多少，都会落到相近的码上，码本利用率因此更高。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把「仿真资产」做成了可生成的数据，但物理先验与监督规模是硬约束</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>表示层的洞见可复用</b>：几何粒度与运动学粒度解耦、用映射 π 连接——这条不只适用于关节物体生成，对任何「要同时保细节与保结构」的场景表示（场景图、可操作部件、装配体）都成立。第二，<b>把数据稀缺问题拆成了两种数据</b>：43 万 part-aware 几何 + 3 万 sim-ready 结构，用任务 token 与家族均衡损失拼起来训练，这是「下游监督贵、上游便宜」时的标准打法。第三，<b>指标覆盖了仿真真正关心的量</b>：不止 PSNR/F-score，还有可加载率、关节类型准确率、轴/原点/限位误差、质量/阻尼/刚度误差，并用 Isaac Sim 可执行性检验兜底——这套评测清单可以直接拿来审任何「3D 资产生成」工作。第四，<b>端到端做到了 sim-to-real</b>：用生成资产收集专家轨迹微调 π0.5，零样本掉到全败的预训练模型在微调后能泛化到未见实例并迁到真实物体，说明「生成资产→策略」这条链路能走通（哪怕只是 20 次试验的小规模验证）。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>sim-ready 监督只有约 3 万，且质量依赖一条合成管线。</b>Mobility-PhyX 的物理参数来自 VLM 推断 + 启发式体积校准 + 程序化关节公式——论文伦理声明自己就说这些物理属性应被解释为「可信且可编辑的先验，不是真实测量值或安全认证」，错误的关节、质量、阻尼会产生不真实的仿真行为。也就是说「物理参数误差 0.07/0.09/0.05」这组数字是在<b>合成真值口径</b>下算的，不等于与真实物体一致。</li>
+    <li><b>下游策略成功率没有给全。</b>正文只表述「预训练模型在真实任务上全未成功、微调后能泛化并迁移」，可读部分未见每任务成功率数字；试验规模是每任务每域 20 次。因此只能说「链路可行」，不能推断提升幅度。</li>
+    <li><b>消融不能复核。</b>原文附录 G 是消融研究，但该部分正文未在可读页面取到；因此「三级解耦表示 / 联合训练 / 家族均衡损失」各自的独立贡献无法在本文中给出数字，读者应回原附录核对。</li>
+    <li><b>评测集中在 PartNet-Mobility，且输入多为单图/文本。</b>对标方法里几何条件方法用的是网格或点云输入，可比性有限；论文自己也承认「功能语义模糊（functional ambiguity）」与「分布外输入」仍然困难；VLM 接地可能偏向高频类别与常见人工设计，对少数或异常设计可靠性下降。</li>
+    <li><b>生成速度与训练成本未见数字。</b>附录 K 标题为生成速度讨论，但可读页面未提供具体耗时；43 万 + 3 万的训练规模、单资产生成时间、以及导出失败率都没有量化，因此无法判断它能否支撑「分钟级大批量造数据」的产线需求。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你要做「用生成资产喂仿真训练」的管线，按三步自查：①先确认你要的是<b>部件级几何</b>还是<b>连杆级运动</b>——如果评测指标里没有轴误差、限位误差、质量/阻尼/刚度，那你得到的只是能看的网格；②再确认监督从哪来——真实测量几乎不存在，物理参数只能当前验，必须留人工抽检与可编辑接口；③最后确认验证终点——指标漂亮不够，要用生成资产跑一遍「仿真采样轨迹 → 微调策略 → 真机测成功率」，只有这一层通过，才说明资产真的「仿真就绪」。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《From Parts to Sim: Bottom-Up Autoregressive Generation of Sim-Ready 3D Assets》· arXiv 2612.39800 · v1 2026-12-23 · 训练数据方向</footer>
+</div>
+</body>
+</html>

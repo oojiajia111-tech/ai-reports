@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>开放前沿预训练学习随笔</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>开放前沿预训练学习随笔<span class="sub">三本账：计算效率 · 优化稳定性 · 系统利用率 · 理论 FLOPs 省不等于 GPU 小时省 · precursor probing 与压力测试 · scaling law 外推失败本身是信号 · 2026 国模的残差/稀疏/混合注意力/Head-wise Muon</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-24</div>
+    <div><b>关键词</b> LLM 预训练 · Compute Efficiency · BPB · 优化稳定性 · loss spike · QK-Clip · MFU · Goodput · Scaling Law · muP · Hyperball · 超参迁移 · 开源模型技术报告</div>
+    <div><b>说明</b> 原文为个人技术随笔（引用 Marin、MAI、Beam、Smol Training Playbook 等公开披露），非同行评审、无第三方复现；第 4 节三式为按原文描述整理的形式化表达，非原文照抄；文章讲的是 LLM 预训练方法论，不是具身智能方法</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这篇随笔的价值不在介绍了哪篇论文，而在把「预训练到底该看哪几个数字」讲清楚了：学术论文看 held-out loss，工业界看计算效率、优化稳定性、系统利用率这三本账。因为 loss 不是尺度无关的指标——同样的降幅，在曲线平缓的大尺度处可能值出几倍算力差；而理论 FLOPs 省下的时间，也不等于 GPU 小时真的省下。作者把 Marin、MAI、Beam 的公开披露与自己的预训练经验并排放，顺手点出一句最实用的话：scaling law 拟合得好不代表能外推，外推失败本身就是一条信号。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一份只盯「预训练阶段评估与监控」的一线笔记</h2>
+  <p>原文是作者发在个人博客（keyu-wang-2002.github.io）上的一篇长随笔，自述「最近半年和合作者做了上千次预训练」。它刻意不复述背景知识，而是聚焦一个被论文忽略的区间：<b>预训练阶段的评估</b>（作者记为 A 类），即「GQA 的 Q:K head 比例取多少、MoE 激活专家比例多少、Muon 是否真的比 AdamW 好」这类为了做决策而做的评估；与之相对的 B 类是 hero run 之后拿 base model 去比榜单。</p>
+  <table>
+    <tr><th>技术账</th><th>要回答的问题</th><th>原文给的关键概念 / 数字</th></tr>
+    <tr><td><b>计算效率</b></td><td>新方法到同样 loss，比 baseline 省多少训练算力？</td><td>定义为 C_base / C'；1.25x = 省 20% FLOPs，0.80x = 多花 25%；区分理论 FLOPs 与实测 GPU hours</td></tr>
+    <tr><td><b>优化稳定性</b></td><td>大规模训练会不会炸？炸了怎么救？早期怎么防？</td><td>Kimi K2 的 QK-Clip、Marin 32B 中途加 qk-norm、数据乱序与 license header 截断致 spike；residual stream norm / attention logit 等 precursor 指标</td></tr>
+    <tr><td><b>系统利用率</b></td><td>几万卡跑几个月，理论收益有没有真的变成有效训练进展？</td><td>Throughput（tokens/s/GPU）、MFU、Goodput；Smol Training Playbook 两个系统 case</td></tr>
+    <tr><td><b>缩放定律与超参</b></td><td>小规模实验怎么指导 frontier 规模训练？</td><td>Scaling Recipe / Suite / Law 三层；Delphi 的 IsoFLOP sweep；AdamH→MuonH、muP、Hyperball；「外推失败也是信号」</td></tr>
+    <tr><td><b>2026 国模切片</b></td><td>过去一年值得记的架构与优化创新</td><td>mHC / AttnRes / Gated Residual；Engram 与 n-gram embedding；CSA+HCA / KDA+MLA；Head-wise Muon；WSD vs Cosine</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这不是论文导读，而是一套<b>「预训练决策仪表盘」</b>：用计算效率做可比指标、用预热指标与压力测试防炸、用系统利用率对账，再拿 scaling law 把结论推到更大规模——三本账都对上，才敢开始 hero run。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「loss 不可比」推到「外推失败也是信息」</h2>
+
+  <h3>公理一：cross-entropy loss 不是尺度无关的指标，所以必须换算成算力差</h3>
+  <p>随着 compute 增大，loss 曲线变平：同样一个 loss 降幅，在小模型上可能不算什么，在曲线平坦处可能对应巨大的算力差。作者举出反直觉的现象——单看 loss 好像新方法收益在递减，换算成计算效率收益反而在增长。再加上不同 tokenizer 与词表让 loss / ppl 无法跨模型比较（所以要 BPB），loss 根本没法当跨规模、跨团队的通用尺子。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">评估消融时，先问<b>「这个改进能换算成省多少倍训练算力」</b>；只有 loss 差值、没有效率换算的对比，不能拿来做规模决策。</div></div>
+
+  <h3>公理二：理论算力收益不等于实际收益，两者之间的差额由 infra 与数据决定</h3>
+  <p>作者强调 compute efficiency 有两种：理论上的（FLOPs）与实际上的（GPU hours），并给了 Marin 的算例（把 dense 换成 MoE，括号外的理论倍数与括号内的实测倍数并不相等）。MAI 的报告里也有同类例子。选哪个当准绳要看处境：infra 后续会针对架构优化、或者更在意数据效率时，理论效率更重要；infra 已固定、算力不富裕时，实际效率才是约束。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">读任何「加速 X 倍」的预训练结论，要追问<b>是 FLOPs 口径还是 wall-clock 口径</b>，以及它假设了哪一层 infra 优化。</div></div>
+
+  <h3>公理三：小规模实验照不出大规模才会炸的故障，所以要在「还没炸的时候」找前兆</h3>
+  <p>同一批问题往往只在 scale up 时暴露：Kimi K2 把 Muon 放大时遇到 attention logit explosion（在 Muon 里比 AdamW 更容易出现，logit soft-capping 与 QK-Norm 都不够用）；Marin 32B 用 LLaMA 架构训到一半遇 spike，多法无效后中途加 qwen 的 qk-norm 才解决；还有一类 spike 来自数据——不合理的 shuffling、某段 license header 在句子中间被截断。作者由此总结：loss spike 是滞后信号，应该找训练没炸就异常的 precursor：每层 residual stream norm、gradient norm 随深度的变化、maximum attention logit 是否随规模与时长增长、expert load imbalance 是否随专家数与规模恶化。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">稳定性要当<b>可监控、可压测</b>的工程项：先做小规模探测指标，再做深度、大学习率的压力测试（如 Normalization-free pretraining、KEEL 的深度与大 lr 抗压测试），而不是等 spike 再救火。</div></div>
+
+  <h3>公理四：系统瓶颈同样是「scaling 才会出现」的——而且 scaling 维度不止模型和卡</h3>
+  <p>到了几千张卡、持续数月的规模，几个百分点的利用率损失就是巨额浪费。Smol Training Playbook 的两个 case 很有代表性：一是整份训练数据超出共享存储缓存容量，导致频繁远程读取（靠关联 throughput 下降与磁盘读延迟尖峰定位，最后搬到本地 NVMe）；二是训练时域变长使 dataloader 数据索引过大、shared memory 开销膨胀（单节点改 training steps 配置就复现并解决）。作者的结论是：<b>系统层面的 scaling 也包括 dataset size 与 training horizon</b>，且这类压力测试不一定需要海量算力。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">hero run 前要沿<b>模型大小 / 卡数 / 数据量 / 训练时长</b>四个维度各做一次压测；只看 MFU 不够，还要看 Goodput（扣掉故障、checkpoint、重启回滚后的有效进展）。</div></div>
+
+  <h3>公理五：scaling law 拟合得好 ≠ 能外推；外推失败说明 recipe 少了某个随规模变化的因子</h3>
+  <p>Marin 的 Delphi 用「小参考模型充分搜超参 → 建超参随规模变化的规则 → 多预算 IsoFLOP sweep → 取 compute-optimal 点拟律 → 大规模验证」这套流程，第一次就翻车，作者归因于原有超参迁移规则没有充分考虑 training horizon；补上之后外推成功。这说明 scaling law 不是事后拟合，而是一套「超参与规模之间的关系要一起建模」的工程。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">拟合误差小不是终点，<b>必须有真正的 held-out scale 验证</b>；外推失败时先查是不是漏了 token horizon、weight decay 这类随规模变化的因子。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：把三本账算清，再用 scaling law 把结论放大</h2>
+
+  <h3>1. 先搞清楚「评估」的两个语境与两把尺子</h3>
+  <ul>
+    <li><b>跨模型评估用 BPB</b>：通俗说就是 CE loss 的归一化版本——loss 与词表大小有关，不同 tokenizer 的 ppl / loss 不能直接比，所以按每个字节摊；前沿实验室除了 web 数据，还在私有 code / stem / math 数据上测。</li>
+    <li><b>下游任务两类坑</b>：多项选择有两种算法（对 ABCD 选项算条件概率取最大 vs 先按选项内容归一化再比），小规模或训练早期噪声大；作者给的做法是两种都算、报高的那个（诚实提示：这是粗暴做法）。生成式任务（GSM8K、MATH）在小规模上噪声大、需要一定算力才涌现，通常还得在中训练里加模板数据。</li>
+    <li><b>决策阶段用计算效率</b>：达到相同 loss 所需的训练算力比 C_base / C'；它是唯一能把「架构、优化、数据」三类改进放到同一把尺子上的指标。</li>
+  </ul>
+
+  <h3>2. 优化稳定性：三个真实故障与一组前置指标</h3>
+  <table>
+    <tr><th>案例</th><th>现象</th><th>处置</th><th>可带走的判据</th></tr>
+    <tr><td>Kimi K2 放大 Muon</td><td>attention logit explosion，比 AdamW 更易出现，软截断与 QK-Norm 不够</td><td>每步读每层每头的 max attention logit，超阈值就按比例缩小该处 Q/K 投影（QK-Clip）</td><td>spike 可能是<b>特定优化器 + 规模</b>的组合产物，不是「某个模块不行」</td></tr>
+    <tr><td>Marin 32B</td><td>用 LLaMA 架构训到一半 spike，多法无效</td><td>中途把架构改成 Qwen 式 qk-norm</td><td>架构是可以在训练中途补丁的，前提是有能定位到注意力层的监控</td></tr>
+    <tr><td>数据侧</td><td>不合理的 shuffling；一段 license header 在句子中间被截断</td><td>data debugging 逐条查回</td><td>先怀疑数据：异常样本的长尾分布会直接变成 loss 尖峰</td></tr>
+  </table>
+
+  <h3>3. 系统利用率：三个指标与两个可复现的排障故事</h3>
+  <table>
+    <tr><th>指标</th><th>口径</th><th>回答什么</th></tr>
+    <tr><td>Throughput</td><td>tokens / s / GPU</td><td>单卡每秒处理多少 token（最直观的吞吐）</td></tr>
+    <tr><td>MFU</td><td>模型有效 FLOPs / 硬件理论峰值</td><td>算力用满了几成</td></tr>
+    <tr><td>Goodput</td><td>扣掉硬件故障、checkpointing、restart、rollback 后的有效进展</td><td>对「训练真的前进了多少」记账</td></tr>
+  </table>
+  <p>两个排障故事（Smol Training Playbook）：完整数据集超出共享存储缓存 → 频繁远程读取 → 把 throughput 下跌与磁盘读延迟尖峰对齐定位 → 数据迁到本地 NVMe；training horizon 变长 → dataloader 数据索引过大 → shared memory 开销失控 → 单节点改 steps 配置复现并修复。</p>
+
+  <h3>4. 缩放定律与超参迁移：一套可以直接照抄的流程</h3>
+  <ol>
+    <li><b>三件套定义</b>：Scaling Recipe（给定算力预算，怎么定架构/参数量/数据量/batch/lr）→ Scaling Suite（同一 recipe 在不同算力下训的一串模型）→ Scaling Law（这些实验拟出来的算力-表现经验关系）。</li>
+    <li><b>Delphi 流程</b>：小参考模型充分搜超参 → 建立超参随模型规模与训练长度变化的规则（明确把 training horizon 纳入）→ 多算力预算下做 IsoFLOP sweep → 每个预算取 compute-optimal 点拟律 → 更大规模验证。</li>
+    <li><b>降维度技巧</b>：AdamH 约束投影权重 Frobenius 范数以消掉这部分 weight decay 调参、并带来更好的跨宽度学习率迁移（作者提到 Marin 后来改用 MuonH）；muP 做宽度方向的超参迁移；Hyperball 也在作者推荐清单里。算力不够在指数空间爆搜时，可以加 prior 做坐标下降式超参搜索（Marin 的「Fantastic Optimizers」）。</li>
+    <li><b>有代价的捷径</b>：挑 batch size 与 lr 的快法（Smol Training Playbook、StepFun 的 scaling law）作者明确标注「自己玩玩可以，写论文或正经训练不能这么搞」。</li>
+  </ol>
+
+  <h3>5. 2026 国模切片（作者个人观察，信息量在「哪里在变」）</h3>
+  <ul>
+    <li><b>残差连接重构</b>：DeepSeek V4 的 mHC、Kimi K3 的 AttnRes、Qwen3.8-Flash-Next 的 Gated Residual；作者自述围绕残差链接做过工作（DepthBench）。</li>
+    <li><b>稀疏的新维度</b>：DeepSeek V4.1-Flash 的 Engram、Qwen 的 n-gram embedding → 作者提醒「scaling law 里的 parameter count 可能要再拆」。<b>注意：此 Engram 是稀疏参数模块，与同日另一篇发布稿里的世界模型 EngramWorld 不是同一件事。</b></li>
+    <li><b>混合注意力</b>：DeepSeek V4 的 CSA+HCA、Kimi K3 的 KDA+MLA、GLM-5.3-Flash 的 Linear+Global；作者坦言「还不是很了解」。</li>
+    <li><b>Prefill 与 Decode 解耦</b>：DeepSeek V4.1-Flash 的 causal encoder-decoder（能减半预填充激活参数）。</li>
+    <li><b>优化器</b>：Head-wise Muon 成主流（GLM 的 Muon Split、Kimi K3 的 per-head Muon、DeepSeek 的 Head-wise Muon、Step 3.5 Flash 与 Qwen 的 Polar Express）；WSD 与 Cosine 之间，Kimi K3 从 WSD 退回 Cosine。</li>
+  </ul>
+  <div class="step"><div class="t">核心结论</div><div class="d">这份笔记的可用之处是<b>把「预训练调参」还原成一套可观测工程</b>：用计算效率替换 loss 做决策、用前置指标与压测替代事后救火、用 Goodput 而非 MFU 对账、用 scaling law 配合超参迁移推到大规模，并且承认——外推失败是有价值的信息，不是失败。</div></div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：计算效率、BPB 归一化、logit 溢出的重标定（按原文描述整理的形式化表达，非原文照抄）</h2>
+  <p class="src">原文是随笔，只用文字与配图表达这些关系（作者还戏称 BPB 公式「可以问 ChatGPT」）；以下三式把文中口述关系写全，属形式化整理，非原文照抄，符号含义见每条解读。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 计算效率：同 loss 下省多少算力，以及它的两种口径（形式化整理，非原文照抄）</div>
+    <div>\[ \mathrm{CE}\;=\;\frac{C_{\mathrm{base}}}{C'}\qquad\text{其中}\quad C \in \{\,\text{训练 FLOPs},\ \text{GPU hours}\,\} \]</div>
+    <div class="exp">说人话：拿 baseline 达到某个 loss 所需的算力，除以新方法达到同一 loss 所需的算力。1.25 就是「同样效果只花 80% 算力」（省 20%），0.80 就是「反而多花 25%」。同一个比值用 FLOPs 算出来的是理论效率，用 GPU 小时算出来的是实际效率；原文提醒这两者常不相等（例如 dense 改 MoE 的理论倍数与实测倍数不同），因为实际还受 infra 与 kernel 效率影响。最实用的推论：任何改进只要不能写成这个比值，就没法和其他改进放在一张表上比。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · BPB：让不同 tokenizer 的 loss 可比（形式化整理，非原文照抄）</div>
+    <div>\[ \mathrm{BPB}=\frac{1}{\ln 2}\cdot\frac{\sum_{t=1}^{T}-\ln p_\theta(x_t\mid x_{<t})}{\text{ Bytes}}\;=\;\frac{\mathrm{NLL\ (nats)}}{\ln 2 \times \text{字节数}} \]</div>
+    <div class="exp">说人话：把「每个 token 平均多少 nats 的惊讶」除以 ln2 换成 bit，再按这段原文占了多少字节摊平。这样换 tokenizer、换词表大小也能横着比 —— 原文说的「loss 底下除以一个数来归一化」就是这件事。前沿实验室除了通用 web 文本，还会在自有的 code / stem / math 数据上分别算 BPB，因为领域差异比模型差异更容易看出来。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · attention logit 溢出的重标定（QK-Clip，按原文描述的机制整理，非原文照抄）</div>
+    <div>\[ m=\max_{\ell,\,h}\max_{t,s} z^{(\ell,h)}_{t,s},\qquad s=\max\!\Big(1,\ \frac{m}{\tau}\Big),\qquad W_Q \leftarrow \frac{W_Q}{\sqrt{s}},\quad W_K \leftarrow \frac{W_K}{\sqrt{s}} \]</div>
+    <div class="exp">说人话：先统计每层每头上最大的一格 attention logit（query 与 key 打分的最大绝对值），一旦超过阈值 τ，就把该处 Q、K 投影矩阵各除以根号 s —— 两边各缩一次，乘积正好缩放 1/s，于是 logit 被压回阈值以内，而输出形状与数值分布不会崩。原文里的 Kimi K2 就是用这种「看住最大 logit 再按比例收缩」的办法驯服 Muon 放大后的爆炸；作者把它作为「不稳定要前置监控」的例证：真正有用的监控量不是 loss，而是这类能提前报警的量。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一份很好的预训练决策手册，但它是个人的、非评审的、且讲的是 LLM 不是具身</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>把指标选型讲透了</b>：计算效率（含理论/实测两种口径）、BPB、Throughput/MFU/Goodput、以及 precursor 类监控量，构成一套可以直接搬进实验周的计量体系；比「用 loss / 看榜单」这两把钝尺子有用得多。第二，<b>失败案例给得很具体</b>：Kimi K2 的 Muon logit explosion 与 QK-Clip、Marin 32B 中途补 qk-norm、数据乱序与 license header 截断、共享存储缓存溢出、dataloader 索引膨胀——每个都能直接对照自己的排障清单。第三，<b>scaling 的「第四第五个维度」提醒很实在</b>：系统 scaling 还包括数据集规模与训练时长，压力测试不必依赖海量算力就能做。第四，<b>把 scaling law 当工程而不是拟合</b>：超参迁移规则必须显式包含 training horizon，外推失败是定位缺失因子的信号。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>这是个人技术随笔（作者自述「意识流」、失眠夜手敲），不是同行评审论文，无第三方复现。</b>所有结论来自作者对公开披露的解读与个人经验；对 Marin / MAI / Beam 的评价（如「MAI 的 infra 和消融可能没做透」）是作者脑补或主观判断，原文自己都标注了「这个是我脑补的」。</li>
+    <li><b>它讲的是 LLM 预训练方法论，不是具身智能方法。</b>文中数据集、指标、失败案例全部来自语言模型（BPB、GSM8K、MMLU、MoE 专家、KDA），没有机器人数据、动作空间或控制评测；对本项目的价值在于 VLA / 世界动作模型的骨干预训练与推理加速常直接沿用这些做法（MoE 路由、MLA、Muon、投机解码），但不能当具身系统的选型依据，也不能把「省 20% FLOPs」直接换算成机器人策略的收益。</li>
+    <li><b>若干论断是经验性的、随平台变化。</b>例如「理论效率 vs 实际效率哪个更重要」要「综合 infra 和数据考虑」，作者给的是权衡思路而非判据；国内模型部分的评价（「相比 MAI 的幽默消融，我还是更相信 Qwen」「让子弹飞一会儿」）明显是个人偏好；此外作者明说数据与 infra 两节「不懂」「没完全学明白」。</li>
+    <li><b>引用的数字多为二手转述。</b>文中大量数字（如 Marin 的算例、Kimi K2 的处置）来自各家博客与技术报告的二次叙述，作者未给出复算；第 4 节三式为本文按原文口述整理的形式化表达，尤其 QK-Clip 的缩放位置（按头还是按层、τ 的取值）原文未写明，读者要当示意图而非实现细节。</li>
+    <li><b>时效性与覆盖面。</b>文章写于 2026 年末，国模部分只点了若干 2026 年发布；作者自述对混合注意力、Prefill/Decode 解耦等方向「还没弄懂」，所以这些条目只能当索引，不足以作为技术选型依据。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当「预训练评审清单」：拿到一份新的训练报告或自己的消融结果，按三本账逐条问——①这个改进换成计算效率是多少倍，是 FLOPs 口径还是 GPU 小时口径？②稳定性有前置监控吗（residual norm、grad norm、max attention logit、expert load）？炸了往架构/优化/数据哪一侧查？③系统账对得上吗：Throughput、MFU、Goodput，数据集规模与训练时长这两个维度压过测吗？④scaling law 有 held-out scale 验证吗，外推失败时查过 training horizon 与 weight decay 吗？四条都答得上来，这份工作才算能被规模信任。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《开放前沿预训练学习随笔》· 公众号 human five · 2026-12-24 · 个人技术博客，第 4 节公式为形式化整理</footer>
+</div>
+</body>
+</html>

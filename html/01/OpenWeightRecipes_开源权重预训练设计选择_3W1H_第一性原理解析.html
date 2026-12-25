@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2025–2026 LLM模型技术报告揭示了哪些预训练细节(上</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>2025–2026 LLM模型技术报告揭示了哪些预训练细节(上<span class="sub">五章算账：训练 6ND 对推理缓存 · 总参数管内存、有效参数管算力 · 路由偏置与细粒度专家 · GQA/MLA/稀疏/线性四路压缓存 · RoPE 的部分旋转与 NoPE 全局层 · 15 家机构 40+ 开源权重模型的公开口径</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-24</div>
+    <div><b>关键词</b> LLM 预训练 · 开源权重模型 · MoE · 路由偏置 · KV cache · MLA · GQA · 滑动窗口 · attention sink · 稀疏注意力 · 线性注意力 · KDA · RoPE · NoPE · 上下文扩展 · Chinchilla</div>
+    <div><b>说明</b> 原文为个人综述笔记（自述「本篇博客由 LLM 辅助整理编辑」、所有数字附原始公开文档链接），非同行评审、无第三方复现；第 4 节三式由原文所引公式转写；文章讲的是 LLM 预训练架构，不是具身智能方法</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这份笔记把 15 家机构 40 多个开源权重模型的公开披露，按五个章节拆成一本账：先算清两项成本——训练 6ND 的 FLOPs，与解码时每生成一个 token 要重读的 KV 缓存；再看规模与稀疏（总参数决定内存与容量，有效参数决定算力，MoE 把两者解耦）、专家层内部（路由、细粒度拆分、偏置均衡）、注意力与缓存（GQA、MLA、滑窗、稀疏、线性五路压缩）、位置信息（部分旋转与 NoPE 全局层）。贯穿全书的反转是：真正开始主导 2025–2026 架构设计的已不是训练成本，而是长上下文推理时的显存与带宽。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一份逐章讲机制、算式与弃取理由的「开源权重预训练设计选择」笔记</h2>
+  <p>原文是一个系列综述的第一部分（《Reading Open-Weight Recipes》的上篇），覆盖 2024 年 12 月 DeepSeek-V3 到 2026 年 10 月 MAI-Base-2 之间公开的预训练设计选择。它明确声明：全部内容来自开源权重版本的公开报告（外加微软 MAI 这类闭源但披露详细的报告），<b>报告没提的它不补全</b>；每章统一结构为「本章要回答的问题 → 机制推演 → 用真实模型数值算一遍 → 实验室自己给的理由 → 三条权衡 + 两道自测题」。</p>
+  <table>
+    <tr><th>章节</th><th>要回答的问题</th><th>原文给出的核心数字（摘要）</th></tr>
+    <tr><td>第 00 章<br>两项成本</td><td>训练要多少 FLOPs？128K 上下文一条对话占多少内存？为什么后者开始主导设计？</td><td>训练约 6·N_a·D，DeepSeek-V3 约 3.3×10^24 FLOPs（约 2.664M GPU 小时）；GLM-4.5 每 token 缓存 368 KiB，128K 单条 49.4 GB；8 条序列时缓存读取 395 GB，是激活权重的六倍</td></tr>
+    <tr><td>第 01 章<br>规模与稀疏</td><td>总参数与有效参数差在哪？为什么 MoE 的「每有效参数 token 数」是 Chinchilla 20 的 20–140 倍？</td><td>激活占比：V3 5.5%、gpt-oss-120b 4.4%、K3 3.7%、K2 3.1%；D/N_a：V3 400、K2 ≈475、Llama 4 Maverick ≈1294、V4.1-Flash ≈2813；68 个版本里只有 31 个是全新预训练，V3 一个基座衍生 9 个版本</td></tr>
+    <tr><td>第 02 章<br>MoE 内部</td><td>V3 怎么做到存 6710 亿参数却每个 token 只算 370 亿？怎么保证 256 个专家被均衡调用？</td><td>V3：256 个路由专家（宽 2048）、每 token 选 8 个、外加 1 个共享专家；16 选 2 有 120 种组合，64 选 8 有 44.26 亿种；路由偏置在 1B 模型上把困惑度 9.56→9.50、把最繁忙专家超载 MaxVio 从 0.72 降到 0.04</td></tr>
+    <tr><td>第 03 章<br>注意力与 KV cache</td><td>各团队对注意力做了哪些改动，才让 128K 到 1M 上下文可行？</td><td>DeepSeek-V3 MLA 每 token 70.3 KB（128K 约 9.2 GB）、比 GLM-4.5 的 GQA 省 5.4 倍；MHA 同形要大 57 倍；DSA 主注意力只读 top 2048；V4 的 CSA/HCA 在 1M 时约为 BF16 GQA 基线的 2%；Kimi Linear 3:1 混合在 128K 下 MMLU-Pro 51.0 对 47.2、KV cache 最多降 75%、1M 解码吞吐最高 6 倍</td></tr>
+    <tr><td>第 04 章<br>位置信息</td><td>RoPE 之后，为什么越来越多模型只旋转一部分维度，甚至全局层不用位置编码？</td><td>0.75-RoPE（只旋转部分分量）在 8K 训练的 2B 模型上 Wiki 困惑度 4.4414（标准 RoPE 4.4627、无编码 4.8594）；Kimi Linear 的 NoPE 变体长上下文平均 54.5 对 RoPE 51.8；上下文扩展常用调高 base（如 7.8 倍）、位置插值（κ=8）、YaRN（κ=40/32）</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这份笔记的主线不是「哪个模型最强」，而是<b>「每一项架构改动各自在压哪一笔成本」</b>：它把五个章节的数字放进同一套公式里（6ND 与缓存字节数），于是 GQA、MLA、滑窗、稀疏、线性、NoPE 都能在同一张资产负债表上被比较。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「服务成本开始主导」推到「混合架构成为主流」</h2>
+
+  <h3>公理一：训练成本只付一次，推理成本按 token 复利——于是架构开始为服务侧设计</h3>
+  <p>智能体把任务、打开的文件、工具输出、推理过程都留在上下文里跨多轮执行（Kimi K3 的报告描述面向百万 token 智能体的 RL，每条 rollout 全程保留完整会话）。每条会话的缓存随长度 n 线性增长：容量决定一台服务器能同时承载多少会话，带宽决定单 token 时延。原文直接引 DeepSeek 的话说明这个矛盾：长周期场景与任务不断涌现，超长上下文成为后续进展的关键；V4.1-Flash 的报告说 prefill 仍算力昂贵、巨大 KV cache 持续挤占 HBM、SSD 容量与数据传输带宽。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">看懂 2025–2026 的架构变化，先问它<b>省的是哪一份服务侧账单</b>（缓存容量 / 缓存读取带宽 / prefill 算力），而不是省训练 FLOPs。</div></div>
+
+  <h3>公理二：decode 是内存带宽受限——因为缓存不共享，权重共享</h3>
+  <p>原文给了一组很硬的算术：H100 SXM 的 16 位 dense 算力 989 TFLOPS、读带宽 3.35 TB/s，约等于每读入 1 字节要支撑 295 FLOPs 才能跑满（TPU v4 约 229）。权重是共享的：一个 2 字节权重读一次服务 B 个 token，就能产生 B FLOPs；但每条序列的 key/value 只服务自身，批处理没法分摊。GQA 下每个缓存数值供给 h/h_kv 个 query 头、每头 2 FLOPs —— 在 GLM-4.5 上折合每字节仅 12 FLOPs，比硬件饱和所需的 295 差了一个数量级以上。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">长上下文下决定时延的不是 FLOPs 而是<b>每步要搬多少字节</b>；因此「压缩缓存条目」（MLA）与「减少读取条目」（稀疏、滑窗）才有意义。</div></div>
+
+  <h3>公理三：FLOPs 由有效参数决定，内存与容量由总参数决定——MoE 把两个量解耦</h3>
+  <p>总参数翻倍（加专家）会让 bf16 权重从 200 GB 涨到 392 GB，但单 token 的计算量不变（仍然只激活 k 个专家），因为任意 token 都可能被路由到任意专家，全部参数必须常驻内存。原文据此解释为什么总参数的增速可以远高于有效参数：模型容量靠内存买，不靠计算买。真实基座大多把激活占比压到 3%–9%。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">谈 MoE 的「大」要分两句话：<b>算力 ≈ 有效参数、显存 ≈ 总参数</b>；只报总参数的规模宣传会掩盖真正的部署成本（V3 最低推理部署要 40 节点、320 张 GPU）。</div></div>
+
+  <h3>公理四：Chinchilla 的「每参数 20 个 token」只最小化训练成本，把推理纳入就必然超额训练</h3>
+  <p>原文把全生命周期成本写成 6·N_a·D_train（训练，一次性）+ 2·N_a·D_serve（推理，随用户量增长）。若 D_serve 是 D_train 的 10 倍，推理开销就是训练的三倍——于是「更小模型 + 更多 token」总成本更低，哪怕单看训练它不高效。实测比值把偏离程度摆得很清楚：V3 400（Chinchilla 的 20 倍）、V4.1-Flash 2813（141 倍）。同时它诚实地注明 MoE 没有公认的最优值，这个倍数只是粗略标尺。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">评估一个基座是否「训练够了」，不能只对 Chinchilla 的 20；要按<b>预期服务量</b>算全生命周期成本，并用 D/N_a 做横向粗略对照。</div></div>
+
+  <h3>公理五：缓存随 n 线性增长不可持续，所有方案都只能在四个维度里选一个动手</h3>
+  <p>缓存字节数 = 2 × 层数 × KV 头数 × 每头维度 × 每数值字节 × token 数。原文把方案归成四类：压缩每条记录（GQA/MQA、MLA）、减少保留的 token 数（滑窗、压缩 CSA/HCA）、减少新 token 读取的条数（稀疏 top-k，省带宽但不省显存）、把增长替换成固定状态（线性注意力）。这些手段都有代价：滑窗要配 attention sink 否则权重无处安放；稀疏可能漏掉关键 token；线性注意力无法精确召回全部历史，所以生产模型通常只留少数完整注意力层兜底。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">看到一个新的高效注意力方案，按这四类归位，问两件事：<b>它牺牲了什么</b>（质量 / 召回 / 精确显存节约 / 训练成本），以及<b>能不能后向适配</b>——原文给了正例（DSA 续训接入、Ling 2.0 转层）和反例（MiniMax 把 M2 改滑窗后长上下文显著变差）。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：五章各自的具体机制与可对照数字</h2>
+
+  <h3>1. 第 00 章：两项成本先算清</h3>
+  <ul>
+    <li><b>训练</b>：每个权重每个 token 参与三次矩阵乘（前向一次、反向两次）→ 约 6·N_a·D。GLM-4.5 上 4096 token 预训练长度下，最后一个 token 的 attention 开销约 1.9×10^10 FLOPs，已相当于权重开销（2×32B=6.4×10^10）的 29%，平均约 15%；到 131072 token 时 attention 达到权重的九倍。</li>
+    <li><b>解码</b>：历史 token 的 key/value 不变，所以缓存起来；缓存换内存的两项代价是容量（限制并发会话数）与带宽（每步重读全部缓存）。</li>
+    <li><b>算例</b>：GLM-4.5 全 92 层 GQA、96 query 头、8 KV 头、头维 128、bf16 → 每 token 376832 字节 = 368 KiB；128K 上下文单条 49.4 GB（H100 80 GB 的 62%）。8 条序列单步缓存读取 395 GB，是激活权重的六倍。按 8 张 H200 的聚合带宽算，单步至少 230 GB，约 6.0 ms，单条序列最多约 167 decode 步/秒。</li>
+  </ul>
+
+  <h3>2. 第 01、02 章：稀疏是默认选项，均衡靠无辅助损失的偏置</h3>
+  <table>
+    <tr><th>设计</th><th>做法</th><th>原文数字 / 依据</th></tr>
+    <tr><td>细粒度专家 + 共享专家</td><td>把每个专家拆窄、按比例多选（组合数爆炸），再加一个所有 token 都过的共享专家放公共知识</td><td>DeepSeek-V3：256 路由专家（宽 2048）+ 1 共享专家，每 token 选 8；Kimi K2 报告称固定有效参数时增加专家数可持续降损失</td></tr>
+    <tr><td>辅助损失</td><td>Switch 式负载均衡：乘以专家数乘「token 占比 × 平均路由概率」的和</td><td>α 太小会路由坍缩、太大与语言模型梯度冲突；原文引 Wang 等（2024）对这一矛盾的批评</td></tr>
+    <tr><td>路由偏置（无辅助损失）</td><td>只在挑 top-k 时给每个专家加偏置 b_i，门控权重仍用原始得分；每步后过载专家减 γ、不足专家加 γ</td><td>1B 模型：困惑度 9.56→9.50，MaxVio 0.72→0.04；原文的 4 token 玩具例里 γ=0.2 一步就让每个专家恰好拿 2 个 token</td></tr>
+  </table>
+
+  <h3>3. 第 03 章：五路压缓存的方案对照</h3>
+  <table>
+    <tr><th>方案</th><th>单层单 token 缓存</th><th>关键数字与代价</th></tr>
+    <tr><td>MHA / MQA / GQA</td><td>h·d_h → h_kv·d_h</td><td>示例模型（32 层、32 头、128 维、bf16）每 token 512 KiB、128K 占 64 GiB；GQA 8 头在 128K 占 16 GiB，MQA 只需 2 GiB；MQA 原文报告「效果仅轻微下降」</td></tr>
+    <tr><td>MLA（DeepSeek-V2）</td><td>d_c + d_r（隐向量 + 共享位置 key）</td><td>V3：512+64=576 个数值，70.3 KB/token，128K 约 9.2 GB（MHA 同形的 1/57）；代价是每个头打分要用 d_c+d_r 维，算力更高（每头每 token 1088 次乘加 vs 128 维 MHA 的 256 次）；Kimi K2 把头从 128 减到 64：128K 下推理 FLOPs 降 83%、验证损失只涨 0.5–1.2%</td></tr>
+    <tr><td>滑窗 + 全局混合</td><td>窗口层只存最近 w 个 token</td><td>Gemma 3 27B 5:1（窗口 1024）；gpt-oss 1:1；MiMo-V2-Flash 5:1（39 窗口层 + 9 全局层）；Gemma 3 报告 2B 在 32K 时纯全局占显存 60%，局部/全局混合后降到 15% 以内；小窗口必须配 attention sink（MiMo 原文：可学习 sink 偏置能大幅提升混合滑窗模型效果）</td></tr>
+    <tr><td>稀疏注意力（DSA）</td><td>缓存不变，只读 top m</td><td>DSA 用 lightning indexer 为每条历史打分、主注意力读 top 2048；分两阶段接入（先 2.1B token 只训索引器、再 943.7B token 全参），索引器仍遍历全部 n；GLM-5 接入后长序列注意力计算降 1.5–2 倍；MiniMax M3 每 KV 组选 16 块×128 token、Qwen 4-token 块预算 2048、StepFun 8-token 块 4096</td></tr>
+    <tr><td>压缩（V4 的 CSA / HCA）</td><td>每 4 或 128 个 token 合并一条记录</td><td>CSA 每 4 token 合一条再选 top 1024；HCA 每 128 token 合一条全读；所有层仍精确读最近 128 条 + 保留 sink；配合 FP8 缓存，1M 上下文时约是 BF16 GQA 基线的 2%</td></tr>
+    <tr><td>线性注意力（KDA / Gated DeltaNet）</td><td>每头固定 d_v×d_k 状态矩阵，不随 n 增长</td><td>示例：32 头、128×128 状态、bf16 只需 1 MiB（对比 8 头 GQA 在 128K 的 512 MiB）；Kimi Linear 3:1（3 KDA + 1 MLA）困惑度 5.65 最低（1:1 5.66、7:1 5.70、纯 MLA 5.77、15:1 5.82）；代价是精确召回弱</td></tr>
+  </table>
+  <p class="src">反例同样重要：MiniMax M2（2025-10）让全部 62 层回归完整注意力，理由是混合模型在更大规模多跳推理任务上有缺陷；他们尝试把 M2 续训成滑窗混合，SFT 后在 32K 以上上下文显著弱于完整注意力——解释是检索头、归纳头在预训练早期就已成型。</p>
+
+  <h3>4. 第 04 章：位置信息的三条路线与上下文扩展四法</h3>
+  <ul>
+    <li><b>RoPE 与部分旋转</b>：RoPE 旋转成对的 query/key 分量，使分数只取决于 token 间距；base 决定最慢分量能覆盖多远。很多模型只旋一部分维度——GLM-4.5 设 partial_rotary_factor=0.5、MiMo-V2-Flash 在 192 维里旋前 64 维、DeepSeek-V4 旋后 64 维；p-RoPE 保留最高频那部分旋转（Gemma 4 全局层 p=0.25、局部层用 RoPE）。</li>
+    <li><b>NoPE 全局层</b>：因果掩码本身就让每个位置看到的集合不同，理论上第一层即可恢复绝对位置；实践里 Llama 4 的 iRoPE、MAI-Thinking-1（窗口 512 的层用 RoPE，全局层不用）、Kimi Linear/K3（全部 MLA 用 NoPE，靠 KDA 门控衰减承载顺序）、GLM-5.3-Flash（mla_use_nope）、Nemotron-H 的 Mamba-2 层都不用位置编码。代价是风险可能在后期才显现：Kimi Linear 的 NoPE 长上下文平均 54.5 对 RoPE 51.8（RULER 84.3 对 78.8）；但 Qwen 在 Qwen3.8-Flash-Next 上发现 NoPE 与 partial RoPE 预训练阶段接近，后训练之后 NoPE 更容易出现无限生成。</li>
+    <li><b>可学习相对位置</b>：Inkling 不用 RoPE，改用按间距索引的查找表（Shaw 等人的形式：偏移量裁剪到 [-c,c]，每个偏移一个可学向量加到 key 上）；Hugging Face 的介绍提到还有第四个投影输出「每个 token 每个头的相对特征」，但精确公式未公开。</li>
+    <li><b>上下文扩展四法</b>：调高 base（MiMo-V2-Flash 为 8 倍长度把 base 放大 7.8 倍）、位置插值（位置除以 κ，Gemma 3 从 32K 到 128K 用 κ=8）、YaRN（只对波长超过训练长度的分量插值并除温度，DeepSeek-V3 对解耦 key 用 κ=40 覆盖 163840 位置、gpt-oss 用 κ=32 扩到 131072）、全局层不用编码（Kimi K3 称可直接外推到 1M token）。</li>
+  </ul>
+  <div class="step"><div class="t">核心结论</div><div class="d">五章读完可以拼出一张「2025–2026 基座配方」：<b>细粒度 MoE + 无辅助损失路由偏置 + 混合注意力（少数完整层/MLA + 多数滑窗或线性层）+ 部分旋转或全局 NoPE + 远超 Chinchilla 的超额训练</b>。每一块都不是孤立创新，而是对同一笔服务成本账单在不同位置上的记账。</div></div>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：两项成本、MoE 路由与偏置、MLA 的吸收式打分（转写原文所引公式）</h2>
+  <p class="src">原文（个人综述笔记）本身引用了这些公式并标注出处；以下三式按其表述转写并统一符号，属转写整理，具体实现细节以各原始论文与 config 为准。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 训练 FLOPs 与 KV 缓存字节数（原文第 00 章）</div>
+    <div>\[ C_{\text{train}} \approx 6\,N_a\,D, \qquad M_{\text{KV}} = 2\,L\,h_{kv}\,d_h\,b\,n \]</div>
+    <div class="exp">说人话：训练算力约等于「每个 token 每个有效参数 6 次浮点运算」（前向 2 + 反向 2 + 反向 2）× 有效参数 N_a × 训练 token 数 D；缓存大小等于 2（key 和 value）× 层数 L × KV 头数 h_kv × 每头维度 d_h × 每数值字节 b × token 数 n。注意第一个公式用的是<b>有效参数</b>（MoE 里只算被激活的专家），第二个公式里的 h_kv 是<b>KV 头数</b>而不是 query 头数——GQA/MLA 的全部收益都从这两个下标里来。代 V3（N_a=37B、D=14.8T）得 3.3×10^24 FLOPs；代 GLM-4.5（L=92、h_kv=8、d_h=128、b=2、n=131072）得 49.4 GB。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · MoE 的门控与偏置均衡（原文第 02 章，DeepSeek-V3 口径）</div>
+    <div>\[ s_i=\sigma(u^\top e_i),\quad \mathrm{Top}(u)=\mathrm{TopK}\big(s_i+b_i,\ k\big),\quad g_i=\frac{s_i}{\sum_{j\in\mathrm{Top}(u)} s_j} \]</div>
+    <div>\[ h' = u + \sum_{j=1}^{N_s}\mathrm{FFN}^{(s)}_j(u) + \sum_{i\in\mathrm{Top}(u)} g_i\,\mathrm{FFN}^{(r)}_i(u),\qquad b_i \leftarrow b_i + \gamma\cdot\big(\bar{c}-c_i\big) \]</div>
+    <div class="exp">说人话：第一行是打分与选择——每个专家有一个可学向量 e_i，与 token 表示 u 做内积再过 sigmoid 得分；<b>挑专家时用「得分 + 偏置 b」</b>，但<b>加权时只用原始得分</b>（归一化成 g_i）。第二行是融合与更新：共享专家不带门控、所有 token 都过；被选中的路由专家按 g_i 加权；最后加上残差 u。偏置的更新只改「谁被选中」、不改梯度通路——这就是「无辅助损失」的关键：b_i 每步按「实际收到的 token 数 c_i 与目标负载的差」加减 γ，过载专家被压低、冷门专家被抬高。原文的 4-token 例子取 γ=0.2，一步就把 4 个 token 从「专家 1 拿 4 个、专家 4 拿 0 个」调成每个专家恰好 2 个。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · MLA 的吸收式打分与解耦 RoPE（原文第 03 章，DeepSeek-V2/V3 口径）</div>
+    <div>\[ c_t = W_{DKV}x_t,\quad k_{C,s,i}=W_{UK,i}c_s,\qquad \mathrm{score}_{t,s,i}=\frac{\big(q_{C,t,i}^\top k_{C,s,i} + q_{R,t,i}^\top k_{R,s}\big)}{\sqrt{d_h+d_r}} \]</div>
+    <div class="exp">说人话：MLA 不存每个头的 key/value，而是把隐状态压成一条 d_c 维向量 c_t 存起来（再配一条所有头共用的 d_r 维旋转位置 key k_R），用的时候靠固定矩阵 W_UK 还原。解码时更省：把 W_UK 乘进 query（叫「吸收」），于是打分变成「压缩后的 query 直接点乘缓存里的 c_s」，不必实时展开。但 RoPE 会破坏这种折叠（因为旋转矩阵对每条缓存 token 的偏移都不同），所以把每个头的 query/key 拆成不旋转的内容项与一小段旋转项，最终得分是两项点积之和。代价是每个头对每条缓存要算 d_c+d_r 维的点积——V3 配置下每头每 token 1088 次乘加，是 128 维 MHA 的 4 倍多，这才是「头数量决定长上下文成本」的原因。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一本难得的「可核算」架构账本，但它是个人笔记、样本自选、且只讲 LLM</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>给了同一把尺子量所有架构</b>：6ND 与 2·L·h_kv·d_h·b·n 两条公式把训练、容量、带宽三笔账串起来，任何新方案都能代进去算出「省了多少、贵在哪」。第二，<b>把不相干的模块归因到同一原因</b>：从 GQA、MLA、滑窗、稀疏、CSA/HCA 到 KDA，本质都在压同一笔服务成本，只是改的是「每条记录多大、留多少条、读多少条、还是根本不增长」——这个分类框架比背方案名有用。第三，<b>数字具体且带来源</b>：V3 70.3 KB/token、GLM-4.5 368 KiB、MLA 吸收后每字节约 240 FLOPs 对 H100 的 295 阈值、Kimi Linear 3:1 困惑度 5.65、NoPE 54.5 对 51.8、路由偏置 MaxVio 0.72→0.04，都能拿去当核对锚点。第四，<b>把「超额训练」讲清楚了</b>：Chinchilla 20 只最小化训练成本，纳入推理后 D/N_a 落到 400–2800，并用「68 个版本只有 31 个全新预训练」说明行业真实节奏——大多是同基座的迭代，不是天天从头训。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>这是个人综述笔记，原文自己声明「本篇博客由 LLM 辅助整理编辑」「所有数字均附带原始公开文档链接，引用前请核对原文」。</b>非同行评审、无第三方复现；第 4 节三式是转写原文所引公式，符号与上下标可能被博客作者的表述简化，正式引用应回到 DeepSeek-V3 / GLM-4.5 / Kimi 等原始技术报告。</li>
+    <li><b>样本与口径都自选。</b>覆盖 15 家机构、以「公开发布了训练细节」为纳入标准——愿意披露的实验室未必代表全行业；且各家统计口径不一（D 是否含中期训练、是否含图像/音频 token、参数是否计嵌入），原文自己注明 D/N_a 只是「粗略对比口径，不是精确的超额训练判定标准」。</li>
+    <li><b>很多结论是描述性统计而非因果。</b>「激活占比 3%–9%」「MoE 落在 Chinchilla 虚线的 20–140 倍」「2026 年主流是混合架构」都是对已发布模型的盘点；把它们读成「必须这么做才有效」会过度归纳。原文也明说 MoE 的最优 D/N_a 尚无定论。</li>
+    <li><b>只有「上」篇，覆盖到第 04 章。</b>多 token 预测、优化器与调度、稳定性、数值精度、数据配比等后续章节不在这篇里；因此本文只能回答架构与显存/带宽这一半问题，不能当完整预训练指南。</li>
+    <li><b>讲的是 LLM 预训练架构，不是具身智能方法。</b>文中的模型、指标（BPB、MMLU-Pro、RULER）与实验都来自语言模型，没有机器人动作空间或控制评测；它对本项目的价值在于 VLA / 世界动作模型几乎必然沿用这些骨干与推理优化（MoE 路由、MLA、滑窗、KDA、NoPE），但不能直接把「128K 缓存省 5 倍」换算成具身策略的收益。另外原文的部分表格与图示（如第 03 章的显存计算器）依赖动态页面，纯文本无法复原其全部数据。</li>
+  </ul>
+  <p><b>怎么用它。</b>把它当「读技术报告前的预备公式表」：拿到一份新的开源权重报告，先按五个章节定位它改了什么——规模与稀疏（激活占比 / D/N_a）、专家层（专家数、k、共享专家、怎么均衡）、注意力（每层缓存条目、保留多少、读多少、是否线性）、位置（旋转多少维、全局层有没有位置编码）——再代进第 4 节的两条公式，估算训练算力与 128K 缓存大小，最后核对它引用的数字是否可信。这套动作比「看榜单排名」更能判断一个模型能不能放进自己的部署预算。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《2025–2026 LLM模型技术报告揭示了哪些预训练细节(上》· 公众号 human five · 2026-12-24 · 个人综述笔记（LLM 辅助整理），第 4 节公式为原文公式转写</footer>
+</div>
+</body>
+</html>
