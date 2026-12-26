@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机器人灵巧操作中的“接触”难题与解法 | Xianyi Cheng</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>机器人灵巧操作中的“接触”难题与解法 | Xianyi Cheng<span class="sub">操作难在两件事：接触改变动力学 + 不确定性与之耦合 · 接触模式是最小结构，枚举随有效自由度而非接触点数增长 · 柔顺性是应对不确定性的通用抽象 · 用单自由度夹爪加被动快换工具绕开手的复杂度 · 能量视角量化鲁棒性</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-25</div>
+    <div><b>关键词</b> 接触模式 · 柔顺控制 · 外源灵巧性 · Any-ttach · 最小势能 · 逃逸能量 · 无传感器操作</div>
+    <div><b>说明</b> 原文为 Stanford Robotics Seminar 演讲整理（杜克大学助理教授 Xianyi Cheng），属讲座纪要、非同行评审论文、无 arXiv 号；第 4 节三式为按演讲内容整理的形式化表达，非原文照抄</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>数据规模与端到端学习之外，机器人操作还有一条更老的路线：把接触当成物理对象来算。杜克大学 Xianyi Cheng 在这场讲座里绕四个问题展开——接触为何让操作变难、如何用接触结构指导规划、如何用柔顺性应对约束与不确定性、能否用外源灵巧性与工具绕开手的复杂度。她的答案分别是接触模式枚举、力-速度混合控制、被动快换机构 Any-ttach，以及用最小势能与逃逸能量度量鲁棒性。核心立场是：接触不只是麻烦，也是可以被主动利用的杠杆。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一场围绕「Contact」的四问讲座，四类可复用的思路</h2>
+  <p>这是 Stanford Robotics Seminar 的一场学术报告纪要，主讲人 Xianyi Cheng 是杜克大学机械工程与材料科学系助理教授、Robot Dexterity Lab 负责人（哈工大本科，CMU 硕士与博士，博士导师 Matthew T. Mason）。报告题目为《Contact: The Problem and the Path to Robotic Dexterity》，不提出单一系统，而是把「接触」当作操作的第一性问题，给出四条相互独立又彼此支撑的路线。</p>
+  <table>
+    <tr><th>报告的四问</th><th>给出的答案</th><th>关键概念/工作</th></tr>
+    <tr><td>为什么接触让操作难？</td><td>用接触结构指导规划与操作</td><td>Contact Modes、Contact Mode Enumeration、CSP 规划器、Neural Contact Primitives</td></tr>
+    <tr><td>如何应对接触的约束与不确定性？</td><td>柔顺性作为控制抽象</td><td>Hybrid Force-Velocity Control、阻抗/导纳、Finger-level compliance、全身 loco-manipulation 柔顺</td></tr>
+    <tr><td>能否避开复杂的接触？</td><td>外源灵巧性与工具使用</td><td>Extrinsic Dexterity、Any-ttach 被动快换机构、工具到工具映射</td></tr>
+    <tr><td>能否反过来利用接触？</td><td>用接触降低不确定性</td><td>无传感器操作、最小势能原理、逃逸能量、Bowl feeders</td></tr>
+  </table>
+  <p>讲座不是论文宣读，多数内容来自讲者博士期间与实验室近期工作，搭配演示视频与失败案例说明；它也坦率列出了各方法的边界，例如离线规划延迟、点接触数值噪声、大形变物体不适用等。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">整场报告的主线是：<b>不要只把接触当成要拟合的数据，而要把它当成可分析、可枚举、可柔顺化、甚至可利用的物理结构</b>——这是与「堆数据训大模型」不同的一条技术路径。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「接触一换动力学就换」推到「用能量与工具降维」</h2>
+
+  <h3>公理一：接触同时制造离散模式切换与非光滑动力学，还把不确定性直接耦合进控制</h3>
+  <p>讲者举的例子是把方块从盒子里取出的反向轴孔装配：指尖接触点要不断切换才能完成不同运动，每次切换都改变系统动力学（离散性与非光滑）。更棘手的是不确定性：如果世界没有误差，沿轨迹走就行；但现实中微小位姿误差在插孔时会把你带进完全不同的接触状态，控制器必须做出不同行为。接触与不确定性耦合在一起，是操作比「在自由空间避障」难得多的根源。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">操作问题的状态空间不是光滑的连续空间，而是被接触模式切成的<b>多个低维子空间</b>；在自由空间有效的采样与控制直觉，到接触处会失效。</div></div>
+
+  <h3>公理二：低维接触子空间在构型空间里测度近乎为零，盲采样采不到——必须用接触结构做引导</h3>
+  <p>每个接触面把构型空间划成低维流形，要维持一种接触就得在对应低维子空间内运动，要切换就得规划离散跳变；同时还必须满足力可行性——两根手指夹方块，粘滞可以，但要它滑动或绕边旋转分离，接触力条件就变了。若对接触结构一无所知、纯靠随机采样，采到可行子空间的概率几乎为零。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">规划器需要的不是更大的采样量，而是<b>接触模式给出的显式约束</b>——它同时告诉我们允许哪些运动、需要施加什么力。</div></div>
+
+  <h3>公理三：给定几何与摩擦模型（多面体近似），每个接触模式都能写成凸约束；可行模式数只随有效自由度指数增长</h3>
+  <p>这是讲者博士工作的核心发现：用点接触模型、无穿透约束与多面体库仑摩擦，每个接触模式都会给出关于瞬时运动与力的凸约束（速度空间里每个接触点贡献一个过原点超平面的半空间，交集是多面体锥）。很多人以为穷举模式随接触点数指数爆炸，但其增长实际取决于系统的有效自由度；由此可以高效枚举全部可行接触模式，并作为操作基元交给任意规划器（RRT、分层规划、轨迹优化、最优控制）。在准静态假设下，他们证明了该规划器的 2D 随机树变体是概率完备的。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">把接触模式当<b>最小结构单元</b>，就能在保留物理可行性的同时做通用规划，而不必为抓、推、滑分别人工设计基元。</div></div>
+
+  <h3>公理四：面对不确定与约束，柔顺性比精确建模更便宜、更通用</h3>
+  <p>柔顺性描述机器人面对接触力时在哪个方向、多大程度「顺从」。Mason 的混合力-速度控制把受约束方向交给力控、自由方向交给位置/速度控制；Hogan 的交互动力学用改变控制器让系统表现得像弹簧-质量-阻尼。讲者的经验是：近似柔顺往往就够用——不需要精确调参，甚至不靠力/力矩传感器、仅靠本体感受就能在低成本人形上实现；而且柔顺配置可跨任务共享（擦桌、推物、开门、摇曲柄很像），无需费力解读人类意图就能自然人机协作。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">柔顺性有潜力成为<b>跨任务、跨本体的通用控制抽象</b>：把「精确对抗接触误差」换成「在接触方向上让步」。</div></div>
+
+  <h3>公理五：不需要造一只五万美元的灵巧手——把复杂度转移到工具、环境与能量地貌上</h3>
+  <p>讲者的观察是：人手进化出的五类能力里，机器人真正核心需求是工具使用与少量搬运。借助环境接触、重力、动力学效应的「外源灵巧性」，一个单自由度夹爪配工具就能覆盖大量任务；Any-ttach 用无驱动器的被动快换机构让夹爪自己换工具，从而在学技能时直接做「工具到工具」映射，绕开人手与机械手的本体鸿沟。同理，鲁棒性也可从能量看：最小势能给出无传感器操作的稳定平衡位形，逃逸能量给出脱离该位形所需额外能量。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">操作的复杂度不必全压在「手」上；<b>换工具、借环境、找能量极小值</b>都是降维手段。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：四条路线的具体做法、演示案例与讲者明说的边界</h2>
+
+  <h3>1. 利用接触结构：接触模式枚举 + 通用规划器</h3>
+  <p>流程是：给定当前位形与接触几何，枚举满足力学与运动学约束的接触模式（每个模式对应一组凸约束）；每个模式生成可行运动片段，再由规划器（RRT、分层规划、轨迹优化、最优控制）把片段串起来。演示包括 DD Hand 上的书架取物（用 Pivot 模式先靠书架再抓）、薄物体拾取（桌面滑动→撬起→抓取）、遮挡抓取（借旁边固定方块作支点）。讲者列出的难点也很直接：仿真建模成本与摩擦误差会改变接触动力学；高维混合搜索空间仍需同时搜物体运动、接触模式与手指位置；点接触在自定义网格上噪声极大、会在时间步间乱跳。后者的应对是 <b>Neural Contact Primitives</b>：从点接触近似转向从高保真仿真中学习局部接触约束，可直接塞进数值接触求解器、枚举算法或规划控制算法，也能与传统点接触混用。复杂多指手的运动学与控制则靠更上层结构：用 pre-grasp / grasp / post-grasp 三阶段拆解，从互联网人类视频提取抓取模式，配合基于模型的抓取优化建立力封闭抓取库，再训练 RL 技能。</p>
+
+  <h3>2. 柔顺性：从混合力-速度控制到全身导纳</h3>
+  <p>实现形式包括机械柔顺（如 RCC 远心柔顺装置）、阻抗/导纳控制、混合力-速度控制、以及从人类示范中学习柔顺。讲者与 Yifan Hou 的工作把规划器生成的接触模式约束输入控制算法，用「良态轴」让力控方向尽量与期望速度及约束正交，运动过程中力控与速度控方向动态切换；即便只做 2D 建模、没有精确方块尺寸，控制依然能吸收面外运动与尺寸误差。在 sim-to-real 上，他们只用手指级柔顺：仿真训练的策略部署到真机后，人类可物理干预纠正某根手指的动作（其余手指继续跑策略），几分钟纠正数据即可训练出力条件策略做接触调节。全身层面，他们为 loco-manipulation 训练了方向可调的末端与根节点柔顺（低/中/高刚度、抗拒/低/高阻尼模式），本质是「学出来的导纳控制」：底层是较刚性的全身位姿跟踪器，上层学残差柔顺策略；机器人能在未建模倾斜桌面写字，也能在人机协作搬运动作中顺着人的力移动。</p>
+
+  <h3>3. 外源灵巧性与 Any-ttach：让夹爪自己换工具</h3>
+  <p>Any-ttach 是一套被动快换机构：无需额外驱动器，3D 打印约三分钟装好，直接复用夹爪现有的开合自由度来驱动工具；加装连杆可把平行开合转成剪刀旋转；也能装上便宜的玩具仿生手抓物甚至握手。制作新工具接口很简单：把工具交给 LLM 给出模型，再自动生成互补形状的连接件。它的意义是把操作复杂性从「手」上解耦：从人类示范学习时直接做工具到工具的映射，绕开人手-机械手的本体鸿沟，利于规模化。讲者诚实说明：目前这些演示还不完全自主（部分用运动规划与示范轨迹回放），正在把人类示范、接触规划优化与柔顺控制结合以提升自主性。</p>
+
+  <h3>4. 反过来利用接触：能量视角与无传感器操作</h3>
+  <p>仓储场景里想把物体放进料箱，讲者起初试图用摩擦锥与力平衡找稳定姿态，结果行不通；改用最小势能原理——遍历位形找重心高度最低的状态——效果出奇地好。同样的能量思想用于可形变吸盘的接触状态估计与控制，再进一步用逃逸能量量化鲁棒性、规划更鲁棒的抓放甚至协同设计推动工具形状。无传感器操作的经典是倾斜托盘序列让任意初始位姿的物体收敛到统一位形，以及振动盘供料器（Bowl feeders）；配合柔顺控制可扩大收敛范围。讲者强调：目前衡量操作鲁棒性多停留在视觉外观、场景布局与指令层面，需要建立针对物理接触交互的鲁棒性评估体系。</p>
+
+  <h3>5. 讲者亲口承认的边界（来自报告与问答）</h3>
+  <ul>
+    <li><b>非实时</b>：接触模式规划目前是离线预规划，生成一段规划要几秒到一分钟，不适合直接做实时控制。</li>
+    <li><b>复杂夹爪更难</b>：换成多指夹爪，要在夹爪运动学约束下采样可行接触点再做几何优化，比点接触模型难得多，所以灵巧操作更依赖 RL。</li>
+    <li><b>可形变物体分两类</b>：轻微形变仍能提供接触约束，适合学习接触约束；鞋带、布料这类大形变物体几乎不施加约束，今天讲的方法不适用，反而最适合端到端学习加位置控制。</li>
+    <li><b>建模与噪声</b>：摩擦建模靠摩擦锥，物体越光滑锥越窄、可行力范围越小、规划解空间收缩；真实接触点噪声与模型失配仍是主要误差源。</li>
+    <li><b>精细力控问题未解</b>：如用剪刀剪纸时手指还需施加侧向力补偿，讲者坦言目前没有好答案。</li>
+  </ul>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：接触模式约束、混合力-速度控制、能量鲁棒性（按演讲内容整理的形式化表达，非原文照抄）</h2>
+  <p class="src">这是讲座纪要，讲者口头给出了结构关系而未写编号公式；以下三式按演讲中对接触模式凸约束、Mason 混合力-速度控制与能量视角的描述整理，仅用于帮助理解，属形式化表达，非原文照抄。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 一个接触模式 = 一组运动可行锥与力可行锥（准静态，形式化整理）</div>
+    <div>\[ G(q)\,f + w_{ext}=0,\qquad f\in\mathcal{F}(m)=\big\{\,f:\ f_{n,i}\ge 0,\ \|f_{t,i}\|\le \mu_i f_{n,i}\,\big\},\qquad \dot q\in\mathcal{V}(m) \]</div>
+    <div class="exp">说人话：m 是一个接触模式（每个接触点各处于粘滞、向某方向滑动或分离）。给定当前构型 q，G 把各接触点的力映射成作用在物体上的合成 wrench；要准静态平衡，接触力 f 加上外力 w<sub>ext</sub> 必须等于零（第一式）。而 f 只能取在摩擦锥内（第二式：法向压力非负、切向力不超过 μ 倍法向），可用的运动方向 q̇ 也只能落在该模式允许的速度锥里（第三式，由非穿透约束交出的多面体锥）。枚举所有模式，就是枚举这些锥的组合——讲者说模式数随有效自由度而非接触点数指数增长，正是这套凸结构的性质。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 混合力-速度控制：受约束方向管力、自由方向管速度（形式化整理）</div>
+    <div>\[ u = S(q)\,f_d + \big(I-S(q)\big)\,v_d \]</div>
+    <div class="exp">说人话：u 是下发给机器人的控制量，S(q) 是一个随任务几何与当前位形而变的「方向选择矩阵」——它把力矩/力控投影到受约束方向（例如擦桌子时垂直桌面的方向），(I−S) 把位置/速度控制投影到自由方向（沿桌面）。于是桌面高度有误差时，垂直方向靠力控自适应，水平方向照常按速度走。讲者的工作进一步用接触模式推出的良态轴来选择 S，使力控方向尽量与期望运动方向及约束正交，并让 S 随运动动态切换。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 最小势能找稳定位形，逃逸能量量鲁棒性（形式化整理）</div>
+    <div>\[ q^{*}=\arg\min_{q\in\mathcal{C}_{free}}\ U(q),\quad U(q)=m\,g\,h(q);\qquad E_{esc}(q)=\min_{q'\in\partial\mathcal{B}(q)}\big[U(q')-U(q)\big] \]</div>
+    <div class="exp">说人话：不去穷举所有接触模式和力，直接看重力势能 U = mgh（h 是重心高度）：自由空间里势能取局部极小值的那些位形，就是物体在约束下会「呆住」的稳定姿态——这是无传感器操作（倾斜托盘、振动盘）能把物体收敛到同一位形的原理。逃逸能量 E<sub>esc</sub> 则是：从当前位形出发，要越过周边势垒（边界上最低的那个点）至少得额外注入多少能量；这个数越小说明物体越容易被扰动弄出当前状态，把它作为鲁棒性指标去选位形、规划动作，比算力平衡更便宜也更普适。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：一条被主流叙事挤到边缘的物理主义路线，及它自己承认的边界</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>「接触模式枚举只随有效自由度指数增长」这个结论本身就很值钱</b>：它把「多接触组合爆炸」的直觉改写成可计算的结构；配套的凸约束还同时给出运动可行性与力可行性，能直接接任意规划器。第二，<b>四条路线合起来是一套工程取舍表</b>：能用结构算就用接触模式枚举（慢但可解释、概率完备）；算不准就用柔顺性让步（近似就够、能落低成本硬件）；手太复杂就用工具与外源灵巧性把复杂度移走；推不出来就借能量地貌找稳定位形。第三，<b>Any-ttach 与工具到工具映射提供了规模化思路</b>：把「教机器人手」换成「教机器人用工具」，绕开人手与机械手的本体鸿沟，而且工具接口可让 LLM 辅助设计。第四，<b>柔顺性的经验总结很实在</b>：无需精确调参、无需力传感器、无需复杂意图预测即可实现人机协作，柔顺配置还能跨任务共享。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>这是讲座纪要，不是同行评审论文，也没有 arXiv 号。</b>效果证据主要是演示视频与讲者团队已发表工作，缺少统一的基准、成功率统计与第三方复现；文中也未给量化对比表，读者无法据此判断各方法相对端到端学习的数字优劣。</li>
+    <li><b>离线规划的延迟（几秒到一分钟）直接排除实时闭环</b>，讲者自己承认；它更适合作为「离线生成技能或先验」，而不是高频控制环里的组件。</li>
+    <li><b>点接触假设与接触噪声是硬伤。</b>自定义网格上接触点会在时间步间乱跳，Neural Contact Primitives 还在实验室阶段；摩擦误差会改变接触动力学甚至力可行性，「模型对了但真机不对」的风险始终存在。</li>
+    <li><b>可形变与多指精细力控不覆盖。</b>大形变物体（布料、绳子）几乎不施加约束，讲者明说不适用；多指手的运动学采样与精细侧向力补偿（如剪刀剪纸）也承认没有好答案，需回到 RL 或端到端学习。</li>
+    <li><b>外源灵巧性有适用范围与自主性缺口。</b>Any-ttach 演示部分靠运动规划与示范回放、并非完全自主；每换一种工具要设计接口，把复杂度从手转到了工具库与环境布设，「通用灵巧」被换成了「特定工具的灵巧」；对开放世界、无准备环境的泛化未验证。</li>
+    <li><b>第 4 节公式为整理者按讲座内容形式化，非原文公式。</b>讲座没给数学定义，式中的约束写法、S 矩阵与势能定义都做了标准化处理，只用于理解机制，不能当作可引用公式。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在选技术路线，这场讲座提供了一张「什么时候别急着端到端」的判据：任务接触模式有限、手指不多、环境可控 → 接触模式枚举 + 规划值得试；接触误差大、硬件便宜、要人机协作 → 优先上柔顺性（甚至只靠本体感受的近似柔顺）；手本身复杂度是瓶颈 → 换工具与外源灵巧设计，别在手参数上死磕；需要无传感器的稳定抓放或排序 → 用能量地貌选位形。反过来，若任务是大形变物体、高速动态或多指精细力控，就应转回学习方法。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《机器人灵巧操作中的“接触”难题与解法 | Xianyi Cheng》· 公众号 human five · 2026-12-25 · 讲座整理（非同行评审），第 4 节公式为形式化表达</footer>
+</div>
+
+</body>
+</html>

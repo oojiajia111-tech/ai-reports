@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜MF-OPD：让流匹配 VLA 也能做在线策略蒸馏，多任务后训练平均涨 19.3%</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>MF-OPD：让流匹配 VLA 也能做在线策略蒸馏，多任务后训练平均涨 19.3%<span class="sub">确定性流采样没有可算似然，就不能直接用反向 KL 蒸馏 · ReinFlow 注入高斯噪声 → 逐步 KL 化简为速度场 MSE · 离线观测缓冲区只存观测不存奖励，保持 on-policy · 教师置信度加权压住分布外观测上的不可靠监督 · 消融：去 OOB 掉 26.7 点，去置信度加权掉 6.7 点</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-24 · arXiv 2612.41128</div>
+    <div><b>关键词</b> Flow Matching · On-Policy Distillation · ReinFlow · Offline Observation Buffer · Teacher Confidence Weighting · 多任务后训练 · VLA</div>
+    <div><b>一句话</b> 把确定性流匹配采样改写成带高斯噪声的随机过程，就能写出逐去噪步的反向 KL 蒸馏闭式；只存观测的离线缓冲区保持 on-policy，置信度加权抗分布外教师；RoboTwin2.0 四任务平均 80.3%（π0.5 基线 61.0%），真机三任务 80.0%（43.3%）</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>流匹配 VLA 靠预训练、SFT 再 RL 已经很强，但现有后训练方法大多只优化单个任务，多任务合起来要么互相拖累、要么需要昂贵的在线教师交互。MF-OPD 借 ReinFlow 把确定性流采样改写成带高斯噪声的随机过程，策略于是有了可算的似然，能在学生自己滚出的状态上逐去噪步做反向 KL 蒸馏；再加只存观测不存奖励的离线缓冲区与按扰动敏感度打折的教师置信度权重。RoboTwin 难集四任务平均 80.3%（π0.5 基线 61.0%），真机三任务 80.0%（43.3%）。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：首个面向流匹配 VLA 的在线策略蒸馏（OPD）框架</h2>
+  <p>论文题为《MF-OPD: On-Policy Distillation for Multi-Task Flow VLAs》（arXiv 2612.41128，v1 2026-12-24，作者 Yifan Chang 等 10 人）。它要解决的是「后训练的最后一公里」：VLA 经过大规模预训练、SFT 与 RL 已经能干活，但现有 RL/SFT/蒸馏大多一次只盯一个任务；想把多个单任务专家的能力合进<b>一个多任务策略</b>，要么联合 SFT 互相拖累、要么离线蒸馏打不开学生自己会去的状态。</p>
+  <table>
+    <tr><th>概念</th><th>原文设定</th><th>说明</th></tr>
+    <tr><td><b>策略与动作块</b></td><td>每控制步看多视角图像、语言指令 ℓ 与本体状态 s<sub>t</sub>，输出长度 p 的动作块（仿真/真机部署采 p=50）</td><td>基于 π0.5 的 flow-VLA</td></tr>
+    <tr><td><b>多任务设定</b></td><td>任务集 M=1…N，每任务有独立指令 ℓ<sub>m</sub> 和冻结的单任务强教师 v<sub>φ<sub>m</sub></sub></td><td>蒸馏时只把指令路由到对应教师，推理时只有一个学生</td></tr>
+    <tr><td><b>对比基线</b></td><td>π0 / π0.5 基座；Joint SFT（同数据、多训 50k 步）；Off-Policy Distillation（只在专家示范观测上蒸）；Specialist Experts（每任务一个专家，作为 oracle 上界）</td><td>最后一项不是单一策略</td></tr>
+    <tr><td><b>训练超参</b></td><td>学习率 1e-5、AdamW、每卡 batch 32、训练 20k 步；采集轮次 R=5；扰动查询 Q=5；推理 10 步去噪</td><td>u<sub>0</sub> 与 β 按任务设定</td></tr>
+  </table>
+  <table>
+    <tr><th>评测</th><th>设定</th></tr>
+    <tr><td>RoboTwin2.0 hard split</td><td>4 个任务：pick_dual_bottles（108 步）、place_phone_stand（119 步）、put_object_cabinet（259 步）、stack_blocks_two（300 步）；每任务 100 rollouts</td></tr>
+    <tr><td>真机</td><td>AgileX PiPER 6-DoF 机械臂 + 夹爪；3 任务：Scan QR、Pour Chips、Sweep Trash；每任务每方法 20 trials；每任务 100–200 条示范</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这篇论文的贡献不是新模型，而是<b>给流匹配策略补上了「可做 on-policy 蒸馏」的数学接口</b>：随机化采样换来闭式 KL，缓冲观测换来 on-policy，置信度加权换来对不可靠教师的鲁棒。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「确定性流没有似然」推到「加权离线蒸馏」</h2>
+
+  <h3>公理一：在线蒸馏要算学生分布与教师分布的距离，而确定性流匹配采样没有显式密度</h3>
+  <p>OPD 的核心是反向 KL：在学生自己会访问的观测上，把教师分布拉向学生分布（或反之），让学生在自己犯错的区域得到纠正。但 flow 策略把噪声 a<sup>0</sup> 一路确定性积分到动作 a<sup>K</sup>，中间没有概率密度可算——标准的 KL 与逐 token 分解都无法直接用。这是把 OPD 用到流匹配 VLA 上的第一道坎。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">必须给流匹配采样<b>注入可控随机性</b>，把它变成有高斯转移核的马尔可夫过程，似然才写得出来。</div></div>
+
+  <h3>公理二：在每步注入各向同性高斯噪声后，逐步反向 KL 可化简成两个速度场的均方差</h3>
+  <p>论文借 ReinFlow：每一步积分除了速度场，加一个可学习方差的高斯噪声；于是每步转移是正态分布，整条轨迹的对数密度可拆成逐步对数概率之和。当教师是确定性的（σ<sub>φ</sub>=σ<sub>θ′</sub>=σ<sub>k</sub> 同方差）、且两个速度在同一中间状态评估时，两高斯间的反向 KL 闭式化简为「速度差平方除以 2σ<sub>k</sub><sup>2</sup>，再乘 Δτ<sub>k</sub><sup>2</sup>」。优化时对中间状态 a<sup>k</sup> 做 stop-gradient；推理时把随机项方差趋于零，就恢复确定性 ODE 采样。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">流匹配的 OPD 不需要新网络：<b>只需在采样里加噪、把损失写成速度场差</b>，训练目标就与 flow matching 本身同构，实现极轻。</div></div>
+
+  <h3>公理三：on-policy 的关键是观测来自学生，而不是靠在线教师——离线缓冲观测也能做到</h3>
+  <p>经典 OPD 需要教师在线交互提供监督，代价高。MF-OPD 改成：周期性让冻结的学生 checkpoint 滚一批轨迹，<b>只把条件观测 o=(o<sub>t</sub>, s<sub>t</sub>, ℓ) 存进缓冲区，不存动作也不存奖励</b>；每个优化步从缓冲区采观测、用<b>当前学生</b>重新采样整条去噪轨迹并计算闭式 KL。这样既省掉在线教师交互，又保证每次监督都发生在学生当前会去的状态上。消融很硬：去掉缓冲区（退化成只在示范观测上蒸）从 80.0% 掉到 53.3%，几乎回到 off-policy 蒸馏的 51.7%。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">「on-policy」指的是<b>观测分布由学生定义、动作由当前学生重采</b>，不是必须实时连接环境；这使它天然适配真实机器人这种交互昂贵、存在安全约束的场景。</div></div>
+
+  <h3>公理四：教师不是在所有观测上都可靠——分布外观测上教师的监督会制造噪声甚至有害</h3>
+  <p>学生滚出的观测可能偏离任何教师的训练分布：光照变了、视角被挡、任务处于奇怪中间态。此时教师的 velocity 本身很可能不准，均匀加权蒸馏等于把噪声当监督。论文的措施是给每条观测算一个不确定性代理 u（对输入做 Q 次轻微扰动——亮度、高斯噪声、像素平移——看教师速度的方差），再按指数衰减给权重 w=exp(−β·u/u<sub>0</sub>)。同一观测只用算一次 u，跨全部去噪步复用。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">蒸馏不是「教师说什么都听」；<b>教师也要按自身置信度被「打折扣」</b>，否则学生被分布外的错误信号带偏。</div></div>
+
+  <h3>公理五：多任务要融进一个策略，靠的是共享底座 + 任务路由，而不是再训 N 个模型</h3>
+  <p>每个教师是单任务强专家（仿真里是 ReinFlow 式 RL 训的，真机上是硬件 RL 训的），规模与架构各异；MF-OPD 只要求教师能提供同构的 velocity field，用指令 ℓ 硬路由到对应教师，学生在共享参数里同时吸收多任务速度场。这样一名部署策略可同时涵盖多个长时域任务，推理时不增加任何额外网络。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">蒸馏方法天然解耦「教师怎么训」与「怎么合」：<b>只要每个任务有强专家，就能合成一个多任务学生</b>，不必联合重训。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：把确定性流改写成随机流，再用「缓冲观测 + 置信度权重」做逐步蒸馏</h2>
+
+  <h3>1. 从 ReinFlow 到可算的逐步 KL</h3>
+  <p>确定性 flow 采样 a<sup>k+1</sup>=a<sup>k</sup>−Δτ<sub>k</sub> v<sub>θ</sub>(a<sup>k</sup>, τ<sub>k</sub>, o) 没有密度；改为式 1（见 S4）注入各向同性高斯 ε<sub>k</sub> 与可学方差 σ<sub>θ′</sub>，得到高斯转移核；整条轨迹的对数密度即各步高斯对数概率之和。标准轨迹级 KL 再通过闭式化简成逐步形式，最终每步损失就是式 2 的速度场平方差（同方差假设），只在采样得到的 a<sup>k</sup> 上、对 a<sup>k</sup> 停止梯度。</p>
+
+  <h3>2. 离线观测缓冲区（OOB）与教师置信度权重（TCW）</h3>
+  <p>算法循环 R 轮：① 冻结当前学生 rollout 一批观测进缓冲区（只存 o）；② 训练集 = 示范观测 ∪ 学生 rollout 观测；③ 每个训练迭代采观测、按指令路由教师、当前学生采样完整去噪轨迹、累加加权逐步 KL 更新学生速度场与方差；④ 轮末用新 checkpoint 重采。权重由式 3 给出：u 是教师速度在 Q 次输入扰动下的逐维方差均值，u<sub>0</sub> 是每任务参考尺度（留出成功 rollout 估计），β 是校准常数。</p>
+  <table>
+    <tr><th>缓冲区更新策略（Fig. 4）</th><th>曲线（真机平均成功率）</th></tr>
+    <tr><td>Append（保留历史 + 追加）</td><td>R=2 起快速升到 73%，R=3 达峰值约 80% 后稳定</td></tr>
+    <tr><td>Refresh（每轮替换为最新）</td><td>提升更慢、波动更大、峰值仅约 70%</td></tr>
+  </table>
+
+  <h3>3. 仿真与真机结果</h3>
+  <table>
+    <tr><th>RoboTwin2.0 hard split（成功率 %）</th><th>pick_dual_bottles</th><th>place_phone_stand</th><th>put_object_cabinet</th><th>stack_blocks_two</th><th>平均</th></tr>
+    <tr><td>Specialist Experts（逐任务专家，oracle 上界）</td><td>81</td><td>76</td><td>86</td><td>80</td><td><b>80.8</b></td></tr>
+    <tr><td>π0.5 基线</td><td>56</td><td>48</td><td>75</td><td>65</td><td>61.0</td></tr>
+    <tr><td>Joint SFT（多训 50k 步）</td><td>57</td><td>49</td><td>71</td><td>82</td><td>64.8</td></tr>
+    <tr><td>Off-Policy Distillation</td><td>68</td><td>65</td><td>78</td><td>76</td><td>71.8</td></tr>
+    <tr><td><b>MF-OPD（单一多任务策略）</b></td><td><b>84</b></td><td><b>72</b></td><td><b>86</b></td><td>79</td><td><b>80.3</b></td></tr>
+  </table>
+  <table>
+    <tr><th>真机 AgileX PiPER（成功率 %，每任务 20 trials）</th><th>Scan QR</th><th>Pour Chips</th><th>Sweep Trash</th><th>平均</th></tr>
+    <tr><td>Specialist Experts（上界）</td><td>90</td><td>85</td><td>90</td><td>88.3</td></tr>
+    <tr><td>π0.5 基线</td><td>50</td><td>40</td><td>40</td><td>43.3</td></tr>
+    <tr><td>Joint SFT</td><td>50</td><td>55</td><td>35</td><td>46.7</td></tr>
+    <tr><td>Off-Policy Distillation</td><td>45</td><td>50</td><td>60</td><td>51.7</td></tr>
+    <tr><td><b>MF-OPD</b></td><td><b>80</b></td><td><b>85</b></td><td><b>75</b></td><td><b>80.0</b></td></tr>
+  </table>
+  <table>
+    <tr><th>真机消融（每任务 20 trials）</th><th>OOB</th><th>TCW</th><th>Scan QR</th><th>Pour Chips</th><th>Sweep Trash</th><th>平均</th></tr>
+    <tr><td>完整版</td><td>✓</td><td>✓</td><td>80</td><td>85</td><td>75</td><td><b>80.0</b></td></tr>
+    <tr><td>去掉 OOB</td><td>—</td><td>✓</td><td>60</td><td>45</td><td>55</td><td>53.3</td></tr>
+    <tr><td>去掉 TCW</td><td>✓</td><td>—</td><td>75</td><td>75</td><td>70</td><td>73.3</td></tr>
+  </table>
+  <p class="src">注：摘要中的平均提升 19.3%（仿真）与 36.7%（真机）是相对 π0.5 基线的百分点差；正文 Table 1 与 Table 2 数字一致。MF-OPD 在仿真上是单一多任务策略（表中除 Specialists 外都是单一策略），就已逼近逐任务专家的上界 80.8%。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：随机化流采样、逐步蒸馏闭式、置信度权重（原文 Eq. (5)(10)(13) 转写）</h2>
+  <p class="src">原文另给反向 KL 目标（式 3、4）、高斯转移核（式 6）、轨迹对数密度（式 7）、轨迹级与逐步 KL（式 8、9）、加权损失（式 11）与不确定性代理（式 12），正文已用文字说明；以下转写最能体现方法的三式。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · ReinFlow 式随机化采样：每步除速度场外注入可学方差的高斯噪声（原文 Eq. 5）</div>
+    <div>\[ a^{k+1}=a^{k}-\Delta\tau_{k}\,v_{\theta}\!\left(a^{k},\tau_{k},o\right)+\sigma_{\theta'}^{k}\,\varepsilon_{k},\qquad \varepsilon_{k}\sim\mathcal{N}(0,I) \]</div>
+    <div class="exp">说人话：a<sup>k</sup> 是第 k 步去噪的中间动作（从纯噪声 a<sup>0</sup> 出发），v<sub>θ</sub> 是学出来的速度场，Δτ<sub>k</sub> 是步长，σ<sub>θ′</sub><sup>k</sup> 是可学习噪声标准差，ε<sub>k</sub> 是标准高斯噪声。确定性的流积分加上这一项后，每一步就成了「均值由速度场决定、方差由 σ 决定」的正态转移核，从而整条去噪轨迹有可算的对数密度——这是做 KL 蒸馏的前提。部署推理时把 σ<sub>θ′</sub> 趋近零就退回确定性 ODE，不损失推理速度。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 逐步蒸馏闭式：两个速度场的加权均方差，中间动作 stop-gradient（原文 Eq. 10）</div>
+    <div>\[ D_{\mathrm{KL},k}=\frac{\Delta\tau_{k}^{2}}{2\,\sigma_{k}^{2}}\left\|v_{\theta}^{k}-v_{\phi}^{k}\right\|^{2} \]</div>
+    <div class="exp">说人话：v<sub>θ</sub> 是学生的速度、v<sub>φ</sub> 是（冻结的）教师的速度，二者都在同一个中间动作 a<sup>k</sup> 与同一观测 o、同一时间步 τ<sub>k</sub> 上评估；σ<sub>k</sub> 是双方共用的噪声尺度。当教师是确定性的、双方方差相同，两高斯之间的反向 KL 就化简成速度差的平方和除以 2σ<sub>k</sub><sup>2</sup>，再乘步长平方。直觉：学生的速度场在每个去噪点上要贴近教师，且越小的噪声尺度 σ<sub>k</sub> 意味着越严格的贴合。优化时 a<sup>k</sup> 不回传梯度，只通过 v<sub>θ</sub>(a<sup>k</sup>,τ<sub>k</sub>,o) 更新参数——所以学生每步是「以当前学生采样出的中间动作作为评估点」做局部回归，这正是 on-policy 的体现。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 教师置信度权重：观测越扰动敏感，教师的监督越不值钱（原文 Eq. 13，配 Eq. 12 的 u）</div>
+    <div>\[ u=\frac{1}{D}\sum_{i=1}^{D}\mathrm{Var}\!\left[\hat v_{i}^{(q)}\right],\qquad w=\exp\!\left(-\beta\,\frac{u}{u_{0}}\right),\qquad \mathcal{L}=\mathbb{E}_{o\sim\mathcal{D}}\,\mathbb{E}_{\bar a\sim\pi_{\theta}(\cdot\mid o)}\Big[w\sum_{k=0}^{K-1}D_{\mathrm{KL},k}\Big] \]</div>
+    <div class="exp">说人话：对同一个观测施加 Q 次轻微扰动（亮度、噪声、平移），让教师分别预测速度，统计每个动作维上这些预测的方差，再对维数取平均得到不确定性代理 u。观测一旦对扰动很敏感（分布外、模糊、遮挡），u 就大；用指数函数 exp(−β u/u<sub>0</sub>) 把它变成一个 0 到 1 的折扣系数 w（u<sub>0</sub> 是每任务的参考尺度）。训练目标就是把各步 KL 用 w 加权后对缓冲区观测与学生采样轨迹求期望——置信度低的观测自动少说两句，避免把分布外教师的噪声灌进学生。注意只有 β=0 时才退回均匀加权，而消融显示均匀加权会掉 6.7 个点。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：给流匹配 VLA 的「多任务合成」补了一块关键拼图，但仍是蒸馏而非进化</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>把 OPD 真正接到 flow-VLA 上</b>：在此之前 OPD 在自回归 LLM 上成熟、在扩散/流模型上卡在「没有显式密度」；论文用 ReinFlow 随机化 + 同方差化简，得到一个和 flow matching 本身一样简单的速度 MSE 目标，工程侵入极小，且推理时 σ→0 恢复确定性 10 步 ODE。第二，<b>离线观测缓冲区是个聪明的折中</b>：只存观测不存动作与奖励，靠「每个优化步用当前学生重采样」保持 on-policy，省掉在线教师交互；消融显示它在真机上贡献 26.7 个百分点（80.0 vs 53.3），是最关键的组件。第三，<b>教师置信度加权解决了一个真实痛点</b>：学生去到的状态难免分布外，教师在那里的监督不可靠；用输入扰动方差这种「免训练不确定性」来打折，便宜且有效（+6.7 个点）。第四，<b>结果口径清楚</b>：单一多任务策略在 RoboTwin 仿真平均 80.3%，逼近逐任务专家上界 80.8%，在真机三任务 80.0% vs π0.5 基线 43.3%，同时比 Joint SFT 高 33.3 点、比 Off-Policy Distillation 高 28.3 点。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>仍依赖每任务一个强教师。</b>教师本身要么是 ReinFlow 式 RL 训的单任务专家，要么是真机硬件 RL 训的专家，训练教师的成本未计入；MF-OPD 只是把「已有多专家」合成一个学生，不是从零提升能力。若某任务没有强专家，方法无从发挥。</li>
+    <li><b>实质是周期性离线的近似 on-policy，不是真正的在线 actor–learner 闭环。</b>缓冲区观测来自冻结 checkpoint 的周期性 rollout（R=5 轮），作者自己称之为「用一些缓冲区新鲜度换低交互成本」；Append 策略有效也意味着旧观测会一直留着，学生漂移后仍在使用早期状态的观测与当前学生重采的动作组合。</li>
+    <li><b>超参按任务设定。</b>u<sub>0</sub> 与 β 需逐任务校准，u<sub>0</sub> 还依赖留出成功 rollout 估计；换任务或换教师就要重调，跨任务也没给统一取值下的敏感度曲线（正文把它定性讨论，定量分析推到附录）。</li>
+    <li><b>确定性教师没有显式不确定性，u 只是代理。</b>推导依赖高斯转移近似、双方同方差、同一中间状态评估以及对 a<sup>k</sup> 的 stop-gradient；这些假设在真实教师（可能是 RL 训的非高斯策略或带多峰行为）上是否成立，未给误差分析。</li>
+    <li><b>实验规模有限。</b>仿真仅 RoboTwin2.0 hard split 四个任务、每任务 100 rollouts；真机 3 任务、每任务仅 20 trials（一个任务的 4 次差异就是 20 个百分点，统计区间较宽）、单一机械臂平台（AgileX PiPER 6-DoF）；论文正文未单列 Limitations 条目，以上局限主要从方法设定与实验规模归纳。</li>
+    <li><b>「首次」与「19.3% / 36.7%」的表述需按口径读。</b>19.3% 与 36.7% 是相对 π0.5 基线的百分点差（仿真 80.3−61.0、真机 80.0−43.3），不是相对最强基线；相对最强基线 Off-Policy Distillation 是 +8.5 点（仿真）与 +28.3 点（真机）。对比表中 Specialists 是逐任务 oracle，不应与单一多任务策略直接并列比较。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你手上有若干单任务强策略（尤其基于 flow matching 的 VLA），又需要交付一个统一的多任务策略，MF-OPD 是一条改造成本很低的路：先确认教师与学生速度场同构、能用指令路由；再准备一个只存观测的缓冲区（可复用已有示范与少量真机 rollout）；最后把置信度权重接上并预留逐任务调参的预算。若你还没有强单任务教师，或者任务数很多且分布差异大，应先解决专家来源与缓冲区管理，而不是直接上这套蒸馏。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《MF-OPD: On-Policy Distillation for Multi-Task Flow VLAs》· arXiv 2612.41128 · v1 2026-12-24 · 模型性能方向</footer>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜SemiSupIDM：让人类视频教逆动力学模型打标签，动作误差降 26%</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>SemiSupIDM：让人类视频教逆动力学模型打标签，动作误差降 26%<span class="sub">动作标签是稀缺品，IDM 是把观测变监督的翻译器 · 教师只看双腕以便跨本体 · 学生加前视图 + 输入加噪 + 硬伪标签，避免照抄教师 · 人类互相关注只取相邻帧，不越过机器人运动范围 · 10,000 小时带标签人类演示已公开</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-24 · arXiv 2612.40520</div>
+    <div><b>关键词</b> 逆动力学模型 · IDM · 人类视频 · 半监督 · 伪标签 · HL-Gauss · 流匹配策略 · 数据标注</div>
+    <div><b>一句话</b> 先用 700 小时机器人数据训双腕教师 IDM 给 2,000 小时人类视频打伪动作标签，再让带前视图的学生以 1:1 混合真伪标签协同训练；人类视频累积平移误差降 26%，预测动作可在真机回放，纯人类视频标注数据训出的策略达机器人微调策略的八成</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>第一视角人类视频是机器人数据里最便宜的一类，但它没有动作标签。逆动力学模型（IDM）能从前后两帧反推中间发生了什么动作，可它通常在有限的机器人数据上训练，跨到人手与机器人手的本体差距时误差很大。这篇论文做的是半监督：先用 700 小时机器人数据训一个只看双腕视角的教师 IDM，让它给 2,000 小时人类视频打伪动作标签；再让加入前视视角的学生在真标签与伪标签各一半的数据上协同训练。学生在人类视频上的累积平移误差相对教师降 26%，用它标注的 8,000 小时人类数据训出的流匹配策略，真机进度成功率达到机器人数据微调策略的八成。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一个用无标签人类视频改进自己的逆动力学标注器</h2>
+  <p>论文来自首尔大学与 KAIST（arXiv 2612.40520，v1 2026-12-24）。要解决的问题很具体：视觉机器人学习需要大量带动作标签的轨迹，人类视频量大又多样，但没有动作标签；逆动力学模型 f 看相邻观测就能估出中间动作，然而只用机器人数据训练的 IDM 一到人类视频上误差就很大——因为人类数据是用手持夹爪采的，夹爪外形、腕部相机位置、运动分布都和机器人不同。</p>
+  <table>
+    <tr><th>要素</th><th>原文设定</th><th>含义</th></tr>
+    <tr><td><b>观测</b> o<sub>t</sub></td><td>2-view：左右腕两个视角；3-view：两腕 + 前视相机</td><td>视角拼接后过同一个 ViT；前视图只在学生阶段引入</td></tr>
+    <tr><td><b>动作</b> a</td><td>第 t 帧法兰位姿 T<sub>t</sub> 到跨 k 步 T<sub>t+k</sub> 的相对运动（在 t 时刻法兰系表达），两臂拼接共 14 维（每臂 3 平移 + 3 旋转 + 夹爪状态）</td><td>与参考系无关，能直接串成航点或作为策略监督</td></tr>
+    <tr><td><b>数据源</b></td><td>带动作标签的机器人数据 D<sub>R</sub>；无动作标签的人类视频 D<sub>H</sub></td><td>半监督的全部原料</td></tr>
+    <tr><td><b>教师</b></td><td>只用 700 小时机器人数据训练，仅 2-view</td><td>故意不给前视图，因为前视图在域间差异最大</td></tr>
+    <tr><td><b>学生</b></td><td>同一批 700 小时机器人数据 + 2,000 小时人类视频（由 2-view 教师打伪标签），1:1 混合，3-view</td><td>从预训练骨干重新初始化，不继承教师权重</td></tr>
+    <tr><td><b>产出</b></td><td>3-view 学生 IDM；另开放 10,000 小时带 IDM 动作标签的人类演示</td><td>可直接用来回放动作或训练策略</td></tr>
+  </table>
+  <table>
+    <tr><th>数据/评测规模</th><th>原文数字</th></tr>
+    <tr><td>离线动作精度评测</td><td>500 条人类 episode（5.7 小时、200 个任务）+ 500 条留出机器人 episode（6.7 小时），1 秒窗口</td></tr>
+    <tr><td>真值来源</td><td>VIVE 追踪器测量，1 秒误差 0.94±0.31 mm / 0.36±0.05°，各轴零偏移、斜率 0.987–1.011</td></tr>
+    <tr><td>真机回放</td><td>3 个任务 × 5 条人类演示 × 每种 IDM 3 次重复（每 IDM 每任务 15 次）</td></tr>
+    <tr><td>策略训练</td><td>预训练约 8,000 小时人类演示 1 epoch；每任务微调 100 条人类（IDM 标注）或 100 条机器人遥操演示；3 个随机种子 × 每任务 10 次 rollout</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">论文的论点是：<b>IDM 不该只用机器人数据训练</b>——给它人类视频（哪怕没有动作标签）做半监督，它给人类视频打的标签会更准，反过来又能标出更多可用的机器人训练数据，形成正循环。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「标签稀缺」推到「学生必须比教师多看一点」</h2>
+
+  <h3>公理一：动作标签是机器人数据的瓶颈，人类视频有观测没动作</h3>
+  <p>机器人数据采集要设备、人力和安全约束，规模上不去；人类视频（尤其配了手持夹爪的）便宜且任务多样，但没有动作标签就无法直接做模仿学习。IDM 是把这个缺口补上的翻译器：输入前后观测，输出中间动作。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">要提高人类视频的可用率，关键不是再收集视频，而是<b>提高 IDM 在人类视频上的动作还原精度</b>。</div></div>
+
+  <h3>公理二：IDM 本身的训练数据也限在机器人域，存在本体差距——只喂机器人数据永远学不到人类视频里的视觉统计</h3>
+  <p>只用机器人数据训练的 IDM，看到的是机器人腕视角下的夹爪、反光和运动模式；人类视频的腕部视角、手持夹爪与运动分布不同。综述里的基线（隐动作模型 LAPA、CLAM，视觉 SLAM 类 DROID-SLAM、ORB-SLAM3）各有用武之地，但都不是直接预测米制动作。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">必须把人类视频本身放进 IDM 的训练目标里；问题只是它没有动作标签——那就先用现有教师造标签。</div></div>
+
+  <h3>公理三：教师不能看前视图——前视图在两个域之间差异最大，只当「学生的新输入」才不会让教师偏向某一域</h3>
+  <p>作者做了两种教师：2-view 与 3-view。结果 3-view 教师在机器人数据上最优，但在人类视频上累积误差最差——因为前视图在不同具身之间差异大，模型容易记住机器人前视图的外观。于是教师的输入被「扣掉」前视图，让它只能依赖跨本体更一致的双腕视角。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">跨域共享的输入要让教师看（双腕），<b>域间差异大的输入留给学生去学</b>（前视图）；分工用输入模态实现。</div></div>
+
+  <h3>公理四：学生如果直接继承教师就学不到新东西——加视图、加噪、用硬标签，逼学生从数据里学</h3>
+  <p>若学生只是复制教师的预测，协同训练没有增益。作者故意做了三点差异：① 学生多一个前视图；② 对人类输入加噪（随机 color jitter 与高斯模糊，同一对帧共享同一组参数）；③ 用教师连续估计的点值当硬目标（按与真机器人动作相同的方式构造 HL-Gauss 目标），而不是蒸馏教师的完整分布。这样学生既要学会用全局上下文，也要学会对噪声不敏感。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">半监督里「学生比教师多什么、被要求做什么」决定了增益；<b>伪标签只是脚手架，差异化输入与强目标才是学习信号</b>。</div></div>
+
+  <h3>公理五：下游价值必须用真机验证——预测的动作要能串成航点回放，也要能当策略的监督标签</h3>
+  <p>离线误差小不等于真机可用：动作要能直接串接成轨迹让机器人复现人类演示，也要能喂给流匹配策略训练。论文两条都做了：只对齐初始法兰位姿后无观测校正地回放；以及用 IDM 标注的 8,000 小时人类演示预训练、100 条目标演示微调。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">IDM 精度提升若不能带来<b>回放成功率与下游策略成功率</b>的提升，就只是离线指标游戏；论文的三项真机评测正是为这一条设的。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：两阶段教师-学生 + 三处差异化 + 线性头解码</h2>
+
+  <h3>1. 教师阶段：双腕视角 + 机器人数据</h3>
+  <p>结构是 DINOv3 预训练 ViT-L/16 加线性动作头：两帧图像竖直堆叠多个相机视图（单视角 96×256，2-view 为 192×256，3-view 为 288×256），拼接 patch token 后单次前向；特征加空间 RoPE 与固定时间偏移区分两帧，末层 LayerNorm 后 mean-pool 接线性头。每个动作维建模为 256 个均匀 bin 的类别分布，期望值作为预测动作（见式 3），损失用 HL-Gauss（见式 4）。机器人数据每个锚点均匀采样跨度 k 从 1 到 8；人类视频只构造相邻帧对 (o<sub>t</sub>, o<sub>t+1</sub>)，避免超出教师在机器人数据里见过的运动范围。冻结教师给 2,000 小时人类视频推理出伪标签。</p>
+
+  <h3>2. 学生阶段：三视角 + 1:1 混合协同训练</h3>
+  <p>学生从预训练骨干重新初始化（不继承教师权重），输入三视角（多一个前视图），优化目标见式 2：一半权重给机器人数据的真实动作监督，另一半给人类视频上对教师伪动作的监督。人类输入额外施加增广：color jitter ±10% 亮度、色相 ±0.02，高斯模糊 σ 在 0.1–0.5 之间随机，整对帧共享参数，增广概率 0.5。伪标签以连续点估计作为确定目标，按真机器人动作相同方式构造 HL-Gauss 分布，避免学生只模仿教师的分布形状。</p>
+  <p class="src">训练超参（附录 C）：10 epoch（按机器人数据计）、采样率 10 Hz、骨干学习率 1e-4 / 头 6e-4、warmup + cosine 衰减至 10%、weight decay 0.05/0.03、梯度裁剪 1.0、随机裁剪 95%、BF16。</p>
+
+  <h3>3. 动作精度结果</h3>
+  <table>
+    <tr><th>对比项</th><th>原文结果</th><th>说明</th></tr>
+    <tr><td>学生 vs 2-view 教师（人类视频，累积误差）</td><td>2-view 学生 −23%（平移）/ −15%（旋转）；3-view 学生 <b>−26% / −20%</b></td><td>机器人数据上无退化：2-view 学生比其教师低 14%，3-view 学生与教师差距 8% 以内</td></tr>
+    <tr><td>教师的选择</td><td>3-view 教师在机器人数据上最优、在人类视频上最差</td><td>协同训练消除了这个权衡</td></tr>
+    <tr><td>vs 隐动作基线</td><td>累积平移误差较 LAPA 低 <b>76%</b></td><td>Table 2：1 秒误差 &gt;80 mm 的占比 Ours 18.5 vs LAPA 46.2 vs CLAM 76.8</td></tr>
+    <tr><td>vs 视觉 SLAM</td><td>较 DROID-SLAM 低 <b>60%</b></td><td>ORB-SLAM3 仅 40% 的 1 秒窗口有效，累积窗口 0.6%；学生 1 秒中位误差 6.2 mm（DROID 13.7 / ORB 8.7）</td></tr>
+    <tr><td>留出机器人 episode</td><td>1 秒平移误差 2.4 mm</td><td>LAPA 12.4 mm、CLAM 22.2 mm</td></tr>
+    <tr><td>前视图贡献（Shapley 份额）</td><td>均值 4.0%；腕视角特征点 &lt;10 时升到 19–23%，&gt;80 时仅 1.9%</td><td>解释前视图何时有用：腕视角退化时的兜底</td></tr>
+    <tr><td>隐空间分离度（同域最近邻比例）</td><td>两个教师 70.6% / 76.3% → 两个学生均 58%</td><td>接近 50% 完全混合，说明学生真正融合了两域特征而非按外观分堆</td></tr>
+  </table>
+
+  <h3>4. 真机回放与策略学习</h3>
+  <table>
+    <tr><th>评测</th><th>结果</th><th>设置</th></tr>
+    <tr><td>真机回放：平均进度成功率</td><td>2-view 教师 <b>23%</b> → 3-view 学生 <b>66%</b>；2-view 学生 48% → 66%</td><td>3 任务（Hanging Cup / Cap Removal / Folding Towel）× 5 条人类演示 × 3 次；只对齐初始位姿，之后按预测动作串接航点，无观测校正</td></tr>
+    <tr><td>流匹配策略：进度成功率（三随机种子均值）</td><td>人类演示训练 <b>57.3%</b> vs 机器人演示训练 <b>70.0%</b></td><td>每任务 100 条演示；Pick &amp; Place 78.3 vs 91.7；Folding Towel 70.0 vs 81.7；Cap Removal 41.7 vs 63.3；Hanging Cup 39.2 vs 43.3</td></tr>
+    <tr><td>策略消融</td><td>不做 8,000 小时预训练、只用 100 条人类演示 → 四任务<b>均 0%</b>；预训练后不微调 → 0%</td><td>证明预训练与微调缺一不可</td></tr>
+    <tr><td>数据发布</td><td>10,000 小时带 IDM 生成动作标签的人类演示</td><td>项目页 semi-supervised-idm.github.io</td></tr>
+  </table>
+  <p class="src">策略细节：SigLIP 2 ViT-L/16 端到端 + 冻结文本编码器 + 12 层 transformer（hidden 2560）+ flow-matching 动作头；三视角 192×256，观测最多 3 步（间隔 0.8 s），动作块为 10 Hz 下 8 步，推理 4 步 Euler，不用本体状态；微调 10,000 步。人类数据的夹爪状态按启发式加 0.1 倍闭合力（裁剪到 1），因人类夹爪常接触物体即停。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：半监督学生目标、期望动作解码、HL-Gauss 损失（原文式 (2)(3)(4) 转写）</h2>
+  <p class="src">原文式 (1) 是 IDM 定义「动作 = f(o<sub>t</sub>, o<sub>t+k</sub>)」，正文已用文字说明；以下转写原文式 (2)(3)(4)。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 学生的半监督目标：一半真标签、一半人类伪标签（原文 Eq. 2）</div>
+    <div>\[ \min_{\theta_S}\ \frac{1}{2}\,\mathbb{E}_{(o_t,o_{t+k},a)\sim\mathcal{D}_R}\!\left[\ell_{\theta_S}(o_t,o_{t+k},a)\right]\;+\;\frac{1}{2}\,\mathbb{E}_{(o_t,o_{t+1})\sim\mathcal{D}_H}\!\left[\ell_{\theta_S}\!\left(\mathcal{A}(o_t,o_{t+1}),\,\hat a\right)\right] \]</div>
+    <div class="exp">说人话：θ<sub>S</sub> 是学生参数。第一项在机器人数据上用真实动作 a 做监督；第二项在人类视频的相邻帧上用教师给出的伪动作 â 做监督，其中 A(·) 是输入增广（颜色抖动 + 高斯模糊）。两项各占一半权重，所以学生既不忘机器人域的动作尺度，又被推向覆盖人类视频的视觉分布。注意伪标签 â 是教师点估计（当作硬目标），而观测经过增广——这保证学生学到的是「在噪声下也能估准」而不是死记教师输出。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 期望动作解码：把 256 个 bin 的概率加权求和（原文 Eq. 3）</div>
+    <div>\[ \hat a_j=\sum_{b=1}^{B} c_{jb}\,p_{jb},\qquad j=1,\dots,14 \]</div>
+    <div class="exp">说人话：动作的每一维 j 不直接回归一个实数，而是预测它落在 B=256 个等宽 bin 上的概率 p<sub>jb</sub>；c<sub>jb</sub> 是第 b 个 bin 的中心值。把概率当权重对各 bin 中心求加权平均，就得到这一维的连续估计 â<sub>j</sub>。这样做的好处是能表达多峰分布、训练稳定，而取期望又给出可回放的连续动作。bin 的取值范围用机器人训练目标的第 1 与第 99 百分位固定。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · HL-Gauss 交叉熵：把连续目标抹成高斯软标签再算交叉熵（原文 Eq. 4）</div>
+    <div>\[ \ell_\theta(o_t,o_{t+k},a)=-\frac{1}{14}\sum_{j=1}^{14}\sum_{b=1}^{B} q_{jb}\,\log p_{jb} \]</div>
+    <div class="exp">说人话：目标 a<sub>j</sub> 是一个连续数，不能直接和 bin 做交叉熵。HL-Gauss 先把 a<sub>j</sub> 裁剪到合法范围，以它为中心放一个高斯（半 bin 宽），按每个 bin 区间内的高斯质量归一化得到软标签 q<sub>jb</sub>；再用预测概率 p<sub>jb</sub> 与 q 做交叉熵、对 14 维求平均。它比硬 one-hot 更平滑，比纯 MSE 更适合多峰动作。学生的伪标签同样经过这一步，所以真动作与伪动作走的是完全相同的损失形式。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把 IDM 从「监督工具」变成「可半监督放大的标注器」，但前提条件不少</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>思路干净且可复用</b>：把「用未标注人类视频改进给人类视频打标签的模型」写成一个两阶段教师-学生问题，并用输入模态分工（教师 2-view、学生 3-view）、输入增广、硬伪标签三处差异避免学生变懒——这套做法可迁移到任何跨域伪标签任务。第二，<b>增益落在真机</b>：不只是离线误差降 26%，回放进度成功率 23% → 66%、纯人类视频标注数据训出的策略达机器人微调策略的 80%，还开放了 10,000 小时带标签人类数据，数据与代码都可复现。第三，<b>诊断做得细</b>：前视图 Shapley 份额说明它何时有用（腕视角特征点 &lt;10 时占 19–23%），隐空间最近邻比例（70.6% → 58%）证明学生真的融合了两域而不是分堆，比只报总误差更有信息量。第四，<b>对基线的选择合理</b>：与 LAPA、CLAM 比 1 秒与累积误差，与 DROID-SLAM、ORB-SLAM3 比米制轨迹，并公开了 VIVE 追踪器真值精度。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>人类数据不是任意人类视频，必须用与机器人同构的手持夹爪采集。</b>论文明确把「扩展到裸手视频与其他机器人」列为未来工作；这意味着它的 10,000 小时标签与「人类视频便宜」的红利，仍受专用采集装置限制，不是网上任意第一视角视频都能用。</li>
+    <li><b>仍需要带动作标签的机器人数据来训练教师（700 小时）。</b>它降低了对机器人数据的需求但没消除；「减少所需机器人数据量」被作者列为未来方向。若换一个新机器人或新相机布局，教师需重训或至少重采。</li>
+    <li><b>伪标签只取相邻帧（10 Hz 下 1 步跨度），跨度大的动作未必覆盖。</b>原因是要避免超出教师在机器人数据中见过的运动范围；这意味着快速动作、长跨度任务的 IDM 精度未经验证。</li>
+    <li><b>输入假设较硬</b>：固定 10 Hz 帧率、固定相机视角布局、只看两帧图像且不含本体状态；腕视角退化场景（运动模糊、遮挡、纹理不足、操作物体自身移动）仍是 SLAM 类与腕相机方法的共同弱点，学生主要依赖腕视角，前视图平均份额仅 4%。</li>
+    <li><b>真机验证规模有限，且人类策略仍明显弱于机器人策略。</b>回放仅 3 任务 × 5 演示 × 3 次；策略 4 任务、每任务 100 条演示、3 个种子，人类策略平均 57.3% vs 机器人 70.0%，差距 12.7 个点（Cap Removal 41.7 vs 63.3、Hanging Cup 39.2 vs 43.3）。</li>
+    <li><b>工程细节影响可用性</b>：人类夹爪常接触物体即停止闭合，直接命令夹爪状态会导致闭合力不足，论文对人工数据加了 +0.1 倍夹爪状态启发式；真机执行需额外标定运动到控制命令的线性映射，回放还需初始位姿对齐（ChArUco 板）与 IK 阻抗跟踪，不能开箱即用。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你已有一批机器人演示和可采集的人类视频，先检查三件事：人类视频是否用与机器人同构的腕部相机装置采集；手上那点机器人数据够不够训一个靠谱教师；下游要不要跨大跨度快速动作。三项都满足，这套半监督 IDM 能用较低成本把人类视频变成可训练的动作标签，并值得直接复用其公开的 10,000 小时标注数据做预训练对比；若只有裸手视频、或机器人域与人类域差距极大，就得先解决采集装置或换更强基线。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Semi-Supervised Inverse Dynamics Models: Labeling Human Videos with Robot Actions》· arXiv 2612.40520 · v1 2026-12-24 · 数采方向</footer>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>超200台机器人、异步边云架构，DexLoop实现真机后训练规模化</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>超200台机器人、异步边云架构，DexLoop实现真机后训练规模化<span class="sub">真机在线闭环的瓶颈不是损失函数，是系统契约 · 版本令牌挡住接管瞬间的过期动作 · Wilks 无参数容忍界动态压开环窗口 · 只在动作块边界原子换权重 · 不写奖励函数，用 Quality-CFG 做隐式优势锐化 · 16 项真机任务 93.1%</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-25</div>
+    <div><b>关键词</b> 真机后训练 · 在线 HIL · 异步边云 · 版本令牌 · Edge RTC · Quality-CFG · 熔断隔离 · DexLoop · DM0.5</div>
+    <div><b>说明</b> 原文为技术报告解读（arXiv 2612.29272，原力灵机 Dexmal，2026-12-17 发布）；属团队自评口径，无同行评审、无第三方复现；第 4 节三式为原文式 (1)(2)(3) 转写，其余数字均取自原文与图注</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>真机后训练最常见的循环是「采集 → 离线 SFT → 部署 → 出错 → 再采集」：机器人和云端 GPU 轮流闲着，操作员一遍遍纠正同一个过时策略。DexLoop 的出发点是：真机在线闭环难不在损失函数，而在人机接管竞态、长尾网络延迟、断网与脏样本这些工程问题。它把边和云拆成有契约的两半——端侧握硬件控制权、用版本令牌拒收过期动作、用无参数统计界决定一次开环走几步；云端异步管线只收带来源标记的轨迹，在动作块边界换权重。结果是 16 项真机任务平均自主成功率 93.1%，端到端后训练周期缩短 3.9–8.3 倍。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一套 Contract-First 的异步边云在线后训练系统</h2>
+  <p>DexLoop 是原力灵机（Dexmal）面向物理机器人车队设计的在线后训练基础设施（技术报告 arXiv 2612.29272，2026-12-17）。它要解决的不是「模型不够强」，而是真机持续在线学习的工程闭环：机器人在真实环境里跑，人类随时可能接管，策略要一边采集一边更新，还要保证安全与数据洁净。</p>
+  <table>
+    <tr><th>部件</th><th>部署位置</th><th>负责什么</th><th>原文给出的关键设定</th></tr>
+    <tr><td><b>Agent Gateway</b>（DexLoop Client）</td><td>机器人本地</td><td>独占硬件驱动、时间有界运动授权、版本化控制权仲裁、关节空间安全限幅、崩溃安全日志、本地 HIL 人工接管</td><td>单一写入者本地状态存储；Embodiment Adapter 参数化 D-DoF 状态/动作与相机集合；活跃派发队列容量有界</td></tr>
+    <tr><td><b>DexLoop Server</b></td><td>云端 GPU 集群</td><td>异步编排 Rollout、Mixed Replay、分布式策略优化（原生 SFT / 交互式模仿学习，预留 RL 接口）、权重版本发布</td><td>CPU Environment Bridge、GPU Rollout Engine、多卡 Policy Learner（FSDP/DDP）三区独立</td></tr>
+    <tr><td><b>四条并行链路</b></td><td>跨边云</td><td>本地网关处理 / 跨云传输 / 云端回放与训练 / 策略热更新</td><td>权重仅在 action-chunk boundary 原子切换；单机离线被熔断隔离在本地</td></tr>
+    <tr><td><b>四类契约</b></td><td>端到端</td><td>Observation / Action Proposal / Execution Record / Replay Sample</td><td>分别保留原始提议、安全投影结果、同步观测与带权威来源的回放目标</td></tr>
+    <tr><td><b>覆盖的策略</b></td><td>模型无关接口</td><td>π0.5（3.35B，224×224，无长时序记忆）与 DM0.5（4.49B，448×448，最长 60 s 时序记忆）</td><td>两条均原生支持 Edge-Side RTC 与 Quality CFG</td></tr>
+  </table>
+  <p>论文的量化口径是：14-DoF 双臂 Dexmal Mirror 机器人、最多 16 台物理单元、30 Hz 控制；从预训练 DM0.5 出发做在线 HIL 或混合后训练，评测时冻结权重，每项任务 20 次零干预自主 rollout，超时、安全停机或人工介入都算失败。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">DexLoop 的论点不是「某个算法更聪明」，而是<b>把真机在线学习里最脏的那部分——控制权切换、网络长尾、断线重连、脏样本——写成运行时强制生效的契约</b>，让策略、数据、硬件三者的权责边界清晰可验证。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「物理不可回滚」推到「契约层解决」</h2>
+
+  <h3>公理一：物理世界有帕累托重尾，在线人机闭环不是弱模型的过渡方案而是结构性必然</h3>
+  <p>原文的判断很直接：偶发的接触滑移、缠绕、非结构化形变在离线阶段几乎无法穷尽。仿真里可以随时重置状态、试错无后果；真机没有状态回滚，一次动作失误的代价无法撤销。因此 Online Human-in-the-Loop（HIL）不是等模型变强就能扔掉的拐杖，而是应对长尾物理分布的基础设施。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">只要部署环境存在离线数据覆盖不到的长尾，<b>真机在线更新能力就必须是常态组件</b>，不能只当应急脚本。</div></div>
+
+  <h3>公理二：把物理执行封装成同步阻塞回调，在仿真里友好、在真机上同时破坏安全与数据洁净</h3>
+  <p>传统 RL/IL 框架里「动作执行」是训练循环内部的一次阻塞调用。搬到真机并引入边云链路后，观测采集、网络传输、模型推理都会有时延：云端算出的动作抵达本体时物理状态可能已经变了。更隐蔽的是人机接管的竞态——操作员在推理未返回时接管并恢复自主，旧请求的回复随后才到端侧，如果照单执行就会按旧姿态驱动机械臂，还会被服务端误当成人类示教数据。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">边云异步必须先定义<b>「谁有权下发电机指令」与「过期指令怎么被识别」</b>；否则延迟不只是慢，而是安全问题与标签污染。</div></div>
+
+  <h3>公理三：安全限幅后的动作不能当训练标签——截断偏差会持续扭曲学到的动作流形</h3>
+  <p>很多真机系统直接把裁剪后的 q<sup>safe</sup> 当成监督目标。原文从生成模型视角反驳：流匹配/扩散学的是连续动作空间上的速度场，用状态依赖的非光滑截断结果当回归目标，相当于在状态空间边界引入截断偏差，长周期在线迭代会持续扭曲动作流形。所以 DexLoop 显式区分三个物理量：模型原始提议 q<sup>raw</sup>、安全投影指令 q<sup>safe</sup>、真实观测态 q<sup>curr</sup>；回放标签始终锚定 q<sup>raw</sup>。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">安全约束属于<b>执行层</b>，监督目标属于<b>学习层</b>；两者必须正交解耦，不能用一个限幅后的数同时干两件事。</div></div>
+
+  <h3>公理四：广域网与共享 GPU 的延迟是长尾非高斯且带超时删失，高斯近似会被击穿</h3>
+  <p>30 Hz 控制周期只有约 33 ms，而云端 4.49B 模型推理叠加大致 54 ms 的平均 TCP 往返，动作块之间停等会让关节速度掉到零，引发动力学分布偏移；硬切换两个合法动作块又会造成块间分歧与加速度跳变。实验室里管用的均值加 k 倍标准差假设，在多机共享云端算力时容易被 GC 停顿、算力抢占或网络拥塞击穿。DexLoop 因此用不做分布假设的二项容忍界，在给定耗尽概率与置信度下把开环承诺前缀压到最小可行长度。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">真机实时性的正确变量是<b>「承诺几步不重新规划仍足够安全」</b>，它应由在线统计保证，而不是拍一个保守大常数。</div></div>
+
+  <h3>公理五：SFT 用不上失败回合里的局部好经验，在线 RL 又要 Critic 与奖励设计——中间有一条轻量路</h3>
+  <p>真机后训练不只要标称成功率，还要从接触失败里自主恢复。纯 SFT 难以利用失败回合中的局部有效片段；直接在线 RL 则面临奖励设计与 Critic 发散、奖励作弊。DexLoop 的做法是片段级质量标注（二值或四级）加 Quality-Conditioned CFG：把质量后缀拼进任务 prompt，推理时沿正质量方向引导速度场，等价于在速度场空间做隐式优势锐化。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">不改损失函数、不写奖励，只加一个<b>可条件化的质量标签</b>，也能达到类似优势加权回归的分布偏移效果——门槛低，适合真机快速迭代。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：四道契约 + 三层优化 + 一组真机与集群基准</h2>
+
+  <h3>1. 架构解耦：四个并行阶段 + 无状态两阶段安全滤波</h3>
+  <p>闭环拆成四条可并行的路径：本地网关采集并发出非阻塞推理请求；Environment Bridge 把观测报文送到云端 Rollout Engine；Replay Engine 按 FIFO 接收带权威来源标记的轨迹；Policy Learner 做分布式梯度更新，权重只在动作块边界切换。动作抵达执行器前要过两阶段安全投影（见式 1）：Stage 1 是绝对关节位置限位，若观测态本身越界就直接切 STOP 闭锁；Stage 2 按运行模式（model / human）施加不同单步增量上限，自主模式抑制跳变、遥操作模式保留响应范围。由于投影无状态且执行记录保留 q<sup>raw</sup>，训练标签不受裁剪影响。</p>
+
+  <h3>2. 控制权仲裁与双通道传输：版本令牌、原子切换、日志解耦</h3>
+  <ul>
+    <li><b>版本令牌</b>：由重启安全的 (instance ID, episode generation) 与进程内的 control version 组成；采帧前快照绑定到 Observation 报文，云端回复必须原样回显。派发临界区内原子校验「当前处于 POLICY 且令牌相等」，任何不匹配的在途提议在触达硬件前被静默丢弃，并与真实人类接管严格区分。</li>
+    <li><b>存储解耦</b>：活跃派发队列（上限如 64 个待执行动作或 2,000 ms 执行视野）与历史日志分开；只追加事件发件箱支持崩溃恢复，重启默认停在 STOP 并核对未确认条目。完整派发微基准中，历史记录从 1,000 条涨到 300,000 条，单步派发中位延迟稳定在 13.06–13.69 ms、P95 为 13.79–14.38 ms。</li>
+    <li><b>两条物理隔离的 TCP 通道</b>：双工推理通道只承载实时观测、动作块、遥测与心跳，由客户端主动发起请求；有序持久接管通道是专属 FIFO，接管标记与传感器帧共享单调捕获序列号，complete 标记要等所有前置序列号落盘并收到持久化 ACK 才算完成，防止结束信号越过编码较慢的尾部图像帧。</li>
+    <li><b>长时序记忆在权威边界失效</b>：接入具备 60 s 时序记忆的 DM0.5 时，episode 重置、人类接管、切换机器人都会强制清空观测记忆，避免策略把人类介入造成的状态跃迁错误归因于自己的历史动作（因果混淆）。</li>
+  </ul>
+
+  <h3>3. Edge-Side RTC 与推理优化：Wilks 容忍界 + CUDA Graphs / Triton</h3>
+  <p>边端自适应 Clean-Prefix RTC 调度器记录每次请求期间已消耗的控制 tick 数（超时删失记为无穷大），在最近 W 次请求的滑动窗口上计算 Wilks 单侧无参数二项容忍界（见式 2）：参数 p=0.01、c=0.95 时最小样本阈值 n<sub>min</sub>=299，冷启动回退到 warmup 延迟。前缀用完时执行 safe hold 并丢弃迟到回复；新块按时抵达则校验前缀相等与版本令牌一致后平滑切换。云端推理侧用有界 CUDA Graphs 与 Triton 融合（adaptive RMSNorm、gated residual post-norm、tanh-GeGLU 等）压低去噪后缀延迟。</p>
+  <table>
+    <tr><th>动作专家去噪后缀（RTX 4090，Triton 3.6.0）</th><th>Eager 中位耗时</th><th>优化后中位耗时</th><th>加速比</th></tr>
+    <tr><td>Euler-10 标准模式</td><td>521.2 ms</td><td>171.8 ms</td><td>3.03×</td></tr>
+    <tr><td>Euler-5 标准模式</td><td>253.4 ms</td><td>88.7 ms</td><td>2.86×</td></tr>
+    <tr><td>Euler-10 开 RTC（d=5）</td><td>522.6 ms</td><td>178.8 ms</td><td>2.92×</td></tr>
+    <tr><td>Euler-5 开 RTC（d=5）</td><td>254.2 ms</td><td>92.2 ms</td><td>2.76×</td></tr>
+  </table>
+  <p class="src">注：仅开 CUDA Graphs 时输出与 Eager 逐位一致；叠加 Triton 后 RTC 承诺前缀字节保持不变，归一化动作最大误差 &lt; 0.0097、平均误差 &lt; 0.0008；首次编译与 Graph 捕获 0.88–2.32 s 在启动前预热阶段完成。</p>
+
+  <h3>4. 云端异步学习：熔断、热插拔、混合回放与 Quality-CFG</h3>
+  <ul>
+    <li><b>熔断器</b>（CLOSED → OPEN → HALF_OPEN）：单机断电或断网触发连续失败时切 OPEN，并在 &lt; 1 ms 内返回标记无效的退化空观测，避免单机拖住多卡训练；Fleet Coordinator 用弹性 slot 把动态注册机器人映射到稳定索引，支持 4 任务扩到 8 任务时热插拔。</li>
+    <li><b>混合回放</b>：人类接管轨迹在权威切换边界自动分段，经静态帧过滤后进入 Mixed Replay，按任务配额、离线/在线比例与近因加权采样和离线种子示教混合，缓解持续多任务遗忘。</li>
+    <li><b>Quality-CFG</b>：SFT 时在任务 prompt 后拼接 Quality 后缀，以 30% 概率丢弃后缀训练无条件分支；推理时用式 3 引导，默认 β=2.0。质量过滤在 1,000 / 100,000 条轨迹上每批仅增加 0.017–0.020 ms（约 1.1%）。</li>
+  </ul>
+
+  <h3>5. 真机与集群结果</h3>
+  <table>
+    <tr><th>任务/维度</th><th>原文结果</th><th>说明</th></tr>
+    <tr><td>RoboChallenge Table30 V2 10 项公开任务</td><td>平均成功率 <b>95.0%</b>（平均得分 97.8/100，平均后训练 5.9 h）</td><td>Stack Bowls、Place Objects into Desk Drawer、Put the Shoes Back、Hold the Tray with Both Hands、Tie a Knot 五项 100%</td></tr>
+    <tr><td>6 项额外内部高难任务</td><td>平均成功率 <b>90.0%</b>（得分 94.2/100，平均 15.7 h）</td><td>Store Glasses、Pack Cardboard Box、Make Sandwich、Pack Backpack &amp; Zip、Organize Toolbox、Bag Tabletop Objects</td></tr>
+    <tr><td>16 项合计</td><td>平均自主成功率 <b>93.1%</b>（15/16 达 ≥90%，平均后训练 9.5 h）</td><td>每项 20 次零干预 rollout</td></tr>
+    <tr><td>三种工作流对比（同硬件、同 DM0.5 初始化）</td><td>Full DexLoop 周期缩短 <b>3.9–8.3×</b>，采集时间减半（8.0 h → 4.0 h），三项任务成功率高 10–25 个百分点</td><td>Put in Pen Container 80% vs 55%；Hold the Tray 100% vs 80%；Untie the Shoelaces 40% vs 30%</td></tr>
+    <tr><td>多机共享策略</td><td>π0.5 四机 Bagging：4 台训练机 90%，未见同构型机器人零样本 80%</td><td>467 条轨迹、484,291 有效样本；未严格标定相机外参</td></tr>
+    <tr><td>DM0.5 四任务并发</td><td>训练机平均 87.5%，留出机器人零样本 81.25%</td><td>其中 Put in Pen Container 保持 90%</td></tr>
+    <tr><td>4 → 8 任务持续扩展</td><td>原 4 项由 87.5% 保持 85.0%，新增 4 项平均 77.5%</td><td>30% 原任务 / 70% 新任务回放配额</td></tr>
+    <tr><td>16×H200 吞吐–延迟权衡</td><td>Rollout 卡从 5 张减到 1 张：训练吞吐 97.06 → 131.95 samples/s（+36%），客户端排队延迟 0.229 s → 1.807 s</td><td>单 Worker 推理约 113 ms；服务率与到达率决定饱和点</td></tr>
+    <tr><td>多机并发扩展与可靠性</td><td>1→16 台：R16 90% / 92 分（R8 80% / 87 分）；故障注入 73 次自动重连、200 步训练零中断；23.5 h 连续长跑跨 24,000 步 + 6.18 h 人工暂停后恢复</td><td>16 台远程网关、平均 54 ms RTT；14 active + 2 standby 热插拔无暂停</td></tr>
+  </table>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：安全投影、RTC 前缀、质量引导（原文式 (1)(2)(3) 转写）</h2>
+
+  <div class="fml">
+    <div class="name">式 1 · 无状态两阶段安全投影：硬件限位 + 模式感知增量限位（原文 Eq. 1）</div>
+    <div>\[ \tilde q_i = \mathrm{clip}\!\left(q^{raw}_i,\; q_{\min,i},\; q_{\max,i}\right),\qquad q^{safe}_i = q^{curr}_i + \mathrm{clip}\!\left(\tilde q_i - q^{curr}_i,\; -\delta_{\max}(m),\; \delta_{\max}(m)\right) \]</div>
+    <div class="exp">说人话：模型给的目标 q<sup>raw</sup> 先被拉进关节的绝对允许区间，得到「绝对合法」的中间值；再以当前真实关节读数 q<sup>curr</sup> 为基准，限制这一步最多只能走 δ<sub>max</sub>。关键是 δ<sub>max</sub> 看模式 m：自主模式给小步长压住神经网络的跳变，人类遥操作模式给大范围保留操作手感。两阶段都是纯记忆无关的运算——不修改模型输出，只决定「这一步实际下发到电机的值」，所以回放训练仍能用未裁剪的 q<sup>raw</sup> 当标签。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · Wilks 单侧无参数容忍界：在给定耗尽概率下把承诺前缀压到最小（原文 Eq. 2）</div>
+    <div>\[ e^{*}=\max\Big\{e\in\{0,\dots,n-1\}\;\Big|\;\Pr\big[\mathrm{Binomial}(n,p)\le e\big]\le 1-c\Big\},\qquad d=\mathrm{clip}\!\left(s_{(n-e^{*})},\; d_{\min},\; \min(d_{cap},\,d_{\max}-1)\right) \]</div>
+    <div class="exp">说人话：把最近 n 次请求「实际延迟了几个控制周期」从大到小排队，s<sub>(r)</sub> 是第 r 个顺序统计量，超时没回来的记为无穷大。我们想找这样一个 e*：如果在真实世界里耗尽概率不超过 p，那么窗口里最多只有 e* 个样本会比这个分位更慢——用二项分布直接算概率，再拿 1−c 卡住（c 是置信度）。于是只承诺 d 步不重规划，d 取第 n−e* 大的延迟，并夹在最小承诺与上限之间；冷启动样本不足 299 条时退到预设 warmup 值。它不假设高斯、不调均值方差，天然容纳长尾和删失。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · Quality-CFG：沿速度场从混合流形推向正质量流形（原文 Eq. 3）</div>
+    <div>\[ v_{cfg} = v_{uncond} + \beta\left(v_{pos} - v_{uncond}\right) \]</div>
+    <div class="exp">说人话：去噪的每一步有两个速度：一个是在没有质量提示时模型认为该往哪走（v<sub>uncond</sub>），一个是在「Quality: 正等级」条件下认为该往哪走（v<sub>pos</sub>）。把两者的差看成「朝好质量方向修一修」的修正项，乘系数 β（默认 2.0）加回无条件速度。β=0 退化成普通无条件采样，β=1 只走正质量分支；β&gt;1 相当于把生成轨迹从包含失败前缀的混合分布里往高质量区域推——这就是不用奖励、不用 Critic 的隐式优势锐化。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：把脏活写成契约的思路很值钱，但证据来自单一团队自评</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>它重新定义了真机在线学习的瓶颈</b>：不是损失函数，而是控制权切换、标签洁净度、延迟上界与故障隔离这四类系统问题；每一条都给了可检查的机制（版本令牌、q<sup>raw</sup> 保留、Wilks 界、熔断器），而不是笼统说「工程优化」。第二，<b>「安全投影无状态、回放标签用原始提议」这一对设计非常有推广价值</b>：任何带动作限幅的真机训练都能照搬，避免截断偏差悄悄污染数据。第三，<b>质量条件化 CFG 用极低的侵入量拿到了近似优势加权的效果</b>：不需要价值函数和奖励工程，只加一个质量后缀和推理引导，适合工程团队快速试。第四，<b>数字给得细</b>：16 项任务分公开/内部两组、三种工作流同条件对比、16 卡集群的吞吐–延迟点、73 次断线重连与 23.5 小时长跑，能作为同行做容量规划时的参照。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>厂商技术报告、自评口径，无同行评审、无第三方复现。</b>所有成功率都是团队在自家机器人、自家任务与自家后训练配方上的自报结果；论文还写了 DM0.5 的预训练细节未完全公开（如默认超参留待复现），外部复现难度高。</li>
+    <li><b>统计强度有限。</b>每项任务 20 次零干预 rollout，成功率 80% / 100% 这类数字的置信区间很宽（20 次里差 4 次就是 20 个百分点）；「15/16 项 ≥90%」这类汇总不能替代置信区间与多随机种子报告。</li>
+    <li><b>单一硬件与本体。</b>全部真机结果来自 14-DoF 双臂 Dexmal Mirror 与三路 RealSense；跨本体（人形、移动操作）只是在架构上「支持」，没有实测。指令泛化、开放词汇与新任务类型未评估。</li>
+    <li><b>与 Figure The Loop 的对比属叙事，不是同条件实验。</b>原文自己说两者工程路径不同，400 台与 200 台、家务与桌面任务都不可直接比；「跨 3 地超 200 台」是部署描述，非受控评测。</li>
+    <li><b>关键环节依赖本地 HIL 工作台与人力。</b>4→8 任务扩展里新任务成功率 77.5% 明显低于原任务；23.5 小时长跑是单任务且中途有人工暂停；在线 RL 只是预留接口，没有实验。Quality-CFG 的 β 与质量等级命名（二值/四级）对结果敏感但未给系统消融区间。</li>
+    <li><b>第 4 节公式为原文式 (1)(2)(3) 转写，其余机制（如版本令牌、双通道屏障）没有形式化。</b>Wilks 界的样本阈值 299 是在 p=0.01、c=0.95 下的算术结果，换个目标就变；论文也承认前缀耗尽时要靠 safe hold 兜底，统计保证是概率性的而非硬实时。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做真机后训练，先算三笔账：①你的控制周期与云端往返各多少 ms——决定是否必须上 RTC，以及承诺窗口该压到几步；②你的数据里有多少比例来自人机混合回合——决定是否需要版本令牌与权威切分；③你的动作限幅有多大——若会明显改变模型输出，就必须保留原始提议做标签。三笔账都对得上，DexLoop 的契约设计可以直接借鉴；如果只是单机离线实验、没有长时在线需求，它的复杂度就是过度设计。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《超200台机器人、异步边云架构，DexLoop实现真机后训练规模化》· 公众号 human five · 2026-12-25 · 技术报告解读（团队自评，无同行评审）</footer>
+</div>
+
+</body>
+</html>

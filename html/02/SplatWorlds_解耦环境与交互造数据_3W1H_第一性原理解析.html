@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜SplatWorlds：把环境与交互解耦，3.2 秒重组一条训练数据</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>SplatWorlds：把环境与交互解耦，3.2 秒重组一条训练数据<span class="sub">物理交给 Isaac Sim、背景交给 3DGS · 一次采集 500 条交互种子，在 1,116 个环境上重渲染 · 离线重组 3.2 秒/样本，比 2D 世界模型 Cosmos 3 快 2,076.8 倍 · π0.5 在四个未见环境源平均 82.7% · 叠 50 条真机数据真机成功率 72.2% → 91.1%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-24 · arXiv 2612.40948</div>
+    <div><b>关键词</b> 3D Gaussian Splatting · Real2Sim · 机器人数据合成 · 环境多样性 · 交互种子 · 离线重组 · π0.5 · 泛化 · AAAI 2027</div>
+    <div><b>一句话</b> 动力学与接触交给 Isaac Sim、静态视觉背景交给 3DGS 世界模型：同一批物理交互种子在 1,116 个自动生成的 3DGS 场景上离线重渲染，单张 H20 重组一条 3.2 秒、相对 Cosmos 3 提速 2,076.8 倍；π0.5 在四个未见环境源平均 82.7%，叠加 50 条真机数据后真机成功率从 72.2% 升到 91.1%</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>VLA 与视运动策略在没见过的环境里泛化差，根因是训练数据的环境多样性不够：真实采集贵，2D 世界模型重画背景又会动到物理。SplatWorlds 的做法是把环境与交互解耦——静态背景用 3DGS 生成，动力学、接触与前景用 Isaac Sim 与真实重建，同一批物理交互种子在各自独立的环境上重渲染背景。单张 H20 离线重组一条样本只要 3.2 秒，比 Cosmos 3 快 2,076.8 倍；用 1,116 个环境的数据训 π0.5，四个未见环境源平均成功率 82.7%，叠 50 条真机数据后真机成功率从 72.2% 抬到 91.1%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一个以 3DGS 为环境载体、把交互种子复用到多个场景的机器人数据引擎</h2>
+  <p>论文题为《SplatWorlds: Scaling Visual Environment Diversity with 3D Gaussian Splatting World Model for Generalizable Robot Manipulation》（arXiv 2612.40948，v1 2026-12-24，作者 Wenzhi He 与 Yang Li；arXiv 注已录用 AAAI 2027）。它要解决的具体矛盾是：VLA/视运动策略要泛化到未见环境，训练数据必须环境多样；真机采集线性贵，而现有合成数据方法难同时做到环境多样、视觉真实、可扩展与高效——2D 世界模型改背景时容易改动物体几何与物理一致性。</p>
+  <table>
+    <tr><th>组成</th><th>原文定义</th><th>规模/设定</th></tr>
+    <tr><td><b>三种表示的分离</b></td><td>机器人 R、任务交互物体 O、静态环境 E=(G, w)（G 为 3DGS 场景、w 为工作区）</td><td>视觉背景不参与机器人-物体动力学，因此一条执行轨迹可换背景复用</td></tr>
+    <tr><td><b>SplatWorlds-1K</b></td><td>500 个生成场景经 VLM 工作区筛选得到 1,116 个可操作环境</td><td>每场景最多 4 个工作区、每桌最多 2 个工作侧</td></tr>
+    <tr><td><b>SplatWorlds-Benchmark</b></td><td>四个未见环境源：SplatWorlds-unseen（50 个留出 HY-World 2.0 场景）、Marble（10）、InteriorGS（50）、Real2Sim（5 个真实重建）</td><td>每源取 10 个环境（Real2Sim 取全部 5 个），每环境 10–20 次评测</td></tr>
+    <tr><td><b>数据与任务</b></td><td>三个任务：HandOverBottle（500 步）、PickPlaceLemon（400 步）、StackCube（400 步）</td><td>每任务 500 条成功在线轨迹作种子，离线扩到 1,000 条训练轨迹</td></tr>
+    <tr><td><b>仿真与真机</b></td><td>Isaac Sim 4.2（60 Hz 物理、20 Hz 控制与观测、640×480、1 头 + 2 腕相机 + 14 维关节本体感）；真机 AgileX Cobot Magic 双臂</td><td>在线采集依赖 RTX 3090；离线吞吐用 H20</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">SplatWorlds 的核心主张是<b>「交互经验可复用、环境视觉可批量换」</b>：把最贵的物理交互采一次，再让便宜的 3DGS 背景生成把样本乘上几百上千个环境。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「泛化瓶颈是环境」推到「离线重组 + 真机锚点」</h2>
+
+  <h3>公理一：策略泛化差的主因是训练数据的环境多样性不足，而真实采集成本随样本线性增长</h3>
+  <p>论文的出发点很直白：VLA 与视运动策略在训练分布内已经能做很多任务，换到没见过的环境就掉；而环境多样性靠真机遥操作采集，每多一种厨房台面、材质、光照都要重新采数据，成本随环境数线性上升。合成数据的价值正在于把「新环境」的边际成本压下去。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">要提升跨环境泛化，核心指标是<b>「单位成本能覆盖多少个视觉上不同的环境」</b>，而不是单条轨迹多精致。</div></div>
+
+  <h3>公理二：2D 世界模型改背景会牵动物理，因为观测与动力学纠缠在同一生成过程里</h3>
+  <p>如果让生成模型直接重画整帧视频，物体的轮廓、阴影、接触点都可能被改掉，动作标签与观测不再对齐；而 Real2Sim 逐场景重建又要人工建模。SplatWorlds 的拆法是：动力学、碰撞与接触只由 Isaac Sim 算，前景物体用对齐 3DGS 渲染并随连杆位姿变换，静态环境则单独由 3DGS 场景 G 加工作区变换决定。两者只在像素合成处相遇。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">只要<b>状态-动作标签只依赖物理与前景</b>，背景就可以自由替换而不破坏监督信号。</div></div>
+
+  <h3>公理三：同一批交互种子跨场景复用时，多视角一致性靠「对齐的 3DGS 场景 + 保存的相机参数」保证</h3>
+  <p>离线重组时，先按刚体变换把新环境对齐到标准机器人坐标系，再按保存的相机参数渲染每个视角的背景，与记录好的前景（F<sub>t</sub>、soft alpha matte α<sub>t</sub>）按式 3 合成。所有相机看到的是同一个 3D 场景，多视角几何自然一致；场景与视角的筛选由 VLM 做工作区可用性打分（见式 6，需超过阈值 4.5）。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">合成数据要能直接训多视角策略，几何一致性必须来自<b>同一个三维表示</b>而不是逐视角独立生成。</div></div>
+
+  <h3>公理四：成本结构是「场景生成贵、离线重组便宜」，扩大环境数要在低成本那侧乘倍数</h3>
+  <p>生成一个 3DGS 场景是一次性支出（表 1 中 HY-World 2.0 每场景约 6,175.2 秒，Cosmos 3 每样本约 6,645.6 秒），而离线重组只需渲染背景并合成：H20 上 3.2 秒/样本。根据式 5 的摊销成本，当固定场景数与在线轨迹数、把离线样本数 N<sub>f</sub> 放大时，平均成本趋向离线成本 C<sub>offline</sub>——这正是「场景数换样本数」的杠杆。可选加一步 Difix 扩散增强修复破损纹理，但会把单样本成本从 3.2 秒抬到 204.6 秒。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">扩充环境多样性的正确姿势是<b>「固定的交互种子 × 更多场景 × 每场景多组相机参数」</b>，而不是反复用生成模型重画整帧。</div></div>
+
+  <h3>公理五：纯合成解决不了物理显式偏差，真机数据仍是锚点</h3>
+  <p>论文自己给了硬证据：仅用 SplatWorlds 合成数据训 π0.5，零样本到三个真实环境平均只有 18.9%（RoboSplat 12.2%），其中 HandOverBottle 与 StackCube 都是 0%——因为垂直抓取偏移会引发双臂自碰撞、释放高度误差会让物体提前掉落（物理属性与执行动力学的 sim-to-real 差距）。但把 50 条真机示范与 900 条合成数据按 1:9 混训，真机成功率从 72.2% 升到 91.1%。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">合成数据的定位是<b>「补多样性、不替代真机」</b>：少量真机锚定物理与执行细节，大量合成扩展视觉环境。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：五段流水线（生成场景 → 选工作区 → 在线采种子 → 离线重组 → 可选修复）</h2>
+
+  <h3>1. 自动生成 3DGS 场景</h3>
+  <p>用 LLM 与随机采样组合房间类型、桌面外观、物体布局与光照（提示库含 100 个房间预设、100 个桌面预设、200 个桌面物体布局预设、20 个光照预设，物体数从 3/4/5 中均匀抽），由 Qwen3-VL-8B-Instruct 合成面向操作的提示词；Qwen-Image-2512 生成 1280×720 参考图（50 步）；HY-World 2.0 以文本与参考图生成 1952×960 全景及对应 3DGS 场景（40 步）。</p>
+
+  <h3>2. VLM 筛选可用工作区</h3>
+  <p>由高斯中心与颜色特征建点云，Utonia 做 20 类语义分割，保留 table 类点并做空间连通分量聚类，RANSAC 估计近似水平支撑面；每条桌边定义一个候选工作侧，支撑面加工作方向定义候选工作区；用虚拟相机在支撑面上方 0.6 m、下倾 45°、60° 垂直视场渲染 640×480 候选视图，交给 Qwen3-VL-8B-Instruct 按式 6 评分，超过 4.5 分才保留。500 个场景最终得到 1,116 个环境；同时记录工作区中心、法线与工作侧，供场景到机器人坐标系的刚体变换。</p>
+
+  <h3>3. 在线采集交互种子</h3>
+  <p>固定机器人基座，从环境池采样 E=(G, w)，用 T<sub>w</sub> 把选定桌面摆到标准操作区并朝向机器人；物体碰撞用 mesh（来自 SAM-3D-Objects、KIRI Engine 或匹配 CAD），渲染用对齐 3DGS；环境只保留简化碰撞平面；cuRobo 规划分阶段关节轨迹、Isaac Sim 执行，记录式 2 的交互种子 τ（状态、动作、语言、前景渲染 F<sub>t</sub>、soft alpha α<sub>t</sub>、相机参数 C<sub>t</sub>），每任务采 500 条成功轨迹。</p>
+
+  <h3>4. 离线环境重组 + 可选的 Difix 修复</h3>
+  <p>对新环境 G′ 按刚体变换对齐到标准坐标系后，按式 3 逐帧渲染背景再与前景合成，得到新轨迹（式 4）：状态-动作标签与前景交互完全不变，只有背景视觉改变。可对最终 RGB 帧施加单步扩散增强器 Difix（DIFIX3D+）修复 3DGS 的破损纹理与悬浮结构，不改变状态-动作标签。</p>
+
+  <h3>5. 结果：效率、跨源泛化与真机</h3>
+  <table>
+    <tr><th>效率（原文表 1）</th><th>每样本墙钟成本</th><th>说明</th></tr>
+    <tr><td>真实世界遥操作</td><td>33.4 秒</td><td>人工时间，贵在人力与不可规模化</td></tr>
+    <tr><td>Hy-World 2.0 / Cosmos 3</td><td>6,175.2 秒/场景 / 6,645.6 秒/样本</td><td>1× H20</td></tr>
+    <tr><td>SplatWorlds 在线</td><td>44.8 秒（RTX 3090，3 进程）</td><td>每个交互种子只采一次</td></tr>
+    <tr><td>SplatWorlds 离线</td><td>6.0 秒（RTX 3090）/<b>3.2 秒</b>（H20，8 进程）</td><td>相对 Cosmos 3 提速 <b>2,076.8×</b></td></tr>
+    <tr><td>SplatWorlds + Difix</td><td>345.6 秒（3090）/204.6 秒（H20）</td><td>相对 Cosmos 3 提速 32.5×</td></tr>
+    <tr><td>端到端摊销（500 场景、1,500 在线、3,000 离线）</td><td>1,054.8 秒/样本 vs Cosmos 6,690.4 秒</td><td>提速 6.3×</td></tr>
+  </table>
+  <table>
+    <tr><th>策略评测（未见环境源）</th><th>原文结果</th><th>对照</th></tr>
+    <tr><td>ACT，SplatWorlds-unseen（表 2）</td><td>100 环境平均 <b>69.3%</b>（HO 74 / PP 71 / SC 63）</td><td>RoboSplat 最好 24.0%（500 环境）；10–1,000 环境区间领先 32.0–52.6 个点；超过 100 环境后因每环境数据密度下降而回落</td></tr>
+    <tr><td>π0.5，SplatWorlds-unseen（表 3）</td><td>1,000 环境平均 <b>82.7%</b>（74 / 87 / 87）</td><td>RoboSplat-1,000 73.0%；摘要口径最佳 RoboSplat 72.4%</td></tr>
+    <tr><td>跨四个未见源泛化（表 4，π0.5 1,000 环境）</td><td>SW-U 82.7 / Marble 85.3 / InteriorGS 80.0 / R2S 82.7，平均 <b>82.7%</b></td><td>RoboSplat 跨源平均 72.0–72.4%；每项至少高 6.7 个点；ACT 每源至少高 33.6 个点</td></tr>
+    <tr><td>对比 2D 世界模型（表 5，加 Difix）</td><td>四源平均 <b>55.8%</b></td><td>Cosmos 3 49.1%，+6.7 个点，且仍保留 32.5× 边际加速</td></tr>
+    <tr><td>消融：3D 结构</td><td>完整 3DGS 平均 <b>82.7%</b></td><td>同内容换成 Gaussian 平面 70.9%；Difix 消融 StackCube 四源 55.3% → 59.3%</td></tr>
+    <tr><td>真机（π0.5，每任务 30 次）（表 6）</td><td>仅真机 50 条：平均 <b>72.2%</b>；真机 50 + 合成 900（1:9）：<b>91.1%</b>（平均分 2.21 → 2.74）</td><td>纯合成零样本仅 18.9%（RoboSplat 12.2%），HO 与 SC 为 0%</td></tr>
+    <tr><td>未见物体泛化（附录 C.1）与独立渲染（C.2）</td><td>PickPlaceFruits 平均 54.7%（RoboSplat 18.8%）；Isaac 光追渲染评测 77.7%（RoboSplat 70.0%）</td><td>训练随机性：三随机种子 82.5±1.6% vs 67.4±4.4%</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：离线重组、摊销成本、工作区打分（原文式 (3)(5)(6) 转写）</h2>
+  <p class="src">原文另给轨迹定义（式 1）、交互种子（式 2）与重组后数据集（式 4），正文已用文字说明；以下转写最能体现机制的三式。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 离线环境重组：换背景、不动前景与标签（原文 Eq. 3）</div>
+    <div>\[ I^{E^{\prime}}_{t}=\alpha_{t}\odot F_{t}+\left(1-\alpha_{t}\right)\odot B\!\left(T_{w^{\prime}}G^{\prime},\,C_{t}\right) \]</div>
+    <div class="exp">说人话：α<sub>t</sub> 是前景的软遮罩、F<sub>t</sub> 是已渲染好的机器人-物体前景（含阴影或透明边缘），B(·) 是渲染背景的函数：把新环境 G′ 按其工作区变换 T<sub>w′</sub> 对齐到标准坐标系，再用当时记录的相机参数 C<sub>t</sub> 渲染。两者按遮罩逐像素加权混合，就得到同一条动作轨迹在新环境下的观测。关键在右边第二项：只有背景变了，α、F、相机参数、状态与动作全都不动——所以新样本的监督信号天然正确，而且多视角都来自同一个 3DGS 场景，几何一致。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 合成数据的摊销成本：为什么该在离线侧乘倍数（原文 Eq. 5）</div>
+    <div>\[ \bar C_{\mathrm{gen}}=\frac{N_{s}C_{\mathrm{scene}}+N_{o}C_{\mathrm{online}}+N_{f}C_{\mathrm{offline}}}{N_{f}} \]</div>
+    <div class="exp">说人话：总成本分三块——生成 N<sub>s</sub> 个场景（单价 C<sub>scene</sub>，很贵）、采 N<sub>o</sub> 条在线交互种子（单价 C<sub>online</sub>）、做 N<sub>f</sub> 次离线重组（单价 C<sub>offline</sub>，很便宜）。除以产出样本数 N<sub>f</sub> 得每条样本平均成本。固定前两项、把 N<sub>f</sub> 放大时，前两项被摊薄，平均成本趋向 C<sub>offline</sub>——这就是论文说的「摊销端到端成本」：要降单价，就多用便宜的重组，而不是多采真机或多跑 2D 生成模型。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 工作区可用性打分：四项加权，低于 4.5 分丢弃（原文 Eq. 6）</div>
+    <div>\[ S = 0.4\,S_{\mathrm{clarity}} + 0.2\,S_{\mathrm{richness}} + 0.2\,S_{\mathrm{workspace}} + 0.2\,S_{\mathrm{visibility}} \]</div>
+    <div class="exp">说人话：生成出来的 3DGS 房间不一定适合机器人操作，所以要用虚拟相机从候选桌面视角拍一张图，让 VLM 按四个维度打 1–5 分：桌面清晰度（权重 0.4，最重要——模糊、破损的桌面直接毁掉策略）、场景丰富度（0.2）、工作区可用面积（0.2）、可见性/遮挡（0.2）。加权求和后 S 超过 4.5 才算可用工作区。这一步是自动数据引擎的「质检门」，没有它，1,116 个环境里会混进大量不可操作的坏场景。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：解耦范式值得借鉴，但它不是「合成替代真机」的故事</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>「物理归仿真器、背景归生成模型」是一个干净且可复用的架构判断</b>：只要监督信号只依赖前景与动力学，环境多样性就可以被独立地大量生成；这比在 2D 生成模型里祈祷物理不变要可靠。第二，<b>它把多样性做成可量化的缩放曲线</b>：ACT 从 1 环境 0.7% 到 100 环境 69.3%、π0.5 到 1,000 环境 82.7%，并诚实报告 ACT 超过 100 环境后因每环境数据密度下降而回落——这种「多样性 vs 每环境监督量」的权衡是后续所有合成数据工作都要面对的。第三，<b>跨源泛化与真机混合的实证很实用</b>：四个未见来源（两个生成模型、一个室内重建、一个真实重建）都测，真机用 50 条真实 + 900 条合成得到 72.2% → 91.1%，给「少量真机 + 大量合成」的配比提供了可信参照。第四，<b>工程细节与消融充分</b>：3DGS vs Gaussian 平面（82.7 vs 70.9）、Difix 的边际收益（+4 个点但成本 ×64）、独立渲染器评测、未见物体子集、随机种子方差与 bootstrap 区间都给了。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>纯合成零样本仍然失败：18.9%，且 HandOverBottle 与 StackCube 是 0%。</b>作者明确承认物理 sim-to-real 差距（物理属性与执行动力学），结论是「SplatWorlds 补充而非替代真实演示」——它不是免真机采集的方案，而是扩多样性的工具。</li>
+    <li><b>按单样本墙钟成本，它并不比真实遥操作便宜。</b>表 1 里真实遥操作 33.4 秒/样本，而 SplatWorlds 端到端摊销 1,054.8 秒/样本（尽管是 GPU 时间、可并行）；它的卖点是环境多样性与可复用，不是算力效率上的降本。引用「2,076.8 倍加速」时必须说明那只是离线重组那一步相对 Cosmos 3 的对比，不是端到端。</li>
+    <li><b>物理保真度有限。</b>环境只用「简化碰撞平面」建模接触与放置，物体碰撞依赖单图生成的 mesh 或 CAD，背景 3DGS 完全不参与碰撞——真实环境里的边缘、软物、容器壁等接触几何无法覆盖；这也是纯合成在 HO/SC 上 0% 的可能原因。</li>
+    <li><b>场景质量依赖生成模型与 VLM 打分阈值。</b>需要 Qwen-Image-2512 + HY-World 2.0 两次生成、Utonia 分割、RANSAC 与 Qwen3-VL-8B 四项加权打分且阈值 4.5，生成缺陷要靠 Difix 修复（成本从 3.2 秒涨到 204.6 秒，×64）；阈值与提示库是工程超参，换模型或换场景类型未必可迁移。</li>
+    <li><b>硬件依赖与种子瓶颈。</b>在线采集须 RTX 3090（H20 缺 Isaac Sim 配置所需光追核心），离线吞吐用 H20；每任务仍需 500 条在线成功轨迹作种子（44.8 秒/样本），式 5 表明只有 N<sub>f</sub> 足够大时摊销才划算。训练策略仅 ACT 与 π0.5 两种、任务仅 3 个桌面操作，真机每任务 30 次、仅 3 个未见环境，统计与推广范围有限；bootstrap 区间 82.7% [80.6, 84.6] 也提示结果有波动。</li>
+    <li><b>录用状态来自 arXiv 注释（AAAI 2027）。</b>属预印本阶段，评审后的最终版本与数字可能变化；引用前应核对最终论文。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你的团队在搭合成数据管线，先判断三件事：①你的任务是否以视觉环境差异为主、物体接触几何是否简单——是则适合用「交互相干 + 背景批量换」的解耦思路；②你能否接受需要少量真机示范做锚点（论文里 50 条真机就把真机成功率从 72% 拉到 91%）——不能指望零真机；③你的硬件与生成模型是否支持 3DGS 渲染与工作区筛选——否则可直接沿用其「式 5 摊销逻辑」评估任何合成方案：先算清场景生成、在线种子、离线重组三段成本与可复用倍数，再决定值不值。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《SplatWorlds: Scaling Visual Environment Diversity with 3D Gaussian Splatting World Model for Generalizable Robot Manipulation》· arXiv 2612.40948 · v1 2026-12-24 · 训练数据方向</footer>
+</div>
+
+</body>
+</html>
