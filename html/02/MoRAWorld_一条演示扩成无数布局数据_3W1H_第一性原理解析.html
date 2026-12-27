@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜MoRA-World：把一次演示变成无数布局的训练数据</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>MoRA-World：把一次演示变成无数布局的训练数据<span class="sub">冻结 33B 视频扩散骨干 + 四级 3D 白盒引导：几何归引导、外观归生成 · 20 维跨本体动作空间 + 无参数相机几何，换机器人换相机都能练 · 视锥覆盖的 3D 视图记忆，绕回老地方不变成"橙色走廊" · 五阶段训练把 30 步去噪蒸到 4 步，24 fps 实时遥操作 · OMP 把 1 条演示扩成 20+ 条检验过的轨迹，五任务真机均值 18% → 66%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-24 · arXiv 2612.40964</div>
+    <div><b>关键词</b> 神经仿真器 · 视频扩散世界模型 · 3D 结构引导 · 跨本体动作空间 · Camera PRoPE · 视图记忆 · 少步蒸馏 · OMP 数据放大</div>
+    <div><b>一句话</b> MoRA-World 把视频生成和显式 3D 几何绑在一起：给定夹爪轨迹或完整仿真场景渲染，冻结的 33B 视频骨干预测物体如何响应并同步输出头/腕视图；用 5,175 小时跨本体视频预训练、蒸馏到 4 步后能 24 fps 实时交互；再用 One→Many→Photorealistic 流程，把一个真实演示扩成一批经物理引擎验证的布局，平均真机成功率从 18% 提到 66%</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>机器人学得慢，一个硬约束是真机上同时跑的试验太少：机器就那几台，每次还要人复位。MoRA-World 走混合路线——物理与几何交给显式 3D 引导，外观与接触响应交给视频生成模型：给一条夹爪轨迹或一套白盒场景渲染，冻结的 33B 视频扩散骨干预测物体怎么动、同步画出头和腕两个视角。再用 20 维统一动作空间在 5,175 小时跨本体视频上预训练，加视图记忆、蒸到 4 步，做到 24 fps 交互。最后的 OMP 把一条演示写成任务程序、在物理引擎里验出多种布局再渲染成照片级观测，五任务真机平均成功率从 18% 升到 66%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一个既能当训练数据工厂、又能当策略评估台的混合神经仿真器</h2>
+  <p>论文《MoRA-World: A World Robots Can Practice In》（arXiv 2612.40964v1，2026-12-24；cs.CV / cs.RO）。它不是单纯的视频生成模型，也不是物理引擎，而是把两者接起来：<b>3D 引导给"动在哪、怎么动"，视频模型给"看起来像什么、接触后怎么变"</b>。由此长出三种用法：给新机器人采数据、在闭环里评估策略、以及实时 VR 遥操作练习场。</p>
+  <table>
+    <tr><th>模块</th><th>原文设定</th><th>作用</th></tr>
+    <tr><td><b>生成骨干</b></td><td>冻结的 MiniMax H3（33B、50 层视频扩散 Transformer）+ 冻结因果 VAE（空间 16× 压到 24 通道，时间 (1,4,4,4,4) 分组，17 RGB 帧 ↔ 5 latent 帧）；每层学 rank-384 LoRA，加动作 AdaLN 共 2.59B 可训练参数</td><td>条件多视图视频生成；rectified flow，调度 s=12</td></tr>
+    <tr><td><b>动作条件</b></td><td>统一 20 维动作：左右末端各 10 维（Δxyz + 连续 6D 旋转 + 下一帧夹爪开度）；人手也映射到同一接口，单臂缺位补零</td><td>跨机器人、跨人手共用一套权重</td></tr>
+    <tr><td><b>结构引导</b></td><td>四级几何 L1 头相机夹爪轨迹 → L2 加机械臂 → L3 加被操作物体 → L4 加静态场景与夹具；后三级是同步三视图白盒渲染</td><td>换锚点就能给同一物理轨迹换外观；L4 用于造数据，L2 用于视频基准，L3 用于闭环评估，L1 用于 VR</td></tr>
+    <tr><td><b>视图记忆</b></td><td>流式推理保留最近 20 个 latent 帧（68 RGB 帧 ≈ 2.83 秒）+ 5 个 sink 帧；挤出的帧连同相机位姿内参存进档案，按视锥重叠检索最多 5 个旧视图</td><td>回到老地方时保持场景一致，不"失忆"</td></tr>
+    <tr><td><b>加速</b></td><td>Stage 5 用 SGF + DMD 把每 chunk 采样从约 30 步压到 4 步；双 Blackwell GPU 上单视图 480×832 达 67.0 FPS，三视图 576×1024 中位 48.23 FPS</td><td>支撑 24 fps 实时 VR 交互</td></tr>
+    <tr><td><b>训练语料</b></td><td>5,175 小时、约 47 万 episode、8 个数据源、7 个机器人平台 + 人手；真实机器人 49.1%、仿真机器人 36.3%、第一人称人手 14.6%</td><td>跨本体预训练底料</td></tr>
+  </table>
+  <table>
+    <tr><th>验证维度</th><th>原文关键数字</th></tr>
+    <tr><td>视频保真度（ManipArena-100）</td><td>PSNR 18.74、SSIM 0.7374、LPIPS 0.2340、FID 30.93、FVD 197.53；PSNR 比次优 Ropedia W0 高 2.96 dB，相对最强基线 Cosmos3 的 FID 降 32.2%、FVD 降 39.4%</td></tr>
+    <tr><td>多视图一致性（TriWorldBench val100）</td><td>总分 56.92（OpenDW 55.44、GigaWorld-1 Pro 48.55），三视图一致 70.71、物理与 3D 58.01 最高</td></tr>
+    <tr><td>相机控制（SANA-WM-Bench）</td><td>启用记忆 k=5 后旋转误差 52.73°→37.49°（简单）、63.31°→52.25°（困难）</td></tr>
+    <tr><td>OMP 数据训练策略（真机）</td><td>五任务平均成功率 18% → 66%；果盘/放瓶各 1 条真实演示 + OMP 扩增后 10/10、8/10；关抽屉 40% → 80%；移动捡垃圾两个箱子条件 0% → 6/10 与 0% → 4/10</td></tr>
+    <tr><td>闭环评估与真机一致性</td><td>10 个条件、87 对配对试验：Pearson r = 0.980，MAE = 3.7%（桌面 r=0.981/MAE 3.3%，移动 r=0.980/MAE 4.2%）</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它真正想说的是：<b>训练数据的瓶颈可以从"买更多机器"换成"把已有的一条真实演示拆成几何与外观分别放大"</b>——几何由物理引擎保证正确，外观由生成模型负责逼真，再让两头都过一遍检查。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「真机并跑试验有上限」推到「几何与外观必须分开放大」</h2>
+
+  <h3>公理一：真机同时采样的并行度有硬上限，纯视频生成又缺物理正确性</h3>
+  <p>真机上硬件成本与反复复位让同时跑大量试验不现实；纯视频扩散生成的世界看起来真，但物体的运动未必服从接触与驱动规律，很难直接当训练监督或评估器。MoRA-World 的分工是：<b>用显式 3D 几何/物理给出"应该发生什么"，让冻结视频模型只负责"看起来怎样"</b>。在 ManipArena-100 上它把 PSNR 拉到 18.74、FVD 压到 197.53，说明这种"几何 + 生成"的组合既没牺牲真实性，又拿到了结构可控性。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">世界模型要能拿来练策略或评策略，必须同时有 <b>物理可控性</b> 与 <b>外观真实性</b>；把它们拆给不同模块，比让单一视频模型同时学两件事更可验证。</div></div>
+
+  <h3>公理二：同一条物理轨迹可以换任意外观重渲染——把"发生了什么"和"长什么样"解耦</h3>
+  <p>L1 到 L4 四级引导说明同一套动作轨迹可以只给夹爪线（L1）、加机械臂（L2）、加物体（L3）、再加场景（L4）。OMP 里更直接：先用物理引擎验证一条轨迹，再以任意一张真实参考图作锚点、用 L4 白盒渲染去条件化模型，让同一动作序列长出不同布局、不同材质、不同光照的观测。参考图与仿真轨迹起点不同的布局差，用 47 帧结构前缀插值对象位姿过渡，渲染后把前缀丢掉。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">数据放大的正确单位不是"更多视频"，而是 <b>「一条被物理验证过的动作 + 多个锚点外观」</b>；前者保证标签可信，后者提供泛化所需的视觉多样性。</div></div>
+
+  <h3>公理三：跨本体、跨相机共享一套权重，动作与相机几何都必须在同一坐标系里被显式参数化</h3>
+  <p>7 个机器人平台 + 人手形态差很大，但都压成 20 维相对动作；相机运动用无参数的 Camera PRoPE 把图像 token 的 attention 放进射影几何里，用阻尼平移保证多移动导航下数值良态。这样换一台机器人、换一个视角，动作与几何语义不变，5,175 小时语料才能真的混在一起训。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">跨本体迁移的不是网络容量，而是 <b>表示层的同构</b>：动作 20 维、相机 4×4 射影变换，都是把差异压成可对齐的量。</div></div>
+
+  <h3>公理四：生成式世界模型会"忘记刚才去过哪"，长程一致性必须靠显式存储与检索</h3>
+  <p>滑窗只能看最近 2.83 秒，回到早前去过的房间时，模型可能把鞋柜画没、地上多出拖鞋、走廊变成橙色。MoRA-World 把挤出去的 latent 连同相机位姿、内参存档，用当前 chunk 头相机的起点/中点/终点三个查询位姿去检索：在 0.1–5 米网格上算视锥重叠，贪心选最多 5 个互补视图，插回 token 序列并共享时间 RoPE 索引 −1（让"年龄"不影响位置编码），再用专门的 Memory LoRA 微调。SANA-WM-Bench 上旋转误差从 52.73° 降到 37.49°。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">记忆不是把上下文窗口拉长，而是 <b>「按相机几何检索 + 统一时间索引」</b>；对机器人操作来说，回到同一工位的一致性比 Longer Context 更便宜也更相关。</div></div>
+
+  <h3>公理五：要当交互式数据工厂，生成速度必须进实时；而要当训练数据，蒸馏不能把"写历史"的能力蒸没</h3>
+  <p>从 30 步压到 4 步，加噪声再直接 teacher forcing 会掉质量（FVD 292.8 → 436.7）。作者的 SGF 用两遍训练：先无梯度自回归 rollout 记录学生自己历史下的噪声输入与干净 latent，再并行重建所有 chunk，关键是把记录下来的干净 latent detach 但保留其 key/value 计算图——让后续 chunk 的损失真正训练学生"写入它将来要用的历史"。同 4 步下 Clean-FID 从 DMD 的 43.58 降到 39.16、FVD 从 316.0 降到 293.0，接近 30 步因果的 292.8。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">实时交互与训练监督是两个不同的质量门槛：<b>前者看单 chunk 延迟，后者看长 rollout 的误差累积</b>；蒸馏必须保留经历史传播的梯度路径。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：五阶段训练 + 视锥记忆 + 4 步蒸馏 + OMP 数据放大</h2>
+
+  <h3>1. 模型与训练配方（五阶段）</h3>
+  <table>
+    <tr><th>阶段</th><th>做什么</th><th>关键细节</th></tr>
+    <tr><td>Stage 1 双向预训练</td><td>5,175 小时语料上联合优化 LoRA 与动作 adapter</td><td>73 帧窗口；条件为 20-D 动作、相机、L1 夹爪轨迹；8.1M 候选 73 帧窗口</td></tr>
+    <tr><td>Stage 2 双向多视图微调</td><td>上下文扩到 158 帧；单视图 + 同步头/腕视图</td><td>L2–L4 白盒渲染 : L1 轨迹 = 80:20；三视图 576×640 + 2×288×384，T 形 27×24 画布丢掉 72 个角部 patch（−11.1%）</td></tr>
+    <tr><td>Stage 3 因果自回归适配</td><td>从 Stage 1 出发，双流并行 teacher forcing</td><td>158 帧拆 9×17 帧 chunk + 末 5 帧；干净流只注意前序干净 chunk，噪声流注意自身与前 5 个干净 chunk；各 chunk 独立 flow 时间步</td></tr>
+    <tr><td>Stage 4 视图记忆微调</td><td>冻结 Stage 3，只训 rank-384 Memory LoRA</td><td>每次前向最多 5 个历史 chunk + 1 个目标 chunk（102 帧）+ 更早检索记忆；两轮训练</td></tr>
+    <tr><td>Stage 5 少步蒸馏</td><td>从 Stage 3 初始化，冻结双向 teacher，SGF + DMD</td><td>每 chunk 30 步 → 4 步；白盒三视图模式下首 chunk 4 步、其后 3 步</td></tr>
+  </table>
+  <p class="src">骨干细节：128 维注意力头里 96 维做 H3 原生 3D MM-RoPE、32 维做 Camera PRoPE（拆成 8 个 4×4 齐次射影块，无可学参数）；动作以 rank-256 瓶颈六路 AdaLN 注入 50 个 block，U<sub>b</sub> 零初始化使 adapter 初始不改变原模型输出；引导 patch 与目标 patch 共用 (ℓ,y,x) 位置编码，干净条件取 τ=0.999。吞吐：双 Blackwell GPU，单视图 480×832 四步 SGF 学生 67.0 FPS；三视图加速后中位 48.23 FPS（标准 27.79），平均 SSIM 相对四步 DMD 参考仅降 0.0071；VR 实测 24 FPS。</p>
+
+  <h3>2. OMP：从一条演示到一批照片级训练数据</h3>
+  <ol>
+    <li><b>标定与任务程序</b>：同步头相机 + 双腕相机 + 机器人状态；对象位姿/尺度用投影模板轮廓与观测 mask 的差估计；编码智能体把演示的接触序列写成任务程序（角色分工 + 相对对象几何的运动目标，如"瓶位姿定抓取、托盘位姿与边沿高度定搬运与释放点"）。</li>
+    <li><b>布局采样与物理验证</b>：每个任务通常采 50 个候选布局，受工作空间边界、物体间隙、相机可见性、可达性约束；每布局由程序规划无碰撞路径，在 PhysX 里以 4 ms 积分步、50 Hz 关节命令执行；<b>同一初始配置、全新初始化场景独立执行两次均成功</b>才保留；失败则调几何目标重试，必要时有限次修订任务程序。</li>
+    <li><b>渲染与对齐</b>：每条通过验证的轨迹从三台标定相机渲染白盒场景（L4），与真实参考图一起条件化 MoRA-World 生成同步 RGB；参考图与轨迹起点布局不同，前置 47 帧结构序列插值过渡、渲染后丢弃；只保留 T 帧仿真实行帧给策略监督。三流做缺失/重复物体、不一致接触、时间不连续三项质检。</li>
+    <li><b>训练数据与失败恢复</b>：策略数据集是观测—动作对（多视图渲染图 + 实测机器人状态，对应命令动作），按时间戳对齐、episode 边界内采 chunk；真实失败 rollout 可反推状态、程序重规划剩余运动、渲染器直接用失败图像初始化生成纠错轨迹（关抽屉任务另加 9 条纠错演示）。桌面任务各 1 条真实演示即可扩增；移动任务按每种箱体条件单独微调一个预训练策略副本。</li>
+  </ol>
+  <p class="src">白盒 3D 场景语料约 395 小时、2.9 万 episode；四道自动质检：三视图 SAM2 轮廓对齐（臂与物体）、抓取接触间隙与穿透界、中性色验证；5 集人工试点后全量 GPU 并行回放（MuJoCo EGL / Isaac Sim）。相机重访语料约 584 小时 / 7.1 万 clip；失败与探索语料约 135 小时 / 4.2 万 episode（覆盖 45 个随机化双臂任务、10 具身、25 个室内房间）。</p>
+
+  <h3>3. 结果：保真度、几何、真机泛化与闭环评估</h3>
+  <table>
+    <tr><th>评测</th><th>结果</th><th>对照 / 说明</th></tr>
+    <tr><td>ManipArena-100（158 帧）</td><td>PSNR 18.74 / SSIM 0.7374 / LPIPS 0.2340 / FID 30.93 / FVD 197.53 / SC 92.09 / BC 95.56 / MS 99.31 / AQ 41.13 / IQ 68.26</td><td>对比 BWM、Cosmos3-Nano-Sim-Bimanual、GE-Sim 2.0 G02、GigaWorld-1 Pro、Ropedia W0；BC 与 AQ 第一，其余三项 VBench 指标第二</td></tr>
+    <tr><td>三视图（TriWorldBench val100）</td><td>总分 56.92，三视图一致 70.71，任务对齐 63.98，物理与 3D 58.01，运动质量 35.13，时序一致 63.44，视觉质量 26.79</td><td>无检索记忆；OpenDW 55.44、GigaWorld-1 Pro 48.55</td></tr>
+    <tr><td>相机控制（SANA-WM-Bench）</td><td>记忆开 k=5：简单 R 37.49° / T 1.2408 / C 1.6101；困难 R 52.25° / T 1.2010 / C 1.7868</td><td>记忆关为 52.73° / 63.31°；Cosmos3 简单平移最低（1.2043）</td></tr>
+    <tr><td>操作中相机跟踪（自建 104 轨迹）</td><td>记忆开：RotErr 13.82° / TransErr 0.0940 / CamMC 0.3516</td><td>记忆关 28.57° / 0.1568 / 0.6316；Cosmos3 19.54° / 0.1079 / 0.4631</td></tr>
+    <tr><td>真机五任务均值</td><td>18% → <b>66%</b></td><td>果盘 2/5→5/5 布局、放瓶 1/5→4/5、关抽屉 40%→80%、移动捡垃圾 0%→6/10 与 0%→4/10；每格 10 次试验</td></tr>
+    <tr><td>OMP 对蒸馏质量</td><td>4 步 SGF：PSNR 19.24 / LPIPS 0.249 / Clean-FID 39.16 / FVD 293.0</td><td>4 步 DMD：43.58 / 316.0；30 步双向 teacher：38.32 / 256.9；30 步因果 teacher forcing：40.98 / 292.8</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：条件流匹配主损失、Camera PRoPE 注意力变换、SGF/DMD 蒸馏梯度（原文式 (2)(7)(8)(10) 转写）</h2>
+  <p class="src">原文为神经仿真器/生成模型论文，核心数学是其生成与蒸馏目标；以下转写原文式 (2)(7)(8)(10)，变量含义按原文第 4 节。式 (1) 条件生成分布与式 (3)(4) 动作/AdaLN、式 (9) 视图检索评分已在第 3 节用文字交代，不重复。另外 OMP 数据集定义属数据结构非公式，也在第 3 节说明。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · Rectified flow matching 主损失（原文 Eq. 2）</div>
+    <div>\[ \mathbf{z}_{\tau}=\tau\,\mathbf{z}_{1}+(1-\tau)\,\bm{\epsilon},\qquad \mathcal{L}_{\mathrm{FM}}=\mathbb{E}_{\mathbf{z}_{1},\bm{\epsilon},\tau}\!\left[\left\|v_{\theta}\big(\mathbf{z}_{\tau},\tau;\mathcal{C}\big)-\big(\mathbf{z}_{1}-\bm{\epsilon}\big)\right\|_{2}^{2}\right] \]</div>
+    <div class="exp">说人话：z<sub>1</sub> 是训练视频 chunk 经冻结 VAE 编出的干净 latent，ε 是高斯噪声，τ 是 flow 时间（原文约定 τ=1 干净、τ=0 纯噪声，调度 s=12）。把两者线性插值得到中间带噪 latent z<sub>τ</sub>，让网络 v<sub>θ</sub> 在条件 𝒞 下预测「从纯噪到干净要走的方向」z<sub>1</sub> − ε，用均方误差监督。条件 𝒞 包含首帧锚点、动作序列、相机位姿内参、3D 结构引导与文本。这就是生成世界的"物理/外观下一步"，Stage 1–4 都用它；Stage 5 把它蒸馏成 4 步。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · Camera PRoPE：用相对射影变换改写注意力得分与值聚合（原文 Eq. 7–8）</div>
+    <div>\[ \mathbf{P}_{i}=\operatorname{diag}\big(\mathbf{K}_{v(i),\ell(i)},1\big)\,\tilde{\mathbf{V}}_{v(i),\ell(i)}\in\mathbb{R}^{4\times4},\qquad \hat{\mathbf{q}}_{i}=\mathbf{P}_{i}^{\top}\mathbf{q}_{i},\quad \hat{\mathbf{k}}_{j}=\mathbf{P}_{j}^{-1}\mathbf{k}_{j},\quad \hat{\mathbf{v}}_{j}=\mathbf{P}_{j}^{-1}\mathbf{v}_{j} \]</div>
+    <div>\[ \hat{\mathbf{q}}_{i}^{\top}\hat{\mathbf{k}}_{j}=\mathbf{q}_{i}^{\top}\big(\mathbf{P}_{i}\mathbf{P}_{j}^{-1}\big)\mathbf{k}_{j},\qquad \mathbf{o}_{i}^{\mathrm{cam}}=\sum_{j}a_{ij}\big(\mathbf{P}_{i}\mathbf{P}_{j}^{-1}\big)\mathbf{v}_{j} \]</div>
+    <div class="exp">说人话：每个视觉 token i 属于某个视图 v 的某个 latent 帧 ℓ，给它配一个 4×4 矩阵 P<sub>i</sub>——由该视图相机内参 K 与相对头相机的位姿 V 组成（V 先做对数阻尼平移，避免远距离时数值爆炸）；非视觉 token 直接取单位阵。把 query 乘 P<sub>i</sub><sup>⊤</sup>、key/value 乘 P<sub>j</sub><sup>−1</sup>，注意力分数和输出就只依赖相对变换 P<sub>i</sub>P<sub>j</sub><sup>−1</sup>，这正是"两个相机之间怎么互相看"的射影几何。好处是零可学参数、天然支持多视图多相机运动，32 个注意力维度做 Camera PRoPE，其余 96 维留给 3D MM-RoPE 管空间位置。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 少步蒸馏（SGF + DMD）的梯度：在线 critic 判假、冻结 teacher 判真（原文 Eq. 10）</div>
+    <div>\[ \nabla_{\theta}\mathcal{L}_{\mathrm{DMD}}=\mathbb{E}_{\tau}\!\left[\frac{\hat{\mathbf{z}}_{1}^{\mathrm{fake}}\big(\hat{\mathbf{z}}_{\tau},\tau\big)-\hat{\mathbf{z}}_{1}^{\mathrm{real}}\big(\hat{\mathbf{z}}_{\tau},\tau\big)}{\operatorname{sg}\!\Big(\operatorname{mean}\big|\hat{\mathbf{z}}_{1}-\hat{\mathbf{z}}_{1}^{\mathrm{real}}(\hat{\mathbf{z}}_{\tau},\tau)\big|\Big)}\;\frac{\partial\hat{\mathbf{z}}_{1}}{\partial\theta}\right] \]</div>
+    <div class="exp">说人话：把学生输出的干净 latent ẑ<sub>1</sub> 再加噪到 ẑ<sub>τ</sub>，冻结 teacher 预测"真"的干净结果 ẑ<sub>1</sub><sup>real</sup>，在线 critic 预测"假"的 ẑ<sub>1</sub><sup>fake</sup>；两者之差除以一个 stop-gradient 的尺度项（不传梯度），再乘学生对 ẑ<sub>1</sub> 的梯度，就是让学生把输出往 teacher 的分布挪的力。SGF 的特别之处在前半步：学生先在自己的历史下自回归 rollout（无梯度）记录噪声输入与干净 latent，再并行重建所有 chunk，干净 latent 只 detach 数值而保留其 K/V 计算图——于是梯度会教学生"写出一条将来好用的历史"。同 4 步下它把 Clean-FID 从 DMD 的 43.58 降到 39.16、FVD 从 316.0 降到 293.0，换来 24 fps 的实时交互。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把世界模型做成能"验过再放大"的数据流水线，但排序一致性与长期误差还没答</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>结构清晰且可复用</b>：把"物理正确"与"外观逼真"拆成 3D 白盒引导 + 冻结视频生成，L1–L4 四级粒度对应 VR、视频基准、闭环评估、训练数据四种用途，这是一个能直接照搬的接口设计。第二，<b>把数据放大做成可检验流程</b>：OMP 里每条新布局轨迹要在 PhysX 里两次独立成功才保留，渲染后还有三流质检，最后才进策略数据集——不是"生成即用"，而是"验过才用"；对应真机均值 18% → 66%、果盘 5/5 布局成功、放瓶 4/5 布局成功。第三，<b>跨本体与相机几何的工程细节扎实</b>：20 维统一动作、无参数 Camera PRoPE、视锥覆盖视图记忆（旋转误差 52.73° → 37.49°）、SGF 保留历史 K/V 的蒸馏（4 步 FVD 293.0，接近 30 步因果 292.8），每项都有消融数字。第四，<b>同时提供评估器</b>：10 个条件 87 对配对试验 r=0.980、MAE 3.7%，如果后续能证明策略排序也一致，这会是比"看视频好不好看"更实用的闭环评估工具。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>记忆是静态位姿匹配。</b>检索只按相机视锥重叠找旧视图，旧视图里物体还在老位置，物体被移动后可能把过时外观带回当前画面；作者把"运动跟踪只更新变化区域"列为未来工作。</li>
+    <li><b>OMP 复用同一条接触序列。</b>任务程序只在不同布局间沿用演示的接触序列（approach/grasp/hold/release 规则驱动），桌面任务每任务只覆盖 5 个布局，可变形物体或新物体几何可能需重新规划抓取；移动任务每个箱体条件还要单独微调策略副本。</li>
+    <li><b>「可当评估器」只验证到成功率一致性，没验证策略排序。</b>作者自己写明下一步要在同一任务、匹配初始布局下看仿真与硬件是否给出同一策略排序；而 Pro 类基准里很多类别绝对成功率很低，MAE 3.7% 在低成功率区的实际区分度有限。</li>
+    <li><b>4 步学生仍落后于 30 步 teacher。</b>FVD 293.0 vs 256.9、Clean-FID 39.16 vs 38.32、PSNR 19.24 vs 19.06 噪声不小；推理期的 Joint 变体虽再涨 0.50–4.67 分，延迟却约 4.8 倍到 399.91 ms，作者也承认收益小于成本。实时 24 fps 是 VR 遥操作指标，不等于自主策略可用的速度。</li>
+    <li><b>成本与复现门槛高、第三方验证缺。</b>33B 冻结骨干 + 2.59B 训练参数 + 双 Blackwell GPU + 数千小时语料，普通团队难以复现；所有对比都在作者自建或自选基准上完成，真机每格只有 10 次试验，且 Cosmos3 在联合动作+相机条件下响应有限、改用纯相机条件评估，横向对比条件并不完全对等；尚未见独立复现。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你手里有一两个真机任务、每条任务只买得起几条真实演示，MoRA-World 的 OMP 是最值得借鉴的部分：先把演示写成带几何目标的程序，在现成物理引擎里大量验布局，再用带 3D 引导的条件视频生成换外观，最后过一遍质检；几何部分甚至可以先用传统渲染，不必一开始就上 33B 模型。若你想拿它当策略评估台，先在自家任务上做"仿真成功率 vs 真机成功率"的配对校准，并特别检查低成功率区间与策略排序是否一致，再决定能不能替代真机筛选。不建议把它当成已可由第三方独立复现的通用数据方案——它仍是一个强系统论文，复现门槛和未验证环节都不小。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《MoRA-World: A World Robots Can Practice In》· arXiv 2612.40964 · v1 2026-12-24 · 训练数据方向</footer>
+</div>
+
+</body>
+</html>

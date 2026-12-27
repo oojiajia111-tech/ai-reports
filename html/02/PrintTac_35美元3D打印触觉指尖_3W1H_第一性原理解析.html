@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜PrintTac：35 美元的 3D 打印触觉指尖，让 UMI 采集带上触觉</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>PrintTac：35 美元的 3D 打印触觉指尖，让 UMI 采集带上触觉<span class="sub">不用浇弹性体：PETG 波浪柔顺梁把接触力变成磁通量 · 装配 5 分钟、换指尖不到 1 分钟、免逐台标定 · 单个传感器上训的力估计换到另一台几乎不掉 · 手机 + ARKit 采 60 Hz 位姿与视觉 + 200 Hz 触觉 · 插拔 40→90%、抓薯片 20→100%、擦白板 30→90%、盲擦 0→90%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-23 · arXiv 2612.39576</div>
+    <div><b>关键词</b> 触觉指尖 · 3D 打印柔顺机构 · 磁力计 · 力估计 · UMI · 多模态采集 · 扩散策略 · 接触富操作</div>
+    <div><b>一句话</b> 用 &lt;35 美元的 3D 打印指尖 + 磁力计阵列替代浇铸弹性体传感器，装配 5 分钟免逐台标定；把它装进手机 + ARKit 的无线 UMI 采集系统同步 60 Hz 位姿/视觉与 200 Hz 触觉；真机上按同一套骨干、同一批演示对比，带触觉的策略在插入、抓取、擦拭与纯触觉擦拭四项任务上全部大幅超过纯视觉</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>触觉能告诉机器人"接触得对不对"，但触觉数据一直难规模化：传感器贵、弹性体要浇铸固化、不同台之间还会漂移。PrintTac 用一块 35 美元以下的 3D 打印 PETG 波浪柔顺梁，把指尖受力转成磁体相对磁力计阵列的位移，装配 5 分钟、换接触头不到 1 分钟、免逐台标定；再把它装进基于 UMI 的手机采集系统，同步 60 Hz 位姿与视觉、200 Hz 触觉。力估计模型只在一台传感器上训练，换另一台几乎不掉；真机四项接触任务里，加持触觉让插入从 40% 到 90%、盲擦从 0% 到 90%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一套便宜、可复现、能跨台复用的触觉指尖与采集系统</h2>
+  <p>论文来自西湖大学（arXiv 2612.39576v1，2026-12-23；项目页 peppasaur.github.io/PrintTac）。要解决的是「触觉机器人学习为什么铺不开」：硬件成本高、制造复杂、传感器与传感器之间的域差让数据难以复用。PrintTac 的回答是把弹性体浇铸换成 3D 打印的确定性柔顺机构，再把采集链路整套装进一台手机。</p>
+  <table>
+    <tr><th>部件</th><th>原文设定</th><th>作用</th></tr>
+    <tr><td><b>传感核心</b></td><td>eFlesh 同款磁力计板（三轴磁力计阵列）+ ESP32 微控制器</td><td>测三轴磁通密度；ESP32 采样后经手机热点用 UDP 发出</td></tr>
+    <tr><td><b>柔顺结构</b></td><td>单体 3D 打印 PETG：每个手指两个对称半圆柔顺弹簧 + 三重波浪形柔顺梁</td><td>把接触力转成可重复的位移；材料对比后弃 TPU（迟滞非线性塌陷）与 PLA（脆断 + 蠕变）</td></tr>
+    <tr><td><b>接触界面</b></td><td>刚性 PLA 指尖用螺纹紧固件固定，可换高摩擦平垫（擦拭）或尖锐刚性几何（抓微物）</td><td>接触头更换 &lt;1 分钟，不拆传感核心、不重标磁基线</td></tr>
+    <tr><td><b>磁体</b></td><td>圆柱钕磁体贴在刚性接触板背面凹槽，随接触板做共享 6-DoF 刚体运动</td><td>柔顺框架变形使磁体相对静态磁力计阵列位移，改变局部磁通</td></tr>
+    <tr><td><b>采集系统</b></td><td>两只 PrintTac 装 3D 打印平行夹爪，经 USB-C 由 iPhone 供电；iPhone 自定义 App 同时处理位姿、视觉、触觉三路异步流</td><td>无绳、无主机 PC；数据先存手机，再上传主机离线对齐成 Zarr 训练集</td></tr>
+    <tr><td><b>策略</b></td><td>条件扩散策略（1D 卷积 U-Net）+ ResNet-18 视觉编码 + 触觉读数直接拼入条件</td><td>视觉、触觉、本体状态三路条件经 FiLM 调制；滚动时域闭环执行</td></tr>
+  </table>
+  <table>
+    <tr><th>关键成本 / 规格</th><th>原文数字</th></tr>
+    <tr><td>传感器成本</td><td>&lt; 35 美元；装配 5 分钟，免逐台重新标定</td></tr>
+    <tr><td>力估计量程与精度</td><td>0–25 N 动态加载；同一台法向 MAE 0.345 N（NMAE 1.38%）、剪切 0.196 N（0.78%）；跨台法向 0.705 N（2.82%）、剪切 0.202 N（0.81%）</td></tr>
+    <tr><td>手眼标定残差</td><td>对齐 ARKit 位姿与机器人正运动学，平均平移残差 &lt; 22 mm、旋转漂移 &lt; 0.5°</td></tr>
+    <tr><td>多模态同步</td><td>ARKit 6-DoF 位姿 60 Hz、腕部 RGB 60 Hz、触觉 200 Hz（时间戳对齐后线性插值降到 60 Hz 与相机快门锁步）</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">论文的核心赌注是：<b>触觉铺不开不是因为没有用，而是因为做不可复现、标不定、装不上</b>；把力学结构做成 3D 打印件、把采集做成手机外设，就能让触觉数据像普通 UMI 数据一样被批量采集。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「视觉看不到力」推到「跨台一致才能复用数据」</h2>
+
+  <h3>公理一：力是接触状态的直接观测量，腕部相机看不到指尖在承受什么</h3>
+  <p>插入卡滞、抓取打滑、擦拭压得太重或太轻，这些失败发生在指尖与物体的接触面上；腕部相机要么被手指挡住，要么只能看到结果（掉落、没擦掉）而看不到过程。触觉提供与视觉互补的量：法向压力与切向摩擦随时间的变化。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">只靠视觉的策略在接触临界时刻没有观测，插拔、抓易碎物、贴合曲面这三类任务必然吃亏；<b>触觉不是锦上添花，是这些任务的必要观测</b>。</div></div>
+
+  <h3>公理二：触觉数据难规模化，卡点不在原理而在硬件——贵、难做、台间不一致</h3>
+  <p>常见视触觉传感器要浇铸弹性体、固化、逐台标定；不同台之间的响应差异让「A 台采的数据训的模型不能直接用在 B 台」。作者直接对比材料：TPU 低载荷就塌、迟滞大；PLA 初始刚度高但脆断且循环载荷下蠕变；选 PETG 兼顾疲劳屈服与快速弹性恢复。有限元在 30 N 三向加载下看应变分布均匀、仍在弹性区间。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">要让触觉数据规模化，必须把<b>「单台可复现」做成结构属性</b>：共享 6-DoF 刚体运动、免逐台标定、换接触头不碰传感核心；参数越少，台间差越小。</div></div>
+
+  <h3>公理三：触觉必须和位姿、视觉同步采集，才有用作策略训练数据的价值</h3>
+  <p>单独一条力曲线无法说明「当时手在哪、看到了什么」。PrintTac 借 UMI 框架：两只指尖 + 平行夹爪 + iPhone，ARKit 给 60 Hz 末端位姿，主相机给 RGB，超广角相机看手指上的 ArUco 标记推出夹爪开度，触觉 UDP 流按单调时间戳对齐系统时钟。手眼标定通过让机器人走非平面 SE(3) 轨迹、对齐 ARKit 位姿与正运动学真值来解固定变换。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">多模态采集的难点是<b>时间对齐与空间标定</b>，不是把传感器装上；手机端一次同步三路流，才让采集者能像用普通 UMI 一样边做边采。</div></div>
+
+  <h3>公理四：触觉读数会随安装偏置漂移，跨台复用要靠「相对变化」而不是绝对值</h3>
+  <p>论文对每条训练演示与评测 rollout 都逐通道减去首帧磁力计读数，再用训练集统计量归一化，然后直接追加到状态向量——没有专用触觉编码器。力估计用轻量 MLP 从磁力计读数回归力，真值由腕部力/扭矩传感器提供（仅训练与评估用，推理不需要）；模型只在实例 S<sub>A</sub> 上训练，直接部署到独立制造的 S<sub>B</sub>。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">既然绝对基线会变，就把<b>「首帧差分」写进输入定义</b>；跨台泛化于是从模型问题变成结构 + 归一化问题——实测剪切力跨台几乎零增量（0.196 → 0.202 N）。</div></div>
+
+  <h3>公理五：触觉必须落到真机接触任务上验证，而且要和视觉策略同数据、同骨干、同预算比</h3>
+  <p>离线力估计再准，不能证明策略会用触觉。作者在 Franka Research 3 + Robotiq 2F-85 上做四项任务，示范用夹爪上的 S<sub>demo</sub> 采，评估用独立制造的 S<sub>eval</sub>，直接部署、不重训、不逐台标定；两策略共享同一批演示、同一骨干、同一训练轮数，唯一差别是视触觉策略多接收 PrintTac 测量。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">触觉的净收益必须用<b>「同一批数据下视觉 vs 视觉+触觉」的差值</b>来量；这个差值同时检验了传感器的跨台一致性与策略对触觉信号的利用能力。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：打印一个指尖、装进手机、采三路流、训一个视触觉扩散策略</h2>
+
+  <h3>1. 硬件：把「力→位移→磁通」做成可打印件</h3>
+  <ul>
+    <li><b>双弹簧拓扑</b>：两个对称半圆柔顺弹簧，中心锚在夹爪底盘，外缘用三重波浪梁驱动接触界面；作者称这种双弹簧比单悬臂更能提升面外扭转刚度，抑制不可逆塑性变形。</li>
+    <li><b>模块化接触头</b>：高摩擦平面弹性垫用于擦拭，尖锐刚性几何用于微物抓取；更换时只换螺纹固定件，不拆磁力计与柔顺框。</li>
+    <li><b>装配与供电</b>：每只指尖经 inline USB-C 适配器由 iPhone 电池供电；ESP32 打包磁力计读数经手机热点广播。</li>
+  </ul>
+
+  <h3>2. 采集：手机端三路并发 + 离线手眼标定</h3>
+  <table>
+    <tr><th>流</th><th>频率</th><th>来源与处理</th></tr>
+    <tr><td>末端 6-DoF 位姿</td><td>60 Hz</td><td>Apple ARKit VIO/SLAM 实时输出</td></tr>
+    <tr><td>视觉</td><td>60 Hz</td><td>主相机高分辨率 RGB；副超广角看手指连杆上的 ArUco 标记，经标定线性投影推连续夹爪开度</td></tr>
+    <tr><td>触觉</td><td>200 Hz</td><td>入站 UDP 磁通量流，按单调时间戳对齐系统时钟，线性插值降到 60 Hz 与相机快门锁步</td></tr>
+  </table>
+  <p class="src">对齐后的视频与时间戳数据先存手机，再上传主机离线对齐并转 Zarr。手眼标定：手机刚固在工具法兰，机器人走非平面 SE(3) 轨迹，对齐 ARKit 位姿与正运动学真值，平均平移残差 &lt; 22 mm、旋转漂移 &lt; 0.5°。</p>
+
+  <h3>3. 力估计：单个传感器训练，换台直接部署</h3>
+  <table>
+    <tr><th>力类型</th><th>同台 MAE / NMAE</th><th>跨台（S<sub>B</sub>）MAE / NMAE</th><th>跨台增量</th></tr>
+    <tr><td>法向（Normal）</td><td>0.345 N / 1.38%</td><td>0.705 N / 2.82%</td><td>+0.360 N（1.44% 动态范围）</td></tr>
+    <tr><td>剪切（Shear）</td><td>0.196 N / 0.78%</td><td>0.202 N / 0.81%</td><td>+0.006 N（0.024% 动态范围）</td></tr>
+  </table>
+  <p class="src">量程 0–25 N，NMAE 按 25 N 满量程算。剪切跨台几乎不漂，作者归因于双弹簧几何对寄生横向位移的机械约束。真值由腕部力/扭矩传感器提供，仅训练与评估用，推理不需要。</p>
+
+  <h3>4. 策略：三路观测 + FiLM 条件 + 滚动时域闭环</h3>
+  <ul>
+    <li><b>视觉</b>：腕部相机最近两帧 o<sub>t−1</sub>、o<sub>t</sub>，每帧经 ResNet-18 提取嵌入。</li>
+    <li><b>触觉</b>：连续两个时间步的磁力计读数 t<sub>t−1</sub>、t<sub>t</sub>，逐通道减首帧读数后用训练集统计量归一化，<b>无专用触觉编码器</b>，直接与本体状态拼接。</li>
+    <li><b>条件融合</b>：视觉嵌入、归一化触觉、本体状态（含夹爪开度）展平成条件 c<sub>t</sub>，用 FiLM 调制 1D 卷积 U-Net 的中间特征。</li>
+    <li><b>动作与执行</b>：预测 n 步末端路径点，每步是相对当前工具系的 6-DoF 位姿增量 + 绝对夹爪开度；一次生成 n 步只执行前 k 步（k ≤ n），再重采样观测重新条件化，以高频响应插入卡滞、抓取滑移等瞬时接触事件。</li>
+    <li><b>纯触觉消融</b>：视觉输入限定为初始场景帧 o<sub>0</sub>，强制策略完全靠触觉动力学完成擦拭。</li>
+  </ul>
+
+  <h3>5. 真机结果：四项任务，每项 10 次</h3>
+  <table>
+    <tr><th>任务</th><th>演示条数</th><th>成功判据</th><th>纯视觉</th><th>视觉 + PrintTac</th></tr>
+    <tr><td>插头插入</td><td>65（插座位姿随机扰动）</td><td>&gt;80% 插入长度；45 秒超时</td><td>40%（4/10）</td><td><b>90%（9/10）</b></td></tr>
+    <tr><td>薯片抓取</td><td>63（形状/质地/台高多样）</td><td>抓起并抬升到指定位置</td><td>20%（2/10）</td><td><b>100%（10/10）</b></td></tr>
+    <tr><td>白板擦拭</td><td>68（评估板面倾斜至 15°）</td><td>&gt;90% 笔迹被清除</td><td>30%（3/10）</td><td><b>90%（9/10）</b></td></tr>
+    <tr><td>纯触觉擦拭（视觉遮蔽）</td><td>39（板高可变，只给初始帧）</td><td>&gt;90% 笔迹被清除</td><td>0%（0/10）</td><td><b>90%（9/10）</b></td></tr>
+  </table>
+  <p>作者还给了各任务的接触相位解读：插拔分「表面冲击 → 滑行找孔 → 穿通落位」三段，触觉能同时看到前两段的正压力与剪切摩擦和落位瞬间的力陡降/陡增；薯片抓取靠接触瞬间的磁信号脉冲及时停止闭合；白板擦拭看初始冲击后的粘滑振荡去跟踪倾斜板面；盲擦则靠触觉阶跃判断「碰到板了」再转入切向擦拭。这些解释来自作者对任务的分析，原文未给逐相位的量化指标。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：触觉输入归一化与条件构造、条件扩散去噪目标、跨台力估计误差（按论文方法节整理，非原文照抄）</h2>
+  <p class="src">原文给出了观测、触觉、动作的变量定义（如 o<sub>t</sub>、t<sub>τ</sub>、c<sub>t</sub>），但没有写出显式编号的扩散损失公式与力估计损失公式；以下三式是按论文方法节（conditional Diffusion Policy + MLP 力估计 + 首帧差分归一化）的标准形式整理，仅用于把机制写成可计算形式，不是论文原始公式。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 触觉首帧差分、归一化与条件向量构造（按论文方法节整理）</div>
+    <div>\[ \tilde t_{\tau}=\frac{\big(t_{\tau}-t_{\text{first}}\big)-\mu_{\text{train}}}{\sigma_{\text{train}}},\qquad \mathbf{T}_t=\big[\tilde t_{t-1};\ \tilde t_t\big],\qquad \mathbf{c}_t=\Big[\operatorname{Enc}(o_{t-1},o_t);\ \mathbf{T}_t;\ \mathbf{P}_t\Big] \]</div>
+    <div class="exp">说人话：t<sub>τ</sub> 是某时刻磁力计三轴读数，先逐通道减掉本条轨迹第一帧的读数（消掉本次安装的磁基线偏置），再减训练集均值除标准差做归一化；把连续两帧拼成触觉观测 T<sub>t</sub>。条件 c<sub>t</sub> 由三块拼成：Enc 是 ResNet-18 对最近两帧腕部图像的嵌入，T<sub>t</sub> 是归一化触觉，P<sub>t</sub> 是本体状态（含夹爪开度）。原文强调触觉不做专用编码器，直接进状态向量——因为首帧差分已经把它变成了与安装无关的「相对变化量」。训练与评测都做同一步首帧差分，所以跨台 S<sub>B</sub> 上的读数与训练时的 S<sub>A</sub> 可比。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 条件扩散策略的去噪目标与 FiLM 条件注入（按 conditional Diffusion Policy 标准流程整理）</div>
+    <div>\[ \mathcal{L}(\theta)=\mathbb{E}_{k\sim\mathcal{U}(1,K),\ \epsilon\sim\mathcal{N}(0,I)}\Big[\big\|\epsilon-\epsilon_\theta\big(\sqrt{\bar\alpha_k}\,\mathbf{A}_t^{0}+\sqrt{1-\bar\alpha_k}\,\epsilon,\ k,\ \operatorname{FiLM}(\mathbf{c}_t)\big)\big\|_2^2\Big] \]</div>
+    <div class="exp">说人话：A<sub>t</sub><sup>0</sup> 是真实的 n 步动作序列（每步 = 相对工具系 6-DoF 位姿增量 + 夹爪开度），加第 k 级高斯噪声后交给 1D 卷积 U-Net 预测「加进去的是哪份噪声」；条件 c<sub>t</sub> 通过 FiLM 对 U-Net 中间特征做逐通道缩放与平移，把视觉、触觉、本体状态注入去噪过程。推理时从高斯噪声出发迭代去噪，得到动作块后只取前 k 步执行、再重新观测条件化（滚动时域）。原文正文说明了这套结构但没有写出这条损失式，此处按其所引用的 conditional Diffusion Policy 标准形式整理；触觉-视觉融合发生在条件 c<sub>t</sub> 这一处，不额外设计交叉注意力。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 跨台力估计与归一化误差口径（按论文基准协议整理）</div>
+    <div>\[ \hat{\mathbf{f}}=\operatorname{MLP}_\theta\big(\Phi(t)\big),\qquad \mathrm{MAE}=\frac{1}{N}\sum_{i=1}^{N}\big\|\hat{\mathbf{f}}_i-\mathbf{f}_i\big\|_1,\qquad \mathrm{NMAE}=\frac{\mathrm{MAE}}{F_{\text{range}}},\quad F_{\text{range}}=25\ \mathrm{N} \]</div>
+    <div class="exp">说人话：Φ(t) 是磁力计读数经首帧差分后的特征，MLP 只学从磁通变化到接触力（法向与剪切）的映射，参数 θ 只在实例 S<sub>A</sub> 的序列上训练；真值 f<sub>i</sub> 由腕部力/扭矩传感器采（0–25 N 动态加载），部署到独立制造的 S<sub>B</sub> 时不重训、不标定。NMAE 除以满量程 25 N，于是法向跨台 0.705 N = 2.82%、剪切 0.202 N = 0.81%，可直接看增量占动态范围多少：法向 +1.44%、剪切 +0.024%。原文没有写 MLP 的结构与损失细节，这条按论文给出的变量与误差定义整理。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把触觉采集从「实验室手艺」拉向「可打印耗材」，但长期可靠性与规模验证还缺</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>硬件思路是对的</b>：用 PETG 单体柔顺梁 + 磁体/磁力计把力转成位移，绕开弹性体浇铸固化，成本压到 35 美元以下、装配 5 分钟、换接触头 1 分钟，而且传感器间共享 6-DoF 刚体运动、免逐台标定——这三点直接对应触觉数据规模化的三个卡点。第二，<b>跨台一致性给到了数字</b>：只在 S<sub>A</sub> 上训的 MLP 直接上 S<sub>B</sub>，法向 MAE 0.345 → 0.705 N、剪切 0.196 → 0.202 N，剪切几乎零漂，这是「数据能不能跨台复用」最直接的证据。第三，<b>采集系统完整且无绳</b>：手机 + ARKit 60 Hz 位姿、双相机（含用 ArUco 推夹爪开度）、200 Hz 触觉对齐到 60 Hz，手眼标定残差 &lt;22 mm / &lt;0.5°，不依赖主机 PC。第四，<b>真机对比干净</b>：同批演示、同骨干、同训练轮数，只差是否输入 PrintTac，结果是插入 40→90%、抓取 20→100%、擦拭 30→90%、盲擦 0→90%。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>长期耐久与漂移没有刻画。</b>作者在结论里明说持续/重复加载下的长期耐久与漂移「仍待表征」；FEA 只做了 30 N 三向静态加载，循环疲劳没有量化。对要批量采数据、反复插拔的耗材来说，这是最关键的未知。</li>
+    <li><b>磁干扰与体积。</b>作者自己把磁干扰与柔顺结构尺寸列为后续工作；PETG/PLA 之外的磁性物体、电机、金属台面是否会污染读数，论文未做系统测试。当前指尖体积也偏大，微型夹爪或狭小空间未必装得下。</li>
+    <li><b>跨台只验证了两个实例、同一批制造流程。</b>S<sub>A</sub>→S<sub>B</sub> 是独立 3D 打印与组装的，但只此一对；不同打印机、不同批次 PETG、不同装配公差下是否仍能免标定直用，需要更多实例。手眼标定 22 mm 的平移残差对毫米级操作也仍是约束。</li>
+    <li><b>评估规模小、任务覆盖窄。</b>四项任务各 10 次试验；力估计 0–25 N 之外未验证；任务集中在插入、抓易碎薄片、平面擦拭；没有与其他低成本触觉方案（含商用品）做成本/精度/寿命的横向对比，也没有跨实验室复现数据。</li>
+    <li><b>采集链路仍非端到端在线。</b>手机端只负责采集与存储，最后要上传主机离线对齐并转 Zarr；换阵列、标定与数据清洗仍需工程化。另外，整套策略只在一种条件扩散骨干上验证，未测 PSI、FAST 等更强策略或大规模预训练下触觉收益是否保持。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你打算批量采触觉演示，PrintTac 值得先复现一套做对照：重点核三件事——①自家打印机与耗材下多台指尖的力估计跨台增量是否仍在 1–3% 量级；②磁环境（电机、金属夹具）是否让首帧差分后的读数仍稳定；③接触头更换后是否需要重标。若三项过关，它能把触觉 UMI 采集从「买一台贵传感器」变成「打一批耗材」，但别把它当成长寿命工业传感器——长期漂移还没人替你量过。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《PrintTac: Reproducible Tactile Fingertips for Scalable Robot Learning》· arXiv 2612.39576 · v1 2026-12-23 · 数采方向</footer>
+</div>
+
+</body>
+</html>

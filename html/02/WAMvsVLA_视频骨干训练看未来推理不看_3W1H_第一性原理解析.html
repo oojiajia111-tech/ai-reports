@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜WAM Beats VLA：控制变量之后，视频骨干在多数任务上赢了</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>WAM Beats VLA：控制变量之后，视频骨干在多数任务上赢了<span class="sub">同样的 638M 流匹配动作专家、同样的演示数据与训练日程，只换骨干：Qwen3-VL-8B 对 Wan2.2-5B · 114 个任务胜 62 平 20，三个基准总体成功率全部更高 · 扰动下领先从 1.05 分拉到 6.43 与 9.08 分 · 优势的真因是训练期的视频监督：去掉它，W-WAM 在六种设定里全输 · 数据越多差距越大：2× 时 64.92% vs 51.50%，而 VLA 反降 · 代价：推理慢 16 ms/chunk，若在推理时也看未来视频 token 则再涨 0.5–4.67 分但延迟 4.8 倍</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-24 · arXiv 2612.41454</div>
+    <div><b>关键词</b> 世界动作模型 WAM · 视觉-语言-动作 VLA · 流匹配 · 混合 Transformer · 视频监督 · 扰动鲁棒性 · 数据缩放 · 控制变量对比</div>
+    <div><b>一句话</b> 把骨干、动作专家、训练数据与日程全部对齐后，视频世界骨干（W-WAM）在 LIBERO、RoboTwin、RoboCasa 总体成功率均高于语言视觉骨干（Q-VLA），114 个任务胜 62 平 20；优势来源是训练期联合预测未来视频的监督信号（去掉后六种设定全输），且在数据加倍时扩大；但背景扰动下仍明显吃亏，真机 78% 也仍低于外部 π0.5 的 93%</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>过去说"世界模型比 VLA 强"很难服人：两边骨干、预训练数据、动作专家和训练日程都不一样。这篇论文把变量按住只留骨干——Qwen3-VL-8B 对 Wan2.2-TI2V-5B，各配一个独立初始化、结构相同的 638M 流匹配动作专家，用同一批演示同一日程训练。结果是视频骨干的 W-WAM 在三个基准总体成功率全胜、114 个任务赢 62 个；真正的功臣是训练时联合预测未来视频，去掉它六种设定全输。代价是每 chunk 多约 16 毫秒；若推理时也让动作 attend 未来视频 token，分数再涨但延迟到 4.8 倍。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一次只换骨干的受控对比，把"WAM 更强"拆到可归因</h2>
+  <p>论文《WAM Beats VLA on Most Tasks in a Controlled Comparison》（arXiv 2612.41454v1，2026-12-24；北京大学、南方科技大学、新加坡国立大学；代码 github.com/iPPLab/WAM-vs-VLA）。此前 VLA 与 WAM（World Action Model）的对比通常同时改了好几样：预训练骨干不同、动作专家结构不同、训练数据不同。本文只留一个变量——骨干是一个语言视觉模型还是一个视频生成模型，其余全部对齐。</p>
+  <table>
+    <tr><th>要素</th><th>Q-VLA</th><th>W-WAM</th><th>是否对齐</th></tr>
+    <tr><td>骨干</td><td>Qwen3-VL-8B（36 层）</td><td>Wan2.2-TI2V-5B（30 层）+ 冻结 5.7B UMT5-XXL 文本编码器</td><td>规模同量级，仅范式不同</td></tr>
+    <tr><td>动作专家</td><td colspan="2">各自独立随机初始化、结构完全相同：30 层混合 Transformer 块，约 638M 参数，flow matching，32 步动作 chunk，推理 10 步 Euler</td><td>✅ 同构同参数量</td></tr>
+    <tr><td>训练数据 / 日程</td><td colspan="2">同一批机器人演示、同一优化器与调度、同一数值精度、同一相机视角与图像预处理（视觉 token 数相同）</td><td>✅ 全对齐</td></tr>
+    <tr><td>训练目标</td><td>只有动作流匹配损失</td><td>动作流匹配 + 视频流匹配（训练时预测未来帧；推理时只生成动作）</td><td>唯一有意差异</td></tr>
+    <tr><td>具身预训练</td><td colspan="2">均无额外具身预训练</td><td>✅ 对齐</td></tr>
+  </table>
+  <table>
+    <tr><th>主结果</th><th>Q-VLA</th><th>W-WAM</th><th>差值 / 备注</th></tr>
+    <tr><td>LIBERO（40 任务，总体）</td><td>96.25%</td><td><b>97.30%</b></td><td>+1.05 分，主要来自 Long 套件 95.80 vs 91.20</td></tr>
+    <tr><td>RoboTwin 2.0（50 任务，平均）</td><td>89.06%</td><td><b>91.91%</b></td><td>+2.85 分；相对最强变体 L30（89.78）领先 2.13</td></tr>
+    <tr><td>RoboCasa（24 任务，总体）</td><td>57.25%</td><td><b>60.25%</b></td><td>+3.00 分</td></tr>
+    <tr><td>LIBERO-Plus 扰动（40 任务）</td><td>64.62%</td><td><b>71.05%</b></td><td>+6.43 分；外部 π0.5 84.68%，Fast-WAM 65.32%</td></tr>
+    <tr><td>LIBERO-Pro 扰动（40 任务）</td><td>34.47%</td><td><b>43.55%</b></td><td>+9.08 分；外部 π0.5 58.52%，Fast-WAM 38.60%</td></tr>
+    <tr><td>任务级胜负（114 任务）</td><td colspan="2">W-WAM 对 Q-VLA 胜 62 / 平 20 / 负 32；对 F30 胜 71、对 L30 胜 70</td><td>"多数任务赢"而非压倒性</td></tr>
+    <tr><td>真机 4 任务（Franka，标准）</td><td>72/100（72%）</td><td><b>78/100（78%）</b></td><td>外部 π0.5 93/100（93%）</td></tr>
+    <tr><td>真机 3 类干扰物（各 40 试）</td><td>完成 26.67%</td><td><b>40.00%</b></td><td>π0.5 68.33%</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这不是"给 VLA 换个更好的视频骨干"那么简单：两个动作专家完全一样、数据日程完全一样，所以差值直接指向 <b>「骨干在训练时有没有被逼着预测未来」</b>——论文的消融也证实了这一点（去掉视频监督，六种设定全输）。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「过去比较混了变量」推到「视频监督是主因，但优势有条件」</h2>
+
+  <h3>公理一：要证明一个范式比另一个强，先得把骨干以外的变量全部按住</h3>
+  <p>此前 WAM 与 VLA 的比较常把预训练骨干、动作专家、训练数据一起换掉，赢了也不知道赢在哪。本文让两个动作专家独立初始化但同构同参数量、同演示数据、同调度、同精度、同图像预处理，连视觉 token 数都对齐，只留骨干范式不同。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">论文的可信度来自<b>「归因干净」</b>：若换了动作专家结构或数据增强，+1.05 分就可能被解释成工程细节；对齐之后，差值才真正属于"语言视觉骨干 vs 视频骨干"。</div></div>
+
+  <h3>公理二：视频骨干的优势不在推理时生成视频，而在训练时被迫预测未来，给动作专家一个动了态的表示</h3>
+  <p>W-WAM 沿用 Fast-WAM 设定：训练时同时监督动作与未来视频，推理时只生成动作，不生成视频。消融 W-WAM w/o VCT 把视频损失删掉、推理不变——六种基准与数据设定下全部落后于 Q-VLA；把视频损失加回来，成功率在六种设定里提升 10.65–16.00 个百分点全部反超。LIBERO-Plus 1.5× 数据下 73.04% → 87.17%。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">"世界模型"在策略里的价值首先是<b>训练期的表示学习约束</b>，不是推理期的未来想象；不要让推理延迟背锅，先问有没有训练监督。</div></div>
+
+  <h3>公理三：视频监督的收益随数据变多而扩大，因为它补的是"泛化"而不是"拟合"</h3>
+  <p>固定训练预算把演示加倍、epoch 减半（RoboCasa）：1× 时 W-WAM 49.33% 还落后于 VLA 最优变体 L30 的 51.08%；2× 时 60.25% 反超 Q-VLA 57.25%；4× 时 64.92% vs 51.50%（Q-VLA 反而降）；5× 时对 L30 达 66.75% vs 55.58%，领先 11.17 分，任务胜数从 10/24 涨到 19/24。固定 epoch 扩数据（LIBERO-Plus）同样单调上升：71.05 → 86.23 → 87.17 → 87.79（Q-VLA 为 64.62 → 75.25）。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">VLA 只是把更多数据记进动作映射，数据一多 epoch 降下来就忘；视频监督让表示保持对环境的预测力，所以<b>数据越多，差距越大</b>，且同样预算下"加演示"优于"加 epoch"。</div></div>
+
+  <h3>公理四：它赢的主要是"语义扰动"，对"外观/背景扰动"仍可能输，这是覆盖问题不是架构必然</h3>
+  <p>LIBERO-Plus 1× 数据下，W-WAM 在语言类 88.87% vs Q-VLA 44.70%（Pro 语言 92.85% vs 63.70%；Pro 额外成功里语言类贡献 583/908），但在背景类 39.41% vs Q-VLA 79.37%——即使最好的 W-WAM 变体（Wan init. 60.87%）也低于最差的 VLA 变体（L30 68.77%）。把数据扩到 1.25× 后 background 反超（93.68 vs 88.75），1.5× 时七类全胜。Pro 的 Swap 类双方都几乎全败（W-WAM 3.50%、Q-VLA 0.75%），88 个平局中 71 个是双方零成功。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">视频骨干的强项是<b>语言与任务语义对齐</b>；纯外观扰动要靠数据覆盖。评估范式必须分扰动类别拆开看，只报总分会把赢的语言类和输的背景类互相抵消。</div></div>
+
+  <h3>公理五：推理期的世界模型想象很贵——交叉注意未来视频 token 只多涨 0.5–4.67 分，延迟却到 4.8 倍</h3>
+  <p>主设定 W-WAM 推理时当前帧与动作 token 都不关注未来帧，延迟 80.06 ms/chunk（Q-VLA 63.64 ms，π0.5 64.53 ms），仅比 Q-VLA 慢约 16 ms。W-WAM-Joint 让动作 token 在训练与推理时都注意未来视频 token，推理需同时生成视频与动作，延迟涨到 399.91 ms（约 4.8 倍），分数在各设定只再涨 0.50–4.67 分；作者自己的判断是"收益显著小于成本"。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">对实时机器人，<b>"训练时看未来、推理时不看"是当前最划算的默认配置</b>；推理期想象只适合不计延迟的规划或数据生成场景。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：同构动作专家 + 混合注意力 + 视频联合监督 + 六种设定对照</h2>
+
+  <h3>1. 架构：两个骨干共用一个规格的动作专家</h3>
+  <ul>
+    <li><b>条件编码</b>：Q-VLA 把图像与指令 token 当语言模型前缀，机器人状态投影成 1 个 token 加进前缀；W-WAM 用冻结 5.7B UMT5-XXL 编指令，状态投影后追加到指令嵌入，再经 cross-attention 注入 Wan 帧 token，观测经 Wan VAE 编成当前帧 latent。</li>
+    <li><b>动作专家</b>：30 层混合 Transformer 块，约 638M 参数，独立随机初始化，仅通过骨干层取语言与状态信息，没有独立状态输入或文本 cross-attention；输入 32 步含噪动作块（每步一个 token），每块内做 mixed attention + FFN，flow 时间 t 调制两个残差更新，末端线性层投回动作空间；推理 10 步 Euler，attention/FFN 用 BF16，时间调制与归一化统计用 FP32。</li>
+    <li><b>逐层混合注意力</b>：第 l 个动作块用自己提问，同时关注配对骨干层的 keys/values 与块内其他动作；Qwen3-VL 是 GQA（32 query / 8 KV 头），8 个前缀 KV 头各服务 24 个查询头中的 3 个；Wan 是 MHA（24 KV 头）一一对应。两者都无需额外学习投影，动作梯度经 KV 回传更新骨干。</li>
+    <li><b>层选择</b>：W-WAM 30 个专家块与 Wan 30 层一一配对；Qwen3-VL 36 层保留全部但专家只接连续 30 层窗口——M30（默认 Q-VLA）接 4–33 层、F30 接 1–30、L30 接 7–36；窗口以下层仍贡献 hidden states 并保留梯度，窗口以上不接收动作梯度。</li>
+  </ul>
+
+  <h3>2. 训练目标：动作流匹配 vs 动作 + 视频流匹配</h3>
+  <p>两个专家都在同一动作轨迹上用 flow matching 训练；W-WAM 额外对演示视频的后续帧做视频流匹配，视频首个 latent 保持干净、不计时间索引；主设定下当前帧与动作 token 不关注后续帧（Joint 变体才允许）。优化器 AdamW，学习率 5% 训练内线性升到 1e-4、余弦退火到 1e-6。</p>
+
+  <h3>3. 评测矩阵：三个标准基准 + 两个扰动集 + 真机</h3>
+  <table>
+    <tr><th>基准</th><th>任务数 / 数据</th><th>训练与评估</th><th>重规划步数</th></tr>
+    <tr><td>LIBERO</td><td>40 任务，每任务约 50 演示，单策略联合训 40 任务</td><td>10 epoch，global batch 128；每任务 50 初始状态</td><td>10 动作</td></tr>
+    <tr><td>RoboTwin 2.0</td><td>50 任务，每任务 50 Clean + 500 Randomized</td><td>5 epoch，batch 1,024；Clean 与 Random 各 100 试</td><td>24 动作</td></tr>
+    <tr><td>RoboCasa</td><td>24 任务，1,199 人类演示 + 1,200 MimicGen 轨迹</td><td>10 epoch，batch 128；3 seen + 2 unseen 风格，全 held-out 物体</td><td>16 动作</td></tr>
+    <tr><td>LIBERO-Plus</td><td>40 任务 × 10,030 变体</td><td>直接用 LIBERO checkpoint，不重训</td><td>—</td></tr>
+    <tr><td>LIBERO-Pro</td><td>40 任务 / 10,000 episodes</td><td>同上</td><td>—</td></tr>
+    <tr><td>真机 Franka Research 3</td><td>4 任务：翻立牌、送物入篮、积木堆叠、插圆柱</td><td>标准每任务 25 试；干扰每策略 120 试（3 类 × 4 任务 × 10 布局）</td><td>执行前 16 动作 @30 Hz</td></tr>
+  </table>
+  <p class="src">真机计时：单卡 RTX 5090，JAX 编译 warm-up 后同步执行，从任务受理到操作员确认成功（含推理与执行，不含场景与初始位姿复位）。数据缩放对照：固定预算（RoboCasa，加倍数据减半 epoch）与固定 epoch（LIBERO-Plus，每尺度 10 epoch）两套；RoboCasa 数据缩放参照 VLA 最优变体 L30，LIBERO-Plus 参照 Q-VLA。</p>
+
+  <h3>4. 结果细节：赢在哪、输在哪</h3>
+  <table>
+    <tr><th>消融 / 对照</th><th>关键数字</th><th>含义</th></tr>
+    <tr><td>去掉视频监督（w/o VCT）</td><td>六种设定全部落后 Q-VLA；加回后 +10.65–16.00 分；1.5× LIBERO-Plus 73.04% → 87.17%，延迟几乎不变（83.11 vs 83.25 ms）</td><td>主因是训练期视频监督，非推理结构</td></tr>
+    <tr><td>推理期也看未来（Joint）</td><td>六种设定 +0.50–4.67 分；1.5× Plus 90.31%；延迟 399.91 ms（约 4.8 倍）</td><td>收益远小于成本</td></tr>
+    <tr><td>动作专家初始化</td><td>Wan 权重插值初始化：LIBERO 95.65 / Plus 67.85 / Pro 36.69（均低于默认 97.30 / 71.05 / 43.55）</td><td>不是"动作专家越像视频模型越好"</td></tr>
+    <tr><td>动作专家加 cross-attention（w/ CA）</td><td>1× 时 Plus 75.31 / Pro 44.50 略升；1.25× 时与默认差 0.11 分（86.34 vs 86.23）</td><td>只在数据覆盖类别上有效，随尺度收窄</td></tr>
+    <tr><td>固定预算数据缩放（RoboCasa）</td><td>1×：W-WAM 49.33 vs L30 51.08；2×：60.25 vs Q-VLA 57.25；4×：64.92 vs 51.50；5×：66.75 vs L30 55.58</td><td>数据越多优势越大，VLA 在 2× 后下降</td></tr>
+    <tr><td>更多演示 vs 更多 epoch</td><td>1.5× 数据 14 epoch：W-WAM 87.17 → 85.73（加 epoch 反降）；2× 数据 10 epoch：87.79，高于 1.5×/14 epoch 的 85.73</td><td>同预算下加数据优于加 epoch</td></tr>
+    <tr><td>真机分任务</td><td>W-WAM：翻牌 25/25、入篮 23/25、堆叠 17/25、插圆柱 13/25；Q-VLA：16/25、20/25、19/25、17/25；π0.5：21/25、25/25、25/25、22/25</td><td>W-WAM 赢 2 任务输 2 任务，总体 78% vs 72%</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：动作流匹配与总目标、逐层混合注意力、视频监督（前两式原文 Eq. (1)–(4) 转写，第三式按 3.3 节整理）</h2>
+  <p class="src">原文第 3 节给出式 (1)–(4)，均为训练目标与结构定义；以下转写这四式中的核心三组（式 (5)(6) 只是数据缩放与 epoch 调度，已在第 3 节用文字交代）。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 动作流匹配损失与两种范式的总目标（原文 Eq. 3–4）</div>
+    <div>\[ a_{t}=(1-t)a_{0}+t\epsilon_{a},\qquad u_{a}=\epsilon_{a}-a_{0},\qquad \mathcal{L}_{a}^{(j)}=\mathbb{E}\!\left[w(t)\,\big\|v_{j}(a_{t},t)-u_{a}\big\|_{m_{a}}^{2}\right] \]</div>
+    <div>\[ \mathcal{L}_{\mathrm{Q\text{-}VLA}}=\mathcal{L}_{a}^{(Q)},\qquad \mathcal{L}_{\mathrm{W\text{-}WAM}}=\mathcal{L}_{a}^{(W)}+\mathcal{L}_{v} \]</div>
+    <div class="exp">说人话：a<sub>0</sub> 是演示的 32 步动作块（已归一化），ε<sub>a</sub> 是高斯噪声，t∈[0,1] 为 flow 时间；把干净动作和噪声线性插值成 a<sub>t</sub>，目标速度 u<sub>a</sub> = ε − a<sub>0</sub>，动作专家 v<sub>j</sub> 在骨干条件与时间 t 下回归这个速度，w(t) 是时间权重，m<sub>a</sub> 掩掉无效动作维度与时间步。左边 Q-VLA 只练这一项；右边 W-WAM 多一个视频流匹配损失 ℒ<sub>v</sub>（对演示视频后续帧含噪 latent 的速度做监督，首帧保持干净并移出时间索引）。这多出来的一项就是全文的核心变量——消融 w/o VCT 删的正是它，六种设定全输说明胜负手在 ℒ<sub>v</sub>。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 逐层混合注意力：动作 token 同时看骨干上下文与同块动作（原文 Eq. 1–2）</div>
+    <div>\[ c_{j}=E_{\phi_{j}}(o,\ell,s),\qquad v_{j}(a_{t},t)=A_{\theta_{j}}(a_{t},t;c_{j}) \]</div>
+    <div>\[ h_{j}^{(l)}=\operatorname{Attn}\!\left(Q_{a}^{(l)},\ \big[\widetilde{K}_{c,j}^{(l)};K_{a}^{(l)}\big],\ \big[\widetilde{V}_{c,j}^{(l)};V_{a}^{(l)}\big]\right) \]</div>
+    <div class="exp">说人话：E<sub>φj</sub> 是第 j 个骨干（Q 或 W）对观测 o、指令 ℓ、机器人状态 s 编出的上下文 c<sub>j</sub>，动作专家 A<sub>θj</sub> 在 t 时刻从含噪动作 a<sub>t</sub> 与 c<sub>j</sub> 预测速度 v<sub>j</sub>。式 (2) 是动作专家的第 l 层：query 来自动作 token Q<sub>a</sub><sup>(l)</sup>，key/value 把配对骨干层的 keys/values（加波浪号表示已对齐头数）与块内动作的 K<sub>a</sub>、V<sub>a</sub> 拼起来做一次注意力。所以动作 token 既读骨干里的视觉/语言/状态，也和同 chunk 其他动作步互看；而骨干侧的观测编码不依赖含噪动作，训练时动作损失经这些 KV 回传去更新骨干参数。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 视频监督只作用于后续帧，W-WAM 当前帧与动作不看未来（原文 3.3 节 + Eq. 4 的约束写法）</div>
+    <div>\[ \mathcal{L}_{v}=\mathbb{E}_{t_{v}\sim\mathcal{U}(0,1),\,\epsilon_{v}\sim\mathcal{N}(0,I)}\Big[\,w(t_{v})\big\|v_{\theta}^{v}\big(z^{v}_{t_{v}},t_{v};\mathcal{C}\big)-\big(\epsilon_{v}-z^{v}_{0}\big)\big\|^{2}\,\Big],\quad z^{v}_{0}=\operatorname{VAE}_{v}\big(\text{后续帧}\big) \]</div>
+    <div class="exp">说人话：把演示视频（不含首帧）经冻结 Wan VAE 编成干净 latent z<sub>0</sub><sup>v</sup>，按 flow 时间 t<sub>v</sub> 加噪后让视频分支预测速度并回归 ε<sub>v</sub> − z<sub>0</sub><sup>v</sup>；首帧 latent 保持干净、不计时间索引，所以它只当条件不被预测。主设定下视频与动作的噪声与时间步独立采样，且 W-WAM 的当前帧与动作 token 都不关注后续帧——这意味着推理时不需要生成视频，仅训练期用 ℒ<sub>v</sub> 逼骨干学动力学。式 (3) 中 ℒ<sub>v</sub> 的具体权重与掩码原文未展开给出，此处按第 3.3 节文字与 flow matching 通用形式整理；Joint 变体则放开"动作 token 可关注未来视频 token"，对应延迟 399.91 ms 的设定。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：迄今最干净的一次 WAM vs VLA 归因，但仍在 8B 以下、单平台与小样本内</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>对照设计值钱</b>：同构独立初始化的 638M 动作专家、同数据同日程同预处理同 token 数，只换骨干，才能把 +1.05/2.85/3.00 分归因于范式本身，而不是某边偷用了更好的配置。第二，<b>把"为什么强"钉在了视频监督上</b>：删掉 ℒ<sub>v</sub> 六种设定全输、加回 +10.65–16.00 分，同时推理延迟只差约 16 ms/chunk——这比"世界模型能想象未来"的口号有用得多，而且直接告诉工程上该怎么配（训练看未来、推理不看）。第三，<b>数据缩放的交叉很有信息量</b>：2× 数据时 W-WAM 60.25% vs Q-VLA 57.25%，4× 时 64.92% vs 51.50%（VLA 反降），5× 时对 L30 领先 11.17 分；同预算下加演示优于加 epoch（87.79 vs 85.73），给出了明确的"数据预算怎么花"。第四，<b>输的地方也诚实报了</b>：背景扰动 1× 时 39.41% 惨败给 Q-VLA 79.37%、真机 78% 低于 π0.5 的 93%、插圆柱单项还输给 Q-VLA（52% vs 68%），并公开了动作专家改动的负面结果（Wan 初始化全面退化）。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>规模停在 8B 以下、演示量也小。</b>骨干 Qwen3-VL-8B 对 Wan2.2-5B，RoboCasa 千余条演示；更大骨干、更大数据下差距是继续扩大还是收敛，原文只作为未来推断，未给证据（论文自己把"是否在更大数据下持续扩大"列为待验证）。</li>
+    <li><b>没有方差与置信区间。</b>文中所有结果是单次点估计百分比，未报多随机种子误差条；LIBERO 总体优势仅 1.05 分、任务胜负 16/40 胜 16/40 负（12 平），这类差是否超出随机波动无从判断。真机每任务 25 试、干扰每条件 10 布局，精度也有限。</li>
+    <li><b>优势高度依赖扰动类别，背景类在低数据下明显吃亏。</b>1× 时即使最好的 W-WAM 变体背景 60.87% 也低于最差 VLA 变体 68.77%；Pro 的 Swap 类双方接近全败（3.50% vs 0.75%），88 个平局里 71 个双方零成功——这些类别上"谁更强"意义不大，而总分掩盖了这种结构性差异。</li>
+    <li><b>外部对比不完全对等。</b>π0.5 带自己的原始预训练与输入适配器，不是受控对照却常被拿来做上界参照；Joint 的 4.8 倍延迟、真机仍输 Q-VLA 的两项任务（堆叠 68% vs 76%、插圆柱 52% vs 68%）提醒"多数任务赢"不等于全面更好。RoboCasa 的布局与厨房风格共变，LIBERO-Plus 中部分扰动类别训练源只见过纹理变化、没见新增干扰物，可比性受限。</li>
+    <li><b>「WAM 胜 VLA」的标题强于结论。</b>114 任务胜 62 平 20 负 32，是多数而非压倒；三个基准总体优势 1.05–3.00 分，主要靠语言类扰动拉开；作者自己在 Discussion 强调"排名高度依赖扰动类型"。另属 arXiv 预印本，尚无同行评审与第三方复现。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你正在 VLA 与"带视频监督的骨干"之间做选型，这篇给的行动清单很具体：①优先试"训练加视频预测头、推理只出动作"的 Fast-WAM 式配置，这是收益/延迟比最高的；②数据预算先加倍演示、别先加 epoch；③把评测按"语言/目标语义扰动"与"外观/背景扰动"拆开报，前者是它的强项、后者要靠数据覆盖补；④若延迟预算允许，再评估推理期看未来视频 token 的 Joint 变体（+0.5–4.67 分但 4.8 倍延迟），多数实时场景不划算。同时别把它当定论：点估计、无误差条、8B 以下规模、单实验室复现，换到你的具身与数据分布上，先做小规模配对复验再下注。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《WAM Beats VLA on Most Tasks in a Controlled Comparison》· arXiv 2612.41454 · v1 2026-12-24 · 模型性能方向</footer>
+</div>
+
+</body>
+</html>

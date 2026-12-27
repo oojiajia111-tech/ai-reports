@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RUA的Scaling Law开始有意思了！清华把机器人agent放进7种仿真器里训练，</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>RUA的Scaling Law开始有意思了！清华把机器人agent放进7种仿真器里训练，<span class="sub">七个仿真器轮流练，同一条 LIBERO 轨迹值 2.3 条 · 强化学习练到后面会撞平台期，因为 8 次全对让优势归零 · 动态采样 + 配额把"练不动"救回来 · 零示范直接上四种真机</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-27</div>
+    <div><b>关键词</b> RUA-R1 · Robot-Use Agent · 在线强化学习 · 异构仿真器 · DAGPO · RUA-Harness · RUA-Infra · Scaling Law</div>
+    <div><b>说明</b> 原文为公众号技术解读，对应论文 RUA-R1: Scaling Reinforcement Learning across Heterogeneous Simulators for Robot-Use Agents（arXiv 2612.41437，v1 2026-12-24，清华大学等）；原文未给编号公式，第 4 节三式为按原文流程整理的形式化表达，非原文照抄</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>这篇解读讲的是清华 RUA-R1 的一组对照实验：把同一个 27B 机器人智能体放进 7 种仿真器、332 个任务里做在线强化学习，而不是在单一环境里继续堆交互量。三个结论撑起全文：跨环境训练让 LIBERO 样本的利用效率提高约 2.3 倍，扰动后的成功率降幅从 6.4 个百分点压到 0.7；继续均匀训练会撞平台期，根因是组内 8 次全对或全错让优势归零、六成梯度被过滤；动态采样加配额把信号救回来，四项基准平均成功率从 19.9% 升到 80.0%，还能零示范直接部署到四种真机。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一个用 7 种仿真器给机器人 agent 做在线强化学习的训练系统</h2>
+  <p>RUA 是 Robot-Use Agent 的缩写：模型读取相机画面、机械臂位姿和夹爪状态，调用感知与控制工具，再根据执行反馈决定下一步。此前 PEAR 已在 LIBERO 和 RoboDojo 验证过这种训练方式，PRIME 用代码智能体在 MuJoCo 里生成过 512 个程序化环境——它们都在问「一个环境里多造任务行不行」。RUA-R1 换了个问法：<b>把同一个模型放进多个物理与渲染都不同的仿真器一起练，会怎样？</b></p>
+  <table>
+    <tr><th>要素</th><th>原文设定</th><th>含义</th></tr>
+    <tr><td><b>基础模型</b></td><td>Qwen3.8-27B，直接从它开始在线强化学习，不用机器人操作示范做监督微调</td><td>衡量的是"通用 VLM 能不能靠试错学会用机器人"</td></tr>
+    <tr><td><b>训练环境</b></td><td>7 种仿真器、5 种物理与渲染引擎、10 种机器人构型、332 个任务、13,890 个交互场景</td><td>跨环境 = 连相机视角、机械臂活动范围、控制方式、接触后的运动规律都变</td></tr>
+    <tr><td><b>统一接口</b></td><td>RUA-Harness：统一坐标系（单臂以基座中心为原点、双臂取两基座中点，X 前 Y 左 Z 上，厘米）、统一抓取点 TCP、工具调用与执行反馈</td><td>让同一套空间表达跨本体复用，模型只说"物体三维坐标"，法兰偏移由接口处理</td></tr>
+    <tr><td><b>训练算法</b></td><td>DAGPO：同一任务独立尝试 8 次，按组内相对表现更新；第二阶段加动态采样器与 RUA-Infra 配额</td><td>要点是解决"成功率高了以后没有梯度信号"</td></tr>
+    <tr><td><b>成本与成绩</b></td><td>200 次更新约 11,000 个 H100 GPU 小时；LIBERO / LIBERO-PRO / RoboLab-120 / RoboTwin 2.0 平均成功率 19.9% → 80.0%</td><td>从 4.1% 换接口到 19.9% 是第一步，强化学习把它抬到 80%</td></tr>
+  </table>
+  <p>论文里最反直觉的对照实验是「为什么放在其他机器人身上学到的经验，能加速当前任务的学习」：固定基础模型、接口和每次更新的有效轨迹数，只改仿真器数量——1 种（LIBERO 30 个任务）、2 种（加 RoboDojo 两个双臂任务）、5 种（218 个任务、7650 个场景）。三组都保留完全相同的 1500 个 LIBERO 场景。</p>
+  <table>
+    <tr><th>仿真器数量</th><th>LIBERO 在训练批次中的占比</th><th>固定约 25,000 条 LIBERO 轨迹时的训练成功率</th><th>扰动后成功率降幅（原任务均 ≥92%）</th></tr>
+    <tr><td>1 种</td><td>100%</td><td>60.7%</td><td>94.7% → 88.3%（−6.4 个百分点）</td></tr>
+    <tr><td>2 种</td><td>63.8%</td><td>76.5%</td><td>92.7% → 91.5%（−1.2 个百分点）</td></tr>
+    <tr><td>5 种</td><td>36.9%</td><td>85.2%</td><td>92.7% → 92.0%（−0.7 个百分点）</td></tr>
+  </table>
+  <p>达到 85% 训练成功率，单独训练需要约 57,300 条 LIBERO 有效轨迹，五种仿真器联合训练只用约 24,900 条——<b>样本效率约 2.3 倍</b>。原来在原任务上排第一的单仿真器模型，换到扰动测试排到了最后。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它把"Scaling"从「在同一个环境里多练几遍」改成「<b>换环境、换本体、换物理，逼模型学可迁移的接口用法</b>」；并顺手指出：这条路走到高成功率之后，强化学习本身的信号会枯竭，得用动态采样和配额管理去接住。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条公理，从「像素记忆」推到「高成功率后 RL 会自己失明」</h2>
+
+  <h3>公理一：固定相机和桌面，模型很容易记住"哪个像素对应抓取位置"而不是学会定位</h3>
+  <p>同一张桌面上能设计出大量任务，但只要相机与机械臂位置固定，像素与动作的对应关系就是稳定的；换个相机视角，这套对应关系立刻失效。跨仿真器训练时，相机视角、机械臂活动范围、控制方式、物体接触后的运动规律全都变了，靠记忆像素蒙混过关的路被堵死。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">泛化不是靠更多同分布任务堆出来的，而是靠<b>把变化维（视角、本体、物理）显式放进训练分布</b>。</div></div>
+
+  <h3>公理二：跨环境学到的不是某个任务的答案，而是"怎么调用工具、怎么从受阻里恢复"</h3>
+  <p>论文里有两个交叉证据。一是上面那张表：五种仿真器组只用 36.9% 的 LIBERO 样本，却把 LIBERO 成功率推到 85.2%，扰动降幅从 6.4 个百分点压到 0.7。二是工具调用行为变了：第 65 次更新时，单仿真器模型每次调用平均执行 2.94 个动作、一次下发完整 4 个动作的比例 40%；五种仿真器组变成 3.47 和 66%，每轮输出 token 从 471 降到 360——<b>同样的更新次数，输出更短、一次让机械臂连续做得更多</b>。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">跨环境迁移的载体是<b>「接口使用策略」</b>（何时查深度、一次发几个动作、受阻后怎么办），它比任务答案更通用；效率提升是它顺带的副产品。</div></div>
+
+  <h3>公理三：多个异构环境要一起练，前提是先把空间表达和工具接口统一</h3>
+  <p>LIBERO 里是 7 自由度 Franka Panda；Meta-World 里 Sawyer 腕部姿态固定、只能调末端位置；ManiSkill 3 里还有 WidowX-AI 和 SO-100；RoboTwin 2.0 和 RoboDojo 是双臂任务。不统一坐标系和抓取点，模型学到的每个动作都只对应一台本体。RUA-Harness 做两件事：坐标系与 TCP 归一（RoboPaint 甚至把 TCP 放在笔尖）；工具化感知（冻结的 SAM 3 分割 + RGB-D 深度与标定参数，直接给出目标三维位置、尺寸、朝向）。只换接口、不做任何机器人强化学习，同一个 Qwen3.8-27B 的四项基准平均成功率就从 PEAR 末端接口的 4.1% 升到 19.9%。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">异构环境联合训练的第一个瓶颈不是算法，而是<b>接口是否让"同一句话在所有本体上意思相同"</b>；接口本身就是一次能力放大。</div></div>
+
+  <h3>公理四：组内相对的 RL 在高成功率区会自己失明——8 次全对和 8 次全错一样，优势都是零</h3>
+  <p>DAGPO 让模型对同一任务独立试 8 次，再按每条轨迹相对组内平均的表现更新。对只分成功/失败的任务，8 次全成功或 8 次全失败都会让组内得分方差归零，整组轨迹被过滤。假设各次独立、单次成功率 50% 时，组内同时出现成功和失败的概率约 99.2%；单次成功率达到 99%，这个概率只剩 7.7%。实测：前 10 次更新因同分被过滤的轨迹组占 9.1%，第 61–65 次升到 45.3%，若继续均匀采样到第 130 次，连其他同分情形一起算过滤比例达 62.7%。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">越练越强反而让信号越少，这是<b>算法结构问题不是超参问题</b>；要持续进步必须主动改任务分布，而不是加更新次数。</div></div>
+
+  <h3>公理五：任务分布改了还不算完，算力速度会把"想练的"挤成"跑得快的"</h3>
+  <p>同样允许最多 100 轮交互，LIBERO 跑完一个回合的端到端耗时中位数 46.4 秒，RoboDojo 946.8 秒，相差超过 20 倍。哪个环境先跑完就用哪个环境的数据，单臂短任务会占满训练批次。RUA-Infra 让正常结束的回合先释放仿真资源，同时强制每次更新收齐 128 组有效轨迹，各仿真器有配额（第二阶段 LIBERO 每批 20–43 组、RoboDojo 2–14 组）；配额统计的是过滤后真正用于更新的组，所以快环境再多也挤不掉慢环境的位置。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">多环境训练的真正调度变量是<b>「有效梯度组数」而不是「跑了多少回合」</b>；不加配额，分布平衡会被速度差悄悄破坏。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：统一接口 + 两阶段训练 + 动态采样 + 配额调度</h2>
+
+  <h3>1. 执行闭环：模型输出几何目标，接口负责执行与反馈</h3>
+  <ul>
+    <li><b>感知</b>：模型调用冻结的 SAM 3 分割物体，结合 RGB-D 相机深度和标定参数，得到目标三维位置、尺寸与朝向。</li>
+    <li><b>动作</b>：常规操作任务一次调用最多连续执行 4 个动作；动作能否接着执行取决于哪一步遇到阻力。</li>
+    <li><b>反馈</b>：机械臂下降受阻就中止后续动作，返回实际位姿、目标误差、夹爪状态；夹爪因夹住物体未完全闭合时，后续抬升仍继续。反馈是文本化的、可直接进模型上下文的。</li>
+  </ul>
+
+  <h3>2. 两阶段课程：先铺广，再加双臂与长时序</h3>
+  <table>
+    <tr><th>阶段</th><th>更新步</th><th>环境</th><th>目的</th></tr>
+    <tr><td>第一阶段</td><td>1–65</td><td>LIBERO、RoboLab-120、ManiSkill 3、Meta-World、RoboPaint</td><td>三维定位、工具调用、连续操作</td></tr>
+    <tr><td>第二阶段</td><td>66–200</td><td>加入 RoboTwin 2.0、RoboDojo，并提高原有环境任务难度</td><td>双臂协作、长时序；叠动态采样与 RUA-Infra 配额</td></tr>
+  </table>
+
+  <h3>3. 动态采样器：按成功率给每个技能分训练机会</h3>
+  <table>
+    <tr><th>近期成功率</th><th>采样权重</th><th>理由</th></tr>
+    <tr><td>10%–85%</td><td>完整权重</td><td>组内有成功有失败，梯度信号最健康</td></tr>
+    <tr><td>超过 85%</td><td>降到 15%</td><td>太熟了，8 次全对的概率高，信号稀薄</td></tr>
+    <tr><td>低于 10%</td><td>降到 45%</td><td>还没学会，先减半避免浪费，但不放弃</td></tr>
+    <tr><td>低于 10% 且连续至少 3 组零分</td><td>再降到 10%</td><td>暂时学不会，留一点机会</td></tr>
+  </table>
+  <p>效果：第 66–200 次更新中，因组内同分被过滤的轨迹组占比从 62.7% 回落到 33.1%–38.7%；到第 200 次更新，四项基准平均成功率 80.0%，RoboTwin 2.0 从第 65 次时的 54.2% 升到 75.9%。</p>
+
+  <h3>4. 给更多"思考时间"，模型把它花在哪</h3>
+  <p>固定权重与采样参数，把上下文从 64K 扩到 128K、每个任务允许的最大交互轮数从 40 提到 100。LIBERO-PRO 上：基础模型 10.3% → 15.0%，仅用 LIBERO 训练的模型 70.5% → 79.0%，RUA-R1 74.0% → 88.3%（+14.3 个百分点）。额外的 60 轮不是白想：统计 590 个扰动回合，RUA-R1 在 81.4% 的空抓回合里最终完成整项任务、机械臂提前停止时达 94.4%；常规操作每轮平均只用 323 token（基础模型 1446），遇到异常才升到 409 token 去重新观察和规划。文中对比了一次手机放置任务：基础模型陷在反复查支架高度的循环里第 9 轮触到输出上限；RUA-R1 发现夹爪在 −1.57 厘米提前停住，判定已经到位，改闭合抬升，再把手腕前倾 45 度绕开够不到的姿态，12 轮共 2273 token 完成任务。</p>
+
+  <h3>5. 真机与未见仿真器：零示范，但样本还小</h3>
+  <table>
+    <tr><th>评测</th><th>RUA-R1</th><th>本地基础模型</th><th>GPT-6 Astra（云端）</th></tr>
+    <tr><td>打开顶部抽屉（各 10 次）</td><td>8/10</td><td>3/10</td><td>9/10</td></tr>
+    <tr><td>杯子套进杯子（各 10 次）</td><td>10/10</td><td>2/10</td><td>10/10</td></tr>
+    <tr><td>黄色物体放入绿色盘子（各 3 次）</td><td>3/3，平均 67.5 秒</td><td>3/3，96.0 秒</td><td>3/3，207.3 秒</td></tr>
+  </table>
+  <p class="src">部署平台：单臂与双臂 Franka FR3、双臂 ARX X5、单臂 YAM，均未用真机操作示范训练。耗时从模型响应到执行完毕。另在完全未参与训练的 RoboUniverse 仿真器上成功率 34%。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：组内相对更新与同分过滤、动态采样与配额、样本效率（按原文流程整理的形式化表达，非原文照抄）</h2>
+  <p class="src">原文没有编号公式，只有文字描述的算法流程与表格数字。以下三式是按原文对 DAGPO、采样器/配额与效率倍数的描述整理出的可计算形式，用于把机制说清楚，不是论文原始公式。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · DAGPO 的组内相对优势与同分过滤（形式化整理）</div>
+    <div>\[ \hat A_i=\frac{R_i-\bar R_{G}}{\operatorname{Std}(R_{G})},\qquad \nabla_\theta J\;\approx\;\frac{1}{|G|}\sum_{i\in G}\mathbb{1}\!\left[\operatorname{Std}(R_G)&gt;0\right]\;\nabla_\theta\min\!\big(\rho_i(\theta)\hat A_i,\ \operatorname{clip}(\rho_i(\theta),1-\epsilon,1+\epsilon)\hat A_i\big) \]</div>
+    <div class="exp">说人话：同一个任务让模型独立试 |G|=8 次，R<sub>i</sub> 是第 i 条的原始任务得分，Â<sub>i</sub> 是它相对这 8 次平均好多少（除以组内标准差做归一）。若 8 次全成功或全失败，R 全相同、标准差为 0，指示函数把整组梯度关掉——这就是"同分被过滤"。ρ 是新旧策略的概率比，用裁剪保证一次更新别走太远。原文的关键设计是筛选只看原始任务得分，把"输出过长"的惩罚留到后面算，这样一组失败轨迹里有一条被截断，其余 7 条不会因为少受惩罚而被正向强化。原文实测过滤组占比 9.1% → 45.3%，均匀继续练到 130 步则 62.7%。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 按成功率调采样权重，并用配额保证慢环境份额（形式化整理）</div>
+    <div>\[ w(c)=\begin{cases}1, & 0.10\le s_c\le 0.85\\ 0.15, & s_c&gt;0.85\\ 0.45, & s_c&lt;0.10\\ 0.10, & s_c&lt;0.10\ \text{且连续}\ge 3\ \text{组零分}\end{cases}\qquad \sum_{c} n_c=128,\quad n_c\in[\ell_c,u_c] \]</div>
+    <div class="exp">说人话：s<sub>c</sub> 是类别 c 近期的成功率。处在 10%–85% 的任务拿满权重，因为组里既有成有败、梯度最多；超过 85% 的太熟，只留 15%；低于 10% 的先减到 45%，连续三组零分再减到 10%。光有权重还不够：每次更新必须凑满 128 组过滤后仍然有效的轨迹，每个环境有上下限（例如第二阶段 LIBERO 20–43 组、RoboDojo 2–14 组），所以跑得快的单臂任务无法凭速度把慢 20 倍的双臂任务挤出批次。原文里这套组合把同分过滤占比从 62.7% 压回 33.1%–38.7%。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 样本效率：同一条 LIBERO 轨迹在不同训练方案下值多少（形式化整理）</div>
+    <div>\[ \eta=\frac{N_{\text{单环境}}(85\%)}{N_{\text{五环境}}(85\%)}=\frac{57{,}300}{24{,}900}\approx 2.3,\qquad \text{约束：三组均在同一 LIBERO 场景集、同更新预算下比较} \]</div>
+    <div class="exp">说人话：把"达到 85% 训练成功率需要多少条 LIBERO 有效轨迹"当分母——单环境要 5.73 万条，五环境只要 2.49 万条，比值就是 2.3 倍。这不是"总训练成本降了 2.3 倍"：其他环境也要花算力，原文明确说这组结果无法判断哪种方案总成本更低。它只回答一个问题：<b>同样一条稀缺的目标环境数据，在多环境混练时被利用得更充分</b>。也正因如此，它把 Scaling 的讨论从"总轨迹数"引向"每个 GPU 小时能产出多少组可用于更新的轨迹"。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：把"多环境混练"讲成了可执行的调度问题，但离定律还远</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>问题换得准</b>：此前工作在同一环境里造任务（PEAR、PRIME），这篇把"换环境"单独拎出来做对照，固定模型、接口与有效轨迹数，只改仿真器数量，才让"跨环境经验能迁移"变成可测量的结论（2.3 倍、扰动降幅 0.7 个百分点）。第二，<b>把训练后期的真问题摆到台面</b>：成功率越高、组内同分越多、梯度越少，这是组内相对 RL 的结构性缺陷；文中给的过滤占比曲线（9.1% → 45.3% → 62.7%）比任何单点成功率都更有诊断价值。第三，<b>工程解法完整</b>：动态采样只管"分给谁"，RUA-Infra 的配额与资源释放管"谁先跑完"，两者配合才把 200 步训练拉完、把四项基准平均抬到 80%。第四，<b>验证到了真机与未见仿真器</b>：单/双臂 Franka FR3、ARX X5、YAM 上零示范部署，RoboUniverse 上 34%，没有只停在训练基准里。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>它自己也没给出 Scaling Law。</b>文中明说只用了一个 27B 基础模型，目前无法从算力、交互量、参数量推导出预测机器人能力的定律；作者的建议（统计每 GPU 小时能产出多少有效轨迹组、做固定 GPU 预算的对照）恰恰说明这仍是下一步。</li>
+    <li><b>第二阶段是"一揽子改动"，归因不清。</b>第 66 步起同时换环境、调任务分布、改采样方式、延长训练，原文承认"单独增加两种仿真器能贡献多少提升，还需要进一步对照"。80.0% 是组合方案的结果，不能拆成某项技术的净收益。</li>
+    <li><b>真机和泛化样本都很小。</b>抽屉 10 次、套杯 10 次、放盘子 3 次；未见仿真器 RoboUniverse 只有 34%。这些数字能证明"可用"，但不足以支撑对稳定性或跨场景泛化的强结论。</li>
+    <li><b>成本并不低，且只在单一基座验证。</b>200 次更新约 11,000 H100 GPU 小时，换来的四项基准 80.0% 仍不是饱和；换一个更小或不同家族的基座，接口适配与 RL 稳定性是否还成立，文中没有回答。</li>
+    <li><b>它是一篇公众号解读，不是论文原文。</b>机制与数字均为二次转述，部分细节（如 DAGPO 的完整目标、配额的具体上下限如何随阶段变化、真机评测的置信区间）需要回到 arXiv 2612.41437 与项目页 rua-r1.github.io 核对；第 4 节三式是本文按流程整理的形式化表达，不是原文公式。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做具身 agent 或 VLA 后训练，这篇最值得抄的不是"放 7 个仿真器"这个数量，而是三个检查：①训练环境的变化维是否真的覆盖了相机、本体、物理，而不是同一视角下换物体；②成功率上去后有没有监控"同分组占比"，它比 loss 更早告诉你信号快没了；③有没有按"有效梯度组"而不是"回合数"做配额，否则快环境会悄悄吃掉分布。和本号 12-25 的 RUA 综述对照看更清楚：那篇讲推理时的 Harness 决定能力上限，这篇讲训练时换环境与调度决定能力增长——同一个接口思路，用在了学习阶段。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《RUA的Scaling Law开始有意思了！清华把机器人agent放进7种仿真器里训练，》· 公众号 human five · 2026-12-27 · arXiv 2612.41437 · 第 4 节公式为按原文流程整理的形式化表达</footer>
+</div>
+
+</body>
+</html>
