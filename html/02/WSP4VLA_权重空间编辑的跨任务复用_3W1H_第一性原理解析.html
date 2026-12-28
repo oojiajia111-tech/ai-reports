@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜WSP4VLA：LLM 写一段程序改权重，跨任务复用规则还是复用更新？</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<div class="head">
+  <h1>WSP4VLA：LLM 写一段程序改权重，跨任务复用规则还是复用更新？<span class="sub">只改视觉连接器的一个线性投影（SmolVLA 12288→960，X-VLA 2048→1024），不训练梯度、不加新演示 · 相机旋转：原策略 59.6% → 用别任务的更新 58.0% → 用本任务图像跑同一程序 77.7%（+19.7 分）· 能复用规则不能复用更新：X-VLA 模糊 8/64 → 单任务编辑 44/64 → 一个联合更新 50/64，干净 63/64 不降 · 16 个未给校准图像的新任务上模糊 0/32 → 21/32，恢复 32 个丢失成功里的 21 个 · 但「保留」要单独算：Meta-World 阴影总成功 24/48 没变，原成功只留住 18/24，去掉保护项只留 9/24 · 仅仿真、仅一个编辑程序、LLM 会话间方差未估计</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-24 · arXiv 2612.41035</div>
+    <div><b>关键词</b> 权重空间编程 WSP · 视觉语言动作模型 VLA · 岭回归闭式权重更新 · 跨任务泛化 · 技能保留 · 保护项 · 分布偏移</div>
+    <div><b>一句话</b> 让大模型写程序、只改视觉投影矩阵的一个权重更新：编辑规则能跨任务复用（相机旋转 59.6%→77.7%），但更新矩阵本身不能跨任务照搬（58.0%）；联合多个任务能省一次求解且守住干净成功率（保护项），代价是有的设置反而不如逐任务编辑；总成功率不变时也可能已经换掉了原本会的技能。</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>VLA 碰上相机被转了个角度、图像变模糊、场景多了阴影，成功率就掉一大截，常规做法是采数据重训。这篇试的是另一条路：让大模型写一段程序，只改视觉连接器里的一个线性投影矩阵——以同一物理状态的干净图像在该投影上的原始输出为目标，用岭回归闭式解出该改多少，不跑梯度、不加演示。结果把两件事分开了：编辑规则能跨任务复用，更新矩阵本身不能；而「总成功率没降」也可能已经换掉了原本会的技能，必须单独问保留了哪些成功。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：用闭式回归改一个投影矩阵，把「编辑规则」与「编辑结果」拆开检验</h2>
+  <p>论文《WSP4VLA: Cross-Task Generalization in Weight Space Programming for Vision-Language-Action Models》（arXiv 2612.41035v1，2026-12-24，cs.RO；首尔大学 DSBA Lab；项目页 dsba-lab.github.io/WSP4VLA）。权重空间编程（WSP）的设定是：大模型写一段程序，程序读权重与校准观测、算出权重更新，机器人用加过更新的权重执行。本文不研究「能不能不微调」，而是追问两个更具体的问题：① 这份编辑**规则（程序）**能不能跨任务复用；② 这份编辑**结果（更新矩阵）**能不能跨任务复用；以及编辑之后机器人**保留了哪些原有技能**。</p>
+  <table>
+    <tr><th>设置</th><th>内容</th></tr>
+    <tr><td>被编辑对象</td><td>视觉连接器的线性投影矩阵：SmolVLA 12288 维视觉特征 → 960 维 token；X-VLA 2048 维 → 1024 维；其余参数全部冻结</td></tr>
+    <tr><td>程序怎么来</td><td>大模型在 6 次独立会话里生成；只给英文指令、策略权重、原视角/偏移视角图像对与 3 个任务的试次结果，附一个不同问题的正则化最小二乘示例；禁用梯度训练与新演示</td></tr>
+    <tr><td>编辑信号</td><td>同一物理状态的「干净图 + 扰动图」成对：X 是扰动图特征，Y 是干净图的原投影输出，Z 是扰动图的现输出，要改的变化是 R = Y − Z</td></tr>
+    <tr><td>任务面</td><td>SmolVLA 于 LIBERO、LIBERO-90、Meta-World；X-VLA 于 LIBERO-90；视觉变化有相机旋转 ±20°/±35°、高斯模糊、阴影带、遮挡、平移等</td></tr>
+    <tr><td>指标</td><td>同起点、同噪声种子下比较原策略与编辑后策略：Gain（原败后胜）、Loss（原胜后败）、Recovery（原策略在干净图上本来成功过的增益）、Retention（原策略干净图上的成功被保留的比例）</td></tr>
+  </table>
+  <table>
+    <tr><th>关键结果</th><th>数字</th><th>说明</th></tr>
+    <tr><td>SmolVLA 相机旋转（960 旋转试次 / 240 干净）</td><td>原 59.6% → 源编辑 58.0% → 角度匹配迁移 54.9% → <b>任务专属编辑 77.7%</b></td><td>任务专属较原 +18.1 分 [8.0, 27.4]，较源编辑 +19.7 分 [10.1, 28.4]</td></tr>
+    <tr><td>X-VLA / LIBERO-90 / 模糊（64 试次）</td><td>原 8/64 → 32 个任务专属 44/64 → 1 个联合更新 <b>50/64</b></td><td>联合 0 损失、干净 63/64；比任务专属 +9.4 分但 CI 含零</td></tr>
+    <tr><td>SmolVLA / Meta-World / 阴影+遮挡（96 试次）</td><td>原 20/96 → 任务专属 46/96 → 联合 29/96</td><td>联合比任务专属 −17.7 分 [−28.1, −8.3]</td></tr>
+    <tr><td>未给校准图像的新任务（X-VLA 模糊，16 任务 32 试次）</td><td>原 0/32 → 保护编辑 <b>21/32</b>（+65.6 分 [46.9, 84.4]）</td><td>干净 32/32 全保留；恢复 32 个丢失成功中的 21 个，覆盖 13/16 任务</td></tr>
+    <tr><td>唯一显著变差的一格</td><td>SmolVLA 平移 14/11 → 8/11（−18.8 分）</td><td>干净保留 10/11</td></tr>
+    <tr><td>保留 vs 总数</td><td>Meta-World 阴影总成功 24/48 不变，原成功只保留 18/24</td><td>去掉保护项只留 9/24</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">这不是「免训练调优」的新指标秀，而是把 WSP 拆成<b>规则复用 / 更新复用 / 技能保留</b>三问：答案是「规则能复用、更新不能乱复用、总数不降不等于没丢技能」。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「视觉偏移只会进错门」推到「总成功率掩盖了技能交换」</h2>
+
+  <h3>公理一：视觉变化是输入端的分布偏移，只改「视觉怎么进门」这一层就够</h3>
+  <p>相机转了、图像糊了、多了阴影，改变的是图像特征进入策略时的分布，而不是动作头要学的新技能。若只在视觉连接器的一个线性投影上做加法（W → W + D），动作头、语言通路、状态通路都原样不动——于是问题被压缩成一个「小维度的线性拟合」：SmolVLA 的投影输出只有 960 个 token 维、X-VLA 是 1024 维，一次 Cholesky 求解即可。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">WSP 便宜到可用闭式解的根源是<b>偏移发生在浅层</b>；同样的办法若拿去改动作头或整网权重，代价与可解释性都会崩掉。</div></div>
+
+  <h3>公理二：编辑目标可以是「同一状态的干净输出」，这比重新采示范便宜，也比让模型写奖励稳定</h3>
+  <p>作者不去问人「扰动后应该输出什么动作」，而是用同一物理状态在干净图像上的原始投影输出 Y 当目标：X 是扰动输入特征、Z 是扰动下的现有输出，要改的变化 R = Y − Z。同时用干净图像特征 K 组成保护项，要求这些输入上的输出变化为零（LIBERO 上 K 还包含腕部相机特征与 4 个参考任务的 54 个参考观测；Meta-World 只含干净场景）。三项权重是：校正误差按每帧扰动版本数 q 平均、保护项系数固定 2、岭惩罚 λ 取扰动输入向量范数中位数的平方。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">这是<b>配对监督的「免标注对齐」</b>：标注成本从人工改动作降到「重拍/加扰动一眼」；代价是不能跨状态——真机上两次录制之间机器人动了，目标就失效。</div></div>
+
+  <h3>公理三：能跨任务搬走的是「程序」，不是「更新矩阵」——因为正规方程随任务输入变</h3>
+  <p>闭式解里 H = XᵀX/q + 2KᵀK + λI 只依赖输入特征与惩罚系数，Δ 的右端 XᵀR/q 才依赖目标变化。换任务就换了输入特征矩阵，所以同一段程序在不同任务上算出的更新不同；反过来把 A 任务算好的更新直接搬到 B 任务，在相机旋转上从 77.7% 掉回 58.0%，甚至低于不改的 59.6%，而角度完全匹配的迁移也只有 54.9%——说明「角度不匹配」不能解释源编辑的失效。也正因 H 是逐任务的，平均独立编辑一般不等于联合编辑。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">WSP 的「跨任务」要写成<b>规则复用</b>：每个任务仍需自己的（很少量）校准图像；想要零样本就要接受更新矩阵不能搬。</div></div>
+
+  <h3>公理四：把多任务堆进一个更新是取舍——冲突的校正需求会被岭惩罚压扁</h3>
+  <p>联合编辑把两任务的 X、R 相加（K 池化），省掉逐任务求解。X-VLA 模糊上它赢了（50/64 vs 44/64，0 损失、干净 63/64），因为多任务对同一模糊的校正方向相容；但 SmolVLA 的阴影+遮挡上它输惨了（29/96 vs 46/96，−17.7 分），作者的解释是两任务的校正需求冲突：相似视觉特征要求不同校正时，最小二乘只能给出折中，而目标函数里的惩罚偏小改动。用「一次只改一个视觉变化」的共享编辑（Table 5）时 X-VLA 146/192 略高于每变化一策略的 143/192。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">「一个更新管所有变化」的收益取决于<b>变化之间是否冲突</b>，不是一个普适的省事办法；同一模型上也会从 +9.4 分变成 −17.7 分。</div></div>
+
+  <h3>公理五：总成功率守恒，可以掩盖技能被换掉——所以要 separate 看 Gain 与 Retention</h3>
+  <p>Meta-World 阴影编辑后干净图像总数仍是 24/48，但原来成功的那 24 个初始状态里只留住 18 个（得 6 失 6）；去掉保护项则只留 9/24。X-VLA 平移更极端：无保护编辑扰动成功 29/32、干净只剩 10/32；有保护 15 且 15 个全部也是干净成功的。保护项在 8 个设置中 7 个提高干净保留，但在 2 个条件下降低扰动成功——保留与修复本身也要权衡。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">评估「改权重」必须同时报<b>恢复了哪些、保留了哪些</b>；只看总成功率会把「换技能」误读成「没变化」，这在真实机器人上等于把原来会的动作弄丢了还不知道。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：配对图像造目标 → 岭回归闭式解 → 联合/源编辑 → 五组闭环实验</h2>
+
+  <h3>1. 目标构造与求解</h3>
+  <ul>
+    <li>扰动图像与同一物理状态的干净图像配对，视觉特征按行堆成 X；Y 为干净图在投影上的原始输出；Z = XWᵀ 为扰动图输出；要改的变化 R = Y − Z。</li>
+    <li>干净参考特征成 K（LIBERO 还含腕部相机特征与 54 个参考观测），保护项要求 K 上输出变化为零，系数 2；岭系数 λ 取扰动输入向量范数中位数的平方。</li>
+    <li>目标是岭回归，解是 H = XᵀX/q + 2KᵀK + λI 的 Cholesky 分解加 XᵀR/q；XᵀX 很小（几千乘几千），一次求解可服务多个目标（先对目标平均再解一次）。</li>
+  </ul>
+
+  <h3>2. 四种编辑方式</h3>
+  <ul>
+    <li><b>任务专属</b>：每个任务各自拟合一个更新，都从原始 checkpoint 出发。</li>
+    <li><b>联合编辑</b>：两任务的 XᵀX 与 XᵀR 相加、K 池化（共享观测只计一次），解一次。</li>
+    <li><b>源编辑（零样本）</b>：在别的任务上算一次更新，原样搬到不提供校准图像的新任务。</li>
+    <li><b>平均参考 / 均值残差</b>：先对同任务同扰动各帧目标取平均再解一次，用来检验「逐帧的校正差异」是否重要（X-VLA 模糊：任务专属 44→均值残差 35/64）。</li>
+  </ul>
+
+  <h3>3. 视觉变化与评估协议</h3>
+  <ul>
+    <li>变化定义：高斯模糊 41×41 核 σ=9 px；阴影对角带强度降到 18%；遮挡 64×112 px 灰矩形；位移右 40 px 下 16 px；相机旋转按 LIBERO-Plus ±20°/±35°（腕部相机不动）。另有噪声、低光+噪声、平移等探索性子集。</li>
+    <li>闭环评估：同起点同噪声种子；旋转实验 767 对图像（158 对供 3 个开发任务做源编辑），测试 960 旋转试次 + 240 干净试次；置信区间用 20,000 次配对 bootstrap。</li>
+    <li>五个实验：程序复用（5.1）、联合 vs 专属（5.2）、超出校准任务集（5.3）、多变化共用一个策略（5.5）、校准信号的控制实验（附录 A，含洗牌 vs 均值 vs 匹配）。</li>
+  </ul>
+
+  <h3>4. 关键数据表</h3>
+  <table>
+    <tr><th>条件（16 新任务 32 试次 / 26 任务 52 试次）</th><th>原始</th><th>保护编辑</th><th>无保护编辑</th><th>图像校正</th></tr>
+    <tr><td>X-VLA LIBERO-90 模糊</td><td>0 / 干净 32</td><td><b>21 / 32</b></td><td>18 / 28</td><td>0 / 32</td></tr>
+    <tr><td>X-VLA LIBERO-90 平移</td><td>13 / 32</td><td>15 / 32</td><td>29 / 10</td><td>30 / 6</td></tr>
+    <tr><td>SmolVLA LIBERO-90 平移</td><td>14 / 11</td><td>8 / 11</td><td>9 / 6</td><td>8 / 8</td></tr>
+    <tr><td>SmolVLA Meta-World 阴影</td><td>8 / 24</td><td>14 / 24</td><td>12 / 10</td><td>15 / 19</td></tr>
+    <tr><td>SmolVLA Meta-World 遮挡</td><td>9 / 24</td><td>15 / 21</td><td>13 / 17</td><td>10 / 23</td></tr>
+  </table>
+  <table>
+    <tr><th>校准信号的控制实验（SmolVLA 旋转，Table 6）</th><th>保留 / 83</th><th>丢掉</th><th>获得</th><th>旋转 144</th></tr>
+    <tr><td>洗牌目标（错误配对）</td><td>55</td><td>28</td><td>28</td><td>83</td></tr>
+    <tr><td>均值参考</td><td>64</td><td>19</td><td>37</td><td>101</td></tr>
+    <tr><td>匹配目标</td><td><b>76</b></td><td>7</td><td>41</td><td><b>117</b></td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：岭回归目标与闭式解、联合编辑与平均、状态相关分解</h2>
+  <p class="src">原文第 3 节给出式 (1)–(7)。以下转写三组核心：编辑目标与闭式解（式 1–2）、联合编辑与平均参考/均值残差（式 3–5）、更新分解里的状态相关部分（式 6–7）。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 一次权重编辑的三项目标与闭式解（原文 Eq. 1–2）</div>
+    <div>\[ \Delta(R)=\arg\min_{D}\ \underbrace{\frac{1}{q}\bigl\|XD^{\top}-R\bigr\|_{\mathrm{F}}^{2}}_{\text{校正误差}}+\underbrace{2\bigl\|KD^{\top}\bigr\|_{\mathrm{F}}^{2}}_{\text{保护项}}+\underbrace{\lambda\bigl\|D\bigr\|_{\mathrm{F}}^{2}}_{\text{岭惩罚}} \]</div>
+    <div>\[ H=\frac{1}{q}X^{\top}X+2K^{\top}K+\lambda I_d,\qquad \Delta(R)^{\top}=\frac{1}{q}H^{-1}X^{\top}R \]</div>
+    <div class="exp">说人话：D 就是要加在视觉投影矩阵上的那块改动。第一项要求「扰动图的特征乘上改动后，输出尽量朝干净图原始输出补」；第二项要求「干净图的特征乘上改动后输出别变」，否则本来会做的技能会被顺手改掉；第三项是岭惩罚，防止为了几分成功率把权重改得很大。整个目标对 D 是线性的，所以解就是一块小矩阵的线性方程：左边 H 只跟输入特征与惩罚系数有关，右边 XᵀR/q 才是「要补多少」，用 Cholesky 直接解，不跑一步梯度。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 联合编辑与「平均参考 / 均值残差」编辑（原文 Eq. 3–5）</div>
+    <div>\[ X^{\top}X=X_{A}^{\top}X_{A}+X_{B}^{\top}X_{B},\qquad X^{\top}R=X_{A}^{\top}R_{A}+X_{B}^{\top}R_{B} \]</div>
+    <div>\[ M=\mathbb{E}_{\pi}\bigl[\Delta(Y_{\pi}-Z)\bigr]=\Delta(\bar{Y}-Z),\qquad C_{0}=\Delta(\bar{Y}-\bar{Z}) \]</div>
+    <div class="exp">说人话：联合编辑不是把两次更新取平均，而是把两个任务的正规方程直接相加再解一次——因为 H 每任务不同，所以「平均独立编辑」和「联合编辑」在数学上本就不等价。下面两式是另一组技巧：如果每帧各自解一次太麻烦，可以把目标变化先对帧取平均再解一次（M，平均参考）；或者干脆把当前输出也平均掉（C₀，均值残差）。X-VLA 模糊上这样做从 44 掉到 35/64，说明逐帧的校正差异真的在起作用，不能省。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 更新里的状态相关部分（原文 Eq. 6–7）</div>
+    <div>\[ (C_{0}-M)^{\top}=\frac{1}{q}H^{-1}\widetilde{X}^{\top}\widetilde{Z},\qquad (P-C_{0})^{\top}=\frac{1}{q}H^{-1}\widetilde{X}^{\top}\bigl(\widetilde{Y}-\widetilde{Z}\bigr) \]</div>
+    <div class="exp">说人话：这里的波浪号表示各帧减掉自身的均值。左式是「被平均参考抹掉的那部分」——它恢复出同任务同扰动下不同帧之间的变化，因为画面不同、原始输出 Z 也不同；右式是「不同状态的校正差异」，即每帧需要补的量与平均补偿之间的差。若扰动在每帧的同一位置加同样的偏移，右式为零；若干净图与扰动图完全相同，两式都为零。作用是诊断：逐帧编辑到底在多大程度上依赖状态相关项，而不是一个恒定偏移——这也解释了什么情况下可以安全地用「一次求解服务多目标」。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把「编辑」从工程技巧变成可检验的三问，但只在仿真、只测了一段程序</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>问题的分法值钱</b>：把 WSP 拆成「规则能否跨任务复用 / 更新能否跨任务复用 / 改完后保留了什么」，一下把「大模型改权重到底靠不靠谱」变成了可实验的命题，答案（规则可复用、更新不可照搬）对任何想用它的人都是直接可用的结论。第二，<b>保护项与它的代价都被量化</b>：它让干净成功保留在 8 个设置中 7 个变好（Meta-World 阴影 18/24 对 9/24），但在 2 个设置里压低扰动成功、在 X-VLA 平移上把扰动成功从 29 降到 15——这不是卖点而是处方的副作用说明。第三，<b>对照做得细</b>：洗牌 vs 均值 vs 匹配（117 vs 101 vs 83 旋转成功）说明配对目标本身贡献了增益，不是「任何正则化都行」；联合与专属的翻转（+9.4 / −17.7）给了「什么时候别共享」的判据。第四，<b>负结果照实报</b>：SmolVLA 平移是唯一下降的设置；LLM 选的惩罚系数与人工调（78.6% vs 77.7%）无显著差别，作者直说「没有明显优势」。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>只测了一个编辑程序。</b>作者自己写明：只评估一个由大模型生成的编辑程序，无法估计「LLM 能产出可迁移规则」的概率，而且选的是第一个可用候选（最终提交版本与所选候选不同）；置信区间不含 LLM 会话间方差，也不含实验选择的方差。</li>
+    <li><b>技能保留只在仿真里测。</b>两个基准均为模拟环境；真实机器人上「同一状态的干净图 + 扰动图」两次录制之间机器人会动，配对假设失效——这是把方法搬到真机的第一道墙。</li>
+    <li><b>每次编辑都从原始 checkpoint 出发。</b>连续多次编辑会不会互相抵消、累积漂移，论文明确列为开放问题；也没有测相对微调的总成本（程序开发与图像采集的跨任务分摊没算进账）。</li>
+    <li><b>比较是探索性的、口径不完全一致。</b>平移/阴影/遮挡是探索性实验；Table 4 的部分设置共享任务与初始状态，计数只是描述性的；Table 5 与 Table 4 的任务划分不同，跨表不能直接比；Meta-World 固定相机测试中校准与测试任务可能共享场景、技能或出现在预训练里。</li>
+    <li><b>属 arXiv 预印本，无同行评审与第三方复现；方法只动视觉投影。</b>相机旋转/模糊/阴影这类浅层偏移之外的失效（如指令理解、动作头饱和）不在其射程内，论文也没有给出适用边界的形式化判据。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你手上有一个 VLA 老是被现场光照、遮挡、相机松动搞崩：①先用它的最小闭环——同一状态拍一张干净一张扰动，算 R 与保护集 K，解一次岭回归，看扰动成功率与干净保留双指标；②校准图像只给目标任务准备，别指望把 A 任务的更新搬去 B 任务（旋转上 77.7%→58.0%）；③要跨多个视觉变化共用一个更新前，先看它们的校正需求是否冲突（模糊相容、阴影+遮挡冲突）；④上线前必测 Retention，不要只看总成功率；⑤真机使用前先解决「配对时刻机器人必须静止」这个工程前提。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《WSP4VLA: Cross-Task Generalization in Weight Space Programming for Vision-Language-Action Models》· arXiv 2612.41035 · v1 2026-12-24 · 模型性能方向</footer>
+</div>
+
+</body>
+</html>

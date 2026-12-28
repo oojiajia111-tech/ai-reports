@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜一次示范就够：VLM 只答选择题，6-DoF 位姿闭式解出来</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<div class="head">
+  <h1>一次示范就够：VLM 只答选择题，6-DoF 位姿闭式解出来<span class="sub">北京理工大学 + 新加坡国立大学 · 只吃一次示教、什么都不训练 · 把难度拆成「几道选择题」加「一个闭式几何解」 · 仿真五任务 300 试 81%（离散答案用 oracle），换开源 Qwen3-VL-32B 问答降到 68%，mark-based 基线 45%、约束编写基线 23% · 真机 UR3 五任务 50 次完成 34 次 · 换第二个模型家族后领先消失：胜负一半属于模型不属于接口 · 每任务约 60 次离线提问即可在开跑前判定能不能用</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-24 · arXiv 2612.41192</div>
+    <div><b>关键词</b> 一次示范重定向 · 接触丰富操作 · 视觉语言模型分类 · 关键点 Procrustes · 有界配准 · 可辨识性裕度 · 导纳控制</div>
+    <div><b>一句话</b> 把一次示教学的技能搬到新工位：VLM 只在图上标好的候选点里回答「哪两个点是轴向端点」等几道选择题，其余几何全部闭式求解（四点 ALK + Procrustes + 有界 Chamfer 配准 + 导纳吸收接触残差），不训练任何网络；仿真 81%、真机 34/50，但成败高度依赖 VLM 的离散答案与模型家族。</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>短批次产线上换一个夹具，示教的整段轨迹就作废了，可技能本身没变——变的只是一个刚体映射。这篇论文只吃一次 RGB-D 示教、零训练：把视觉上真正含糊的部分压成几道选择题，让视觉语言模型在图上标好的候选点里指出物体的两个轴向端点；答案一定，物体的六自由度位姿就能由分割掩膜加深度算出的四个关键点闭式解出来，再用有界配准和有导纳的接触执行吸收残差。它的价值不在分数，而在于把「成功率」拆成可数、开跑前就能体检的几道题。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一次示教 + 零训练的重定向器，把 VLM 降级成「选择题考生」</h2>
+  <p>论文《One-shot contact-rich manipulation via keypoint-anchored retargeting》（arXiv 2612.41192v1，2026-12-24，cs.RO；北京理工大学机械与车辆学院 + 新加坡国立大学机械工程系）。场景设定很具体：短批次产线每隔几天要重搭夹具，零件被挪动几厘米，而「拧瓶盖、开箱盖、松螺栓」这类接触丰富技能本身没变；缺的不是数据预算，而是工程师重新示教、重调接近偏移、重新验证接触的时间。作者要的不是一个要信任的策略，而是一个**能被人检查和界定**的刚体变换。</p>
+  <table>
+    <tr><th>要素</th><th>做法</th><th>不做什么</th></tr>
+    <tr><td>输入</td><td>一次动觉示教（三个同步 RGB-D 关键帧：approach / pre-grasp / post-action，各带 TCP 位姿）+ 新场景的 RGB-D 与分割掩膜</td><td>不采集新演示、不微调策略</td></tr>
+    <tr><td>离散部分</td><td>VLM 在带编号的候选点上回答多选题：哪两个点是轴向端点、粗/细抓取区域在哪</td><td>不让 VLM 输出坐标、不让它写约束函数</td></tr>
+    <tr><td>连续部分</td><td>四个 Axis-Lateral Keypoint（ALK）→ 闭式 Procrustes → 有界配准 → 导纳控制执行</td><td>无学习成分，给定输入可逐比特复现</td></tr>
+    <tr><td>离线体检</td><td>每任务约 60 次离线提问即可在开跑前把两个被测模型分开</td><td>不靠 rollout 猜模型好坏</td></tr>
+  </table>
+  <table>
+    <tr><th>结果</th><th>成功率</th><th>备注</th></tr>
+    <tr><td>ours_full（离散答案 oracle，5 任务 300 试）</td><td><b>243/300 = 81%</b></td><td>Wilson 区间 [0.76, 0.85]</td></tr>
+    <tr><td>mark-based 基线 / 约束编写基线</td><td>45% / 23%</td><td>同场景、同一批试次</td></tr>
+    <tr><td>ICP / 稠密采样初始化</td><td>53%（160/300）/ 67%</td><td>对称类任务落入错误分支</td></tr>
+    <tr><td>去掉配准（ours_noreg）</td><td>77%（231/300）</td><td>五个任务中四个方向有利，三平凡稳定子任务旋转误差中位 6.3°→3.3°</td></tr>
+    <tr><td>开源 Qwen3-VL-32B 答选择题</td><td><b>68%</b>（端到端）</td><td>换第二个模型家族后对 mark-based 的领先消失</td></tr>
+    <tr><td>条件自适应配准（pour 任务）</td><td>33/60 → <b>57/60</b></td><td>p=1.2e-7；其余四任务 0 回归（逐比特相同）</td></tr>
+    <tr><td>真机 UR3（五任务 50 次 rollout）</td><td><b>34/50</b></td><td>固定界配准、125 Hz 导纳、五任务共用一组参数</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它不是「用大模型做操作」：VLM 被压到只做<b>有限候选集上的分类</b>，几何与接触全交给确定性方法。好处是成功可以被计数、被事前体检；代价是上限被那几道选择题锁死。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「换工位只换一个刚体映射」推到「接口比模型更值得设计」</h2>
+
+  <h3>公理一：工位重搭时技能没变，失配只发生在一个 SE(3) 映射上</h3>
+  <p>零件外观、尺度、位姿全变了，但任务语义（沿哪条轴拧、从哪一侧抓）不变。于是要恢复的不是策略函数，而是把示范轨迹搬到新场景的 T_map，使新轨迹 T_k = T_map · T_k<sup>d</sup>，且映射必须把任务相关部位送到对应部位（rim→rim、head→head），不能只最小化几何距离。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">问题一旦写成「估一个刚体变换」，就<b>不需要数据预算</b>——这是它敢说 zero-shot、zero-training 的前提。</div></div>
+
+  <h3>公理二：误差天然分成「离散歧义」与「连续残差」，混在一个网络里才是不稳的根源</h3>
+  <p>作者把误差拆成两块：一小撮离散的视觉歧义（哪端是哪端、哪一侧、抓哪里），以及一旦对应固定就闭式可解的连续几何残差。端到端策略的问题在稀疏预算下已被观察到是「回忆最近的训练动作」而非泛化；几何-only 方法（ICP）虽确定但对形变与局部对称歧义失效；而把语义推理和毫米级几何计算缠在一起的 VLM 方案在需要精度的环节最脆。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">正确的分工是：<b>语义交给会做选择题的模型，几何交给闭式求解器</b>。切口选在「候选集合上的分类」，就把 VLM 的开放生成风险关进了笼子。</div></div>
+
+  <h3>公理三：关键点必须带语义，而且「端点身份」这一个问题就够定全姿态</h3>
+  <p>作者与 MOKA、ReKep 的差别只在问法：他们问抓点/功能点或让模型写约束函数，本文只问「图上标好的两个点是物体的轴向端点吗」。三个有序不共线对应已在 SE(3) 中唯一确定位姿；第二个轴向端点再多给一维条件数收益（支配 Procrustes 扰动缩放的 σ₂+σ₃）。但语义歧义是结构性的：物体对称群 G 之内的位姿任何几何关键点方案都定不了（圆柱方位角不可辨识），而 180° 的轴向分支只能靠语义通道选边。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">「可辨识性」要能在<b>执行前</b>算出来：轴向裕度、离轴裕度都能从掩膜 RGB-D 点云计算，系统因此可以自检适用性，而不是事后解释失败。</div></div>
+
+  <h3>公理四：关键点有噪时，旋转误差被「最薄的那两个奇异值」放大——细长物体需要单独放宽那根轴</h3>
+  <p>按 Procrustes 扰动理论，关键点误差有界 ε 时旋转误差约按 ε/(σ₂+σ₃) 放大，且放大是各向异性的，最大放大出现在最大展布方向（即主轴）。所以细长倒出容器的条件比 0.359 低于阈值 0.40 时，固定的 ±15° 搜索界在构造上就到不了解（被救回的 24 个种子初始旋转误差中位 57.9°）；只绕主轴放宽到 ±90° 就能救回，而统一放宽虽然也能提分，却把对称分支解从 5/300 推到 20/300、代价从 76 次涨到 291 次 Chamfer 评估。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">要放宽的不是「搜索空间」，而是<b>条件数最差的那一个自由度</b>；判据只用示范侧的关键点，观测目标之前就能决定，且不引入对称分支风险。</div></div>
+
+  <h3>公理五：毫米级配准之后仍有残差，那是接触本身的事，只能交给柔顺而不是更硬的定位</h3>
+  <p>机械臂收的是速度指令，因此作者用导纳（而非阻抗）形式：质量-阻尼响应外力的速度，没有刚度项去把工具硬拉回参考位姿，全部参考跟随由与位姿误差成比例的跟踪项承担；且每段航点都重锚定参考，避免某一段的顺应变漂移被带进下一段。真机与仿真并不完全同构：仿真用操作空间控制器、硬件才用 125 Hz 导纳，且硬件只用三点（省略第二轴向端点）与固定界。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">论文对自己的归因很克制：这不是「条件解耦 = 统计独立」，语义错误仍会传到几何阶段；作者明确把它写成条件确定性加误差归因，成功率是两类情况按概率混合的结果。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：候选点 → VLM 选择题 → 四点 ALK → 闭式 Procrustes → 有界配准 → 导纳执行</h2>
+
+  <h3>1. 候选点与离散空间：把答案空间压到可枚举</h3>
+  <ul>
+    <li>对掩膜内物体像素做 <b>k-means（k=8）</b>，取 3D 中心平均得到与 VLM 无关的候选点集 C；锚点是 2D 聚类中心（图像平面），不是 3D 质心的针孔投影。</li>
+    <li>离散积空间 Φ = Φ₁×Φ₂×Φ₃×Φ₄×Φ₅：两个轴向端点索引、横向交换位 φ₃、粗/细抓取区域（k_g=5）；剔除 φ₁=φ₂ 后 |Φ*| = k(k−1)·2·k_g² = <b>2800</b>。</li>
+    <li>实际只问其中四个变量：φ₃ 描述目标相对示范的镜像关系，部署 prompt 只给单张目标图无法判断，因此固定为 0（全部采集均未镜像的相机）；后果是 C₂ 对称倒出容器约一半种子取 180° 翻转。</li>
+  </ul>
+
+  <h3>2. ALK 四点：两个语义端点 + 两个横向质心</h3>
+  <ul>
+    <li>轴向端点 c₁、c₂ 由 VLM 返回的两个候选索引直接定义（语义锚定，不是 PCA）；唯一几何要求是两者距离不小于 δ_ax。</li>
+    <li>在图像平面上用两点连线把掩膜切成两个半平面（带符号叉积判号），两半的 3D 质心就是横向关键点 c₃、c₄；一侧为空即报感知失败。</li>
+    <li>于是得到两套有序四元组（示范侧与目标侧），顺序由 VLM 的索引决定——这一步替代了 ICP 的最近点匹配，也替代了人手标对应。</li>
+  </ul>
+
+  <h3>3. 闭式对齐 + 有界精修</h3>
+  <ul>
+    <li>四元组代入 Kabsch/Procrustes 得初始位姿 T_init(φ)（SVD，t 对齐质心）。</li>
+    <li>在逐轴盒 B（|Δα_i|≤15°、|Δt_i|≤20 mm）内用对称 Chamfer 距离做首次改进坐标下降：网格理论 42,875 个位姿但不枚举，解析代价 61 次评估、实测中位 63 次；点云按固定种子降采样至 ≤2000 点。</li>
+    <li>注意盒的角点实际可达 24.7° 旋转与 34.6 mm 平移，比「±15°/±20 mm」的简写宽得多。</li>
+  </ul>
+
+  <h3>4. 条件自适应（只在仿真评估）</h3>
+  <ul>
+    <li>若示范侧条件比 (σ₂+σ₃)/σ₁ 低于 0.40，则把绕 ALK 主轴的旋转界放宽到 ±90°，做 15° 粗扫再标准精化；实测代价中位 76 次评估。</li>
+    <li>阈值来自同任务标定：倒出容器 0.359，最近良态任务 0.434；作者写明该阶段晚于真机研究，真机结果是固定界系统的。</li>
+  </ul>
+
+  <h3>5. 执行与体检</h3>
+  <ul>
+    <li>三段关键帧由 T_map 映射；接触段用 125 Hz 导纳控制、五任务共用一组参数、按航点重锚定参考。</li>
+    <li>两个可辨识裕度（轴向距离、离轴距离）在运行时从掩膜 RGB-D 点云计算；论文给出经验判据 δ_lat 约 1.5 cm 以上可把六个物体按真实对称类分开。</li>
+  </ul>
+  <table>
+    <tr><th>消融 / 对照</th><th>数字</th><th>说明</th></tr>
+    <tr><td>配准有无（含噪 11 格）</td><td>0.830 vs 0.761，+6.9 点 [4.7, 9.2]</td><td>干净格差距不显著（+2.7 点，p=0.42）</td></tr>
+    <tr><td>关键点构造</td><td>ALK 0.803；FPS-4 0.850、Random-4 0.800（两者持 oracle 对应）</td><td>ALK 的优势在对应通道，不在四点几何</td></tr>
+    <tr><td>秩亏构造</td><td>kp_dense_init 0.667、kp_pca2 0.787</td><td>σ₂+σ₃=0，旋转误差均值 32°–59°</td></tr>
+    <tr><td>深度噪声</td><td>ours_full 全 σ_d 0.83</td><td>效应主要来自掩码腐蚀，深度噪声基本惰性</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：混合规划目标、ALK 与闭式 Procrustes、有界配准与导纳执行</h2>
+  <p class="src">原文第 3、4 节给出编号式 (1)–(10)。以下转写其中三组核心：映射目标与混合规划（式 1–4）、四点构造与正交 Procrustes（式 5–7）、Chamfer 有界精化与扰动缩放（式 8 及 §3.7）；导纳部分按 §3.9 的控制律写出。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 映射目标与「离散约束 + 连续下降」的混合规划（原文 Eq. 1–4）</div>
+    <div>\[ \mathbf{T}^{t}_k=\mathbf{T}_{\mathrm{map}}\,\mathbf{T}^{d}_k,\qquad E(\mathbf{T})=d_{\mathrm{ch}}\!\left(\mathbf{T}\cdot\mathcal{P}^{d},\ \mathcal{P}^{t}\right) \]</div>
+    <div>\[ \min_{\phi\in\Phi^{*},\ \mathbf{T}\in SE(3)}\ E(\mathbf{T})\quad \text{s.t.}\quad \mathbf{T}\in B\cdot \mathbf{T}_{\mathrm{init}}(\phi),\qquad \mathbf{T}_{\mathrm{init}}(\phi)=\mathrm{Procrustes}\!\left(\mathcal{A}^{d}(\phi),\,\mathcal{A}^{t}(\phi)\right) \]</div>
+    <div class="exp">说人话：示范轨迹上的每一帧位姿乘同一个刚体变换就得到目标场景的轨迹；打分用两个点云之间的对称 Chamfer 平均距离。难点在于「哪个点和哪个点对应」是离散的——所以把语义写进约束（先由视觉语言模型选出离散答案 φ，再只在它对应的那个盒形邻域里做连续下降），而不是写进目标函数：近对称物体上相差近半圈的两个位姿在 Chamfer 下几乎无法区分，靠目标函数选不出来。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · ALK 四点构造与闭式 Procrustes（原文 Eq. 5–7）</div>
+    <div>\[ s(u,v)=(u-u_1)(v_2-v_1)-(v-v_1)(u_2-u_1),\qquad \mathbf{c}_3=\mathrm{mean}(\mathcal{P}_{S_+}),\quad \mathbf{c}_4=\mathrm{mean}(\mathcal{P}_{S_-}) \]</div>
+    <div>\[ \min_{\mathbf{R}\in SO(3),\ \mathbf{t}}\ \sum_{j=1}^{4}\left\|\mathbf{R}\,\mathbf{p}_j+\mathbf{t}-\mathbf{q}_j\right\|^{2},\qquad \left\|\mathbf{c}_1-\mathbf{c}_2\right\|\ge\delta_{\mathrm{ax}},\quad \mathrm{dist}\!\left(\mathbf{c}_j,\mathrm{line}(\mathbf{c}_1,\mathbf{c}_2)\right)\ge\delta_{\mathrm{lat}} \]</div>
+    <div class="exp">说人话：先用两个轴向端点在图像平面上画一条线，掩膜像素按带符号叉积的符号分进两半，两半各自的深度点云质心就是两个横向关键点——这一步不需要任何学习，但把「绕轴转了半圈」这个自由度变成可算的量。四个有序对应代进正交 Procrustes：互协方差矩阵做 SVD 得旋转、质心相减得平移。下面两个不等式是可辨识裕度：轴不能缩成一点、横向点不能落到轴线上，否则四点退化、位姿不再唯一（而物体自身的对称群之内，任何几何关键点方案都只能给到商意义下的解）。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 有界 Chamfer 精化、条件数判据与导纳执行（原文 Eq. 8、§3.7、§3.9）</div>
+    <div>\[ d_{\mathrm{ch}}(\mathcal{X},\mathcal{Y})=\frac{1}{2}\left(\frac{1}{|\mathcal{X}|}\sum_{\mathbf{x}\in\mathcal{X}}\min_{\mathbf{y}\in\mathcal{Y}}\|\mathbf{x}-\mathbf{y}\|+\frac{1}{|\mathcal{Y}|}\sum_{\mathbf{y}\in\mathcal{Y}}\min_{\mathbf{x}\in\mathcal{X}}\|\mathbf{y}-\mathbf{x}\|\right) \]</div>
+    <div>\[ \text{rotation error}\ \propto\ \frac{\varepsilon}{\sigma_2+\sigma_3};\qquad \frac{\sigma_2+\sigma_3}{\sigma_1}<\tau_\sigma=0.40\ \Rightarrow\ \text{绕主轴放宽至}\ \pm 90^{\circ};\qquad \mathbf{M}\dot{\mathbf{v}}+\mathbf{D}\mathbf{v}=\mathbf{F}_{\mathrm{ext}} \]</div>
+    <div class="exp">说人话：精化只在初始位姿周围那个盒子里做确定性下降，保证两件事——不离开盒子、不比初始化更差（非全局最优，但给定输入逐比特可复现）。关键点误差有界时，旋转误差按 ε/(σ₂+σ₃) 放大，所以「薄」的物体（长轴很长、另两轴很扁）条件比会掉到阈值以下，此时关卡不是噪声而是搜索界本身，于是只把绕主轴的界放宽到 ±90°。最后一步导纳控制器没有刚度项：外部接触力直接推动工具的速度，机械臂只按速度指令跟随参考，残差由顺应变吸收，靠每段航点重锚定避免漂移累积。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把「成功率」拆成可事前体检的题，但它仍是一个被接口与模型家族绑定的系统</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>切口选得准</b>：不问 VLM 坐标、不让它写约束，只让它在标好的候选点里做多选题，于是「语义」和「几何」各归各家，成功率还能被计数——每任务约 60 次离线提问就能在开跑前把两个被测模型分开，这对部署方比多两分成功率更值钱。第二，<b>零训练不等于零工程</b>：把离散空间压到 2800、把连续搜索压到 61 次 Chamfer 评估、把点云压到 2000 点，是一条可审计、可复现的确定性流水线。第三，<b>条件数那一步是真正的机理</b>：细长物体从 33/60 到 57/60（p=1.2e-7）、其余四任务逐比特不变、对称分支 5/300 不变，说明放宽的是最差自由度而不是盲目加大搜索——统一放宽会把对称分支从 5/300 推到 20/300、评估次数从 76 涨到 291。第四，<b>真机也给了数</b>：UR3 五任务 50 次完成 34 次，五任务共用一组导纳参数，125 Hz。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>上限被 VLM 的选择题锁死，且换模型就翻盘。</b>81% 用的是 oracle 离散答案，换成开源 Qwen3-VL-32B 是 68%；作者自己写明换到第二个模型家族后「对 mark-based 基线的领先消失」——这说明胜负一半属于模型而不属于接口。C₂ 对称的容器在单图协议下约一半种子取 180° 翻转，是设计内的缺口。</li>
+    <li><b>真机实验比仿真弱一档。</b>条件自适应配准只在仿真评估，真机用的是三点（省略第二轴向端点）与固定界；真机还换成了 125 Hz 导纳、抓取点规则与仿真不同，原文只说「对细长螺栓与瓶盖会触发、对两个几何残差主导的失败任务应有的改善」尚未检验。</li>
+    <li><b>依赖掩膜与深度。</b>仿真直接用真值实例分割替代 GroundingDINO+SAM；掩码腐蚀是噪声的主要来源（深度噪声基本惰性），意味着上游分割质量直接决定成败——这部分不在论文的贡献里，却决定落地表现。</li>
+    <li><b>任务面窄、样本小。</b>五个几何匹配的联络任务、每任务 60 配对种子、真机仅 50 次 rollout；对照组里最强的方法（FPS-4、gt_corr_procrustes）都吃 oracle 对应，是可部署系统的上界而非对手。配准消融的 p 值在 Holm 校正后不显著（243 vs 231，p_holm=0.25），靠的是误差指标和逐任务方向佐证。</li>
+    <li><b>不学习就无法从失败里变强；且属 arXiv 预印本。</b>方法明确不训练、不跨任务迁移经验（换新物体需要重新标定阈值：第六个物体若落在间隙就得重新推导）；亦无同行评审与第三方复现。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你的产线是「小批量、频繁换型、接触密集」的场景，这篇给的路线比重训策略现实得多：①先用它的离线体检思路——在候选点上做几十次提问，看模型能不能稳定答对轴向端点与抓取区，答不对就别上；②把对称物体（圆柱、对称容器）单独列出，它们的轴向分支是独立问题；③给细长零件预留条件比判据，而不是把搜索界一律放宽；④接触段按导纳+参考重锚定设计，别指望毫米级定位吃掉全部残差；⑤真机落地前先在自建benchmark 上复核「换分割模型」「换 VLM」两条最敏感的曲线。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《One-shot contact-rich manipulation via keypoint-anchored retargeting》· arXiv 2612.41192 · v1 2026-12-24 · 数采方向</footer>
+</div>
+
+</body>
+</html>

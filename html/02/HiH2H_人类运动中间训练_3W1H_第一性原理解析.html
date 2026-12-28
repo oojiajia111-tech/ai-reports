@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜Hi-H2H：先用人练、再用机调，真机演示最多省 66.7%</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<div class="head">
+  <h1>Hi-H2H：先用人练、再用机调，真机演示最多省 66.7%<span class="sub">可穿戴三件套在目标任务现场采人类数据（头显第一视角 + 惯性动捕服 + 数据手套）· 人机共用同一动作接口：29 关节 + 6 维根朝向 + 12 维手部 = 47 维 · 同 120 分钟真机：GR00T 50%→84%、FasterWAM 34%→76%，相当于纯真机 360 分钟 · 五条监督接口里关节空间 Ego-IK 最好（KPE4 −18.59%），人体空间关键点只有 −2.89% · 相关性是硬前提：随机人类数据 25 小时把 60% 稀释到 24%，比不用人类数据（8%）之外还低 · 1 小时人类数据几乎无效，5/10/25 小时才单调上升</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-24 · arXiv 2612.40758</div>
+    <div><b>关键词</b> 人类运动中间训练 · 可穿戴数据采集 · Ego-IK 重定向 · 全身监督接口 · 分组流匹配 · 人形 loco-manipulation · 数据效率</div>
+    <div><b>一句话</b> 把任务导向的人类数据放在预训练与真机后训练之间做「中间训练」，并用头锚定 Ego-IK 把手腕脚踝目标转成 29 个机器人关节标签，使人类数据与真机数据共用 47 维动作接口；同 120 分钟真机下 GR00T 50%→84%、FasterWAM 34%→76%，但前提是数据在运动与外观上都与目标任务相关，随机人类数据会负迁移。</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>人形的真机数据又贵又少：同一个八小时班，四人遥操作班组只产出约 60 分钟可用演示，单人在目标场景里穿戴采集能拿约 6 小时。这篇论文不加数据量，而是改数据的位置与单位——把任务导向的人类数据放在预训练与真机后训练之间做中间训练，并且必须把手脚目标转成机器人关节空间的标签，才配得上同一套动作接口。同 120 分钟真机，GR00T 从 50% 提到 84%；但随机人类数据会把 60% 稀释到 24%，比不用还差。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：把人类数据插到预训练和真机后训练之间，并让它在动作空间里「说机器人的话」</h2>
+  <p>论文《Hi-H2H: Human Motion Mid-Training for Data-Efficient Humanoid Learning》（arXiv 2612.40758v1，2026-12-24，cs.RO）。对象是长时程全身移动操作（loco-manipulation）的人形：这类任务要的是连续、带时序的全身示范，靠人形遥操作采集极贵。互联网人类视频量大但视觉与运动都对不齐；作者的做法是自建可穿戴采集系统，在机器人要执行任务的同一环境、同一物体布局下采人类数据，作为「预训练之后、真机后训练之前」的中间训练阶段。</p>
+  <table>
+    <tr><th>监督接口（五条 / 三类）</th><th>标签是什么</th><th>关键指标（相对纯真机）</th></tr>
+    <tr><td>Full（人类空间，20 关键点）</td><td>人体 20 部位位置 + 朝向（180 维）</td><td>KPE4 仅 −2.89%</td></tr>
+    <tr><td>Sparse（人类空间，6 关键点）</td><td>头、胸、双手、双脚（54 维）</td><td>KPE4 仅 −4.58%</td></tr>
+    <tr><td>GMR（运动学重定向）</td><td>29 个机器人关节角</td><td>KPE4 −13.98%，手部 MAE 最低</td></tr>
+    <tr><td><b>Ego-IK（默认）</b></td><td>头锚定重定向出的 29 个关节角</td><td><b>身体 MAE −18.03%，KPE4 −18.59%</b></td></tr>
+    <tr><td>Sim-Track（仿真跟踪）</td><td>6 连杆参考经预训练跟踪器输出的 29 关节</td><td>KPE4 −13.05%</td></tr>
+  </table>
+  <table>
+    <tr><th>主结果（真机五任务平均，各 10 次）</th><th>纯真机 80 min</th><th>纯真机 120 min</th><th>纯真机 240/360 min</th><th>+ Hi-H2H（25 h 人类 + 120 min 真机）</th></tr>
+    <tr><td>GR00T N1.7</td><td>8%</td><td>50%</td><td>— / 84%</td><td><b>84%</b>（仿真 86%）</td></tr>
+    <tr><td>FasterWAM</td><td>20%</td><td>34%</td><td>76% / —</td><td><b>76%</b>（仿真 84%）</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它不是「多采点数据」，而是<b>给人类数据换单位、换阶段</b>：同一套 47 维动作接口，从人体位姿转成机器人关节目标，再放进预训练与真机后训练之间。省下的真机演示时间最多 66.7%（GR00T）/ 50%（FasterWAM）。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「数据要落在动作空间里」推到「相关性决定符号，规模只在阈值之后有效」</h2>
+
+  <h3>公理一：人类数据要能迁移，观测与动作两侧都得和机器人对齐</h3>
+  <p>作者把可迁移性拆成两个互补因素：视觉相关性（画面像不像机器人相机看到的）与运动相关性（动作在不在机器人能做到的空间里）。单看某一侧都能改进迁移，两侧同时对齐收益最大（运动近 + 外观近 60%，仅运动近 22%，仅外观近 28%，都不匹配 0%）。因此采集设计是双重的：观测侧在真机真实环境用第一视角相机录；动作侧把人体运动重定向到机器人的关节接口。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">互联网人类视频之所以不好用，不是因为分辨率，而是<b>它既不在你的相机里、也不在你的关节空间里</b>；所以「任务导向现场采集」不是偷懒，而是方法的一部分。</div></div>
+
+  <h3>公理二：同一班次里人类采集的可用时长高一个数量级，所以只要相关性成立，成本结构就改写</h3>
+  <p>论文给的账：同一 8 小时班，机器人遥操作要四人班组（遥操作、安全监控、主机操作、场景复位）产出约 120 分钟原始录制，质量筛选后约 60 分钟可用；人类采集单人约 6 小时可用演示。日吞吐 6 倍、人均 24 倍。真机数据预算从 240 到 360 分钟只多 2 个点，说明继续加同质真机数据边际收益递减。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">真机数据的瓶颈不是总量而是<b>每小时的边际收益</b>；把人类数据放在正确的阶段，会以小时计替代真机小时，而不是以百分点计。</div></div>
+
+  <h3>公理三：数据不是越多越好，相关性决定迁移的「符号」——随机人类数据是负迁移</h3>
+  <p>固定 25 小时人类数据改组成四种相关性：运动近 + 外观近 60%，仅运动近 22%，仅外观近 28%，两者都远 0%，分层随机 4%，而完全不用人类数据的纯真机 80 分钟是 8%。更狠的是稀释效应：固定 25 小时好数据再加随机数据，0/25/100 小时对应真机 60% → 24% → 4%。外部池子只有 1 小时的量时几乎没用，5/10/25 小时才单调上升。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">「人类数据有救」必须写成<b>带条件的命题</b>：只有在目标任务现场采、并且按运动与外观双轴筛过，才是正资产；否则它只是给损失函数加噪声。</div></div>
+
+  <h3>公理四：监督接口就是归纳偏置——标签必须落在策略要输出的那个空间里</h3>
+  <p>五条路径共享同一根朝向、同一手部目标、同一时间窗口，唯一差别是 29 个本体关节标签怎么来。结果：人体空间的关键点（20 或 6 个）几乎无增益（KPE4 −2.89% / −4.58%）；重定向到关节空间立刻上到 −13% 以上；同为关节空间，Ego-IK 用头锚定把手腕脚踝目标表达在以头为原点的坐标系里再联合求解，比 GMR 的逐段重定向更好（−18.59% vs −13.98%）。而且机器人本体关节越多、人体空间坐标越冗余（180 维人体标签 + 18 维共享）。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">人类数据的价值不在「信息多」，而在<b>它的标签和策略输出是否同一个坐标</b>；不转换就直接喂人体姿态，等于让网络自己再学一遍正运动学。</div></div>
+
+  <h3>公理五：中间训练省的是后训练所需的真机样本，不是替代真机——接触精度与最难任务仍由真机决定</h3>
+  <p>GR00T 用 25 h 人类 + 120 min 真机追平纯真机 360 min；FasterWAM 用同样配比追平纯真机 240 min。但最难的任务 T5（移动黑板）两者都只有 5–6/10，真机 240→360 分钟只涨 2 个点，人类数据从 1 到 5 小时才出现明显提升。作者在定性观察里也写明：纯真机策略因遥操作者留安全余量而学出绕行与短促修正步，加人类中间训练后路线更直接、步态更接近人。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">人类数据补的是<b>泛化与行为先验（路线、步态、时序结构）</b>，真机数据补的是接触与硬件特性；两者是分工不是替代，所以配比和阶段比总量更值得调。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：可穿戴采集 → 五条重定向路径 → 47 维统一动作接口 → 分组流匹配中间训练 → 真机后训练</h2>
+
+  <h3>1. 采集：三件套 + 以身体流为时间轴的最近邻对齐</h3>
+  <ul>
+    <li>PICO 头显出第一视角视频（左眼裁剪 + 透视重映射）；Noitom 惯性动捕服出全身位姿（UDP）；MANUS 数据手套出手指运动（UDP）。</li>
+    <li>同步以身体运动流为参考时间线，按主机单调时钟做最近邻匹配（绝对时间差最小者配对），手指流同法对齐；随后人工标子任务边界与语言指令。</li>
+    <li>数据格式：每条记录是一串「第一视角图像、子任务指令、全身位姿、手部位姿」；只保留成功、带指令、1–60 秒、双侧骨盆与腕覆盖率达标的子任务，共约 24.8 小时 / 19,578 个子任务。</li>
+  </ul>
+
+  <h3>2. 五条监督路径怎么造出 29 个关节标签</h3>
+  <ul>
+    <li><b>Full / Sparse</b>：把人体 20 或 6 个关键点的位置与朝向（在局部根坐标系表达）直接当状态与监督，不进机器人关节空间。</li>
+    <li><b>GMR</b>：由人体节段相对朝向推关节参考，同时跟踪腕踝位置，权重手调（关节 1.0、端点 0.02 等）。</li>
+    <li><b>Ego-IK（默认）</b>：以头为锚点，每帧固定头部位姿与视线方向（只留绕视线的滚转自由度），把腕/踝目标表达在以头为中心的坐标系里，用带约束的阻尼最小二乘迭代求解，输出 29 个关节角。</li>
+    <li><b>Sim-Track</b>：用预训练六连杆跟踪器在物理仿真里跟踪骨盆、躯干、双手、双脚参考，输出 29 个关节角目标（输入 1470 维：510 维参考 + 960 维反馈历史）。</li>
+  </ul>
+
+  <h3>3. 统一动作接口与分组流匹配</h3>
+  <ul>
+    <li>机器人与人类数据共用 47 维动作：29 关节角（弧度）+ 6 维根朝向（旋转矩阵前两列）+ 12 维手部目标（0–1000 刻度）。</li>
+    <li>策略从「图像、指令、状态」出发预测未来动作块（40 帧 @30 Hz，每 15 帧重规划），用分组流匹配：本体、根、手三组分别算 MSE 再等权平均，屏蔽无效维度与超出子任务区间的帧。</li>
+    <li>后训练直接从中间训练权重初始化（GMR/Ego-IK/Sim-Track 整体迁移；人体空间两条路径只重初始化 29 维关节的读写层），根朝向加均匀偏航增强。</li>
+    <li>真机：天工 3.0 + Reno2 双手，Gemini 336 头载相机，机载 Jetson Thor 跑 TensorRT，全身控制器跟踪 29 关节 + 根朝向。</li>
+  </ul>
+
+  <h3>4. 实验设置与关键数字</h3>
+  <table>
+    <tr><th>实验</th><th>设定</th><th>结果</th></tr>
+    <tr><td>主对照（真机五任务）</td><td>GR00T / FasterWAM，25 h 人类 + 120 min 真机</td><td>GR00T 84% vs 纯真机 120 min 50%、360 min 84%；FasterWAM 76% vs 34%、240 min 76%</td></tr>
+    <tr><td>哪类人类数据有用</td><td>固定 25 h 人类 + 80 min 真机</td><td>域内 68%；运动近+外观近 60%；仅运动近 22%；仅外观近 28%；都不匹配 0%；随机分层 4%；纯真机 8%</td></tr>
+    <tr><td>稀释效应</td><td>25 h 好数据 + 随机数据</td><td>+0 h 60% → +25 h 24% → +100 h 4%</td></tr>
+    <tr><td>监督接口</td><td>25 h 人类 + 360 min 真机，60 min 留出记录</td><td>Ego-IK KPE4 −18.59%；GMR −13.98%；Sim-Track −13.05%；Sparse −4.58%；Full −2.89%</td></tr>
+    <tr><td>人类数据规模</td><td>真机固定 120 min，人类取 1/5/10/25 h</td><td>1 h 几乎无提升；5/10/25 h 两骨干、真机与仿真均单调上升</td></tr>
+    <tr><td>采集成本</td><td>同一 8 小时班</td><td>遥操作 4 人产 120 min 原始 / 约 60 min 可用；人类单人约 6 h 可用 → 日吞吐 6×、人均 24×</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：统一动作接口、Ego-IK 约束求解、分组流匹配损失（附 KPE4 指标）</h2>
+  <p class="src">原文正文给出式 (1)–(5)，附录给出式 (S1)–(S9)。以下转写三组核心：数据格式与动作接口（式 1、S1）、Ego-IK 的约束阻尼最小二乘（式 2、S5）、分组流匹配损失与骨干目标（式 4–5，附 KPE4 定义 S9）。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 人类数据格式与机器人的 47 维统一动作接口（原文 Eq. 1 与 Eq. S1）</div>
+    <div>\[ \mathcal{D}^{\mathrm{H}}=\bigl\{(I_t,\ell_t,p_t,g_t)\bigr\}_{t=1}^{T},\qquad a_t^{\mathrm{H}}=\bigl[(q_t^{\mathrm{H}})^{\top},\ r_t^{\top},\ h_t^{\top}\bigr]^{\top}\in\mathbb{R}^{47} \]</div>
+    <div class="exp">说人话：每条人类记录是四元组——第一视角图像 I、当前子任务指令 ℓ、全身位姿 p、手部位姿 g。观测用的就是图像与指令；动作侧把它拼成 47 维向量：29 个机器人本体关节角 q（由五条路径之一造出来）、6 维根朝向 r（旋转矩阵前两列）、12 维手部驱动目标 h（0–1000）。三种标签维度对比很能说明问题：人体空间的两条路径要 198 维（Full）或 72 维（Sparse），而关节空间三条都是 47 维——后者才是策略真正要输出的东西，后训练时所有变体也统一用 47 维。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · Ego-IK：头锚定坐标系下的约束阻尼最小二乘（原文 Eq. 2、S5）</div>
+    <div>\[ \Delta\xi^{*}_{t,k}=\operatorname*{arg\,min}_{\Delta\xi\in\mathcal{C}_{t,k}}\ \frac{1}{2}\bigl\|J_{t,k}\Delta\xi+e_{t,k}\bigr\|_{2}^{2}+\frac{\lambda}{2}\bigl\|\Delta\xi\bigr\|_{2}^{2},\qquad J_{t,k}=\widetilde{J}_{t,k}B_{t,k} \]</div>
+    <div class="exp">说人话：每帧把机器人头部钉住，视线方向也不动（只留绕视线的滚转自由度），然后要求双手腕、双脚踝在「以头为原点」的坐标系里落在人类演示的同样相对位置——e 就是这些位置残差、人体姿态先验残差、时间平滑残差堆起来的向量。Δξ 是这次迭代的坐标增量，B 把增量映射到满足头部约束的切空间，J 是相应的约化雅可比；二次项里的 λ 给的是阻尼，可行集 C 里装着关节限位、帧间活动边界、地面约束等。解出来再投影回可行集，取其中 29 个关节角就是标签。它比 GMR 好，正是因为约束方式和观测相机（也装头上）共享同一套几何。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 分组流匹配动作损失与两骨干目标（原文 Eq. 4–5，附 KPE4 指标 Eq. S9）</div>
+    <div>\[ \mathcal{L}_{\mathrm{act}}=\mathbb{E}\!\left[\frac{1}{|\mathcal{G}|}\sum_{g\in\mathcal{G}}\mathrm{MSE}\bigl(\hat{v}_{g},(Y-\epsilon)_{g}\bigr)\right],\qquad \mathcal{L}_{\mathrm{GR00T}}=\mathcal{L}_{\mathrm{act}},\quad \mathcal{L}_{\mathrm{FasterWAM}}=\mathcal{L}_{\mathrm{act}}+\mathcal{L}_{\mathrm{video}} \]</div>
+    <div>\[ \mathrm{KPE}_{4}(t)=\frac{1000}{4}\sum_{e\in\mathcal{E}}\bigl\|p_{e}(\hat{q}_{t})-p_{e}(q_{t})\bigr\|_{2} \]</div>
+    <div class="exp">说人话：策略预测 40 帧动作块，做法是分组流匹配——把动作块按「本体关节 / 根朝向 / 手」分成 G 组，每组各自算速度场的均方误差再等权平均，这样 29 维本体不会淹没 6 维根和 12 维手。GR00T 只练动作损失；FasterWAM 额外对未来视频潜变量做流匹配（视频监督），所以多一个视频损失。下面的 KPE4 是评测用的关键点误差：拿 URDF 正运动学把预测关节角与真值关节角都算成双腕双踝的原点位置，取欧氏距离平均（乘 1000、根平移置零），衡量的是「关节标签差一点，末端到底差多少毫米」——五条路径的差距正是从这个指标上读出来的。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把「人类数据能不能用」这个问题拆成阶段、单位与相关性三个可验收的开关</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>把人类数据的正确用法做成了可复用的配方</b>：任务现场可穿戴采集（头显 + 惯性服 + 手套）、五条监督路径横向对比、47 维统一动作接口，任何一条被单独验证过都值钱，而这里是一起验的。第二，<b>两个骨干上一致</b>：GR00T 50%→84%、FasterWAM 34%→76%，同配比追平纯真机 360/240 分钟，不是单模型碰巧。第三，<b>负迁移给得毫不含糊</b>：随机人类数据 25 小时就把 60% 稀释到 24%、100 小时到 4%，都低于纯真机 120 分钟的 50%——这比任何「data scaling 一定涨」的说法都更贴近工程现实。第四，<b>接口消融指向机制</b>：人体空间关键点几乎无效、关节空间有效、头锚定的 Ego-IK 最好，说明这里争的不是数据量而是「标签在哪个坐标系」。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>前提重、难复制。</b>收益完全建立在「在目标任务环境里、穿专用设备采任务导向人类数据」之上；要头显、惯性动捕服、数据手套同步，还要人工标子任务边界与语言指令（标注成本未量化）。对照组里随机采样的结果说明这套采集不能省事：换到开放场景、跨任务用，论文没有证据。</li>
+    <li><b>场景与任务面窄。</b>五个任务全在同一办公室，以移动 + 抓取放置为主，每任务真机 10 次、仿真 10 次；最难任务 T5（移动黑板）两骨干都只有 5–6/10。人类数据只验证了 1/5/10/25 小时四档，25 小时以上的收益、跨操作者差异、跨场景与跨机器人泛化都没报。</li>
+    <li><b>依赖外部预训练与外部跟踪器。</b>两个骨干是已经预训练好的 GR00T N1.7 与 FasterWAM（后者还要 Wan2.2-TI2V-5B 做视频分支），Sim-Track 依赖预训练六连杆跟踪器；人类中间训练的收益是在这些基础上测的，从零训练时是否同样成立未知。</li>
+    <li><b>评测有混合口径。</b>仿真场景是助手按照片重建的，与真机并非逐像素一致；仿真里操作空间控制器、真机是导纳加实时分块（约 0.17 秒前缀重叠），真机与仿真结果也不完全同序（GR00T 真 84 / 仿 82，Hi-H2H 真 84 / 仿 86）。论文亦披露用大模型辅助重建场景、润色文字与辅助写代码。</li>
+    <li><b>属 arXiv 预印本、无同行评审与第三方复现，且未与「直接大规模采真机」的等效成本方案做对比。</b>8 小时班次的 6× 吞吐是同一场景的算术推演，没算上设备、标定、失败重录与标注的总工时。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做人形或移动操作的数据方案，可执行顺序很清楚：①先别加数据量，算一下现有真机数据的边际收益曲线，确认是否已过 120–360 分钟那一段的拐点；②要采人类数据就采在目标场景里，并按运动、外观两轴筛（把随机数据当毒药而不是当填充）；③标签一定要转成机器人关节空间，能头锚定就头锚定（相机在头上时坐标系就统一了）；④人类数据从 1 小时试起没意义，按 5 小时以上规划；⑤预期它省的是后训练真机样本与步态行为，不是接触精度与最难任务。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Hi-H2H: Human Motion Mid-Training for Data-Efficient Humanoid Learning》· arXiv 2612.40758 · v1 2026-12-24 · 训练数据方向</footer>
+</div>
+
+</body>
+</html>
