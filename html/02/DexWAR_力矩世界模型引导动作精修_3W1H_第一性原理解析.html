@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜DexWAR：让世界模型预测力矩，把 VLA 的动作在执行前改一遍</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>DexWAR：让世界模型预测力矩，把 VLA 的动作在执行前改一遍<span class="sub">纯视觉世界模型分不清「看着一样、受力不同」的接触 · 给世界模型加力矩头：联合预测未来视觉特征 + 电机与接触力矩轨迹 · 动作评估器靠 FASS 从同一决策状态的成功/失败分支学打分 · 推理时冻结所有参数，把分数梯度反传回动作序列做梯度上升（α=0.15，16 步命令，两段 8 步）· DexSuite 八任务 58.08% → 65.42%（+7.33 点，1200 对配对试次）· DexJoCo rand-obj 69.58% / rand-full 52.33% · 真机工业装配 27.0% → 41.5%，上位装配 2% → 23% · 代价：偶尔会把本来能成的轨迹改坏</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-25 · arXiv 2612.41909</div>
+    <div><b>关键词</b> 灵巧操作 · 世界模型 · 力矩预测 · 动作评估器 · 失败感知状态采样 FASS · 梯度动作精修 · 接触力学 · 推理时优化</div>
+    <div><b>一句话</b> 让一个能同时预测未来视觉特征与力矩轨迹的世界模型，配一个只从「同一状态出发的不同分支谁成谁败」里学会打分的评估器；推理时不动策略、不动模型，直接把分数对动作求梯度、迭代改动作，再交给机器人执行。</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>VLA 在接触密集任务里失败，多数时候不是「看不见」，而是「看了不知道会滑」。纯视觉世界模型对「外观一样、受力不同」的两种交互给同一预测，于是没法在执行前判断这个动作会不会松。DexWAR 补的是这条通道：在世界模型里加一个读电机力矩历史、预测力矩轨迹的头；再用同一起点的成功/失败分支训一个动作打分器；推理时冻结一切参数，只把分数梯度顺着世界模型反传到动作上。灵巧手因此多了「先想想会出多大力」这一步。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：给冻结的 VLA 加一层「执行前用世界模型改动作」的推理时优化器</h2>
+  <p>论文《DexWAR: Reliable Dexterous Manipulation via World Model-Guided Action Refinement》（arXiv 2612.41909v1，2026-12-25，cs.RO；北航机械工程及自动化学院 / 北航人工智能学院 / LinkerBot）。设定很克制：策略依然是现成的 π0.5，参数冻结；每到一个重规划时刻，拿它提议的前 16 步指令（来自 30 步序列），由世界模型预测两种后果——未来视觉特征与力矩轨迹——再由动作评估器给出「最终任务会成功」的分数；然后用分数对动作求梯度，迭代几步把动作改好再执行，下一步从新观测再重来。</p>
+  <table>
+    <tr><th>要素</th><th>原文设定</th><th>含义</th></tr>
+    <tr><td>策略</td><td>π0.5（冻结），每次取 30 步提议里的前 16 步，分两段各 8 步</td><td>滚动时域：只执行一部分就重规划</td></tr>
+    <tr><td>世界模型</td><td>从 V-JEPA 2-AC 初始化；输入当前图像 patch 特征 Z₀、机器人状态、最近 8 个电机力矩样本、动作；输出每段末的视觉特征与段内力矩轨迹（电机力矩 + 接触力矩）</td><td>接触力矩只在仿真里有监督，部署只用电机力矩</td></tr>
+    <tr><td>动作评估器</td><td>共享 MLP 编码两段「起止视觉特征 + 力矩轨迹 + 状态 + 力矩历史 + 段索引」，取平均后由打分头出 logit</td><td>输出的是「最终成功」的分数，不是回报</td></tr>
+    <tr><td>训练监督</td><td>FASS：沿失败轨迹回访决策状态，用不同采样噪声分支，同状态的成功/失败共同做监督</td><td>只有同状态对比才能把「动作好坏」和「起点难易」分开</td></tr>
+    <tr><td>推理</td><td>Adam 上升，α=0.15，指关节目标投影回关节限位，每步重算后果，重复若干次</td><td>不更新任何网络参数，只改动作</td></tr>
+  </table>
+  <table>
+    <tr><th>基准</th><th>基线 π0.5</th><th>DexWAR</th><th>变化</th></tr>
+    <tr><td>DexSuite 八任务（1200 对配对试次）</td><td>58.08%</td><td><b>65.42%</b></td><td>+7.33 点；八任务全升，Move Pan 最高 90.00%，Drill to Point 增益最大 +16.00</td></tr>
+    <tr><td>DexJoCo rand-obj（八任务）</td><td>63.94%</td><td><b>69.58%</b></td><td>+5.64 点；Click Mouse 优势 16.63 点</td></tr>
+    <tr><td>DexJoCo rand-full（八任务）</td><td>44.83%</td><td><b>52.33%</b></td><td>+7.50 点；Click Mouse 优势 14.63 点</td></tr>
+    <tr><td>真机工业装配（两项，各 100 次）</td><td>27.0%</td><td><b>41.5%</b></td><td>+14.5 点；上位装配整任务 2% → 23%</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它没有换更大的 VLA，也没有强化学习重训，而是<b>把「执行前评估」做成一次可微的动作优化</b>：预测后果 → 打分 → 顺着分数改动作，全部在冻结模型上完成。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「接触变化几乎不显现在画面上」推到「总成功率上升但个别轨迹会被改坏」</h2>
+
+  <h3>公理一：接触密集的失败发生在力上，而力不显现在画面上</h3>
+  <p>论文开篇的 Figure 1 就是核心：两次看起来一样的鼠标交互，一个大拇指力矩陡升，一个不动；纯视觉世界模型两次都预测了「在动」。多指抓握里，各指内力可以互相平衡，物体位姿与腕部测得的合力都可能几乎不变——所以只靠视觉或只靠腕部传感器都判不出来，只有关节力矩（尤其是有力矩反馈的机器上现成的量）能看见。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">世界模型对接触任务的预测必须包含<b>「载荷通道」</b>（力矩），否则预测得再像也没法用来判断滑与不滑。</div></div>
+
+  <h3>公理二：只有把这个动作的后果，拿到「同一状态的不同动作」里比较，才能分清动作好坏与起点难易</h3>
+  <p>如果两个轨迹起点不同，一个成功一个失败，你没法说这是动作的问题还是状态的问题。DexWAR 因此把监督造在同一个决策状态上：沿失败轨迹回访重规划点，恢复仿真状态，用不同采样噪声生成几个动作分支并各自跑到终止（同一延续策略），按结果给标签。论文也说了：如果所有分支都成或都败，二值标签就区分不出动作——这类状态只能给结果监督，排序监督权重为零。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">能用来学的状态是<b>「成功仍可及」的失败状态</b>；FASS 的价值不在算法复杂，而在选对了训练分布。</div></div>
+
+  <h3>公理三：把评估器的分数当目标、把世界模型当通路，就能在推理时直接改动作</h3>
+  <p>动作 U 影响分数的路径有两条：通过预测的视觉特征、通过预测的力矩（电机与接触）。论文于是写出梯度链式法则，对 U 求导后做梯度上升；因为第一段动作还会影响第二段的预测，早段的小改动会反映到后面的后果上。整个过程不改网络权重、不重新采样策略——不需要「策略恰好采样出一个好动作」这种运气。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">价值引导的两条路由：采样再选（依赖策略采到好的）与改动作（直接优化）。<b>接触任务的修正量往往很小、很局部，适合后者</b>。</div></div>
+
+  <h3>公理四：两段式 rollout 与「用预测特征当第二段输入」让模型吃到自己的误差</h3>
+  <p>世界模型把 16 步分成两段 8 步：第一段预测第 8 步的视觉状态，第二段结合两段动作预测第 16 步。训练时第二段的损失算两遍——一遍用记录的真实中间特征，一遍用模型自己预测的特征。后者把推理时会遇到的误差暴露给训练，否则第一段偏一点点，第二段就在错误的状态上评估。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">用世界模型做短期预测来指导决策，<b>必须训「自己吃自己」的滚动</b>，否则只在单步上准的模型不能用。</div></div>
+
+  <h3>公理五：优化器只看分数，会因为分布偏移把本来能成的轨迹改坏</h3>
+  <p>论文结论里主动承认：动作精修虽然整体提升成功率，<b>偶尔会打断原本成功的轨迹</b>；如何识别「什么时候该保留原始动作」是未来方向。原因也不难理解：分数是学出来的，对分布外的小改动未必可靠；梯度上升没有「改动幅度」的明确上限约束，只有 α 与关节限位投影。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">任何「推理时改写动作」的方法都必须配一个<b>回退判据</b>（gating）：分数增益不足或动作偏离过大就退回原动作——否则尾部风险会吃掉平均增益。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：力矩增强世界模型 → 动作评估器 → FASS 采样 → 梯度精修</h2>
+
+  <h3>1. 力矩增强世界模型</h3>
+  <ul>
+    <li>视觉编码器冻结，取当前图像的 patch 特征 Z₀；动作条件预测器 P_θ（V-JEPA 2-AC 初始化）对第 j 段输出该段末的视觉特征与运动隐表示 b_j。</li>
+    <li>力矩头 D_θ 用 b_j + 力矩历史编码 H_θ(h_t)，预测该段每个控制步的电机力矩与接触力矩轨迹；两段共享同一份「决策前 8 个力矩样本」，所以同一个初始载荷下不同指令的差别能被预测出来。</li>
+    <li>训练目标：视觉特征 L1 + 电机与接触力矩的 smooth L1，各力矩损失相对视觉损失权重 0.1；两段式训练中第二段损失双算（真实中间特征 + 自预测特征）。</li>
+  </ul>
+
+  <h3>2. 动作评估器</h3>
+  <ul>
+    <li>对每段构造表示 e_j：起止时刻空间平均视觉特征（带顺序，能描述变化方向）、段内力矩轨迹（保留端点观测中看不到的瞬态变化）、机器人状态、力矩历史、段索引。</li>
+    <li>共享 MLP φ 编码两段，时间上取平均，打分头 g 输出最终成功 logit：J_t(U) = g((φ(e₁)+φ(e₂))/2)。</li>
+  </ul>
+
+  <h3>3. FASS（失败感知状态采样）</h3>
+  <ul>
+    <li>跑基策略并沿失败轨迹回访重规划点，也保留正常执行中的状态（让评估器见到「改了会坏」的情况）；每个候选状态恢复仿真与观测历史后，用不同采样噪声生成分支并各自跑到结束。</li>
+    <li>完成得正标签，失败/超时为负标签；同一动作序列被评多次时用其经验成功率当 y_i。优先选<b>既有成功又有失败分支</b>的状态。</li>
+    <li>损失 = 结果二元交叉熵 + 0.5 × 加权排序损失（按成功率差加权，y_i 大的分数要高）；每个状态等权（按状态平均而不是按分支平均）。</li>
+  </ul>
+
+  <h3>4. 推理时梯度精修与实验设置</h3>
+  <ul>
+    <li>初值 U⁽⁰⁾ = π0.5 提议的前 16 步；每一步用式 (6) 反传分数梯度到动作并做带逐坐标缩放的 Adam 上升，α=0.15，投影到关节限位；每步重算后果，重复若干次后执行，下一时刻从新观测重规划。</li>
+    <li>实验规模：DexSuite 八任务每任务各方法 150 试次（三个环境种子各 50 个初始化），超时计失败；世界模型训练 10,000 次更新、评估器 2,000 次，每任务/每设置各训一套。</li>
+    <li>真机：双臂各 7 自由度 + 每手 16 关节五指手，头相机 + 双腕相机，30 Hz 下发 46 个关节目标（14 臂 + 32 手），两项工业装配任务各 100 次。</li>
+  </ul>
+
+  <h3>5. 关键数据表</h3>
+  <table>
+    <tr><th>DexSuite 任务</th><th>Drill to Point</th><th>Lift</th><th>Pick &amp; Place</th><th>Place Fruits</th><th>Rack</th><th>Mug Move</th><th>Pan Push</th><th>Reach</th><th>平均</th></tr>
+    <tr><td>π0.5 直接执行</td><td>32.67</td><td>52.00</td><td>49.33</td><td>49.33</td><td>61.33</td><td>81.33</td><td>62.00</td><td>76.67</td><td>58.08</td></tr>
+    <tr><td>DexWAR</td><td>48.67</td><td>60.00</td><td>55.33</td><td>54.00</td><td>66.00</td><td>90.00</td><td>68.00</td><td>81.33</td><td><b>65.42</b></td></tr>
+    <tr><td>变化（点）</td><td>+16.00</td><td>+8.00</td><td>+6.00</td><td>+4.67</td><td>+4.67</td><td>+8.67</td><td>+6.00</td><td>+4.67</td><td>+7.33</td></tr>
+  </table>
+  <table>
+    <tr><th>真机装配步骤</th><th>Motor</th><th>LB</th><th>LA</th><th>整装</th><th>Aux</th><th>UA</th><th>UB</th><th>拆 Aux</th><th>整装</th><th>总平均</th></tr>
+    <tr><td>π0.5</td><td>77.0</td><td>61.0</td><td>60.0</td><td>52.0</td><td>81.0</td><td>22.0</td><td>18.0</td><td>3.0</td><td>2.0</td><td>27.0</td></tr>
+    <tr><td>DexWAR</td><td>95.0</td><td>81.0</td><td>68.0</td><td>60.0</td><td>85.0</td><td>56.0</td><td>39.0</td><td>27.0</td><td>23.0</td><td><b>41.5</b></td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：精修目标与架构、FASS 排序损失、梯度上升更新（原文 Eq. 1–7 转写）</h2>
+  <p class="src">原文第 III 章给出式 (1)–(7)。以下转写三组核心：精修目标与两段式预测（式 1–3）、FASS 排序与结果损失（式 4–5）、梯度反传与更新（式 6–7）。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 精修目标、两段预测与评估器打分（原文 Eq. 1–3）</div>
+    <div>\[ \max_{U\in\mathcal{A}}\ J_t(U),\qquad J_t(U)=f_\psi\big(x_t,\ \mathcal{W}_\theta(x_t,U)\big) \]</div>
+    <div>\[ (\widehat{Z}_j,b_j)=P_\theta\big(Z_0,\widehat{Z}_{1:j-1},q_t,U_{1:j}\big),\qquad (\widehat{M}_j,\widehat{C}_j)=D_\theta\big(b_j,H_\theta(h_t)\big) \]</div>
+    <div>\[ J_t(U)=g\!\left(\frac{\phi(e_1)+\phi(e_2)}{2}\right) \]</div>
+    <div class="exp">说人话：第一行是整套方法的目标——在可行动作集合里挑让分数最高的动作，分数由评估器 f_ψ 读世界模型 W_θ 的预测得到。第二行是世界模型：预测器 P_θ 用上一段末的视觉特征、状态和累计动作，产出本段末特征 Ẑ_j 与运动隐表示 b_j；力矩头 D_θ 再把 b_j 与力矩历史编码拼起来，产出本段每一步的电机力矩 M̂ 与接触力矩 Ĉ。第三行是评估器：两段各构造一个表示 e_j，分别过同一个 MLP φ，取平均后由打分头 g 出一个「最终会成功」的 logit。顺序+平均是刻意的：段索引保留早/晚不同的权重，平均后又对长度固定。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · FASS：同一状态内的加权排序 + 结果损失（原文 Eq. 4–5）</div>
+    <div>\[ \mathcal{L}_{\rm rank}(x)=\frac{\sum_{y_i>y_j}(y_i-y_j)\log\!\big(1+\exp(s_j-s_i)\big)}{\sum_{y_i>y_j}(y_i-y_j)},\qquad \mathcal{L}_{\rm eval}=\mathbb{E}_x\big[\mathcal{L}_{\rm outcome}(x)+0.5\,\mathcal{L}_{\rm rank}(x)\big] \]</div>
+    <div class="exp">说人话：在同一个决策状态 x 下，候选分支 i 的经验成功率是 y_i（多次评同一动作就取平均），评估器给的 logit 是 s_i。排序项只对 y_i &gt; y_j 的对子算：如果分数顺序弄反了（s_j 比 s_i 大），log(1+exp(s_j−s_i)) 就大；对子间用 (y_i−y_j) 加权，成功率差得越多的对子管得越严；分母归一化。所有 y 相同的状态排序项自动为零——这时只剩结果交叉熵（二分类）在监督。最后按状态取期望而不是按分支，保证每个决策状态权重相同，不会因为某个状态采了很多分支就压过别的。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 通过三条预测路径反传分数梯度并更新动作（原文 Eq. 6–7）</div>
+    <div>\[ \nabla_U J_t=\sum_{Y\in\{\widehat{Z},\widehat{M},\widehat{C}\}}\left(\frac{\partial Y}{\partial U}\right)^{\!\top}\nabla_Y J_t,\qquad U^{(k+1)}=\Pi_{\mathcal{A}}\big(U^{(k)}+\alpha\,d^{(k)}\big),\quad \alpha=0.15 \]</div>
+    <div class="exp">说人话：动作 U 改变分数有三条路——改变预测的视觉特征、电机力矩、接触力矩，所以梯度是三项之和。这也是力矩头对优化有用的地方：画面几乎不变时，\(\partial \widehat{M}/\partial U\) 这一项仍然非零，手指能凭「改一点会多出多少力」被调。更新就是带投影的梯度上升：d 是经逐坐标缩放的 Adam 上升方向，α=0.15 是步长，Π_𝒜 把手指目标投影回关节限位。因为第一段的动作也进入第二段预测，早段的改动会通过第二段被奖励或惩罚。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：用「力矩」补上了接触任务的盲区，但每任务一套模型、还会改坏好轨迹</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>诊断是对的且可证</b>：Figure 1 的鼠标对照（同画面、拇指力矩陡升/不动）说明现有视觉世界模型的失效模式，不是泛泛地说「接触难」。第二，<b>三个组件各有分工且都能单独看</b>：力矩头管「看得见力」、FASS 管「知道什么状态值得学」、梯度精修管「不重训策略也能改动作」——消融与失效分析相对清楚。第三，<b>结果覆盖仿真 + 真机、并且有配对设计</b>：DexSuite 1200 对同初态配对试次（58.08 → 65.42）、DexJoCo 两种随机化（+5.64 / +7.50）、真机两任务 200 次（27.0 → 41.5）——至少不是只挑好看的任务报。第四，<b>修的东西是「案例级」的</b>：Drill to Point 增益 +16.00 因为钻头尖端伸出抓握外、一点腕部修正就能挪动尖端；上位装配 2% → 23%——这些解释了为什么接触密集任务能从推理时优化里拿到收益。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>会破坏原本成功的轨迹。</b>作者自己写：精修偶尔打断成功轨迹，「什么时候保留原始动作」留待未来。这是推理时优化的典型风险：没有回退门控，平均分涨了但尾部可能更差。</li>
+    <li><b>每个任务、每种随机化各训一套模型。</b>世界模型（10,000 更新）与评估器（2,000 更新）按任务/设置单独训；跨条件迁移没有解决，成本随任务数线性增长。</li>
+    <li><b>真实数据只到「两个装配任务」。</b>2 项 × 100 次，单平台（双臂 + 16 关节手）；且每个任务各 100 次、无置信区间；上位装配的 2% 基线极低，相对增益好看但绝对仍有 77% 失败。</li>
+    <li><b>训练依赖仿真里的接触力矩。</b>力矩头同时预测接触力矩，但只在仿真里有监督；部署只用电机力矩。真机上两者关系（传动、摩擦、温漂）是否稳定，论文未测；真机精修时的分数是否仍可信也没做标注验证。</li>
+    <li><b>每个候选状态都要跑分支，是离线成本。</b>FASS 需要恢复仿真状态、跑多条分支到终止；论文没报总采样代价，也没和「多训练几倍时间的强化学习」做等算力比较——所以「不用重训」的优势要放在总算力里看。</li>
+    <li><b>属 arXiv 预印本（无同行评审、无第三方复现）；DexJoCo 的对比基线是引用他人报告的 π0.5 数字而非自己复现；DexJoCo2 工业任务与更多实验作者写「未来更新补充」。</b></li>
+  </ul>
+  <p><b>怎么用它。</b>①如果你有现成 VLA 且冻结，在接触任务上想提可靠性：最便宜的起步是加门控的「改或不改」判据——用它的 J_t 分数增益做阈值，增益不够就退回原动作，先解决「改坏」的问题；②做世界模型别只看视觉指标，把力矩轨迹预测当必测项（尤其手指受力，腕部传感器测不到的）；③判评估器训得好不好，看同状态里成功率差的对子排序准确率，而不是总体回归误差；④要落地到新任务，先想清楚训练成本：这套是每任务一模型，若有多任务需求，要么共享世界模型，要么接受线性成本。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《DexWAR: Reliable Dexterous Manipulation via World Model-Guided Action Refinement》· arXiv 2612.41909 · v1 2026-12-25 · 模型性能方向</footer>
+</div>
+
+</body>
+</html>

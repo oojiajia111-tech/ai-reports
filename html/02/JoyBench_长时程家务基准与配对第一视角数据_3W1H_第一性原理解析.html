@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜JoyBench 1.0：20 个长时程家务任务，最强基线只过了 15.1%</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>JoyBench 1.0：20 个长时程家务任务，最强基线只过了 15.1%<span class="sub">三种方法在 10 个移动任务上整任务成功率全是 0% · π0.5 15.1%、GPT-6-Astra 7.3%、GR00T-N1.7 2.0% · 但分段完成率还有 32.1% / 21.0% / 16.9%，说明「有进展」不等于「做完」 · 配套 1,000+ 小时配对第一视角人类数据（48,284 条、135 种任务、456,312 段语言标注）· FastSim 支持 Isaac Lab / MuJoCo / PyBullet 三后端与流体、可变形物体</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-25 · arXiv 2612.41875</div>
+    <div><b>关键词</b> 长时程操作基准 · 第一视角人类数据 · 配对机器人示教 · 子目标依赖 · 物理证据评测 · 移动操作 · 原子动作对齐 · FastSim</div>
+    <div><b>一句话</b> 用一个「子目标必须依赖前一交互的结果、旧状态必须一直保持」的 20 任务基准，加上 1,000+ 小时与它共用 11 种原子动作的人类第一视角数据，把「长时程能不能做完」变成可打分的测量：结果是没人及格，移动操作更是全零。</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>长时程操作缺的不是更多任务，而是能分辨「做了几步」和「做完了」的尺子。JoyBench 的做法很朴素：20 个家务任务，后一个子目标必须依赖前一步的物理结果，已经达成的状态在终态还要再查一次；评测只看物理证据、不听指令。结果很刺眼——最强基线整任务成功率 15.1%，10 个移动任务三种方法全是 0%。配套的 1,000+ 小时第一视角数据，用同一套 11 种原子动作和基准对齐，意图是让「人的经验」能直接对上「机器人的任务」。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一个「看得见进度、也看得见做完」的长时程基准，配一份同词表的人类数据</h2>
+  <p>论文《JoyBench 1.0: A Benchmark and Paired Egocentric Dataset for Long-Horizon Robotic Manipulation》（arXiv 2612.41875v1，2026-12-25，cs.RO；京东、北京大学、西安交通大学；项目页 joy-bench.jd.cn）同时给出三件东西：<b>基准</b>（20 个多阶段任务）、<b>仿真平台 FastSim</b>（配置驱动布局、自动示教、物理评测、多后端）、<b>配对的人类第一视角数据集</b>（1,000+ 小时）。它的定位不是「再难一点的操作集」，而是把「长时程」里的两个难点——前置依赖与状态保持——写进计分规则。</p>
+  <table>
+    <tr><th>要素</th><th>原文设定</th><th>含义</th></tr>
+    <tr><td>任务构成</td><td>10 个单房间固定底座 + 5 个单房间移动 + 5 个跨房间移动，共 20 个</td><td>移动任务从 6.1 个子任务延伸到 9.4 个，平均时长 34.1 s / 90.3 s / 175.1 s</td></tr>
+    <tr><td>机器人</td><td>G2 profile：双 7 关节手臂 + 底座/身体关节观测 + 头、左腕、右腕三路 RGB；动作目标 30 Hz，仿真 60 Hz</td><td>全部评测只用这一种本体，其他本体靠同一适配器配置接入（未验证）</td></tr>
+    <tr><td>场景资产</td><td>100+ 多房间家庭场景、4,000+ 标注资产；FastSim 后端为 Isaac Lab / MuJoCo / PyBullet</td><td>通过 UniRoboSim 统一接口，流体用粒子、布料用可变形曲面</td></tr>
+    <tr><td>人类数据集</td><td>48,284 条标注示教、总时长 1,000+ 小时、135 种任务类型、1,734 个采集场景、456,312 段带语言标注的子任务</td><td>双视角去畸变 30 fps；每手 21 个 3D 关键点，双手合成 78 维状态向量</td></tr>
+    <tr><td>对齐词表</td><td>11 种原子动作在人类数据与仿真任务里共用（pickup / placement / opening / closing / insertion / pressing / object rotation / navigation / reaching / waiting / body turning）</td><td>仿真侧 132 条指令共 137 次动作提及；人类侧覆盖全部 11 种</td></tr>
+  </table>
+  <table>
+    <tr><th>评测基线</th><th>整任务成功率 SR</th><th>分段完成率 CR</th><th>备注</th></tr>
+    <tr><td>π0.5</td><td><b>15.1%</b></td><td><b>32.1%</b></td><td>只做固定底座任务有小成绩（Place Cola in Fridge 90%），移动任务 0%</td></tr>
+    <tr><td>GPT-6-Astra（冻结 VLM + 工具调用 agent）</td><td>7.3%</td><td>21.0%</td><td>简单抓放能拿 100%（Place Fruit on Plate），受限空间与精密对齐明显差</td></tr>
+    <tr><td>GR00T-N1.7（每任务 300 条仿真示教微调）</td><td>2.0%</td><td>16.9%</td><td>微调后仍未形成长时程能力</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它把「长时程」拆成两个可测的东西：<b>前置依赖</b>（前一步没做成就拿不到后一步的分）与<b>状态保持</b>（做完的事在终态还要成立）；并给出一把同词表的人类数据，用来问「人的经验能不能迁到机器人任务上」。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「分段得分会掩盖失败」推到「移动操作是另一个量级」</h2>
+
+  <h3>公理一：只看二值成功会把「做了一半」和「没开始」混在一起</h3>
+  <p>长时程任务的失败几乎总是中途累计误差，但二值成功只给它一个 0。JoyBench 因此设了两套分：严格整任务成功（预算内所有必要目标、过程约束、终态条件都成立且证据有效）与分段完成率（每个原子按物理证据给分）。表里两种分数差得很大——π0.5 的 SR 15.1% 对 CR 32.1%，GPT-6-Astra 7.3% 对 21.0%，GR00T 2.0% 对 16.9%。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">「有进展」和「做完」必须分开报；否则你无法判断该改的是单步技能，还是长程的状态管理。</div></div>
+
+  <h3>公理二：长时程的核心是依赖链与状态保持——所以评分必须看物理证据，而不是看指令</h3>
+  <p>原文的评测规则写得很硬：闭合夹爪的指令不等于抓取成功，物体进入区域不等于稳定放置；每条质量与成功判定都要绑定到一次独立尝试上（重新进入区域或重新抓取要新证据）；跨原子的状态要求在其规定区间内持续检查（例如被持的杯子必须从抓取建立保持到允许释放）；终态还要复查已经完成的目标。跨越房间的微波炉任务有 14 个子任务：从冰箱取牛奶 → 暂放台面 → 返回关冰箱 → 装微波炉并启动。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">长时程的分数不是「完成了几个动作」，而是<b>「几个动作在正确的前置条件下、用物理证据成立，并且到终态还成立」</b>。</div></div>
+
+  <h3>公理三：通用 agent 与端到端 VLA 的短板在不同位置——一个缺精密对齐，一个缺纠错</h3>
+  <p>GPT-6-Astra 在 Place Fruit on Plate 上 100% SR（π0.5 55%，常做完两个水果在第三个失败），但在受限空间与精密对齐上明显落后：Place Cola in Fridge、Load Plates into Dishwasher、Flip Parcel Box 的 SR 最多只有 π0.5 的三分之一。反过来，π0.5 的单次抓取错误会在长时程里累积。这说明两类范式的瓶颈不在同一个地方：一个是「精细动作精度」，一个是「错误累积后的恢复」。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">通用 VLM agent 不会自动赢过专用 VLA；<b>把两者拼接（agent 做规划、VLA 做执行）之前，要先知道各自的失效点在哪一段</b>。</div></div>
+
+  <h3>公理四：移动操作不是「固定底座 + 会走路」，它是另一个量级</h3>
+  <p>结果非常干净：10 个移动任务（5 单房间 + 5 跨房间），三个方法整任务成功率<b>全部为 0%</b>；分段完成率也只有单房间 29.2% / 26.1% / 16.8%（非加权均值），跨房间 6.9% / 6.7% / 11.2%。任务长度并不是唯一原因——固定底座任务平均 34 s，单房间移动 90 s，跨房间 175 s；但跨房间 CR 掉到个位数，说明导航、定位、携带状态与长时序的组合让误差以乘法方式累积。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">「会走」与「边走边做且中途不丢状态」是两个能力；分段分仍在动而整任务全零，说明<b>缺的是把段与段接起来的记忆与依赖管理</b>。</div></div>
+
+  <h3>公理五：人类数据要与仿真任务共用词表，否则「配对」只是文件放在一起</h3>
+  <p>论文用 11 种原子动作把两边对齐：仿真侧 20 个任务、132 条指令共 137 次动作提及（92 次物体操作 + 45 次移动类），按任务–动作对计 77 对；人类侧 120 个任务类型的描述确立 285 对，加上匹配 episode 补 1 对共 286 对，11 种原子动作全被人类示教覆盖。每条人类子任务还有闭区间的帧范围（同时定位到两路视频与手部姿态）与中英文双语标签。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">一份人类数据能不能用于机器人任务，取决于<b>动作词表是否共用、边界是否对齐</b>，不是取决于它有多长。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：配置驱动布局 → 自动示教 → 物理证据评测 → 配对数据标注</h2>
+
+  <h3>1. FastSim：把「任务」写成可编译的配置</h3>
+  <ul>
+    <li><b>LayoutGen</b>：输入任务规格（资产、候选物体、初始与目标工作空间、任务阶段、抓取标注、机器人约束），在工作空间采样摆放，检查支撑面/包含关系/碰撞，沿阶段传播物体状态，做静态 IK 与工位候选检查，移动任务还检查机器人加被携带物体的导航足迹。</li>
+    <li><b>编译与复现</b>：任务模板绑定显式的场景位姿与运动目标，编译成不可变的执行计划；每个 episode 用资源摘要与随机种子标识（训练与评测用不同种子）。</li>
+    <li><b>任务执行</b>：分层表示 Mission（工作流图）→ Action（pick / place / navigate / 开门）→ Motion（有序物理步骤）；支持顺序、前置、fork–join 并行、以及「共享关节或被操作物体必须串行」的资源预留；流体有发射器与材料参数，布料用可变形网格。</li>
+  </ul>
+
+  <h3>2. 评测：两个层级 × 两类指标</h3>
+  <table>
+    <tr><th>维度</th><th>规则</th></tr>
+    <tr><td>原子任务双维</td><td>执行（效应器、过程、运动约束、效率）+ 物体状态（实例身份、位姿、持握、释放、包含关系、先前结果保持）；合并成加权质量分</td></tr>
+    <tr><td>依赖与持久</td><td>前置条件可要求全部上游或任一允许替代；每次评估把物体与效应器绑定到独立尝试；跨原子状态在规定区间持续检查；终态复查</td></tr>
+    <tr><td>终止协议</td><td>所有必要目标 + 过程约束 + 终态条件在预算内成立、无人工干预、有物理证据；结果分类为 Success / 预算耗尽 / 控制器失效 / 系统错误 / 取消</td></tr>
+    <tr><td>评测设置</td><td>每任务 20 个仿真 episode，与训练示教分离；每批前固定初始条件、评分规格、checkpoint；截止时间取配置时长与评分上限的较小值</td></tr>
+  </table>
+
+  <h3>3. 人类数据：采集、标注与质控</h3>
+  <ul>
+    <li>由京东 Nuwa 团队录制，双机位去畸变各存独立 MP4（30 fps）并附内参与相机间位姿；每条示教经 AI 质检 + 人工审核（双视角时序比对、抽帧检查、子任务边界复核）。</li>
+    <li>每条子任务给自然语言指令与闭区间帧范围（帧数与秒数），帧索引同时定位两路视频与 Parquet 里的时间戳位姿；任务标签分三级（活动类别 / 任务组 / 具体任务），中英双语。</li>
+    <li>手部标注：每手 21 个 3D 关键点、双视角 2D 位置、MANO 参数与遮挡预测；双手合成 78 维（两腕相对相机位置、6D 朝向、各指尖位置与方向），observation.state 与新 action 存同一向量。</li>
+    <li>多样性控制：任一家庭任务最多采 10 条示教；最大类别是家庭整理（77 种任务类型）。</li>
+  </ul>
+
+  <h3>4. 关键数据表（主结果）</h3>
+  <table>
+    <tr><th>任务类别（任务数）</th><th>π0.5 SR</th><th>GR00T-N1.7 SR</th><th>GPT-6-Astra SR</th><th>观察</th></tr>
+    <tr><td>单房间固定底座（10）</td><td>最好 90（Cola/Fruit 类任务）</td><td>最高 25</td><td>最好 100（Place Fruit on Plate）</td><td>分数分散，受精度与受限空间影响大</td></tr>
+    <tr><td>单房间移动（5）</td><td>0</td><td>0</td><td>0</td><td>CR 非加权平均 29.2 / 26.1 / 16.8</td></tr>
+    <tr><td>跨房间移动（5）</td><td>0</td><td>0</td><td>0</td><td>CR 平均 6.9 / 6.7 / 11.2</td></tr>
+    <tr><td><b>总体（加权）</b></td><td><b>15.1 / 32.1</b></td><td><b>2.0 / 16.9</b></td><td><b>7.3 / 21.0</b></td><td>SR / CR，单位 %</td></tr>
+  </table>
+  <p class="src">共 20 个任务、每任务 20 episode，即每方法 400 episode；总体按难度权重加权（权重合计 100%）。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：原子得分、长时程评分、微调目标（原文 Eq. 1–3 转写）</h2>
+  <p class="src">原文正文给出式 (1)(2)，附录 D 给出式 (3)；以下转写三组核心。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 原子任务得分：成功与否二元、质量分另有量程（原文 Eq. 1）</div>
+    <div>\[ S_{\text{atom}}=\lambda_s s+\lambda_q\frac{\sum_{i\in\mathcal{M}}w_i q_i}{q_{\max}\sum_{i\in\mathcal{M}}w_i},\qquad s\in\{0,1\},\ q_i\in[0,q_{\max}] \]</div>
+    <div class="exp">说人话：s 是这一个原子有没有在预算内用物理证据做到（成立才为 1）；右边第二项是这一段的执行质量，按适用指标集合 M 与权重 w 做加权平均、用 q_max 归一。λs + λq = S_max 把两部分放在同一量程。妙处在区间设计：成功原子得 [λs, S_max]，失败原子最多得 [0, λq]，只要 λs 大于 λq 就不可能靠质量分「补」出成功——这防止了「做错了但动作很漂亮」拿到高分。s 由物理谓词独立判定，不看指令。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 长时程评分：终态完成度 + 平均原子分 + 过程约束（原文 Eq. 2）</div>
+    <div>\[ S_{\text{long}}=\lambda_G G+\lambda_A A+\lambda_C C,\qquad G,A,C\in[0,1] \]</div>
+    <div class="exp">说人话：G 是预设语义目标组在终态的完成度（做完的事最后还在不在），A 是所有原子平均得分除以 S_max（过程中做得好不好），C 是规定过程约束的满足率（有没有做不该做的事，比如把东西乱放）。三者权重非负且和为 S_max，目标分组与适用原子在测试前就固定。严格成功另行要求预算内全部目标与终态条件成立且有证据——所以 S_long 是「分段得分」，不是成功。表里 π0.5 的 32.1 对 15.1 就是这个差。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 基线微调：动作块上的流匹配（原文 Eq. 3）</div>
+    <div>\[ \mathcal{L}^{(m)}_k(\theta)=\mathbb{E}_{\mathcal{B}\sim\mathcal{D}^{B}_k,\,\epsilon,\,\tau}\Big[\widehat{\mathcal{L}}^{(m)}_{\mathrm{FM}}(\theta;\mathcal{B},\epsilon,\tau)\Big],\qquad \theta^{(m)}_{k,0}=\theta^{(m)}_{\mathrm{pre}} \]</div>
+    <div class="exp">说人话：做 GR00T / π0.5 基线时，每个任务从官方预训练权重出发（θ_pre），拿该任务 300 条仿真示教（D_k），把「图像 + 语言指令 + 机器人状态」配上一个动作块，用流匹配损失去监督速度场；π0.5 另外等权加一个动作 token 上的交叉熵。评测用的是现实：每个任务只给 300 条示教，结果是 2.0% 和 15.1% 的整任务成功率——说明这组基线的瓶颈不在训练目标，而在长时程的组合。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：尺子造得好，但人类数据那部分还没证明「有用」</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>计分设计有可抄的地方</b>：成功与质量分用不相交区间（[λs, S_max] 对 [0, λq]）、证据绑定到独立尝试、跨原子状态持续检查、终态复查——这四条规定直接解决了「闭合夹爪就算抓住」「碰了下就算放好」这类评测造假。第二，<b>把「依赖」做成了硬约束</b>：后一步必须建立在前一步的物理结果上，这对长时程训练数据与奖励设计都有参考价值。第三，<b>三方法对照有诊断力</b>：π0.5 在受限空间与精密对齐上强、GPT-6-Astra 在简单抓放上强、GR00T 微调后仍弱，且移动任务全零——这些结果本身比任何单一榜单有价值。第四，<b>套路可复制</b>：配置驱动的布局生成 + 不可变执行计划（资源摘要 + 种子）让评测可复现，多后端也降低了迁移成本。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>人类数据集的「配对」没有给出迁移实证。</b>论文用 11 种原子动作把两边对齐，但实验里<b>没有报</b>任何「用第一视角数据预训练」的收益、缩放曲线或预训练方法对比；作者也把它列为未来工作。所以这份 1,000 小时数据目前是资源而非结论。</li>
+    <li><b>样本量小、单本体。</b>每任务 20 episode、每方法共 400 episode；没有置信区间与多次运行方差。全部评测只用 G2 profile（双 7 关节臂 + 底座），其它本体仅说「可通过适配器接入」，未验证。</li>
+    <li><b>只在仿真里，无真机结果。</b>流体与可变形物体分别只覆盖倒液/咖啡与布料类；接触式抓取靠接触建模，物理保真度对结论的影响没做消融。</li>
+    <li><b>总体分数依赖难度权重。</b>SR/CR 总体是按难度加权的（权重在附录 A），正文未给；换一套权重排序会变，跨工作比较要谨慎。</li>
+    <li><b>原子动作对齐里的计数含人工判断。</b>人体侧的 286 对来自「指令 + 基准任务描述 + 每任务一条匹配 episode 的子任务标注」的人复核；body turning 出现在标注里但没有任何任务描述对应——说明词表对齐仍有粗糙处。</li>
+    <li><b>属 arXiv 预印本（无同行评审、无第三方复现）；日期 2026-12-25，基准与排行榜仍在早期。</b>引用数字应注明是 v1。</li>
+  </ul>
+  <p><b>怎么用它。</b>①若你在做长时程操作，直接借它那四条计分规则去改自己的评测（成功与质量分离、证据绑定尝试、状态持续检查、终态复查）；②把「依赖链 + 状态保持」当作任务生成的模板，而不是随机长任务；③若你关心人类数据到机器人的迁移，这份数据是现成的对齐集，但收益要自己测；④要做移动操作，先承认当前方法是 0%，把预算花在跨段的记忆与依赖管理上，而不是继续刷固定底座的成功率。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《JoyBench 1.0: A Benchmark and Paired Egocentric Dataset for Long-Horizon Robotic Manipulation》· arXiv 2612.41875 · v1 2026-12-25 · 数采方向</footer>
+</div>
+
+</body>
+</html>

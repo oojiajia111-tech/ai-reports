@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜WareVerse：给仓库人形造数字孪生，光「看着像」不够，还得「推得准」</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+  <h1>WareVerse：给仓库人形造数字孪生，光「看着像」不够，还得「推得准」<span class="sub">三层递进：场景（LiDAR 锚定 + 几何落地 3DGS）→ 物体（几何引导的 agent 重建 + 物理先验）→ 交互（可微接触世界模型）· 3 次交互就把未见过的「推 / 搬」预测误差降 73% / 58%，逼近真物理参数 · 去掉 LA-RBA 场景 PSNR 掉 2.59 / 3.01 dB；去掉 LiDAR 锚定，穿透伪面从 0.36% 涨到 2.16% · 一个梯子尺度从 0.68 m 改到 0.59 m，估算质量直接差 35% · 仍然只在仿真里验证、真机人形尚未实测</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-25 · arXiv 2612.41737</div>
+    <div><b>关键词</b> Real2Sim2Real · 数字孪生 · 3D 高斯泼溅 · LiDAR 锚定束调整 · 几何引导重建 · 可微接触世界模型 · 物理参数辨识 · 仓库人形</div>
+    <div><b>一句话</b> 把仓库拍成一个既能看又能推的数字孪生：LiDAR 管尺度与结构、相机管外观与标定、VLM agent 修物体网格、再用一个可微接触世界模型从三次交互里反推质量、摩擦、电机强度与指令延迟，让仿真预测的「没见过的推和搬」接近真物理。</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>训练数据这一侧最难造的不是外观，是「物理上对的」。WareVerse 认为现有 real2sim 只追视觉逼真：几何有漂移，质量是按外观猜的，接触动力学完全没有约束。它的做法是让每一层都被上一层约束——LiDAR 定尺度、尺度定物体几何、几何定质量体量、然后用一个能在不同物理参数下预测状态与力矩的世界模型，把稀疏几段真交互反推成参数。三层串起来后，3 次交互的仿真预测就逼近真物理。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一个「场景—物体—交互」三层互相约束的仓库数字孪生框架</h2>
+  <p>论文《WareVerse: From Seeing to Interacting via Digital Twin Refinement for Warehouse Humanoids》（arXiv 2612.41737v1，2026-12-25，cs.RO；佐治亚理工、加州大学河滨分校；项目页 lunarlab-gatech.github.io/WareVerse/）。它问的是一个很实在的问题：工厂要把人形放进仓库训练与验收，必须先有一个「外观像、几何准、物理对」的仿真场；而现有 real2sim 管线的产物，往往只能满足第一条。WareVerse 把构造拆成三个层级，每一级都以上一级的产物为输入，最后用少量真交互把「外观猜不出来的物理量」反解出来。</p>
+  <table>
+    <tr><th>层级</th><th>输入</th><th>方法</th><th>输出的东西</th></tr>
+    <tr><td>场景级</td><td>手持 Pocket-2 采集的 RGB、LiDAR 点云、IMU</td><td>LiDAR 锚定刚体束调整（LA-RBA）+ 几何落地 3D 高斯泼溅</td><td>米制精确的场景网格与可渲染 3DGS</td></tr>
+    <tr><td>物体级</td><td>多视角分割图 + LiDAR 测量</td><td>几何引导的 agentic 重建（MV-SAM3D 初始化 → 尺度反解 → VLM 迭代改网格）+ VoMP 物理先验</td><td>带质量/重心/惯量/摩擦初值的仿真就绪资产</td></tr>
+    <tr><td>交互级</td><td>1~3 条真机机器人物体交互轨迹（状态、指令、关节力矩）</td><td>可微接触世界模型 + 参数反解</td><td>精修后的物体物理与机器人物理（质量、摩擦、电机强度、指令延迟）</td></tr>
+  </table>
+  <table>
+    <tr><th>关键结果</th><th>数字</th><th>说明</th></tr>
+    <tr><td>场景重建（TorWIC / Warehouse-A）</td><td>PSNR 26.27 / 25.62 dB，SSIM 0.885 / 0.828，LPIPS 0.234 / 0.236</td><td>较最强基线 PSNR 提升 1.69 / 4.74 dB；穿透伪面 0.36% / 0.71%（最强基线 4.36% / 4.61%）</td></tr>
+    <tr><td>LA-RBA 的贡献</td><td>去掉它 PSNR 掉 2.59 / 3.01 dB；只修位姿不修标定仍掉 1.21 / 0.50 dB</td><td>说明「位姿 + 内外参一起修」有必要</td></tr>
+    <tr><td>尺度对物理的影响</td><td>梯子尺度从 0.68 m 修正到 0.59 m，同密度下估算质量降 35%</td><td>体量随边长三次方变化</td></tr>
+    <tr><td>交互精修（3 次交互）</td><td>质量/摩擦误差比最强基线降 >33% / >44%；未见过的推、搬预测误差降 73% / 58%</td><td>逼近用真物理参数搭的孪生（图 6）</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它把数字孪生从「渲染出来好看」推进到<b>「拿它预测没见过的接触」</b>：视觉定几何、几何定物理先验、稀疏交互定剩下的物理参数。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">S2</span>为什么：五条公理，从「视觉逼真造不出可推的物理」推到「机器人与物体的物理必须一起解」</h2>
+
+  <h3>公理一：视觉重建解决不了尺度与接触——大场景下位姿漂移、几何错位、质量算错会一路传下去</h3>
+  <p>基于视频的 real2sim 只靠视觉估位姿与几何，大尺度下误差累积；基于 LiDAR 的管线虽然有米制位姿，但直接用 SLAM 位姿会让渲染模糊错位（对建图可容忍的位姿与外参误差，对渲染不可容忍）。而物体质量随尺寸三次方变化：论文里一个梯子的尺度从 0.68 m 改到 0.59 m，同密度下估算质量就掉 35%。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">训练数据的「物理正确」不能靠后期调参补，<b>米制几何是物理估计的前置条件</b>；LiDAR 定尺度、相机定外观与标定，两者各管一段。</div></div>
+
+  <h3>公理二：把「被动看一眼」升级为「主动碰一下」——接触与驱动动力学只能靠交互辨识</h3>
+  <p>外观能给出材质先验，但给不出摩擦系数、也给不出电机实际力量与指令延迟。论文的观点是：仓库里人形做的是全身移动操作，机器人的驱动与物体物理是耦合的（同样力矩，物体重一点或者摩擦小一点，整条轨迹就不同），所以只辨识物体或只辨识机器人都不够。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">可预测的孪生必须<b>联合辨识 (物体, 机器人) 两组物理参数</b>；单独辨识任一侧都会在未见过的交互上失效。</div></div>
+
+  <h3>公理三：世界模型要「可微、多步、跨参数」，才能把稀疏轨迹变成参数梯度</h3>
+  <p>如果只有一两条真轨迹，直接把参数丢给仿真器搜索，代价大且不连续。WareVerse 的办法是先在仿真里用随机物理参数大量采样交互轨迹，训一个「物理条件化」的接触世界模型：输入包含质量 m、摩擦 μ、电机强度 κ，输出一步状态变化与下一时刻关节力矩；训练用 H=8 步的滚动多步损失，并且注入本体噪声与不完美的物体位姿跟踪。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">「少量真实交互」之所以够用，是因为<b>世界模型把物理参数变成了可微输入</b>，参数辨识就退化成几步梯度下降。</div></div>
+
+  <h3>公理四：物体重建要几何度量当裁判——生成模型给形状，LiDAR 给尺寸与合格线</h3>
+  <p>生成式重建（如 MV-SAM3D）形态好但尺度漂，agentic 调网格（GATOR 一类）会改但缺「改对了没」的依据。这篇把两者接到一起：先用 LiDAR 与预测深度的比值估计每视图尺度因子并鲁棒聚合，再用射线残差（网格交点距离减 LiDAR 端点距离）判断表面偏在哪、偏多少；VLM 在 Blender 里改网格，候选要过留出的 LiDAR 数据与轮廓一致性检查，失败就打回重改。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">生成 + agent 的闭环要有<b>可量化的物理/几何判据</b>，否则只是风格迭代；「留出 LiDAR 校验」就是这套流程的验收标准。</div></div>
+
+  <h3>公理五：仿真里验证必须区分「见过」与「没见过」的交互，否则精修只是记住了训练轨迹</h3>
+  <p>论文的交互实验故意分成训练与未见两组：喂进去 1~3 条交互，去预测没见过的推与搬。结果 3 次交互就能把未见推的预测误差降 73%、搬降 58%，并且逼近用真物理参数搭的孪生——这条对照比「重建更逼真」重要得多，因为它测的是泛化而不是拟合。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">衡量数字孪生是否可用于训练，该看<b>「在未见交互上的预测误差」</b>，而不是渲染指标或训练集损失。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">S3</span>怎么做：束调整 → 几何落地 3DGS → agent 修网格 → 世界模型反解参数</h2>
+
+  <h3>1. 场景：LA-RBA + 几何落地 3DGS</h3>
+  <ul>
+    <li><b>LA-RBA</b>：把刚体位姿的平移锚到 LiDAR 惯性里程计（σ = 5 mm 的紧位置先验），朝向与相机内外参交给图像优化，几台刚性固连的相机当一个 rig 一起解；解完把精修位姿与标定代回 LiDAR 轨迹，融合点云、去动态物体、做表面重建与平面补全，得静态网格。</li>
+    <li><b>几何落地 3DGS</b>：高斯分两类——绑在网格三角形上的「网格绑定高斯」（重心坐标 + 有界法向偏移，保持扁、守结构），以及 LiDAR 初始化的「自由高斯」（补网格缺失、抓细节）；优化时用对齐后的 LiDAR 深度修正网格渲染深度，并剪掉落在观测自由空间里的自由高斯。</li>
+  </ul>
+
+  <h3>2. 物体：几何监督的 agent 重建 + 物理先验</h3>
+  <ul>
+    <li>MV-SAM3D 生成带纹理网格 → 用 LiDAR 与 DA3 预测深度的逐视图中位比值估尺度、经射线追踪校正视角差、以加权 |log s| 目标聚合出 s*，缩放预测深度与相机平移；再以多视图轮廓 IoU 精修尺度与位姿。</li>
+    <li>VLM agent 在 Blender 里迭代编辑：以射线残差 e = 网格交点距离 − LiDAR 端点距离 的方向与大小指导改形，候选在留出 LiDAR 与轮廓一致性上验收，失败继续改；铰接物体用 SAM 3 分割部件、VLM 配置关节运动学并在仿真里验证。</li>
+    <li>物理先验：VoMP 预测体积密度、杨氏模量、泊松比，按最近邻体素映射到精修网格，质量由体素密度求积（m = Σ ρ_v h³）并推出重心与惯量；摩擦系数由 VLM 按外观、语义与尺寸估计。得到初始参数 θ_o^(0)。</li>
+  </ul>
+
+  <h3>3. 交互：可微接触世界模型与参数反解</h3>
+  <ul>
+    <li>仿真里用随机物理参数 (m, μ, κ, d) 跑整身策略采轨迹：θ_o = (质量, 摩擦)，θ_r = (电机强度缩放关节 PD 增益, 指令延迟)；输入 x 含根高度与速度、重力方向、关节位置速度、骨盆系物体位姿速度，u 含指令关节目标，τ 含关节力矩。</li>
+    <li>模型 f_φ 预测一步状态变化与下一时刻力矩，几何描述符 g 用物体网格的方向支撑函数与重心编码；训练目标为 H=8 步滚动的状态与力矩加权误差，并注入本体噪声与物体位姿跟踪误差。</li>
+    <li>精修：冻结训练好的世界模型，只用 1~3 条真实轨迹（状态、指令、力矩），通过模型滚动把预测误差反传到 θ，取使多步误差最小的 (m, μ, κ, d)。真机验证平台是人形 G1 + Livox MID-360 + ZED X（论文列为未来工作）。</li>
+  </ul>
+
+  <h3>4. 关键数据表</h3>
+  <table>
+    <tr><th>消融项</th><th>PSNR（TorWIC / Warehouse-A）</th><th>覆盖 @10cm</th><th>穿透伪面</th></tr>
+    <tr><td>完整方法</td><td><b>26.27 / 25.62</b></td><td><b>91.2%</b></td><td><b>0.36% / 0.71%</b></td></tr>
+    <tr><td>去 LA-RBA</td><td>23.68 / 22.62</td><td>91.3%</td><td>0.17% / 0.32%</td></tr>
+    <tr><td>去 LiDAR 锚定</td><td>26.07 / 25.70</td><td>85.0%</td><td>2.16% / 1.44%</td></tr>
+    <tr><td>去标定精修</td><td>25.05 / 25.12</td><td>91.0%</td><td>0.70% / 0.65%</td></tr>
+    <tr><td>去 intrinsics 精修</td><td>25.85 / 25.58</td><td>91.1%</td><td>0.61% / 0.74%</td></tr>
+    <tr><td>去 rig 外参精修</td><td>26.19 / 25.52</td><td>90.4%</td><td>0.84% / 0.70%</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：场景重建与 3DGS、尺度反解与质量、接触世界模型与参数反解（原文 Eq. 1–7 转写）</h2>
+  <p class="src">原文第 III 章给出式 (1)–(7)。以下转写三组核心：LA-RBA 与 3DGS 目标（式 1–2）、物体尺度反解与体素质量（式 3 及正文积分式）、接触世界模型与参数精修（式 4–7）。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · LA-RBA：重投影误差 + LiDAR 位置锚（原文 Eq. 1–2）</div>
+    <div>\[ \min_{\{\mathbf{T}_i,\mathbf{E}_c,\mathbf{K}_c,\mathbf{X}_j\}}\ \sum_{i,c,j}\big\|\pi_c\big((\mathbf{T}_i\mathbf{E}_c)^{-1}\mathbf{X}_j\big)-\mathbf{u}_{icj}\big\|_2^2+\lambda_p\sum_i\big\|p(\mathbf{T}_i)-\mathbf{p}^{L}_i\big\|_2^2 \]</div>
+    <div>\[ \mathcal{L}_{\mathrm{GS}}=(1-\lambda_s)\mathcal{L}_1+\lambda_s\mathcal{L}_{\mathrm{DSSIM}}+\frac{\lambda_d}{|\Omega_d|}\sum_{p\in\Omega_d}\big|\hat d_p-d^{*}_p\big| \]</div>
+    <div class="exp">说人话：第一式里前半是普通束调整——把三维点经位姿、外参、内参投到图像上，和观测像素比对；后半是把每帧相机的平移拽到 LiDAR 惯性里程计给的位置上（λp = σ⁻²、σ = 5 mm 的紧先验），但<b>不约束旋转</b>——因为位置 LiDAR 最准、朝向图像最准。第二式是 3DGS 的训练目标：像素颜色 L1 与结构不相似 DSSIM，再加一项「渲染深度要贴近 LiDAR 修正后的网格深度」，最后一项是几何落地，防止高斯飘在空气里。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 物体尺度反解与体素质量（原文 Eq. 3 与第 III-B 节）</div>
+    <div>\[ s^{*}=\arg\min_{s>0}\sum_{i\in\mathcal{I}}w_i\,\big|\log s-\log s_i\big|,\qquad s_i=\operatorname*{median}_{p\in\Omega_i}\frac{d^{L}_{ip}}{d^{V}_{ip}},\qquad m=\sum_{v\in\mathcal{V}}\rho_v h^{3} \]</div>
+    <div class="exp">说人话：先在每个视图里，把 LiDAR 测到的深度除以模型预测的深度取中位，得到一个「这一视图觉得该放大几倍」；再跨视图用加权中位（对数域）聚成一个 s*——取中位数是为了抗异常值，权重用该视图的 LiDAR 有效测量数。s* 缩放预测深度与相机平移后，再用轮廓 IoU 微调。第三式是质量的来源：物体切成长度 h 的体素，每个体素有密度 ρ（VoMP 从外观几何预测），乘 h³ 求和。注意 h³：尺度估错 15%，质量差 35%——这就是论文拿梯子举例的原因。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 可微接触世界模型与稀疏交互下的参数反解（原文 Eq. 4–7）</div>
+    <div>\[ (\Delta\hat{\mathbf{x}}_t,\hat{\boldsymbol{\tau}}_{t+1})=f_\phi\big(\hat{\mathbf{x}}_t,\mathbf{u}_t,m,\mu,\kappa,\mathbf{g}\big),\qquad \mathbf{u}_t=\mathbf{a}_{t-d}-\hat{\mathbf{q}}_t \]</div>
+    <div>\[ \mathcal{L}_{\mathrm{WM}}(\phi)=\mathbb{E}_{\mathcal{D}_{\mathrm{sim}}}\Big[\sum_{k=1}^{H}\ell_{t+k}\Big],\qquad \ell_j=\big\|\hat{\mathbf{x}}_j-\mathbf{x}_j\big\|_{\boldsymbol{\sigma}_x}^{2}+\lambda_\tau\big\|\hat{\boldsymbol{\tau}}_j-\boldsymbol{\tau}_j\big\|_{\boldsymbol{\sigma}_\tau}^{2},\qquad H=8 \]</div>
+    <div>\[ \boldsymbol{\theta}^{*}=\arg\min_{\boldsymbol{\theta}\in\Theta}\mathbb{E}_{\mathcal{D}_r}\Big[\sum_{k=1}^{H}\ell_{t+k}(\boldsymbol{\theta})\Big] \]</div>
+    <div class="exp">说人话：世界模型把「下一瞬间状态怎么变、电机要吃多大力矩」写成参数 (m 质量, μ 摩擦, κ 电机强度, d 指令延迟) 的函数；u_t 是延迟 d 步的指令减去当前预测关节位置——延迟直接进了输入，所以能辨识。训练在仿真里滚 8 步，每一步用状态残差与力矩残差除以各自标准差做加权（λτ 平衡力矩项）。精修时<b>冻结网络权重</b>，把 θ 当成变量，让真轨迹上的 8 步滚动误差对 θ 求梯度：这等于用世界模型当「物理可微代理」，把 1~3 条真交互的信息压进四个标量（或一组参数）。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把 real2sim 的「最后一公里」讲清楚了，但真机那一公里还没走</h2>
+  <p><b>值得拿走的四点。</b>第一，<b>层级约束关系设计得干净</b>：场景的米制几何喂给物体重建，物体的体积与几何喂给物理先验，物理先验又做交互精修的起点——每层都有明确的「上一层的产物是我的输入」，不是并列堆模块。第二，<b>用消融证明了哪一步真的重要</b>：LA-RBA 去掉掉 2.59/3.01 dB；LiDAR 锚定去掉后穿透伪面从 0.36% 涨到 2.16%（虽然 PSNR 几乎不变）——把「视觉指标好」和「几何可靠」分开了。第三，<b>尺度到质量的链条被量化</b>：梯子 0.68 m → 0.59 m、质量差 35%，这是所有从单目或生成模型估计物理量的工作都该看的例子。第四，<b>稀疏交互的设定很实用</b>：1~3 条真轨迹、3 次交互就把未见推/搬预测误差降 73%/58%，且对比的是「真物理参数孪生」这条上限。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>物理精修目前只在仿真里验证。</b>真机平台（G1 + Livox MID-360 + ZED X）在文中只作为未来工作出现；结论是「在重建的仓库仿真里，3 次仿真交互下预测逼近真物理」，不能读成真机已跑通。</li>
+    <li><b>物体重建与物理精度的准确率没有单独量化。</b>作者自己在结论里写，未来要量化物体重建与物理估计精度、度量几何落地对物理精修的影响——也就是说目前这条链的中间误差没有被逐段测量。</li>
+    <li><b>摩擦等参数靠 VLM 先验初始化。</b>摩擦系数由 VLM 按外观语义给初值，再用交互修正；如果初值偏离很大、或材质外观与语义不符（粉尘、油污、湿滑），靠 3 条交互能不能拉回来，论文没做压力测试。</li>
+    <li><b>世界模型来自仿真、迁移到真机的域差未测。</b>训练数据是仿真里随机物理参数采的轨迹；真机噪声只以「注入噪声 + 不完美物体位姿跟踪」模拟，真机力矩信号质量、执行器模型误差会怎么影响反解没有实证。</li>
+    <li><b>评测场景集中在仓库、体量单一。</b>两个真实仓库 + 公共 TorWIC；物体是手动扫的一小组常见仓库物体；策略只用既有的推与搬（VisualMimic 推、PRISM 搬），更复杂的全身搬运、抓取、铰接没覆盖。</li>
+    <li><b>属 arXiv 预印本（无同行评审、无第三方复现）；部分引用是同期 preprint（v1 2026-12-25）。</b></li>
+  </ul>
+  <p><b>怎么用它。</b>①如果你的项目在做「真机数据不够、想用仿真造训练数据」，先照它的四步检查：几何有没有米制锚定、质量有没有从体量推、参数有没有从交互反解、验证有没有分「见过/没见过」；②想要可微物理代理，公式 3 那套「世界模型带物理参数做输入 + 冻结权重反解参数」是最省事的模板；③评估数字孪生别只看 PSNR，把「穿透伪面比例」和「未见交互预测误差」列为并列指标；④真机上要落地，先补两件事：一条自采集真轨迹下的力矩标定，以及外观与物理不一致（湿、油、粉）时的先验失败处理。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《WareVerse: From Seeing to Interacting via Digital Twin Refinement for Warehouse Humanoids》· arXiv 2612.41737 · v1 2026-12-25 · 训练数据方向</footer>
+</div>
+
+</body>
+</html>
