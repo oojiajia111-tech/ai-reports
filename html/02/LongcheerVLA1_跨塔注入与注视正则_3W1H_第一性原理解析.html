@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜LongcheerVLA-1：逐层跨塔注入与注视正则，把 VLA 的注意力钉到该看的地方</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>LongcheerVLA-1：逐层跨塔注入与注视正则，把 VLA 的注意力钉到该看的地方<span class="sub">两塔架构：Qwen3.5-4B 语义塔 + Action DiT 动作塔，只在 8 个全注意力层把语义 K/V 逐层喂给动作块 · 离线 gaze teacher 用任务提示生成注视热图，以 KL 正则让文本 token 的注意力对齐区域 · 13,284 小时预训练（10 个真机集 3,284 h + 10,000 h 第一人称视频）· LIBERO 98.30% 比 π0.5 高 1.45 点，LIBERO-10 95.8% 失败率降 44.7% · RoboCasa Panda 68.2% 比 π0.5 高 6.1 点，但仍低于 Xiaomi-Robotics-1 的 74.5%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-29 · arXiv 2612.45830</div>
+    <div><b>关键词</b> 视觉-语言-动作 VLA · 两塔架构 · 逐层跨塔 K/V 条件 · 离线 gaze 监督 · 提示引导注意力正则 · Action DiT · 流匹配 · LIBERO · RoboCasa Panda</div>
+    <div><b>一句话</b> 用「8 层全注意力的 K/V 逐层注入动作专家」代替笼统的跨塔条件，再用任务提示引导的离线注视热图教文本 token 该看哪个物体，从而同时提升动作生成与细粒度指令遵循。</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>VLA 把语义理解与动作生成拼在一起时，常犯两个错：一是只在入口处把语言特征塞给动作专家，深层语义到不了动作层；二是文本指令里的「哪个物体、抓哪儿」在图像上缺少显式落点，注意力容易飘到背景或干扰物。LongcheerVLA-1 对症下药：在 8 个全注意力层逐层把语义塔的 K/V 拼进动作塔做条件注入，并用离线 gaze teacher 生成按提示区分的注视热图，以 KL 正则约束文本到视觉的注意力。结果是 LIBERO 与 RoboCasa 上稳定涨点，但真机闭环仍未验证。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一个「语义塔 + 动作塔 + 离线注视监督」的 VLA 预训练模型</h2>
+  <p>论文《LongcheerVLA-1: Gaze-Regularized Cross-Tower Conditioning for Vision-Language-Action Pretraining》（arXiv 2612.45830v1，2026-12-29，作者 Guozhong Luo、Jun Zhang、Cheng Ge、Bing Shen、Lihui Cheng；共同第二作者 Jun Zhang 与 Cheng Ge）面向 VLA 模型本身的性能与指令遵循。模型以 Qwen3.5-4B 为语义骨干、Action DiT 为动作专家，动作块长度 H=10、维度 D=60；部署时只吃图像 I_t、语言指令 ι_t 与机器人状态 s_t，不需要 gaze teacher、热图或监督后缀。</p>
+  <table>
+    <tr><th>模块</th><th>原文设定</th><th>作用</th></tr>
+    <tr><td>两塔架构</td><td>语义塔 Qwen3.5-4B；动作塔 Action DiT；输入序列含 sink token、状态特征与动作噪声 token</td><td>语义与动作表示解耦，保留各自计算节奏</td></tr>
+    <tr><td>逐层跨塔 K/V 注入</td><td>选取 8 个全注意力层 F_sel = {3,7,11,15,19,23,27,31}，每层把语义塔 K/V 拼到动作塔 K/V 前</td><td>让深层语义在每一层都参与动作去噪，而非只在入口条件化一次</td></tr>
+    <tr><td>离线 gaze teacher</td><td>输入真机示范与任务提示，输出注视热图 G_n；仅在训练阶段使用</td><td>为「目标 / 抓取 / 放置 / 操作」四类提示提供空间落点监督</td></tr>
+    <tr><td>预训练语料</td><td>约 13,284 小时、11 个数据源、750 万 clips：10 个真机集 3,284 h（126 万 episodes）+ Open-HumanWAM 10,000 h 第一人称视频；采样比例 85% / 15%</td><td>真机动作与人类第一视角共同构成语义与空间先验</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它在 VLA 里同时修两条信息通路：语义到动作的<b>纵向逐层注入</b>，以及语言到图像的<b>横向注视对齐</b>；推理时两条辅助机制都不增加额外输入。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：四条推理，从「跨塔条件太浅」推到「语言需要空间落点」</h2>
+
+  <h3>公理一：只在入口注入一次语义特征，深层动作去噪拿不到细粒度语义</h3>
+  <p>传统两塔 VLA 常用 VLM 输出的特征去条件化一个独立 Action Expert，语义信息在入口就被压成一个固定前缀；随着动作 DiT 一层层去噪，决定「抓杯柄还是杯身」的细节早被稀释。LongcheerVLA-1 的做法是在 8 个全注意力层（3、7、11、15、19、23、27、31）每层都取语义塔该层的 K/V，拼到动作塔的 K/V 前面再算注意力。这样每一层去噪都能直接查当层的语义表，而不是只读一份入口摘要。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">跨塔条件的有效带宽取决于<b>注入深度与层数</b>，而不只是前缀 token 的数量；逐层注入把「语义条件」变成「每层可查的共享记忆」。</div></div>
+
+  <h3>公理二：语言指令的空间指代若没有显式监督，注意力会飘到统计相关区域</h3>
+  <p>「把红色积木放进蓝碗」里，模型要从文本里找出目标与容器并分别钉到图像区域。纯靠动作损失间接监督，注意力容易靠场景统计捷径蒙对：只要物体总在固定位置，不看指令也能得分。作者用离线 gaze teacher 按任务提示（Target / Grasp / Place / Operation Focus）生成热图，再对文本 token 的视觉注意力分布做 KL 正则，强迫「目标」「抓取」「放置」各自对应到正确区域。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">空间监督的价值不在多一个损失项，而在<b>把文本 token 的注意力从「场景相关」逼成「指令指向」</b>；Table IV 的消融说明这一项确实带来独立增益。</div></div>
+
+  <h3>公理三：不同任务阶段需要不同的注视焦点，单一提示会互相打架</h3>
+  <p>抓之前该看目标把手，放之前该看容器位置，操作时还要看接触点。如果训练时只给一条笼统热图，模型被迫折中。论文采用提示引导的 GLC：为每个阶段切换任务提示，让 teacher 输出对应的注视分布。Table IV 显示，Prompt-guided GLC 平均 98.30%，高于 Standard GLC 97.85%（+0.45 点，失败率相对降 20.9%）和无注视监督 97.45%（+0.85 点，失败率相对降 33.3%）。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">空间监督必须<b>随任务阶段条件化</b>；否则「该看哪儿」本身 multimodality，折中后的热图反而制造噪声。</div></div>
+
+  <h3>公理四：离散 token 与连续流匹配的互补需要统一预训练目标</h3>
+  <p>模型同时优化流匹配速度损失、文本下一 token 损失、动作损失与注视 KL 四项（式 18），后训练只保留流匹配与注视 KL（式 19）。这种组合让语义塔保持语言能力、动作塔学会连续动作块，同时由注视正则约束跨模态对齐；部署时丢掉 teacher 与热图，不增加在线计算。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">辅助监督放在训练期、辅助计算从推理期移除，是「涨点不涨延迟」的关键设计；但训练期仍需区域标注与离线热图生成成本。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：逐层 K/V 注入 + 提示引导注视正则 + 四损失预训练</h2>
+
+  <h3>1. 训练与推理流程</h3>
+  <ol>
+    <li><b>输入编码</b>：o_t = (I_t, ι_t, s_t) 经图像、文本、状态编码器拼成语义前缀 P_t；动作塔输入 Z_τ^(0) = [e_sink; f_s(s_t); f_a(X_τ)]，其中 X_τ 是带噪动作块。</li>
+    <li><b>逐层 K/V 注入</b>：在 F_sel 的 8 个层，把语义前缀该层 K/V 拼到动作塔 K/V 之前，动作塔用带掩码的缩放点积注意力读取，得到 U_D^(b)。</li>
+    <li><b>离线注视热图</b>：gaze teacher H_t = σ(C(Z_t) + R_ψ(F_t, p_t)) 输出逐提示热图；对文本 query 在指定层 g 的视觉注意力求平均并归一化，得到 S_{t,i}，再与 stop-gradient 的 teacher 热图 G_n 做 KL。</li>
+    <li><b>流匹配动作生成</b>：X_τ = (1−τ)A* + τ ε，u_τ = ε − A*，按掩码 m 计算速度 MSE；预训练总损失 λ_flow·L_flow + λ_NTP·L_NTP + λ_act·L_act + λ_KL·L_KL。</li>
+    <li><b>推理</b>：只输入图像、指令与状态， Action DiT 以流匹配方式生成 H=10、D=60 动作块，不含 gaze teacher 与监督后缀。</li>
+  </ol>
+
+  <h3>2. 关键实验数字</h3>
+  <table>
+    <tr><th>实验</th><th>LongcheerVLA-1</th><th>对照</th><th>含义</th></tr>
+    <tr><td>Gaze teacher 验证（Table I）</td><td>Macro-average Graded Dice <b>0.6094</b>（初始 0.4525，+0.1569 / 相对 +34.67%）</td><td>Operation Focus 增益最大 +0.1797，Target Focus +0.1367</td><td>teacher 自身在真机示范上的区域定位确实学出来了</td></tr>
+    <tr><td>LIBERO 四套件平均（Table II）</td><td><b>98.30%</b>（Spatial 99.4 / Object 99.8 / Goal 98.2 / LIBERO-10 95.8）</td><td>π0.5 96.85%（+1.45 点）；OpenVLA-OFT 97.10%；π0 94.20%</td><td>LIBERO-10 提升 +3.4 点，对应失败率降 44.7%</td></tr>
+    <tr><td>RoboCasa Panda（Table III）</td><td><b>68.2%</b></td><td>π0.5 62.1%（+6.1 点）；GR00T N1.6 66.2%；Xiaomi-Robotics-1 <b>74.5%</b></td><td>超过 π0.5 与 GR00T，但未超过 Xiaomi-Robotics-1</td></tr>
+    <tr><td>LIBERO 注视监督消融（Table IV）</td><td>Prompt-guided GLC <b>98.30%</b></td><td>Standard GLC 97.85%、No gaze 97.45%、From scratch 97.35%</td><td>逐层跨塔 + 提示引导注视各自贡献独立增益，LIBERO-Spatial 99.4% 为最高</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：逐层跨塔条件、注视 KL 正则与预训练总目标</h2>
+  <p class="src">以下三式取自论文第 III 节 Method 的编号公式 (7)–(9)、(10)–(15)、(16)–(18)，按原文转写并合并展示。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 逐层跨塔 K/V 条件注入（原文 (7)(8)(9)）</div>
+    <div>\[ \mathcal{F}_{\mathrm{sel}}=\{3,7,11,15,19,23,27,31\},\qquad \mathcal{C}_t^{(b)}=(K_t^{(b)},V_t^{(b)})=(K_{P_t}^{\ell_b},V_{P_t}^{\ell_b}),\ b=1,\ldots,8 \] \[ \bar{K}_D^{(b)}=[K_t^{(b)};K_D^{(b)}],\quad \bar{V}_D^{(b)}=[V_t^{(b)};V_D^{(b)}] \] \[ U_D^{(b)}=\operatorname{softmax}\!\left(\frac{Q_D^{(b)}(\bar{K}_D^{(b)})^{\top}}{\sqrt{d_k}}+M_D^{(b)}\right)\bar{V}_D^{(b)} \]</div>
+    <div class="exp">说人话：在选中的 8 个全注意力层，把语义塔对应层算出的 K、V 直接拼在动作塔自己的 K、V 前面，动作塔的 Q 同时对两边做注意力。M_D^(b) 是掩码，控制哪些位置可见。直观理解：动作专家每去噪一层，都能到语义塔同一深度「查一次字典」，而不是在入口收一份被压缩过的摘要；这让「抓哪个部位、放哪个容器」的语义在深层去噪时依然可见。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 离线注视热图与文本—视觉注意力 KL 正则（原文 (10)–(15) 摘要）</div>
+    <div>\[ H_t=\sigma\!\left(\mathcal{C}(Z_t)+\mathcal{R}_{\psi}(F_t,p_t)\right),\qquad \mu_t=\sum_{i\in\mathcal{V}_t}\widetilde{S}_{t,i},\qquad S_{t,i}=\frac{\widetilde{S}_{t,i}}{\mu_t} \] \[ \mathcal{L}_{\mathrm{KL}}=\frac{1}{|\mathcal{B}_g|}\sum_{n\in\mathcal{B}_g}D_{\mathrm{KL}}\!\left(\operatorname{sg}(G_n)\,\middle\|\,S_n\right) \]</div>
+    <div class="exp">说人话：teacher 结合场景 Z_t 与任务提示 p_t 生成注视热图 G_n（推理时不用、梯度也停掉，即 sg）；学生模型把文本 query 对视觉 patch i 的注意力在多个头与 query 上平均成 S_t,i，再用 KL 让 S 贴近 G。效果是逼模型在看到「把红积木放蓝碗」时，文本里「红积木」「蓝碗」的注意力真的落在对应物体上，而不是背景或固定位置。提示引导指的是按 Target / Grasp / Place / Operation 切换 p_t，让不同阶段学不同的落点。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 流匹配速度目标与总预训练损失（原文 (16)(17)(18)(19)）</div>
+    <div>\[ X_{\tau}=(1-\tau)A_t^{\ast}+\tau\epsilon,\qquad u_{\tau}=\epsilon-A_t^{\ast} \] \[ \mathcal{L}_{\mathrm{flow}}=\frac{\sum_{n,k,d}m_{n,d}\left(v_{n,k,d}-u_{n,k,d}\right)^2}{\max\!\left(1,\,H\sum_{n,d}m_{n,d}\right)} \] \[ \mathcal{L}_{\mathrm{pre}}=\lambda_{\mathrm{flow}}\mathcal{L}_{\mathrm{flow}}+\lambda_{\mathrm{NTP}}\mathcal{L}_{\mathrm{NTP}}+\lambda_{\mathrm{act}}\mathcal{L}_{\mathrm{act}}+\lambda_{\mathrm{KL}}\mathcal{L}_{\mathrm{KL}},\qquad \mathcal{L}_{\mathrm{post}}=\lambda_{\mathrm{flow}}\mathcal{L}_{\mathrm{flow}}+\lambda_{\mathrm{KL}}\mathcal{L}_{\mathrm{KL}} \]</div>
+    <div class="exp">说人话：训练把真实动作块 A* 与噪声 ε 按 τ 混合，让网络预测指向干净动作的速度 u_τ；m_{n,d} 是有效动作掩码，避免无效填充维度稀释损失。预训练同时管四件事——动作流匹配、语言建模、动作监督和注视对齐；后训练只保留流匹配与注视 KL。动作塔最终生成 H=10 步、D=60 维的动作块，而 gaze 相关计算在部署时全部摘掉。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：消融干净、涨点实在，但主结论还停在仿真基准</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>两条通路各自有消融数字</b>：无注视监督 97.45% → Standard GLC 97.85% → Prompt-guided GLC 98.30%，且 LIBERO-10 上比 π0.5 高 3.4 点（失败率相对减少 44.7%），说明逐层注入与阶段化注视不是装饰。第二，<b>辅助监督零推理开销</b>：gaze teacher、热图与监督后缀只在训练期出现，部署输入仍是标准的图像 + 语言 + 状态，工程落地阻力小。第三，<b>13,284 小时预训练配方公开可查</b>，真机与人类第一人称按 85% / 15% 采样，为跨源配比提供了一个可参考点。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>闭环策略评估主要是仿真基准。</b>LIBERO 与 RoboCasa Panda 均为仿真；原文在结论里把「测试空间监督是否也能提升物理机器人操作性能」明确列为未来工作，且真机上物体定位、抓取稳定性、放置精度尚未单独评估。</li>
+    <li><b>并非全面领先。</b>RoboCasa Panda 上 68.2% 低于 Xiaomi-Robotics-1 的 74.5%，说明逐层注入 + 注视正则不等于架构最优。</li>
+    <li><b>训练期依赖额外标注与离线 teacher。</b>需要带区域标注的示范、任务提示、离线热图生成；对仿真数据还须依夹爪开合序列切阶段来切换提示，关键帧选择与自动化程度未系统交代。</li>
+    <li><b>gaze teacher 本身不是满分。</b>验证 Graded Dice 宏平均 0.6094，Target Focus 只有 0.4170——学生学到的空间监督上限受 teacher 质量约束，错误热图可能变成噪声。</li>
+    <li><b>论文网页未给出作者机构归属</b>，引用时以 arXiv 2612.45830 的作者名单为准，不要臆测机构。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做两塔 VLA：先检查语义特征是不是只在入口喂给动作专家；若是，把 8 个关键层的 K/V 逐层注入是低成本改动。若你手上有带区域标注的示范，可以离线训一个按阶段切换提示的 gaze teacher，用 KL 正则约束文本注意力，但务必先核 teacher 在目标物体上的 Dice，避免把错误落点教给学生。上线前一定要在自己的真机上重测，别直接把 LIBERO 98.30% 当成真机预期。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《LongcheerVLA-1: Gaze-Regularized Cross-Tower Conditioning for Vision-Language-Action Pretraining》· arXiv 2612.45830 · 2026-12-29 · 方向 模型性能</footer>
+</div>
+</body>
+</html>

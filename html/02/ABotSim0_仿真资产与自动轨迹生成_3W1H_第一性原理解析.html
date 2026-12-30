@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜ABot-Sim 0：仿真资产与自动轨迹生成，把合成示范变成真机九成成功率</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>ABot-Sim 0：仿真资产与自动轨迹生成，把合成示范变成真机九成成功率<span class="sub">3,520 个部件级 3D 物体 + 34 个可编辑室内场景，保留包装文字与多关节细节 · Agent 写任务程序并在仿真里验证，批量生成轨迹：中位搬运路径 96.79 → 91.33 cm，抓取到释放倾角 7.86° → 0.09° · 采集成本比仿真遥操作降 64%、比真机遥操作降 84% · 纯合成微调 Shelf Picking 真机 91.67%，混合 M(1,10) 达 98.33% · 高保真资产让 Shelf Stocking 真机从 TRELLIS.2 的 80.00% 升到 91.67%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-28 · arXiv 2612.45318</div>
+    <div><b>关键词</b> 仿真平台 · 3D 资产库 · 合成示范 · 自动轨迹生成 · VR 遥操作 · sim-to-real · Isaac Sim · 部件级交互</div>
+    <div><b>一句话</b> 用部件级高保真 3D 资产加 Agent 自动生成的批量任务轨迹，把「仿真里练」从演示变成真机微调可用的训练数据来源；同时老实交代接触与视觉差距仍让绝对性能难以预测。</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>真机示范贵在机器人时间、熟练人力与反复布场，仿真要接住这份成本就必须同时过两关：物体外观与关节细节得足够接近真实，示范轨迹得能低成本大规模生成。ABot-Sim 0 把 3,520 个物体按部件建模、用 Agent 写并验证任务程序来批量产轨迹，使合成示范不再只是补充，而能单独把两项真机任务推过 90%。但它也用数据说明：仿真能可靠排序策略，仍无法准确预测真机绝对成绩，接触与颜色识别是硬差距。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一套「资产构建 → 示范生成 → 策略评估」合一的仿真操作平台</h2>
+  <p>论文《ABot-Sim 0: From Sim-Ready 3D Assets to Real-World Robotic Manipulation》（arXiv 2612.45318v1，2026-12-28，cs.RO）围绕训练数据来源展开：发布 3,520 个 3D 物体模型（14 个主类、423 个物体类型）与 34 个可编辑室内环境（7 类功能空间），在 NVIDIA Isaac Sim 里做部件级交互和场景重配置，并配 VR 遥操作与 Agent 自动轨迹生成两条示范通道，最后在两台真实机器人上评估 sim-to-real。</p>
+  <table>
+    <tr><th>组成</th><th>原文规模 / 设定</th><th>作用</th></tr>
+    <tr><td>物体资产库</td><td>3,520 个模型；自采 2,145（60.9%）、开源直接 767（21.8%）、开源改编 608（17.3%）</td><td>覆盖服装配饰 819、玩具 550、厨具 520、家具 397 等 14 类</td></tr>
+    <tr><td>室内环境</td><td>34 个可编辑场景：住宅 12、零售 8、办公 5、酒店 4、公共 2、展馆 2、餐饮 1</td><td>支持灵活布局重配置，避免单一场景过拟合</td></tr>
+    <tr><td>部件级细节</td><td>罐子拆 3 个视觉网格（罐身/印刷标签/盖）vs Genie Sim 3.0 的 1 个；抽屉柜 3 个移动关节 vs 1 个；微波炉 3 个旋转关节 vs 1 个</td><td>保留包装文字与可动部件，让真机依赖的视觉线索在仿真里也存在</td></tr>
+    <tr><td>三类任务 / 两平台</td><td>Shelf Stocking（Gento Skye）、Shelf Picking（Galaxea R1 Pro）、Fill Pen Holder（Gento Skye 双臂）</td><td>覆盖放置、取物、双臂按颜色顺序插笔</td></tr>
+    <tr><td>数据配置记号</td><td>M_{A,B}：A 单位真机示范 + B 单位合成示范，1 单位 ≈ 200 条 episode</td><td>把「真机 vs 合成 vs 混合」做成可比对照</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">它把训练数据生产从「人开车录真机」改造成「先建可复用的高保真部件资产库，再让 Agent 写程序批量刷轨迹」的工厂模式。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：四条推理，从「真机数据成本」推到「资产保真度决定迁移」</h2>
+
+  <h3>公理一：真机示范的边际成本几乎不随规模下降</h3>
+  <p>每多一条真机示范都要占用机器人时间、熟练操作员与重新布置的桌面，这三个成本都是线性的；仿真环境一旦建好，换初始布局、换物体组合、重跑轨迹的边际成本接近零。论文给出自动轨迹生成相对人类仿真遥操作降低 64%、相对真机遥操作降低 84% 的小时数据收集成本——这是合成数据值得做的第一性理由。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">要把边际成本压下来，不能只做「仿真回放」，必须把<b>布局随机化与轨迹生成本身自动化</b>；只靠人 VR 遥操作会把人力瓶颈原样搬进仿真。</div></div>
+
+  <h3>公理二：仿真与真机共享的视觉线索越细，策略越不会学到假捷径</h3>
+  <p>Table 11 把资产保真度直接变成可测收益：Shelf Stocking 上，用 ABot-Sim 0 资产训练 M_{0,5} 的真机成功率 91.67%，用 TRELLIS.2 资产只有 80.00%；反过来固定真机训练的策略 M_{1,0}，在 ABot-Sim 0 环境评估得 76.67%，TRELLIS.2 只有 66.67%。原因是 ABot-Sim 0 保留了包装文字与图形细节，既让训练时能区分相似形状的商品，也让仿真评估保住了真机策略真正依赖的线索。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">资产库不是「看起来像」就够了，<b>任务判别所依赖的局部纹理与关节自由度必须显式建模</b>；否则仿真越跑越顺，真机越跑越错。</div></div>
+
+  <h3>公理三：自动生成轨迹比人类遥操作更稳定，稳定性本身就是数据质量</h3>
+  <p>Table 4 在 600 个匹配场景上比较两种仿真示范来源：自动生成把中位末端搬运路径从 96.79 cm 降到 91.33 cm（短 5.46 cm），更关键的是把抓取到释放的夹爪俯仰变化中位数从 7.86° 压到 0.09°。Table 10 的真机 Shelf Stocking 上，自动生成 45/60（75.00%）略高于人类仿真遥操作 43/60（71.67%）。商品在持续闭合夹持下仍滑落，主要因为释放姿态不稳；程序化轨迹直接消除了这个人为抖动。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">自动轨迹生成的价值不只是省人，更在于<b>把「释放姿态」这类决定成败的统计量变成可控变量</b>，从而产出低方差的高质量示范。</div></div>
+
+  <h3>公理四：合成数据能顶起大部分，但真机示范仍补上接触与视觉的最后一段</h3>
+  <p>纯合成 M_{0,5} 在 Shelf Picking 真机上达 91.67%，已高于真机-only M_{1,0} 的 82.50%；但在 Fill Pen Holder 上，M_{0,5} 真机严格成功率 55.00% 低于 M_{1,0}？注意原文 Table 8 的 M_{1,0} 真机严格为 28.33%、M_{0,5} 为 55.00%，合成反而更好；真正体现互补的是 M_{1,5}：Fill Pen Holder 真机严格 73.33% / 宽松 86.67%，Shelf Picking M_{1,10} 达 98.33%，均显著高于任一单一来源。即在固定真机预算下，加合成示范在三个任务上都涨。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">合成与真机不是替代关系而是<b>互补关系</b>：合成负责覆盖布局与数量，真机负责校准接触与真实视觉条件，混合配置是唯一在三任务全涨的方案。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：资产建模、自动轨迹流水线与三组对照</h2>
+
+  <h3>1. 资产与轨迹流水线</h3>
+  <ol>
+    <li><b>组件化建模</b>：物体与室内环境按部件拆开，保留细粒度几何、材质、纹理与可动关节，支持部件级交互和场景灵活重配置；物体统一为 USD 资产入 Isaac Sim。</li>
+    <li><b>VR 遥操作示范</b>：提供人类在仿真里操作的示范通道，作为自动生成轨迹的对照基线。</li>
+    <li><b>Agent 自动轨迹生成</b>：由 agent 编写任务程序并在仿真中验证，再在不同初始条件下批量执行，得到覆盖多布局的示范轨迹；轨迹的末端搬运长度与释放倾角等关键统计量更稳定。</li>
+    <li><b>策略评估</b>：在仿真中做相对比较，再把微调后的策略部署到 Gento Skye 与 Galaxea R1 Pro 上测真机成功率（SR）与阶段完成分（SCS）。</li>
+  </ol>
+
+  <h3>2. 真机关键结果</h3>
+  <table>
+    <tr><th>任务 / 表</th><th>配置</th><th>真机结果</th><th>对照与含义</th></tr>
+    <tr><td>Shelf Picking（Table 9）</td><td>M_{0,5} / M_{1,5} / <b>M_{1,10}</b></td><td>91.67% / 95.83% / <b>98.33%</b></td><td>真机-only M_{1,0} 82.50%；纯合成已超真机基线，混合再涨 15.83 点</td></tr>
+    <tr><td>Fill Pen Holder（Table 8）</td><td>M_{1,0} / M_{0,3} / M_{0,5} / <b>M_{1,5}</b></td><td>28.33（45.00）/ 40.00（53.33）/ 55.00（66.67）/ <b>73.33（86.67）</b>%</td><td>括号内为宽松成功率；加 1 单位真机示范在 M_{0,5} 基础上再涨 18.33 / 20.00 点</td></tr>
+    <tr><td>Shelf Stocking（Table 10/11）</td><td>自动轨迹 M_{0,3} / 高保真资产 M_{0,5}</td><td>75.00% / <b>91.67%</b></td><td>人类仿真遥操作 71.67%；TRELLIS.2 资产 80.00%</td></tr>
+    <tr><td>采集成本</td><td>自动生成 vs 人类仿真遥操作 / 真机遥操作</td><td><b>-64% / -84%</b> 小时数据收集成本</td><td>成本下降与成功率提升同时发生</td></tr>
+  </table>
+  <p>注意读表方向：Fill Pen Holder 的严格成功率要求三支笔按颜色顺序插入，宽松只要求三支都在；所有模型都是左手握笔筒、右手插笔优于相反配置，作者推测与遥操作者惯用右手有关，但明说这只是 tentative 解释，物体摆放等因素也可能影响轨迹。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：指标定义与「混合训练数据的真机净收益」</h2>
+  <p class="src">式 1、式 2 为原文第 5.1 节编号公式 (1)(2)；式 3 为按原文 M_{A,B} 数据配置与三组真机对照实验整理的形式化表达，非原文照抄。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 任务成功率 SR（原文编号公式 (1)）</div>
+    <div>\[ \mathrm{SR}(\%)=\frac{100}{M}\sum_{j=1}^{M}\mathbf{1}\!\left[\text{trial }j\text{ meets the specified success criteria}\right] \]</div>
+    <div class="exp">说人话：M 次有效真机试验里满足成功标准的比例乘 100。注意「成功标准」是任务自定义的：Shelf Stocking 要求两件商品直立且位于后排同款正前方，Fill Pen Holder 还分严格（颜色顺序正确）与宽松（三支都在）两套标准——所以跨任务的 SR 数字不能直接横向比较。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 阶段完成分数 SCS（原文编号公式 (2)）</div>
+    <div>\[ \mathrm{SCS}=\frac{100}{M}\sum_{j=1}^{M}\frac{k_j}{K},\quad k_j\in\{0,1,\ldots,K\} \]</div>
+    <div class="exp">说人话：任务拆成 K 个里程碑（如 Shelf Stocking 的「拿起第一件 → 放好第一件 → 拿起第二件 → 放好第二件」各 25 分），第 j 次试验连续完成前 k_j 个阶段得 k_j/K 分，再对 M 次取平均。它比 SR 细腻：一个做到 75 分的失败案例和 25 分就断掉的案例，SR 都记 0，SCS 能看出策略到底卡在哪一步。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 混合数据微调与合成数据的真机净收益（按原文实验设置整理，非原文照抄）</div>
+    <div>\[ \theta^{\ast}_{A,B}=\arg\min_{\theta}\ \mathbb{E}_{\tau\sim \mathcal{D}^{real}_{A}\cup \mathcal{D}^{syn}_{B}}\!\left[\ell\big(\pi_{\theta},\tau\big)\right],\qquad \Delta_{syn}=\mathrm{SR}_{real}(\theta^{\ast}_{0,B})-\mathrm{SR}_{real}(\theta^{\ast}_{A,0}) \] \[ \Delta_{mix}=\mathrm{SR}_{real}(\theta^{\ast}_{A,B})-\mathrm{SR}_{real}(\theta^{\ast}_{A,0}),\quad 1\ \text{单位}\approx 200\ \text{条 episode} \]</div>
+    <div class="exp">说人话：把一个真实示范单位记为 A、合成示范单位记为 B，在同一预训练策略上做任务微调，就能问两个可计算的问题：①完全不录真机、只用 B 单位合成数据，比 A 单位真机数据差多少（Δ_syn）？②真机预算固定为 A，额外加 B 单位合成数据能净赚多少（Δ_mix）？原文三任务给出的答案是 Δ_mix 全为正（Fill Pen Holder M_{1,5} 对 M_{1,0} +45.00 点严格、Shelf Picking M_{1,10} 对 M_{1,0} +15.83 点），且 Shelf Picking / Shelf Stocking 上 Δ_syn 也为正——这正是「仿真数据不只是补充」的定量证据。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：一份把「仿真数据工厂」做成可复现对照的平台论文，但 sim-to-real 预测仍未解决</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>资产保真度第一次被单独做成消融变量</b>：同一策略在 ABot-Sim 0 与 TRELLIS.2 资产下的 sim-to-real（91.67% vs 80.00%）与 real-to-sim（76.67% vs 66.67%）同时获益，说明包装文字、多视觉网格与可动关节不是「美术开销」，而是迁移性能的一部分。第二，<b>自动轨迹生成的统计量被量化</b>：释放倾角 7.86° → 0.09°、搬运路径短 5.46 cm、采集成本降 64% / 84%，把「程序化生成更干净」从经验变成了可复现指标。第三，<b>M_{A,B} 配置表给出了实用的数据配比参考</b>：纯合成在两项任务上过 90%，固定真机预算再加合成在三任务全涨。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>论文自承仿真无法预测真机绝对表现。</b>原文明确写「仿真可提供策略相对排序的有用洞察，但跨任务和训练设置准确预测真实世界绝对表现仍是开放挑战」；Fill Pen Holder 中纯合成模型在仿真更好、真机-only 在真机更好，就是直接证据。</li>
+    <li><b>物理接触与夹持稳定性是硬差距。</b>Shelf Stocking 仿真中商品在持续闭合夹持命令下仍偶尔滑落，源于碰撞代理、摩擦与质量参数难以复现真实接触；碰撞表示（凸包 vs SDF）会改变夹爪接触位置，尤其影响凹陷结构。</li>
+    <li><b>视觉条件差异带来具体失败。</b>Fill Pen Holder 真机 16 次严格失败中 8 次是三支笔都在但颜色顺序错，仿真 12 次严格失败里只有 2 次属于这种；作者承认真机颜色识别更易出错且原因待查。左右手表现不对称的解释也仍是推测。</li>
+    <li><b>任务与本体覆盖有限。</b>仅三类零售/办公任务、两台机器人平台，且 Shelf Stocking 的混合配置最高数值在正文图示中未给出精确表格，跨类别泛化尚需验证。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在建训练数据流水线：优先把「任务关键视觉线索」（包装文字、标签、可动部件）和「释放姿态稳定性」纳入资产与轨迹验收标准，而不是只追求物体数量；用 M_{A,B} 的小规模矩阵先测一次纯合成与混合的净收益，再决定真机示范预算怎么分配。读数字时把仿真当排序器、把真机当验收，别拿仿真成功率直接承诺上线效果。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《ABot-Sim 0: From Sim-Ready 3D Assets to Real-World Robotic Manipulation》· arXiv 2612.45318 · 2026-12-28 · 方向 训练数据</footer>
+</div>
+</body>
+</html>

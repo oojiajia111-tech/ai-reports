@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜Paidex：密集交互描述把二十万小时第一人称视频变成可听懂的动作监督</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>Paidex：密集交互描述把二十万小时第一人称视频变成可听懂的动作监督<span class="sub">第一人称人类视频不缺时长，缺的是「哪只手、碰哪个物体、什么时候换动作」的逐段标注 · 自动生成 Dense Interaction Captions 对齐手部轨迹与细粒度描述 · 20 万小时预训练，紧过滤比松过滤多 31% 数据却把目标选择打低 6.65 点 · 同成交量下 Dense 比 Task-level 把手部选择从 13.17% 拉到 55.34% · 真机 10 条示范 28.3% 对 π0.5 的 1.7%，Yuheng 引导 RL 后 66.7%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-28 · arXiv 2612.44304</div>
+    <div><b>关键词</b> 第一人称人类视频 · 密集交互描述 Dense Interaction Caption · 手部轨迹 · 数据质量过滤 · 离散动作 Token · 流匹配动作专家 · Yuheng 进度模型 · 段级信用分配</div>
+    <div><b>一句话</b> 把二十万小时第一人称视频按「每次交互」自动写成密集描述，用描述把语言精确钉到手部轨迹上；再用进度模型给真正推进任务的动作段加权，让数据规模真正转成指令遵循与真机成功率。</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>第一人称人类视频是最便宜的大规模具身数据来源，但「一个人在厨房忙两分钟」这种任务级标签根本说不清每一秒是哪只手在碰什么，于是海量像素训不出能听懂细粒度指令的策略。Paidex 的核心动作是把采集标注粒度从任务级下沉到逐次交互：自动生成的密集交互描述与手部轨迹对齐，先过滤低质量追踪、再联合训练离散动作 Token 与连续流匹配专家。实验证明，标注质量比多堆三成数据更重要，而 Best-of-K 轨迹误差会掩盖指令遵循的真实差距。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：把「第一视角视频采集」升级成「带密集交互标注的动作监督流水线」</h2>
+  <p>论文《Paidex: Dense Interaction Caption is All You Need》（arXiv 2612.44304v1，2026-12-28，Primotion Team；项目页 primotion-ai.github.io/Paidex/）研究的是数采体系里最上游的问题：人类第一人称视频怎么变成机器能学的动作数据。Paidex 用约 200,000 小时第一人称人类操作视频预训练，核心不是堆时长，而是给每段动作自动生成 Dense Interaction Captions——把「哪只手、接触哪个物体、动作目标、接触变化」逐次写清，再与手部轨迹对齐。</p>
+  <table>
+    <tr><th>环节</th><th>原文设定</th><th>解决什么</th></tr>
+    <tr><td>头动联合预测</td><td>严格过滤 3 cm / 5° 与放宽 20 cm / 20° 两档；联合预测头动后放宽过滤</td><td>头动模型补上视角漂移，使多保留 <b>65.76%</b> 预训练样本而不推高轨迹误差</td></tr>
+    <tr><td>轨迹有效性过滤</td><td>track validity filter = 7（严格）vs 3（放宽）</td><td>去掉过滤可多 <b>30.95%</b> 数据，但手部选择掉 9.16 点、目标选择掉 6.65 点</td></tr>
+    <tr><td>密集交互描述</td><td>逐次交互的细粒度描述；同时训练离散动作 Token 与连续 flow-matching 动作专家</td><td>同成交量下 Dense 比 Task-level 手部选择 55.34% vs 13.17%、目标选择 25.57% vs 10.47%</td></tr>
+    <tr><td>后训练信用分配</td><td>Yuheng 进度模型给动作段打分、不确定度扣减后加权</td><td>从成功轨迹里挑出「真正推进任务」的片段，而非整条轨迹一视同仁</td></tr>
+  </table>
+  <p>论文反复强调一个评测口径：EgoDex 上的配对指令遵循（hand / target selection）比 Best-of-K 轨迹误差 minADE@20 敏感得多——后者随数据和模型规模很快饱和，却看不出策略有没有听懂指令。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">采集端真正的杠杆不是「多录几万小时」，而是<b>把每一小时的标注粒度做细、把追踪质量卡严</b>，让语言监督能稳定落到具体手和具体物体上。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：四条推理，从「视频监督太粗」推到「质量比数量更值钱」</h2>
+
+  <h3>公理一：任务级标签把同时发生的多种交互压成一个词，语言 grounding 无从学起</h3>
+  <p>同一段第一人称视频里，左手可能扶着杯子、右手在拧盖子，任务级描述只会写「拧开瓶子」。模型从这种标签里学不到「哪只手做哪个动作」，只能按数据集里的统计习惯猜。Table 4 直接量化了这件事：完全相同的视频和模型容量，只把 Task-level Captions 换成 Dense Captions，手部选择率从 13.17% 跳到 55.34%（+42.17 点），目标选择率从 10.47% 跳到 25.57%（+15.10 点），轨迹误差也同步下降。这不是模型变大，是监督信号变清楚了。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d"><b>数据标注的粒度决定了语言能控制的粒度</b>；在数采阶段省下的标注成本，会在训练阶段以指令遵循能力的形式加倍还回来。</div></div>
+
+  <h3>公理二：低质量轨迹会强化错误的「指令—动作」关联，扩量反而有害</h3>
+  <p>Table 3 是这篇论文最反直觉的一张表：放宽 track validity 过滤，训练数据估计增加 30.95%，但手部选择掉 9.16 个百分点、目标选择掉 6.65 个百分点、minADE@20 从 4.282 cm 升到 4.937 cm。原因很直接——手部追踪一旦错位，密集描述就会被贴到错误的轨迹上，数据越多，模型把错的对应关系学得越牢。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">第一人称数采的瓶颈是<b>「指令—动作」对齐保真度</b>，不是原始时长；质量过滤是乘数而不是减数。</div></div>
+
+  <h3>公理三：固定模板会泄露答案，描述顺序本身就是一条 shortcut</h3>
+  <p>如果训练描述里总先写左手再写右手，模型可以从「词在句子里的位置」推断该动哪只手，而不用真看懂画面。Table 7 验证了这一点：固定顺序训练、推理时打乱描述顺序，手部选择从 55.34% 掉到 45.21%、目标选择从 25.57% 掉到 10.61%；改成随机顺序训练后，同样打乱只掉 1.16 / 1.73 点。同理，Dense 训练的模型切到 Task-level prompt 时手部选择从 55.34% 跌到 13.17%，说明对 prompt 形式仍有明显依赖。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">密集标注本身也会制造<b>语言模板捷径</b>；数采流水线必须随机化描述字段顺序，否则测出来的是模板记忆不是语义理解。</div></div>
+
+  <h3>公理四：Best-of-K 轨迹误差测的是「能不能采样出一条像样轨迹」，不是「听没听话」</h3>
+  <p>在 EgoDex 配对指令评测里，所有基线的 dense prompt 手部选择 ≤ 22%、目标选择 ≤ 3%；而 Paidex 达到 55.34% / 25.57%。但论文同时承认，即使是 Paidex，在多数目标选择配对上也无法同时答对两条相反指令。若只看 minADE@20 / minFDE@20，早已饱和到看不出差别——因为只要 K 条采样里有一条碰巧对上演示，误差就低。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">评估数采与标注质量必须用<b>同图像、同初始状态、改指令的配对对照</b>，不能用 Best-of-K 距离替代。</div></div>
+
+  <h3>公理五：整条成功轨迹里只有少数动作段真正推进了任务</h3>
+  <p>后训练如果对所有成功 rollout 一视同仁，会把「无效试探」和「关键一步」同等当成正样本。Yuheng 进度模型对每步给出进度 P_t 与不确定度 σ_t，用 Φ_t = P_t − λσ_t 的段增益 g_i 判断某段是否真的把状态往前推，只保留 g_i ≥ δ 的段并按增益加权。RoboTwin 2.0 上 Yuheng 平均成功率 44.00%，高于 FBC 36.00%、RECAP 38.75% 和 SFT 34.50%。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">从成功里筛选「有效段」，比「只留成功轨迹」更细一层；这把数采质量控制的思路延伸到了在线 rollout 数据的二次筛选。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：数据流水线 + 双动作监督 + 进度加权后训练</h2>
+
+  <h3>1. 视频到监督的四道关</h3>
+  <ol>
+    <li><b>头动联合预测 + 分级过滤</b>：同时预测头部平移/旋转，允许把头动阈值从 3 cm / 5° 放宽到 20 cm / 20°，保留更多样本（+65.76%）而不让手部与目标选择掉分；若不放宽而只松过滤，手部选择反而从 42.90% 掉到 39.16%。</li>
+    <li><b>轨迹有效性筛选</b>：保持 track validity filter = 7，宁可少 30.95% 数据也不要追踪错位的「毒样本」。</li>
+    <li><b>自动生成密集交互描述</b>：把长视频拆成逐次交互，对齐手部轨迹与动作目标；训练时随机化描述字段顺序以破语言模板 shortcut。</li>
+    <li><b>离散 + 连续双监督</b>：联合训练离散动作 Token 预测与连续 flow-matching 动作专家。Joint 相比纯 flow matching，手部选择 +8.66 点、目标选择从 14.50% 到 25.57%（相对 +76%），但 minADE@20 改善不到 1%。部署时用连续专家：RVQ 重建专家输出几乎无损（手 55.04% vs 55.34%），直接解码 VLM 预测 Token 则掉到 38.60% / 15.90%。</li>
+  </ol>
+
+  <h3>2. 关键实验数字</h3>
+  <table>
+    <tr><th>实验</th><th>Paidex</th><th>对照</th><th>含义</th></tr>
+    <tr><td>EgoDex 配对指令遵循（Dense）</td><td>手 <b>55.34%</b> / 目标 <b>25.57%</b></td><td>最强基线 TouchWAM-Pretrain 21.88% / 2.68%；π0.5 0.32% / 0.28%</td><td>密集标注带来数量级的语言 grounding 优势，但目标选择仍是开放难题</td></tr>
+    <tr><td>真机少样本（6 项任务）</td><td>10 demos <b>28.3%</b>；50 demos <b>53.3%</b></td><td>π0.5 分别 1.7% / 10.0%</td><td>用 1/5 演示数就超过对手 50 demos</td></tr>
+    <tr><td>Yuheng 引导 RL（真机）</td><td><b>66.7%</b>（+13.3 点）</td><td>Paidex SFT 53.3%；π0.5 10.0%</td><td>15 个阶段中 11 个提升，所有任务最终阶段都提升</td></tr>
+    <tr><td>HandsOn Core-50</td><td><b>50.3%</b>，25/50 任务 ≥50%</td><td>TouchWAM 43.0%（22 个 ≥50%）；π0.5 24.9%</td><td>Primitive 72.0%、Functional 41.1%、Contact-rich 36.7% 全面领先</td></tr>
+    <tr><td>DexJoCo-X Training v1（7 种手型）</td><td>单臂 <b>83.33%</b> / 双臂 58.00% / 总 <b>70.67%</b></td><td>Being-H0.5 + FAAS 总 41.62%</td><td>单臂 7/7 手型领先，双臂 6/7 领先（LEAP 双臂 34.7% 低于对手 38.7%）</td></tr>
+    <tr><td>Bench2Dex 总体</td><td>四条件平均 SR <b>61.77%</b> / 综合分 <b>72.32</b></td><td>DexMan 68.72；π0.5 SR 27.40%</td><td>Full 条件 61.62% 与 GPT-6 Astra（10× 执行预算 + ICL）61.54% 相当</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：从进度模型到段级信用分配的加权目标</h2>
+  <p class="src">以下三式取自论文第 2.3 节（Reinforcement Learning with Progress Model），为原文给出的形式；变量含义按原文说明转写。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 不确定度调整后的进度与动作段增益（原文）</div>
+    <div>\[ \Phi_t=P_t-\lambda\sigma_t,\qquad g_i=\Phi_{t_i+h_i}-\Phi_{t_i} \] \[ \lambda=0.5,\quad \delta=0.008,\quad \text{专家修正 }16\text{ 控制步，自主 rollout 至多 }24\text{ 控制步} \]</div>
+    <div class="exp">说人话：P_t 是 Yuheng 进度模型认为「任务现在完成了百分之多少」，σ_t 是它自己有多不确定；把不确定度按 λ=0.5 扣掉，得到保守进度 Φ_t。一段动作从 t_i 开始、持续 h_i 步，它真正带来的进展就是末尾保守进度减开头保守进度 g_i。只挑 g_i ≥ δ 的段，等于把「原地打转」和「模型自己也说不准」的动作段剔出去，比只按最终成败过滤更精准。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 段权重与进度加权的流匹配后训练目标（原文）</div>
+    <div>\[ w_i=\min\{w_{\max},\,w_0+\alpha g_i\},\qquad \mathcal{L}_{\mathrm{post}}(\theta)=\mathbb{E}_{i\sim\mathcal{S}}\!\left[w_i\,\ell_{\mathrm{flow}}(\theta;i)\right] \] \[ w_0=1,\quad \alpha=4,\quad w_{\max}=1.7,\quad \mathcal{S}=\{i: g_i\ge\delta\} \]</div>
+    <div class="exp">说人话：一个动作段越推进任务，它在后训练损失里的权重就越高，但被 w_max=1.7 夹住，防止某一段贡献过大把策略带偏；没推进的段根本不进集合 S。这里的 ℓ_flow 是段内有效动作上的流匹配损失。这和「从第一人称视频里筛掉追踪错位样本」是同一个思想的两处应用：<b>先保证监督信号对得上，再谈扩大数据量</b>。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 闭环强化学习任务目标与二元奖励（原文）</div>
+    <div>\[ R(\tau)\in\{0,1\},\qquad J(\theta)=\mathbb{E}_{\tau\sim\pi_\theta}[R(\tau)] \] \[ \text{部署时 } \pi_\theta \text{ 只用图像、语言与状态，不需要 Yuheng 评分或关键帧} \]</div>
+    <div class="exp">说人话：强化学习的最终目标仍然只是「这条轨迹到底成没成」（0 或 1），没有额外奖励工程；Yuheng 的作用不是改奖励，而是在轨迹内部做段级信用分配，回答「这条成功轨迹里到底哪几步值得学」。部署阶段评分器完全下线，不增加推理开销，但训练阶段需要为每个任务指定有序参考关键帧并离线生成进度分数。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把「数据质量」做成可验证的实验结论，但指令遵循离可用还差一截</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>质量 vs 数量的对照做得干净</b>：头动联合预测、轨迹有效性过滤、描述粒度、描述顺序四个变量各自独立消融，且同时报告选择率与轨迹误差，直接推翻「再多 30% 数据总没错」的直觉。第二，<b>Best-of-K 误差的陷阱被点破并给了替代评测</b>：EgoDex 配对指令遵循（同图像改指令，看手与目标是否被正确选中）已经成为检视语言 grounding 的硬指标。第三，<b>离散 Token 辅助 + 连续专家部署</b>的组合有明确数据支持：训练加离散监督涨指令遵循，部署用连续专家保闭环精度，两者不必二选一。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>指令遵循绝对值仍低。</b>即便 Paidex，dense prompt 下目标选择也只有 25.57%，论文自承「多数 target selection 配对仍无法同时答对两条指令」，语言落到灵巧动作仍是开放问题。</li>
+    <li><b>对描述模板与视觉编码器敏感。</b>固定顺序训练换顺序推理目标选择掉 14.96 点；task-level 设置下加 MAE 视觉编码器能涨 8.85 点，dense 设置下加 MAE 反而掉 9.80 点，作者承认原因未定论且 dense 只测了 MAE。</li>
+    <li><b>数据流水线依赖追踪与离线标注质量。</b>track validity filter 与密集描述生成是性能命门，但论文未披露自动化标注的完整错误率与成本。</li>
+    <li><b>真机实验规模小且 RL 增益不纯。</b>真机仅 6 个任务、每任务 10 次；53.3% → 66.7% 的收益同时包含额外机器人 rollout 与 10–30 条/任务专家修正，并非纯 RL 算法消融（纯信用分配对照在 RoboTwin 2.0 仿真里）。</li>
+    <li><b>双臂与跨手型不均衡。</b>LEAP 双臂上低于 Being-H0.5 FAAS（34.7% vs 38.7%），Bench2Dex 同一 UR5 下 Schunk 95.50% 而 Shadow 仅 27.25%（论文提醒任务集不同，不能全归因于具身）。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做第一人称数据采集：先做两件事——把头动预测加进清洗链路以保住更多合法样本，再给每段交互补上「哪只手 / 哪个目标 / 接触方式」的密集描述并随机化字段顺序；宁可少三成数据也别放低追踪门槛。评测时务必加一组「同画面改指令」的配对对照，别用 minADE@20 自我安慰。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Dense Interaction Caption is All You Need》· arXiv 2612.44304 · 2026-12-28 · Primotion Team · 方向 数采</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从 Reflex 到 Ora：全双工动作模型的架构、机制与未来</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>从 Reflex 到 Ora：全双工动作模型的架构、机制与未来<span class="sub">超智能时代机器人模型要同时扩 Task Horizon 和 Reactivity · 人类在线运动修正 110–150 ms，VLA 250–400 ms、WAM 约 500 ms、VLM Agent 数十秒 · Reflex 200 ms Micro-turn、278M 参数、24000 小时 UMI，外推 321 倍 Scaling Law 误差 1.2% · Ora 167 ms 窗口、5 个 Action Token、动作生成 58.6 ms + 推理 78.8 ms · 机制可解释性：GDN 循环矩阵在 KV 驱逐后仍以 99.61% 精度记住 5 个动作 Token</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-29</div>
+    <div><b>关键词</b> 全双工动作模型 · Reactivity · Micro-turn · Reflex · Ora · Gated DeltaNet · Mechanistic Interpretability · 异步推理 · 视觉效率</div>
+    <div><b>说明</b> 原文为个人技术博客（Nikita Mounier，nikitamounier.github.io/reflex，无 arXiv 编号），含对 Reflex 与 Ora 的机制可解释性实验；第 4 节式 3 为按原文实验结论整理的形式化表达，非原文照抄；个人观点、无同行评审、无第三方复现</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>如果超智能 Reasoner 已经把长程规划做完了，机器人专用模型凭什么还存在？这篇博客的答案是「反应速度」：世界是随机的，动作一旦发出就必须按最新观察改，而顺序式 VLA / WAM / VLM Agent 的感知—动作循环太长，赶不上人类 110–150 毫秒的在线修正。作者的推导落点是全双工动作模型：把感知与离散动作 Token 交错成一条短周期流，把慢推理异步叉出去，再用循环状态保住被驱逐的历史。文章后半段用机制可解释性实测了 Reflex 与 Ora 内部到底怎么记、怎么算剩余位移。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：把「边看边动」做成一条短周期交错流，而不是一轮一轮问答</h2>
+  <p>文章把过去一周密集发布的三件事串成一条线：12 月 10 日作者自己的 Reflex（278M 参数、200 ms Micro-turn 的全双工玩具模型）、12 月 14 日 OpenAI 的 Skydive（语音可打断的极速 Computer Use）、12 月 15 日 Xue 等人与 Amazon FAR 的 Ora（9B 参数、1M Token 上下文、167 ms Micro-turn 的「生产就绪」全双工动作模型）。共同点是感知与动作紧密交错，新信息一到就能改计划，而不是「先观察 → 生成一整块动作 → 执行完再看」。</p>
+  <table>
+    <tr><th>系统</th><th>关键设定</th><th>文章里的定位</th></tr>
+    <tr><td>Reflex</td><td>278M 参数，200 ms Micro-turn，约 24,000 小时 UMI 数据，从零预训练；保留 Flow Matching、未接文本 Reasoner，上下文只有 4 秒</td><td>用来从第一性原理推导 Reactivity 的 Scaling Properties 的玩具模型</td></tr>
+    <tr><td>Skydive</td><td>语音控制 Computer Use，用户中途说「实际上，选绿色」即可立即改向</td><td>第一次让大众直观看到「执行途中改目标」的反应速度</td></tr>
+    <tr><td>Ora</td><td>9B / 1M 上下文 / 167 ms 窗口；向 VLM 词表加 Action Tokens，5 个 Token 控双手；24 层 Gated DeltaNet + 8 层全注意力</td><td>首个把持久流、自由文本推理、执行完全重叠三者合起来的生产级模型</td></tr>
+  </table>
+  <p>作者也做了个诚实的术语澄清：严格说单条交错序列仍是半双工，只是循环间隔短到足以称作全双工；而 Moshi 那种双音频流架构在 Reactivity 上与之等价，因为输出 Transformer 每 80 ms 也只看得到之前的用户音频块。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">全双工动作模型不是「更快的 VLA」，而是把观察、动作、推理拆到不同时钟上，用一条短周期流保证「最新观察永远能改变下一步」。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：五条推理，从「世界随机」推到「反应速度与智能无关」</h2>
+
+  <h3>公理一：世界随机 ⇒ 通用策略存在的理由是「对随机性做反应」，不是「算得更准」</h3>
+  <p>在确定性环境里，超智能 Coding Agent 可以造完美数字孪生、手写理想轨迹，重复执行即可，根本不需要机器人学习这个独立领域。但真实世界即便有统计规律，单次事件结果不可精确预知——包裹经封闭滑槽翻滚后停在哪，没人能算准。所以机器人模型的核心职责是学会对随机结果做反应，而不是把规划做得更漂亮。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d"> planner 越聪明，越不能替代底层策略的<b>闭环反应能力</b>；任务跨度与反应速度是两个必须同时扩展的维度。</div></div>
+
+  <h3>公理二：世界不会因为你观察得更勤而变慢 ⇒ 扩 Reactivity 必须同步提 Observation Rate</h3>
+  <p>作者定义了两种人类操作反应：Visual Reactivity（对新信息做出反应的速度）约 180–250 ms，Online Motor Correction（动作已开始后实时改轨迹的速度）约 110–150 ms。相比之下，π0.7 等 VLA 反应时间 250–400 ms，GR00T / DreamZero 等 WAM 接近 500 ms，VLM Robot Agent 写并执行代码要数十秒。视觉反应勉强接近人类，在线运动修正差得远——而现实世界大量设计（抓取滑动、易碎物、双手交接）正是围绕这 110–150 ms 建立的。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">反应时间的上限由<b>「观察频率 + 生成新动作的速度」</b>决定，与模型智力不直接挂钩；奥运短跑选手反射最快，但不是最会推理的人。</div></div>
+
+  <h3>公理三：顺序式 LLM 即使提速三倍也补不上动作频率</h3>
+  <p>作者给了极其宽松的假设：LLM 直接吐 FP32 关节与夹爪数值、免 CoT、免转换开销，按 OpenAI 最快 API 205 Tokens/s、每 Action 56 Tokens 算，动作率只有 3.66 Actions/s，平均 Reactivity 约 410 ms；要追上 π0.7 的 50 Actions/s，需要 2800 Tokens/s，且还没算 CoT 与额外开销，实际要数倍于此。而 Ultrafast API 价格是标准速率的 6 倍——机器人要商业可行，成本必须低于人力，这条账算不过来。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">把「超智能 Reasoner 直接当控制器」在物理与经济上都不成立；<b>高反应频率必须靠专用架构和 token 压缩，而不是靠堆推理吞吐</b>。</div></div>
+
+  <h3>公理四：循环越短，每一步动作越小、相关性越强 ⇒ 历史条件比模型宽度更重要</h3>
+  <p>当 Micro-turn 缩到 167–200 ms，动作块变成几厘米内的小修正，上下文里得同时保留「之前看过的画面」和「自己刚下过的指令」，否则模型既不知道当前动作的局部意图，也算不出还有多少距离没走完。作者据此判断：交错排列的 Sensing / Acting Token 单一流，或 GDN 式循环矩阵，比 Mixture of Transformers 更自然；后者往往要额外设计记忆机制（如 PI 的 MEM）。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">缩短循环的副产品是<b>动作高度可压缩</b>：Reflex 的 120 个腕部坐标用 DCT 最低两频、12 个系数就能捕获 96.6% 的方差，所以不必跑完整 Flow Matching 专家，单次流步或离散 Token 更划算。</div></div>
+
+  <h3>公理五：在循环内部做推理会打断循环 ⇒ 推理必须异步委托</h3>
+  <p>Reasoning 一插进 Perception-Action Loop，197 ms 的预算就被 78.8 ms 的推理吃掉一大块，而且 Ora 即使推理只是间歇发生，也必须在每个控制步都为它预留时间——推理仍在 Critical Path 上。作者的架构结论是把 Reasoning Fork 出去或交给后台模型，完成后再插入 Context 条件化动作生成；模型自己要学会判断「什么时候需要推理」。</p>
+  <div class="step"><div class="t">推论 5</div><div class="d">理想架构 = <b>快交错流（Sensing + Discrete Action Tokens）+ 共享记忆 + 异步 Reasoning Fork</b>；这也解释了为什么提升 Reactivity 的两大杠杆是 Delegated Reasoning 与 Visual Efficiency。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：从理论架构到机制可解释性实测</h2>
+
+  <h3>1. Ora 如何在 167 ms 内做到执行完全重叠</h3>
+  <ul>
+    <li><b>两类 Micro-turn</b>：Action Micro-turn = 3 张图 + 本体状态 → 5 个 Action Token；Reasoning Micro-turn = 3 张图 + 本体状态 → 推理与计划。动作生成中位延迟 58.6 ms、推理 78.8 ms，合计 137.4 ms，留 29.6 ms 余量。靠高度紧凑的 Action Tokenization、DFlash2 投机解码与 B200 Batch Size 1 实现。</li>
+    <li><b>两级记忆</b>：Qwen3.5-9B 的 24 层 Gated DeltaNet 把两类 Micro-turn 都压进固定大小循环矩阵；8 层全注意力只保留 Reasoning 的 KV Cache，把 Action Micro-turn 的 KV 驱逐掉。直觉是「几分钟前那次推理要记得清楚，而历史动作的结果已写在画面里」。</li>
+  </ul>
+
+  <h3>2. 机制可解释性：这些模型内部到底在算什么</h3>
+  <table>
+    <tr><th>实验</th><th>结果</th><th>说明了什么</th></tr>
+    <tr><td>Reflex Action Space PCA / DCT</td><td>前 4 个主成分解释 91.2% 腕部位置方差（跨观察 80.5%）；DCT 最低 2 频、12 系数解释 96.6%</td><td>看似 400 个标量的动作块，底层是极低维的平滑运动，Action Tokenizer 有巨大压缩空间</td></tr>
+    <tr><td>Ora KV 驱逐后的记忆恢复</td><td>正常轨迹 99.94% 精确恢复 5 个 Token；<b>强行注入 5 个随机 Token（4096 选 1）后仍以 99.61% 恢复</b></td><td>GDN 循环矩阵真的记住了动作本身，不只是从画面反推</td></tr>
+    <tr><td>Ora 的「剩余位移」减法</td><td>Layer 9 GDN 混合后两个位置的影响方向几乎相反；历史位置 +1 mm → 下条轨迹右移 0.184 mm，当前位置 +1 mm → 左移 0.188 mm，同时移动几乎抵消</td><td>找到了两个负责计算「手腕已经走了多远」的注意力头，这正是闭环修正所需的核心量</td></tr>
+    <tr><td>Ora 动作历史的可迁移性</td><td>只交换两个副本的 Memory Update，就能恢复下一次腕部轨迹差异的 95%（仿真）/ 98%（真机录制）</td><td>循环状态确实承载了「我刚要求机器人做什么」</td></tr>
+    <tr><td>静止角落 Patch 的 81% 注意力</td><td>AB / BA / AA / BB 四种视频序列表明它编码了两只手腕的 3D 位移；倒放对首个 Action Token 概率的影响是切静态视频的 39 倍；仅变化 Patch 做选择性擦除可复现 95% 效果，未变化 Patch 仅 32%</td><td>像素完全不变的 Patch 也不是免费冗余，但存在明显可裁剪空间</td></tr>
+    <tr><td>Reflex 当前 Token  carriers 历史</td><td>只交换最近两个相同 Wrist Position Token 的 Attention Values，预测差异的 98% 仍被保留，涉及 4 个头</td><td>历史本体感觉信息已被压进当前 Token，全注意力对历史本体感觉可能过度</td></tr>
+    <tr><td>记忆到底在哪</td><td>第 3 次决策时历史影响的 96.6% 来自 Action Tokens，再后一次降到 2.2%（其余 97.8% 由中间图像解释，纯图像即占 99.7%）；第 3–4 次决策时 97–98% 的净影响通过「刚生成的那个 Action」传递；仅知目标终点可解释 66.8% 的轨迹变化</td><td>记忆分三处：循环状态、物理世界本身（看结果就知道做过什么）、后续动作链；世界本身在免费帮模型记账</td></tr>
+  </table>
+
+  <h3>3. 作者给出的未来方向</h3>
+  <ol>
+    <li><b>把 Action Tokenizer / Decoder 当一等公民</b>：让模型靠通用智能 + 灵活 Action Tokenization 自行按本体选动作表示（End-effector Delta 与 Joint Target、二指夹爪与灵巧手混合 padding 到同一维度）。</li>
+    <li><b>两层记忆分工</b>：Full Attention 保留细粒度信息供复杂推理，Recurrent State 保存模糊概要，由模型自己学什么存哪里。</li>
+    <li><b>视觉效率是下一个主战场</b>：Micro-turn 越短、相邻帧越像，可借鉴 Codec 思路大幅削减 Vision Tokens，逼近 Streaming Video。</li>
+    <li><b>推理彻底移出关键路径</b>：Forking Model（作者更倾向）或 Background Model。</li>
+  </ol>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：顺序式吞吐天花板、167 ms 窗口预算与剩余位移减法</h2>
+  <p class="src">式 1 为原文对 OpenAI API 顺序式 Action Rate 与 Reactivity 的推算；式 2 按原文 Ora 时序（58.6 ms 动作 + 78.8 ms 推理、167 ms 窗口、29.6 ms 余量）整理；式 3 为按原文 Layer 9 减法与 ±1 mm 探针实验整理的形式化表达，非原文照抄。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 顺序式 LLM 当控制器的吞吐与反应时延（原文推算）</div>
+    <div>\[ r_{act}=\frac{205}{56}\approx 3.66\ \text{Actions/s},\qquad T_{act}=\frac{56}{205}\approx 273\ \text{ms} \] \[ T_{react}\approx T_{act}+\frac{T_{act}}{2}\approx 410\ \text{ms},\qquad r_{req}=50\times 56=2800\ \text{Tokens/s} \]</div>
+    <div class="exp">说人话：最快 API 每秒只吐 205 个 Token，一个动作要 56 个 Token，所以一秒最多出 3.66 个动作；环境变化平均发生在两次观察之间的中点，再等 273 ms 生成新动作，平均反应就慢到 410 ms。想达到 π0.7 的 50 Actions/s，得把吞吐拉到 2800 Tokens/s——还不含 CoT 与工程开销，且 6 倍价格的 Ultrafast API 已让商业账算不平。这就是「不能直接拿超智能 Reasoner 当控制器」的定量依据。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 全双工 Micro-turn 的窗口预算（按原文 Ora 时序整理）</div>
+    <div>\[ T_{micro}=167\ \text{ms},\qquad T_{gen}=58.6\ \text{ms},\quad T_{reason}=78.8\ \text{ms} \] \[ T_{slack}=T_{micro}-T_{gen}-T_{reason}=29.6\ \text{ms}>0\ \Longrightarrow\ \text{Execution Overlap 成立} \]</div>
+    <div class="exp">说人话：Ora 每一个 167 ms 控制窗口里，最坏情况下既要完成一次推理（78.8 ms）又要生成下 5 个动作 Token（58.6 ms），加起来 137.4 ms，还剩 29.6 ms 缓冲，所以当前动作可以不间断地执行，同时把下一步算出来。注意关键代价：哪怕推理是间歇发生的，这 78.8 ms 也得每步预留，推理仍在关键路径上——这正是作者主张把推理 Fork 出去的原因。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 闭环修正里的「已走位移」减法（按原文机制探针实验整理，非原文照抄）</div>
+    <div>\[ \hat{d}_t=p^{curr}_t-p^{earlier}_t,\qquad \Delta a_{next}\approx \frac{\partial a_{next}}{\partial p^{earlier}}\,\delta p+\frac{\partial a_{next}}{\partial p^{curr}}\,\delta p\approx(-0.188+0.184)\,\text{mm}\approx 0 \] \[ e_t=a_{target}-\hat{d}_t\quad(\text{剩余待走量，保留在 GDN 循环状态中}) \]</div>
+    <div class="exp">说人话：机器人要接着走多远，得先算「刚才要求走的目标量」减去「当前画面显示已经走了多少」。作者在 Ora 的 Layer 9 找到了干这件事的两个头：把历史手腕位置往右挪 1 mm，下条轨迹请求右移 0.184 mm；把当前手腕位置往右挪 1 mm，下条轨迹请求左移 0.188 mm；两者一起挪则几乎抵消——说明模型做的正是 p_curr − p_earlier 这类差分，而且这个「还差几厘米」的信息在动作 KV 被驱逐后仍由循环矩阵保存。这也解释了为什么纯靠当前画面不够：当前位置告诉你「在哪」，差分才告诉你「还在往哪补」。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：把「为什么需要全双工」推到可计算，机制实验是最大亮点</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>把「反应速度」从体验词变成架构约束</b>：用 205 Tokens/s 与 56 Tokens/Action 算出 410 ms 与 2800 Tokens/s，再对照人类 110–150 ms 在线修正，结论不是「等模型更快」，而是必须换交错流架构。第二，<b>机制可解释性做得扎实且有反直觉发现</b>：给 Ora 塞 5 个完全随机的 Action Token、KV 驱逐后仍以 99.61% 从循环矩阵恢复；静止角落 Patch 拿到 81% 注意力并非纯 Attention Sink 而是编码了 3D 腕部位移；Reflex 无需被要求就把历史本体感觉压进了当前 Token。这些是对「模型到底记了什么」的真实验证，不是架构猜想。第三，<b>「世界本身在免费记账」这条洞察很实用</b>：第 3 次决策后历史影响 96.6% 在 Action Tokens，再往后 97.8% 由中间图像解释——做全双工不必把所有历史都塞进上下文，视觉结果本身已经把动作結果写出来了。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>个人技术博客、无同行评审、无第三方复现。</b>机制分析集中在 Reflex（278M 玩具模型、4 秒上下文、未做机器人后训练）与 Ora 的仿真轨迹和录制真机数据；文中也说明 GPT-Astra 对研究提供了大量帮助，实验代码虽开源但结论口径由作者主导。</li>
+    <li><b>很多关键结论是作者直觉与预测，不是实验证明。</b>「两层记忆是当前合理设计」「Codec 式视觉压缩」「Action Tokenizer 可统一夹爪与灵巧手」都写成展望，未给出跨本体实测。</li>
+    <li><b>基准数字依赖比较极宽松的假设与特定硬件。</b>410 ms 的推算假设免 CoT、免转换开销、直接用最快 API；Ora 的 58.6 / 78.8 ms 依赖 NVIDIA B200、Batch Size 1 与 DFlash2 投机解码，换普通 GPU 就未必成立。</li>
+    <li><b>「全双工」的严格定义被作者自己松弛了。</b>单条交错序列本质仍是半双工，只是循环短；流派命名混用会让读者高估已有系统的并行能力。</li>
+    <li><b>与 12-28 已推送的《Full-Duplex 全双工是下一个 ReAct吗？》主题相邻但工作不同</b>：那篇讲语音/多模态交互范式与 Harness 生态，这篇专论机器人动作层的 Reactivity 与机制可解释性，引用时勿混为一谈。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做 VLA 或 WAM：先量自己的 Visual Reactivity 与 Online Motor Correction 两个时延，而不是只看成功率；若在线修正超过 150 ms，先缩短 Micro-turn 并压缩动作表示（DCT / 离散 Token），再谈扩模型。如果你在做全双工系统：把 Reasoning 从控制窗口的关键路径上拿掉，并认真设计「循环状态 + 视觉世界」两级记忆，而不是无脑加长上下文。注意本文是个人分析，数字要在自己的硬件与本体上重测。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《从 Reflex 到 Ora：全双工动作模型的架构、机制与未来》· 公众号 human five · 2026-12-29 · 个人技术博客，式 3 为按原文实验形式化整理</footer>
+</div>
+</body>
+</html>
