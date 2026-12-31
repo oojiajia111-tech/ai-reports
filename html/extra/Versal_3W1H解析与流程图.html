@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Versal 3W1H 解析与流程图（浅色版）</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+  mermaid.initialize({
+    startOnLoad:true,
+    theme:"base",
+    themeVariables:{
+      primaryColor:"#eef4ff",
+      primaryBorderColor:"#3b6fd4",
+      primaryTextColor:"#0f1b2d",
+      lineColor:"#3b6fd4",
+      fontSize:"15px",
+      fontFamily:"Microsoft YaHei, sans-serif"
+    },
+    flow:{curve:"basis"}
+  });
+});
+</script>
+<style>
+  :root{--bg:#f5f7fa;--card:#ffffff;--line:#d5dbe3;--txt:#1a2230;--sub:#5a6472;--acc:#1f5fd6;--acc2:#0f8a6a;--warn:#b8860b;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.75;}
+  .wrap{max-width:1100px;margin:0 auto;padding:36px 24px 90px;}
+  .tag{color:var(--acc);font-weight:700;letter-spacing:1px;font-size:13px;}
+  h1{font-size:30px;margin:6px 0 6px;color:#0f1b2d;}
+  .lead{color:var(--sub);margin:8px 0 32px;font-size:15px;}
+  h2{font-size:22px;margin:46px 0 14px;padding-left:12px;border-left:4px solid var(--acc);color:#0f1b2d;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin:18px 0;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .card h3{margin:0 0 12px;font-size:18px;color:var(--acc);}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;}
+  th,td{border:1px solid var(--line);padding:10px 13px;text-align:left;vertical-align:top;}
+  th{background:#eef4ff;color:var(--acc);font-weight:600;}
+  tr:nth-child(even) td{background:#fafbfc;}
+  td code,p code,li code{background:#eef1f5;color:#b3257a;padding:1px 6px;border-radius:5px;font-size:13.5px;}
+  ul{margin:8px 0;padding-left:24px;} li{margin:7px 0;}
+  .diagram{background:#ffffff;border:1px solid var(--line);border-radius:14px;padding:24px;margin:18px 0;overflow-x:auto;text-align:center;}
+  .note{color:var(--warn);font-size:14px;border-left:3px solid var(--warn);background:#fdf8ee;padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;}
+  .sys2{color:#0f8a6a;font-weight:600;}
+  .k{color:var(--acc2);font-weight:600;}
+  .dim{color:var(--sub);font-size:13.5px;}
+  .badge{display:inline-block;background:#eef4ff;color:var(--acc);border-radius:6px;padding:2px 10px;font-size:12.5px;font-weight:600;margin-right:6px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tag">EMBODIED · VLA · 3W1H · 浅色版</div>
+  <h1>Versal 全链路解析：从相机标定到双系统执行</h1>
+  <p class="lead">把「标定（CalibAll 式）→ 数据统一 → 模型处理 → 双系统执行（含 System 2 直接出动作路径）」完整串起来的 3W1H 拆解，附 5 张流程图。</p>
+
+  <!-- WHAT -->
+  <h2>① What · 它是什么</h2>
+  <div class="card">
+    <p><span class="k">Versal</span> 是潜界科技开源的<span class="k">跨本体通用具身基础模型（VLA）</span>，定位「通用动作接口 Universal Action Interface」：把上层 Agent 的细粒度语言指令实时翻译成高频、平滑的物理动作，同一份权重可零样本部署到训练时未见过的新机器人（YAM / 天机 / LimX / i7 Pro / Moz1 / Astribot S1 等）。</p>
+    <table>
+      <tr><th>版本</th><th>骨干</th><th>规模 / 说明</th></tr>
+      <tr><td>Versal-4B / 9B</td><td>Qwen3.5-VL + AdaLN Flow-Matching Action Expert</td><td>9B≈9.5B，端到端视觉运动训练（定量主用 9B）</td></tr>
+      <tr><td>Versal-16B（16A7B）</td><td>UAM 双流架构（BAGEL 初始化的 VLM 专家 + 生成专家 + 动作专家）</td><td>视觉语言理解 + 世界模型 + 动作生成统一</td></tr>
+      <tr><td>预训练数据</td><td>纯公开数据集，清洗过滤后</td><td><span class="k">21,446 小时</span>，无私有后训练</td></tr>
+      <tr><td>动作接口</td><td>双相机固定坐标系 TCP</td><td><span class="k">38 维动作 / 20 维本体</span>，50 步 chunk，完全去掉关节通道</td></tr>
+    </table>
+  </div>
+
+  <!-- WHY -->
+  <h2>② Why · 为什么要这么设计</h2>
+  <div class="card">
+    <p>核心痛点：<span class="k">同一个「抓取」动作，在不同数据集 / 机器人里数字完全不同</span>——关节角、法兰 vs 指尖、base 系 vs 局部系、旋转正方向、控制频率都不一样，直接混训"数据越多反而越差"。</p>
+    <ul>
+      <li><span class="k">动作语义不一致</span> → 用相机外参把所有动作变换到<span class="k">相机坐标系</span>，几何语义天然对齐（CalibAll 核心主张）。</li>
+      <li><span class="k">大多数老数据集没标外参</span> → 用免训练、机器人无关的离线标定管线（CalibAll / Versal Stage 2）自动补外参。</li>
+      <li><span class="k">换相机安装位 / 换本体要能迁移</span> → 把内参、腕部外参、TCP 相对位姿作为<span class="k">显式几何条件</span>喂模型，而非让模型从像素里隐式猜。</li>
+      <li><span class="k">高频执行 + 精细纠偏 + 长程推理不可兼得</span> → 异步双系统：Versal 高频出 chunk，Astra（上层 VLM Agent）低频监控 + Fixed-TCP 兜底，必要时<span class="sys2">Astra 直接接管出动作</span>。</li>
+    </ul>
+  </div>
+
+  <!-- WHO / WHERE -->
+  <h2>③ Who / Where · 谁做、用在哪、适用谁</h2>
+  <div class="card">
+    <table>
+      <tr><th>维度</th><th>内容</th></tr>
+      <tr><td>提出方</td><td>潜界科技 LatentVerse；标定思路源自复旦可信具身智能研究院 + 阿里通义千问 CalibAll（《Unify Robot Actions in Camera Frame》）</td></tr>
+      <tr><td>标定输入</td><td>RGB 视频 + 每帧关节角 + <span class="k">机械臂 URDF/mesh（不是物体的）</span> + 相机内参</td></tr>
+      <tr><td>适用本体</td><td>单/双臂均可；Franka / UR5e / xArm7 / ALOHA 等（CalibAll 覆盖）；Versal 已部署 YAM、天机、LimX 等</td></tr>
+      <tr><td>场景</td><td>真实机器人 + 仿真（VersalScope 评测基准）；标定是「离线、可跑真实数据集」，<span class="k">不限于仿真</span></td></tr>
+    </table>
+  </div>
+
+  <!-- HOW -->
+  <h2>④ How · 怎么做（四段式全链路）</h2>
+
+  <div class="card">
+    <h3>阶段 A · 相机标定（CalibAll / Versal Stage 2，离线、免训练）</h3>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  A["输入: RGB视频 + 关节角 q + 机械臂URDF + 内参K"] --> B["预处理: 片段选择(夹爪全程可见) / 内参估计 / 双臂先标一臂"]
+  B --> C["粗: Temporal PnP<br/>FK算末端3D轨迹 + CoTracker点跟踪2D轨迹 → 初始外参 T̃_c←b"]
+  C --> D{"初始化是否稳定?"}
+  D -->|"无粗初始化会AUC=0"| C
+  D --> E["精: 可微渲染<br/>SAM真实mask vs URDF渲染mask → 梯度下降精修 T_c←b"]
+  E --> F["TCP标准化: T_c←tcp = T_c←b·T_b←flange·T_flange←tcp·S_tcp"]
+  F --> G["输出: 外参YAML + 相机系统一TCP动作 + mask/bbox/轨迹"]
+      </pre>
+    </div>
+    <p class="note">URDF 只用于「FK 算轨迹 + 可微渲染 mask」，标的是<span class="k">相机相对机械臂的外参</span>；输出把动作统一到相机系，供跨本体预训练。</p>
+  </div>
+
+  <div class="card">
+    <h3>阶段 B · 数据管线（Versal 四阶段）</h3>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart LR
+  S1["阶段1 清洗+同步<br/>过滤坏帧/时间对齐/lag=1/刚性运动学对齐"] --> S2["阶段2 双相机标定<br/>CalibAll式外参 + TCP偏移确认 + 右手系统一"]
+  S2 --> S3["阶段3 原子切分+多粒度语言标注<br/>10%语言掩码供CFG"]
+  S3 --> S4["阶段4 速度对齐+质量条件<br/>重采样纯刚性/剔除采集习惯"]
+  S4 --> OUT["统一语料: 相机系TCP动作 + 几何条件 + 原子指令"]
+      </pre>
+    </div>
+    <table>
+      <tr><th>统一了三件事</th><th>做法</th></tr>
+      <tr><td>视觉与空间几何</td><td>引入主相机 + 腕部相机标定信息</td></tr>
+      <tr><td>跨本体动作表征</td><td>去掉关节通道，末端动作在双相机系下表示 TCP</td></tr>
+      <tr><td>语言-动作对应</td><td>粗细混合原子标注（目标 / 抓取部位 / 方向 / 顺序 / 方式）</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>阶段 C · 模型处理（System 1 = Versal）</h3>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  IN["输入序列"] --> I1["三路当前RGB: 头部主视角 + 左右腕部(可占位)"]
+  IN --> I2["子任务起始帧历史图像 vit_0 (锚定进度)"]
+  IN --> I3["原子语言指令 (10% mask → CFG)"]
+  IN --> I4["显式相机几何token: 头部内参4D + 腕部外参9D(3平移+6D旋转) + 腕部内参4D"]
+  IN --> I5["20D本体: 主相机系TCP(xyz+rot6d+gripper)×双臂"]
+  I1 --> BB["Qwen3.5-VL / UAM 主干<br/>图像patch + 语言 + 几何 + 本体 融合为context"]
+  I2 --> BB
+  I3 --> BB
+  I4 --> BB
+  I5 --> BB
+  BB --> AE["AdaLN Flow-Matching Action Expert<br/>hidden=1024, intermediate=4096"]
+  AE --> DEN["10步Euler去噪 + CFG(scale=4)<br/>Beta(1.5,1)时间步采样"]
+  DEN --> ACT["输出: 50步 × 38维 双相机固定系TCP动作chunk"]
+      </pre>
+    </div>
+    <p><span class="k">外参怎么用</span>：以「归一化低维向量 token」形式，与图像 / 语言 / proprio 一起作为<span class="k">显式条件</span>输入（不做统计归一化），主要经 AdaLN / flow 条件作用到 action expert——<span class="dim">而非把 4×4 矩阵塞进 cross-attention 的 KV</span>。同时也已离线"烘焙"进动作标签，定义统一动作空间。</p>
+    <table>
+      <tr><th>38 维布局（单步，×50 步）</th><th>维度</th><th>坐标系</th></tr>
+      <tr><td>腕部分支：右/左 Δxyz(3)+rot6d(6)+夹爪(1)</td><td>0–19</td><td>冻结在 chunk 起始帧的腕相机系</td></tr>
+      <tr><td>主相机分支：右/左 Δxyz(3)+rot6d(6)</td><td>20–37</td><td>冻结在 chunk 起始帧的主相机系</td></tr>
+    </table>
+    <p class="dim">旋转均为 rot6d（6 维，非欧拉 3 维）；Δxyz 单位米；单臂时左半置 0。38 = 2 臂 × [腕部 10 + 主相机 9]。</p>
+  </div>
+
+  <div class="card">
+    <h3>阶段 D · 双系统执行（含 System 2 直接出动作路径 · 重点补全）</h3>
+    <p>官方博客明确对比了两种用法，YAM 真机四阶段桌面整理任务<span class="k">两种都完成了</span>：</p>
+    <table>
+      <tr><th>路径</th><th>谁出动作</th><th>Astra 角色</th><th>输出形态 / 坐标系</th></tr>
+      <tr><td><span class="badge">路径①</span> Astra 直接控制</td><td><span class="sys2">Astra 独立出全部动作</span></td><td>看三路 RGB + 语言，直接合成末端路点序列，<span class="k">不启动 Versal</span></td><td>一串 EEF 路点 → IK → 关节；精细 / OOD 步骤用 Fixed-TCP 14-DoF world pose</td></tr>
+      <tr><td><span class="badge">路径②</span> 异步双系统（默认）</td><td>Versal 出高频 chunk，Astra 低频编排 + 兜底</td><td>监控进度、换指令、必要时 Fixed-TCP 接管纠偏</td><td>Versal：相机系 50×38 chunk；接管：Fixed-TCP 14-DoF world pose</td></tr>
+    </table>
+    <div class="diagram">
+      <pre class="mermaid">
+flowchart TD
+  START["回合开始: Astra 看三路RGB + calibrated TCP遥测 + 任务描述"] --> INIT{"初始化判断"}
+  INIT -->|"精细 / 分布外步骤"| DIR["<b>路径① Astra 直接控制</b><br/>跳过 Versal, 直接 Fixed-TCP 出动作"]
+  INIT -->|"常规步骤"| ASYNC["<b>路径② 异步双系统</b><br/>用原子指令启动 Versal"]
+  ASYNC --> V["Versal 主线程高频出 50×38 chunk"]
+  V --> MON["Astra 后台监控画面 + TCP位移"]
+  MON --> DEC{"块边界决策"}
+  DEC -->|continue| V
+  DEC -->|"换指令(re-prompt)"| V
+  DEC -->|"停滞/漂移/亚厘米对齐"| TCP
+  DEC -->|terminate| DONE["完成确认 → 安全保持"]
+  DIR --> TCP["Fixed-TCP 精度接口<br/>14-DoF world(x,y,z)+start-relative旋转<br/>从当前live pose zero-jump接管"]
+  DIR --> GUARD
+  TCP --> GUARD["workspace/桌floor/速度/防撞 guard<br/>平移≤5cm 旋转≤0.35rad"]
+  GUARD --> IK["世界系→逆外参(如需)→扣TCP偏移→IK→关节"]
+  IK --> ROBOT["真机执行"]
+  V --> DEC2["解码(默认主相机分支)→逆主相机外参T_c←b⁻¹→扣δ_tcp→IK"]
+  DEC2 --> ROBOT
+  ROBOT -->|"恢复轨迹回流 → 自动化DAgger"| SELF["持续自我改进: 干预示范→后训练→扩大Versal独立覆盖"]
+  SELF --> START
+      </pre>
+    </div>
+    <div class="note"><span class="sys2">System 2 直接出动作</span>不是 bug 也不是偶然：官方把它写成初始化阶段的正规选项（"对精细、分布外步骤直接进入精密控制"），并对比验证了"Astra 直接控制"能独立完成整 task。区别只在——Astra 出的是<b>低频、绝对位姿、带安全壳</b>的末端目标；Versal 出的是<b>高频、相机系增量、成段 chunk</b>。两者共用同一套标定：Astra 在图像/相机系里"看见"目标，靠外参 + TCP 偏移 + workspace 标定映射成 world (x,y,z) 再 IK，<b>外参一点没浪费</b>。</div>
+  </div>
+
+  <h2>一图总览</h2>
+  <div class="diagram">
+    <pre class="mermaid">
+flowchart LR
+  RAW["真实数据集<br/>RGB+关节角+URDF"] --> CAL["CalibAll标定<br/>粗PnP+精渲染"]
+  CAL --> EX["外参 T_c←b + TCP偏移"]
+  EX --> UNI["动作统一到相机系<br/>38维TCP"]
+  UNI --> TRAIN["Versal预训练<br/>Qwen3.5-VL + Flow Action Expert"]
+  TRAIN --> S1["System1: 相机系50×38 chunk"]
+  EX --> TOK["显式几何token"]
+  TOK --> S1
+  S1 --> DEP["逆外参+扣TCP偏移+IK"]
+  AGENT["System2 Astra"] -->|"路径① 直接控制/Fixed-TCP"| DEP
+  AGENT -->|"路径② 语言指令"| S1
+  DEP --> ROBOT["真机执行"]
+  ROBOT -->|"恢复轨迹回流DAgger"| AGENT
+    </pre>
+  </div>
+
+  <h2>关键结论速查</h2>
+  <div class="card">
+    <table>
+      <tr><th>议题</th><th>结论（已按官方原文核对）</th></tr>
+      <tr><td>URDF 是谁的</td><td>机械臂的，不是物体的；标定离线、可用于真实数据集，不限于仿真</td></tr>
+      <tr><td>38 维怎么来</td><td>2 臂 × [腕部 (Δxyz3+rot6d6+夹爪1)=10 + 主相机 (Δxyz3+rot6d6)=9] = 38；旋转是 rot6d 不是欧拉 3 维</td></tr>
+      <tr><td>外参用在哪</td><td>①离线烘焙进 label 定义动作空间；②训练+推理作为显式几何 token 进 action expert（AdaLN/flow 条件），免疫"token 被稀释"</td></tr>
+      <tr><td>动作坐标系</td><td>冻结在 chunk 起始帧的相机系（主/腕二选一），非基系非关节；落地要逆外参 + 扣 TCP 偏移 + IK</td></tr>
+      <tr><td>System 2 能否独立出动作</td><td>能。Astra 直接控制路径独立出末端路点 / Fixed-TCP 14-DoF world pose，跳过 Versal；官方已对比验证可独立完成整 task</td></tr>
+      <tr><td>Fixed-TCP 是否浪费外参</td><td>不浪费。Astra 在相机/图像系里看见目标，靠同一套外参 + TCP + workspace 标定映射成 world (x,y,z)；外参是"看见→执行"的唯一桥</td></tr>
+    </table>
+  </div>
+
+  <p class="dim" style="margin-top:40px">说明：标定、38/20 维契约、双分支相机坐标系、Fixed-TCP 14-DoF world pose、Astra 直接控制 vs 异步双系统两条路径，均为技术报告 / 官方博客 / model card 明文内容；"几何 token 具体拼接到主干还是经 AdaLN 进 action expert"等技术报告未逐行披露处，按公开原文（explicit camera geometry tokens + AdaLN action expert）与工程一致性绘制。</p>
+</div>
+</body>
+</html>
