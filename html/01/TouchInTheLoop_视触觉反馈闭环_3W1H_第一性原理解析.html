@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从多样化接触数据到触觉反馈闭环，北航、NUS联合推出具身视触觉学习新范式 Touch in the Loop</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>从多样化接触数据到触觉反馈闭环，北航、NUS联合推出具身视触觉学习新范式 Touch in the Loop<span class="sub">只录「一次插进去」的成功示范，机器人永远学不会卡住后怎么调整 · TouchAtlas 用 32,081 条轨迹把受阻、滑移、恢复和失败都留下来 · TouchCompass 让实时触觉同时修正当前动作、更新下一段动作的预测 · 8 项真机平均 73.75 分，领先最强基线 23 分</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-30</div>
+    <div><b>关键词</b> TouchAtlas · TouchCompass · 接触多样性 · 视触觉世界动作模型 WAM · CRAC 快速纠偏 · SIM 流式交互调制 · 恢复轨迹 · 齿轮装配</div>
+    <div><b>说明</b> 论文《Touch in the Loop: Hierarchical Visuo-Tactile World Action Models for Contact-Rich Manipulation》（arXiv 2612.13532，北航、NUS、它石智航、复旦、中科院自动化所）；第 4 节三式为按原文双闭环流程整理的形式化表达，非原文照抄</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>装配、插接、擦拭这类活儿，成败藏在摄像头几乎看不见的毫米级接触变化里。只收集一路顺畅的成功轨迹，等于把「卡住了怎么办」这段最值钱的经验全删掉；只把触觉拿来当执行时的在线纠偏，下一段动作仍按旧接触状态生成，刚修好的偏差马上又被抵消。Touch in the Loop 两头一起补：数据端用 32,081 条覆盖受阻与恢复的轨迹把接触多样性保住，模型端让实时触觉和修正量一起回流到正在生成的下一段预测里，使一次调整真正延续下去。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一份「不删失败」的视触觉数据集，加一个双层闭环的动作模型</h2>
+  <p>这篇解读对应论文《Touch in the Loop: Hierarchical Visuo-Tactile World Action Models for Contact-Rich Manipulation》（arXiv 2612.13532），给出两件配套产物：数据集 <b>TouchAtlas</b> 与模型 <b>TouchCompass</b>。前者解决「数据里有没有接触变化」，后者解决「模型用不用得上这些变化」。</p>
+  <table>
+    <tr><th>产物</th><th>原文设定</th><th>解决的痛点</th></tr>
+    <tr><td>TouchAtlas</td><td><b>32,081</b> 条多模态轨迹，覆盖 <b>105</b> 项任务、<b>26</b> 类接触行为；对齐语言指令、视觉、双指触觉与动作，并带接触精细标注</td><td>同一任务下不同抓握与受阻策略、跨任务共享接触行为、以及成功/恢复/部分成功/失败四类结果都能被学到</td></tr>
+    <tr><td>TouchCompass</td><td>慢速视触觉世界动作模型 WAM + 快速接触反应式修正 CRAC + 中速流式交互调制 SIM，三个时间尺度协同</td><td>执行中测到的触觉与纠偏量能进入正在去噪的下一段动作预测，不再「修完就忘」</td></tr>
+    <tr><td>真机验证</td><td>xArm 7 平台，配双指触觉、腕部相机与外部相机，8 项接触密集任务</td><td>平均得分 <b>73.75</b>，最强基线 N₀-TWAM 为 50.75，领先约 <b>23 分</b></td></tr>
+  </table>
+  <p>TouchAtlas 中约五分之一轨迹属于「恢复」——先卡住、再靠触觉变化调整、最终完成。这部分在常见 demonstrations 里通常被当作坏数据丢掉，却是这篇文章最核心的原料。</p>
+  <div class="step"><div class="t">一句话概括</div><div class="d">把「接触过程」而不是「任务成功」当成一等公民来采集和建模，让机器人既见过卡住，也记得住自己是怎么脱困的。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：四条推理，从「视觉看不见」推到「反馈必须进预测」</h2>
+
+  <h3>公理一：接触密集操作的关键状态量在力与形变里，视觉观测对它是欠定的</h3>
+  <p>齿轮看着已经对准轴，只要差一个极小倾角，下压时就会卡在一侧；此时摄像头画面几乎没变，夹爪两指受力却已经变了。也就是说，从图像到「是否对齐、是否滑移」的映射根本不是单值函数，再大的视觉模型也补不出没被观测到的物理量。触觉不是锦上添花，而是把隐状态补成可观测量的必要传感通道。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">只要任务涉及插入、装配、擦拭、拧转，<b>视觉负责定位、触觉负责判定接触状态</b>，二者缺一不可。</div></div>
+
+  <h3>公理二：只留成功轨迹，等于系统性删掉「失败—纠偏」这一半状态空间</h3>
+  <p>同样插 USB，一次插入和沿边缘试探后插入都能成功，但后者包含了「阻力变大 → 判定滑移/受阻 → 改抓握或改方向」的完整因果链。如果数据集只保留顺畅成功样本，策略在测试时一旦偏离那条窄路径就没有任何恢复经验可调用，小偏差会一路滚成大失败。TouchAtlas 特意保留恢复、部分成功与失败轨迹，正是为了给状态空间补上这些「偏离后往回走」的样本。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">数据多样性的度量单位不是任务数，而是<b>同一任务下不同的接触轨迹类型</b>；恢复轨迹是纠偏能力的来源，不是噪声。</div></div>
+
+  <h3>公理三：跨任务共享的是接触行为，不是任务名</h3>
+  <p>擦花瓶和写毛笔字看起来毫无关系，但都要求移动中维持接触：前者顺曲面调姿态，后者靠提按改变接触面积。插 USB 和装齿轮几何约束不同，却都要在接触后判断是否对齐。按「接触行为」而非「任务标签」组织数据，同一个纠偏规律才能跨任务迁移——这也是 TouchAtlas 全 105 项任务预训练后，8 项标准任务里 7 项涨分、平均分从 73.75 升到 79.75 的原因。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">数采设计要按<b>「接触行为 × 约束条件」</b>做矩阵覆盖，而不是按任务名堆重复次数。</div></div>
+
+  <h3>公理四：执行时纠偏若不回写预测，下一段动作会把刚做的修正抵消掉</h3>
+  <p>动作是分块生成的：机器人一边执行当前块，一边生成下一块。若实时触觉只用于 CRAC 修正当前动作，而 WAM 仍按生成开始时的旧交互状态预测下一块，下一块的开环轨迹就会把刚刚的纠偏「拉回去」，表现为动作段切换时末端目标位置突然跳变。文中数据印证了这一点：开启 SIM 把更新后的交互状态送进后续去噪步骤，段间平均跳变从 <b>5.391 mm</b> 降到 <b>1.079 mm</b>，加加速度均方根 RMS jerk 降低 <b>86.5%</b>。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">闭环不能只做在控制器层，必须<b>把执行结果回写进预测器的条件状态</b>，让「我刚刚改过什么」成为下一段生成的输入。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：三个时间尺度的双层闭环</h2>
+  <ol>
+    <li><b>慢速层（WAM，视触觉世界动作模型）</b>：以语言指令和交互历史为条件，联合预测未来的视觉观测、双指触觉与动作；非对称注意力让预测触觉和动作时都能参考三种模态，且预测触觉与动作在时间上对齐，充当「预期触感」的参照。</li>
+    <li><b>快速层（CRAC，每 33 毫秒一次）</b>：拿预测触觉当基准，结合实时触觉和机器人状态算出动作修正量，每个控制步立刻套用，负责毫秒级的接触响应。</li>
+    <li><b>中速层（SIM，每 4 帧约 133 毫秒一次）</b>：汇总实测触觉、预测触觉、机器人状态与 CRAC 修正量，更新交互状态；此时下一段动作还在逐步去噪，WAM 在后续去噪步通过交叉注意力读取最新状态，同步调整未来触觉与动作预测。</li>
+  </ol>
+  <h3>关键实验数字</h3>
+  <table>
+    <tr><th>实验</th><th>结果</th><th>对照</th><th>含义</th></tr>
+    <tr><td>8 项真机标准任务</td><td>TouchCompass <b>73.75</b></td><td>N₀-TWAM 50.75；再加 TouchAtlas 105 项任务预训练升到 <b>79.75</b></td><td>双层闭环贡献主要增益，接触多样性预训练再补约 6 分</td></tr>
+    <tr><td>反馈路径消融（4 项任务）</td><td>CRAC + SIM <b>70.50</b></td><td>仅 CRAC 41.75；仅 SIM 56.75；去噪时固定初始交互状态 37.25</td><td>两条路径都不可少，且必须在预测过程中持续刷新状态</td></tr>
+    <tr><td>接触扰动（齿轮装配 / 擦花瓶）</td><td>均领先最强基线 <b>30 分以上</b></td><td>齿轮转动底板、擦拭中途升降桌面</td><td>扰动改变接触关系时，SIM 让下一段动作继续对齐而非按原计划下插</td></tr>
+    <tr><td>恢复示范的作用</td><td>擦花瓶扰动 <b>35 → 58</b>；齿轮装配扰动 <b>45 → 50</b></td><td>在 SIM 训练中加入/不加入恢复轨迹</td><td>数据端的「保留恢复」与模型端的「状态回写」互相放大</td></tr>
+    <tr><td>预测质量与平顺度</td><td>段间跳变 5.391 → <b>1.079 mm</b>；RMS jerk −<b>86.5%</b>；预测触觉 MAE −<b>24.2%</b>，SSIM 0.819 → <b>0.891</b></td><td>保留 CRAC、关闭 SIM</td><td>状态刷新不仅提成功率，也让动作更连贯、触感预测更准</td></tr>
+  </table>
+  <p>注意一处数字方向：预训练后毛笔写字从 52 升到 65，但齿轮装配从 85 回落到 80——扩数据是整体收益，不是每项都涨。</p>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：把双层闭环写成可优化的数学形式</h2>
+  <p class="src">原文以系统架构与实验为主，未给出带编号的损失函数；以下三式是按原文 WAM / CRAC / SIM 流程整理的形式化表达，非原文照抄。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 慢速层：视触觉世界动作模型的联合预测（按原文流程整理）</div>
+    <div>\[ \big(\hat{I}_{t:t+H},\ \hat{T}_{t:t+H},\ \hat{A}_{t:t+H}\big)=f_{\mathrm{WAM}}\big(\ell,\ h_{t},\ T_{t},\ A_{t}\mid\theta\big) \] \[ h_{t}=\mathrm{Hist}\big(I_{0:t},\,T_{0:t},\,A_{0:t}\big) \]</div>
+    <div class="exp">说人话：给定语言指令 ell 和到当前时刻的视觉、触觉、动作历史，慢速层一次性把未来 H 步的画面、双指触感和动作块一起预测出来。关键不在于多预测了画面，而在于预测触感与预测动作在时间上一一对齐，于是「我本该摸到什么」成了后续判断有没有发生滑移、卡阻的基准尺。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 快速层：接触反应式动作修正（按原文流程整理）</div>
+    <div>\[ \Delta a_{t}=\Pi_{b}\Big(g_{\mathrm{CRAC}}\big(T_{t}^{\mathrm{real}},\ \hat{T}_{t},\ s_{t}\big)\Big),\qquad a_{t}^{\mathrm{exec}}=a_{t}^{\mathrm{base}}+\Delta a_{t} \] \[ b:\ |\Delta a_{t}|\le b \]</div>
+    <div class="exp">说人话：把实时摸到的触觉 T_real 和慢速层预期摸到的触感 T_hat 作差，再加上机器人自身状态，算出当前这一步要补多少动作修正量；修正量被限幅在安全范围 b 内再叠加到基础动作上。它每 33 毫秒更新一次，负责「手一滑就立刻收力/回退」这种快反应。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 中速层：交互状态回写与下一段动作再预测（按原文流程整理）</div>
+    <div>\[ c_{k}=\mathrm{SIM}\big(T_{t_{k}}^{\mathrm{real}},\ \hat{T}_{t_{k}},\ s_{t_{k}},\ \Delta a_{t_{k}},\ c_{k-1}\big),\qquad \hat{A}^{\mathrm{next}}=f_{\mathrm{WAM}}\big(\cdot\mid c_{k}\big) \] \[ t_{k}=t_{0}+4k\ \text{帧}\approx 133\,\mathrm{ms}\cdot k \]</div>
+    <div class="exp">说人话：每过约 133 毫秒，SIM 把「实际摸到什么、原本预期摸到什么、机器人什么姿态、刚刚补了多少修正」打包成新的交互状态 c_k，送回仍在去噪的下一段动作预测里。这一式是整个双层闭环的关键：快速层的调整不再只影响当下，而是变成慢速层下一次预测的条件，避免下一段动作把纠偏抵消掉。消融实验里固定 c 不变会让得分掉到 37.25，正说明这个回写不是摆设。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：把「恢复」变成数据资产，但闭环仍受触觉传感器与基准规模约束</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>数据观转向接触多样性</b>：用 105 项任务、26 类接触行为、四类执行结果（约五分之一是恢复）系统化覆盖「偏离后怎么回来」，比单纯堆成功示范更接近真机需求。第二，<b>执行与预测双层闭环的区分很清楚</b>：单独 CRAC 只有 41.75 分、单独 SIM 56.75 分、两者协同 70.50 分，把「在线纠偏」和「状态回写」拆开量化，给了后来者可复用的设计范式。第三，<b>闭环收益有连续性与预测质量的旁证</b>：段间跳变、RMS jerk、触觉预测 MAE/SSIM 同步改善，说明不是靠某个任务过拟合刷分。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>原文按系统架构与实验呈现，公式需自行形式化。</b>本文第 4 节三式是按流程整理的表达，非原文编号公式；严格的损失权重、注意力结构与实现细节须回论文与代码仓库核对。</li>
+    <li><b>硬件依赖明确。</b>方法依赖双指触觉传感器、腕部与外部相机以及 xArm 7 平台，触觉图像分辨率、采样率与耐用性会直接决定 CRAC/SIM 的可用边界；换到无触觉或不同触觉形态的本体上需重新采集与标定。</li>
+    <li><b>评测规模有限。</b>8 项真机任务、同一下游示范数据下的对比，主要消融在 4 项任务上；恢复轨迹的增益只在擦花瓶与齿轮装配两项扰动实验里单独报告，尚不足以证明跨机器人、跨长时程任务的普适性。</li>
+    <li><b>全量预训练并非单调提分。</b>使用 TouchAtlas 全部 105 项任务后平均分从 73.75 升到 79.75，但齿轮装配从 85 掉到 80，说明接触行为的跨任务迁移仍有负迁移风险。</li>
+    <li><b>来源为公众号解读。</b>具体数字与图表转述自原文，落地前应以 arXiv 2612.13532 原文及项目页、数据集与代码仓库为准。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做接触密集型操作的数据与策略：采集端先把「受阻—调整—恢复」和部分成功/失败轨迹留下，并给接触属性打标；模型端别只把触觉接进控制器，务必把实测触觉与修正量回写给正在生成下一段动作的模型。评测时加一组「接触中途扰动」和段间跳变/RMS jerk 指标，比只报成功率更能看出闭环是否真的在工作。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《从多样化接触数据到触觉反馈闭环，北航、NUS联合推出具身视触觉学习新范式 Touch in the Loop》· arXiv 2612.13532 · 2026-12-30 · 公众号 human five</footer>
+</div>
+</body>
+</html>

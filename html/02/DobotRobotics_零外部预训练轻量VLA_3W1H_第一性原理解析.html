@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜Dobot Robotics：零外部机器人预训练的轻量 VLA，用流匹配与门控触觉把人形全身操作做到 38.34%</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>Dobot Robotics：零外部机器人预训练的轻量 VLA，用流匹配与门控触觉把人形全身操作做到 38.34%<span class="sub">只用 Qwen3.5-4B 初始化 + 18.74 小时官方演示，外部机器人轨迹预训练 0 小时 · Main-40 官方 800 集 PS 38.34% / SR 23.25%、0 次跌倒，比 Xiaomi-Robotics-1 少约 5,336 倍预训练时长 · K=4 几何 medoid 选候选比单次采样高 8.39 个百分点 · 接触门控让零接触漂移严格等于 0.0</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-30 · arXiv 2612.47654</div>
+    <div><b>关键词</b> 轻量 VLA · OT-CFM 流匹配 · Action-Chunk DiT · Roll-JEPA · ProgressHead · 接触门控触觉 · 五指协同头 · K=4 medoid · SONIC 速率限制</div>
+    <div><b>一句话</b> 不靠十万小时外部真机预训练，靠「冻结外部轨迹 + 高效动作流匹配头 + 零推理开销的辅助正则」，把 4B 级轻量 VLA 做成可复现的人形全身操作基线。</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>人形 VLA 的主流路线是用十万小时级外部真机轨迹换泛化，这条路既贵又难被独立复现。Dobot Robotics 的赌注是：把外部机器人预训练砍到 0 小时，只从通用视觉语言模型 Qwen3.5-4B 初始化，再用 OT-CFM 流匹配动作块 DiT、训练期辅助正则与推理期几何 medoid 候选选择，把 18.74 小时官方演示的利用效率榨到极致。结果在 HumanoidDojo Main-40 官方 800 集上拿到 38.34% PS、23.25% SR 且零跌倒，同时把接触门控触觉的零接触漂移压到严格 0.0，证明「模型轻、数据省」也能站上第一梯队。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一套「零外部机器人预训练」的 50 Hz 人形全身 VLA</h2>
+  <p>论文《Dobot Robotics: Lean Vision-Language Flow Matching for Whole-Body Humanoid Loco-Manipulation》（arXiv 2612.47654v1，2026-12-30，Dobot）发布的是一份技术报告，连同 Apache-2.0 完整代码、checkpoint 校验和与 800 集评估收据一起开源。输入只用头部单目 RGB 与本体感知，不用腕部相机、深度、物体位姿或特权状态；输出 50 Hz 全身动作块。</p>
+  <table>
+    <tr><th>部件</th><th>原文设定</th><th>作用</th></tr>
+    <tr><td>轻量 VLM 主干</td><td>Qwen3.5-4B；视觉塔 ViT 不冻结（LR 倍率 0.15×），语言模型 LoRA r=32（0.35×）；文本先于图像的因果布局；融合第 16 层与最终层特征</td><td>保留通用视觉语言先验，不引入外部机器人轨迹</td></tr>
+    <tr><td>OT-CFM Action-Chunk DiT</td><td>14 层 FP32（Main-44：d=768、H=32；Wuji-8 五指：10 层、d=512）；总参 4.84B / 可训 629.9M</td><td>用最优输运条件流匹配生成动作块，推理用 8 步 Heun ODE</td></tr>
+    <tr><td>训练期辅助正则</td><td>Roll-JEPA（4×8 BPTT、双端动作锚点）+ ProgressHead（预测归一化 episode 进度）</td><td>零推理开销地给隐状态加物理与进度监督</td></tr>
+    <tr><td>接触门控触觉编码器</td><td>硬 RMS 压力死区 tau_c（默认 0.001，Wuji-8 为 0.0018），输出投影零初始化</td><td>低于阈值时触觉残差严格为 0.0，bit-exact 零接触漂移</td></tr>
+    <tr><td>五指协同头</td><td>WujiDex20SynergyHead，214.9K 参数，6 个解剖学 20-DoF 姿态原语</td><td>把 20 维手指自由度压到可学的协同子空间</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">把算力与数据预算全部押在「动作生成头 + 训练正则 + 推理筛选」上，而不是堆外部机器人预训练时长。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：四条推理，从「预训练垄断」推到「推理筛选」</h2>
+
+  <h3>公理一：外部真机预训练不是泛化的唯一来源，通用 VLM 先验可以顶一大半</h3>
+  <p>对标系统 Xiaomi-Robotics-1 用了 &gt;100,000 小时外部真机预训练，Main-40 拿到 44.00% PS / 30.80% SR；Dobot Robotics 用 0 小时外部真机、仅 18.74 小时官方演示（每任务 50 条）微调，Main-40 官方 800 集拿到 <b>38.34% PS / 23.25% SR</b>，PS 超过 Fast-WAM 38.10% 与 π0.5 36.00%，SR 超过 π0.5 21.50%。预训练小时数相差约 5,336 倍而性能同档，说明「高质量通用 VLM + 结构化动作头」可以显著降低数据门槛。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">当官方任务集本身覆盖面够宽时，<b>预训练规模的边际收益会被动作表示与训练目标的效率追上</b>。</div></div>
+
+  <h3>公理二：流匹配生成是随机的，单次采样天然低估策略能力</h3>
+  <p>动作块由流匹配模型采样生成，单次前向的随机性会让一次不佳的采样直接导致整段操作失败。论文用 K=4 几何 medoid 候选选择：采 K 条候选，挑与前 10 步 L1 距离总和最小的那条作为中心解；s48k 上 K=1 → K=4 的严格 PS 从 33.09% 升到 <b>41.49%</b>（+8.39 点），但 K=8 反而回落到 38.76%。这说明候选数不是越多越好， medoid 是在「筛掉离群样本」与「别把多峰合理动作抹平」之间取平衡。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">扩散/流匹配策略的评测与部署必须固定<b>采样与候选选择协议</b>，否则不同系统的 PS 数字不可比；K=4 是这套配置下的经验峰值。</div></div>
+
+  <h3>公理三：触觉一旦在无接触时输出残差，就会变成永久噪声源</h3>
+  <p>触觉编码器在没接触时也吐特征，等于给策略持续喂与物理无关的扰动。Dobot 用硬 RMS 死区加零初始化输出投影，让压力低于 tau_c 时触觉残差严格为 0.0；Wuji-8 Tac-4 上 withtac 与 notac 的 PS/SR 完全相同（30.44% / 25.0%，退化 0.00 pp），但轨迹 SHA-256 不同、S03 推理次数从 62 变 73，说明接触阶段确实发生了主动调节，而空接触阶段没有漂移。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">门控要写成<b>硬死区 + 零初始化输出</b>，而不是软衰减；否则「没摸到也在改动作」会悄悄毁掉开环稳定性。</div></div>
+
+  <h3>公理四：线性 Model Soup 对 LoRA 更新并不成立</h3>
+  <p>直觉上把两个好 checkpoint 的 LoRA 权重平均应该更稳，论文给了反例：s42k + s48k 的 50/50 soup 严格 PS 只有 30.96% / SR 12.50%，比 s48k 降 <b>10.52 个百分点</b>。式（13）解释了原因——低秩增量 B·A 线性平均会额外冒出未训练的交叉项 B1·A2 + B2·A1，两个独立训练的子空间直接相加并不等价。长度重加权 V3.5 也是负收益（−5.27 pp）。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">低秩适配器的 checkpoint 融合不能照搬全量权重的 Model Soup；<b>选 checkpoint 比平均 checkpoint 更靠谱</b>。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：数据、训练与闭环推理三段配置</h2>
+  <ol>
+    <li><b>数据</b>：Main-44 共 44 任务、2,200 episodes、3,373,512 帧 = <b>18.74 h</b>（每任务 50 条官方演示）；Wuji-8 400 episodes、2.57 h，含灵巧手与触觉各半。任务长度倾斜 13.61×（最短 9.3 s、最长 126.8 s）。</li>
+    <li><b>训练</b>：Main-44 V3 在 <b>1× NVIDIA B300 SXM6</b> 上跑 51,000 步 / 56.32 h；Wuji-8 V3 6 卡 DDP 跑 32,000 步 / 23.24 h；训练目标为 OT-CFM 流匹配加 Roll-JEPA 与 ProgressHead 辅助项，两者都不增加推理成本。</li>
+    <li><b>闭环推理</b>：K=4 几何 medoid 选候选、8-step Heun ODE、SONIC 速率限制 r=4.2 /s、严格过去帧 ring buffer 避免 [t,t] 重复采样；50 Hz 控制，chunk stride Main P=10、Wuji P=20。</li>
+    <li><b>开源与审计</b>：Apache-2.0 独立仓库、无外部专有依赖、checkpoint SHA-256 与 800 集评估收据（reports/main40_800ep_eval_report.md、paper/data/）全部发布，便于第三方复现。</li>
+  </ol>
+  <h3>关键实验数字</h3>
+  <table>
+    <tr><th>实验</th><th>Dobot Robotics</th><th>对照</th><th>含义</th></tr>
+    <tr><td>Main-40 官方 N=800</td><td><b>38.34% PS / 23.25% SR</b>，186/800 成功，<b>0/800 跌倒</b></td><td>Xiaomi-Robotics-1 44.00% / 30.80%；Fast-WAM 38.10% / 27.00%；π0.5 36.00% / 21.50%</td><td>0 小时外部预训练进入 PS 前三、SR 前三，40/40 任务 PS&gt;0</td></tr>
+    <tr><td>Industry 域</td><td><b>46.12% PS</b></td><td>Xiaomi-Robotics-1 约 35.1%</td><td>比最强已发表基线高 <b>+11.0 pp</b></td></tr>
+    <tr><td>Wuji-8 Tac-4（五指+触觉）</td><td><b>30.44% PS / 25.0% SR</b>，零接触漂移 Exact 0.0</td><td>π0.5 41.0% / 21.3%；XR-1 38.9% / 20.0%</td><td>SR 高于 π0.5 与 XR-1，但 PS 仍落后；触觉消融 0.00 pp</td></tr>
+    <tr><td>Pure Lean 剪枝（14 项）</td><td>推理延迟 <b>−17.5%</b>；峰值显存 <b>−15.7%</b>；验证 MSE <b>−7.4%</b>；Roll-JEPA feature MSE <b>−45.5%</b></td><td>带 mono-bridge 版</td><td>去掉桥接模块反而在全部 14 项指标胜出</td></tr>
+    <tr><td>失败评估口径</td><td>诊断 Best-of-3 Ckpt-Mean 63.21% PS；Best-Episode 73.23%</td><td>正式单 checkpoint s51k 38.34%</td><td>oracle 与正式结果差距大，别把诊断上限当真实性能</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：流匹配动作目标、门控触觉与 medoid 选择</h2>
+  <p class="src">以下取自论文原式（3）（4）（8）（10），按要求精简为三组核心式，变量含义按原文说明转写。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · OT-CFM 插值与加权流匹配目标（原式 3、4）</div>
+    <div>\[ \mathbf{x}_{t}=(1-t)\mathbf{x}_{0}+t\mathbf{x}_{1},\qquad \mathbf{u}_{t}=\mathbf{x}_{1}-\mathbf{x}_{0}, \] \[ \mathcal{L}_{\mathrm{CFM}}=\frac{1}{d_{a}\sum_{h}w_{h}m_{h}}\sum_{h=0}^{H-1}w_{h}m_{h}\sum_{j=1}^{d_{a}}\lambda_{j}\big(v_{\theta}(\mathbf{x}_{t},t\mid\mathbf{c}_{\mathrm{tok}},\mathbf{g})_{h,j}-u_{t,h,j}\big)^{2} \]</div>
+    <div class="exp">说人话：把噪声动作 x0 沿直线插值到演示动作 x1，速度目标就是两者之差 u_t；网络 v_theta 在给定文本/视觉 token c_tok 与本体状态 g 下预测这个速度，用加权均方误差训练。w_h 与 m_h 控制不同时间步与有效动作的权重，lambda_j 让关键动作维度更重要。8 步 Heun ODE 就是从噪声沿学到的速度场积分出动作块。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 接触门控触觉残差（原式 7、8）</div>
+    <div>\[ c_{t}=\max_{c\in\{L,R\}}\frac{\|M_{t}^{(c)}\|_{F}}{\sqrt{H_{\mathrm{tac}}W_{\mathrm{tac}}}},\qquad g_{\mathrm{tac}}(c_{t})=\mathbf{1}[c_{t}&gt;\tau_{c}]\,\sigma\big(20(c_{t}-\tau_{c})\big), \] \[ r_{\mathrm{tac}}(M_{t},M_{t-1})=\begin{cases}g_{\mathrm{tac}}(c_{t})\,(W_{\mathrm{out}}z_{\mathrm{tac}}+b_{\mathrm{out}}),&amp;c_{t}&gt;\tau_{c}\\ \mathbf{0}\in\mathbb{R}^{d},&amp;c_{t}\le\tau_{c}\end{cases} \]</div>
+    <div class="exp">说人话：先算左右手压力图的 RMS 幅值并取较大者 c_t；只有超过死区 tau_c 时才打开门控 g_tac 并输出触觉残差，否则严格返回零向量。因为 W_out、b_out 零初始化，刚开始训练时触觉不会扰动已经学好的视觉策略，等真正接触时才逐步学会用触觉修正。这就是「零接触漂移 Exact 0.0」的数学来源。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · K=4 几何 medoid 候选选择（原式 10）</div>
+    <div>\[ \hat{k}=\arg\min_{i\in\{1,\dots,K\}}\ \sum_{j=1}^{K}\big\|\mathbf{x}_{i}^{[:10]}-\mathbf{x}_{j}^{[:10]}\big\|_{1},\qquad K=4 \]</div>
+    <div class="exp">说人话：一次采样生成 K=4 条动作块候选，只比较每条候选前 10 步的 L1 距离和，选离其他候选最近的那条（几何中位数）。它不挑「最激进」也不挑「最保守」，而是挑最落在解簇中心的动作，把偶发离群采样挡在控制器之外；代价是 4 倍前向，但论文报告 K=4 比 K=1 高 8.39 pp，而 K=8 又开始掉分。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：开源审计做得扎实，但仍是厂商自评且离最强系统有差距</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>数据效率与可复现性</b>：0 小时外部机器人预训练、18.74 小时官方演示、单卡 B300 56 小时训练，加上完整代码、checkpoint SHA-256 与 800 集评估收据，在「人形 VLA 动辄十万小时」的语境里提供了难得的干净基线。第二，<b>每个设计选择都有消融</b>：Pure Lean 剪枝 14 项全胜、K=4 峰值、SONIC 速率 3.2 → 4.2 提升 38.67 pp、Model Soup 与长度重加权的负结果也都照实报出。第三，<b>零接触漂移的硬门控</b>给多模态传感接入提供了一条可复制的工程规范。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>厂商技术报告、自评口径，无同行评审与第三方复现。</b>尽管放出代码与评估收据，Main-40 等榜单数字仍由作者在自己部署流程下测得；K=4 medoid、checkpoint 选择（s51k 来自 80 集 selection baseline）等协议细节会显著影响分数，跨实验室可比性尚待验证。</li>
+    <li><b>绝对性能仍未超过最大预训练基线。</b>Main-40 PS 38.34% vs Xiaomi-Robotics-1 44.00%，SR 23.25% vs 30.80%；Wuji Tac-4 PS 30.44% 也低于 π0.5 的 41.0% 与 XR-1 的 38.9%。「省数据」成立，「全面最强」不成立。</li>
+    <li><b>诊断 oracle 与正式结果差距大。</b>Best-of-3 Ckpt-Mean 63.21% PS、Best-Episode 73.23% PS，而正式单 checkpoint 只有 38.34%，说明策略对 checkpoint 与采样高度敏感，稳定性仍是短板。</li>
+    <li><b>触觉消融没有显示收益。</b>Wuji Tac-4 withtac 与 notac 的 PS/SR 完全一致（30.44% / 25.0%），只证明零接触不退化、接触期有调节，尚未证明触觉在这套配置下提升了任务成功率。</li>
+    <li><b>长时程与失败遵循仍有空间。</b>官方成功完成时间中位数 38.27 s、均值 63.65 s，32.3% 的成功 episode 在 60 s 之后才完成；40 个任务中 14 个 SR 为 0%。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你想在没有海量真机预训练的条件下做一个可复现的人形 VLA：把预算放在高表达力的动作流匹配头、零推理开销的训练期辅助正则、以及固定的 K=4 medoid 推理协议上；接入触觉必须先做硬死区门控并单独报零接触漂移，评测时务必区分正式单 checkpoint 与 oracle 上限。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Dobot Robotics: Lean Vision-Language Flow Matching for Whole-Body Humanoid Loco-Manipulation》· arXiv 2612.47654 · 2026-12-30 · 方向 模型性能</footer>
+</div>
+</body>
+</html>

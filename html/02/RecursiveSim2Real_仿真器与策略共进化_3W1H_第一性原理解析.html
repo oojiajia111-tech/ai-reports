@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜Recursive Sim-to-Real：让仿真器和策略在真机反馈里交替进化</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>Recursive Sim-to-Real：让仿真器和策略在真机反馈里交替进化<span class="sub">仿真器只在被拟合过的轨迹附近可信，接近零错误时连版本排序都会失灵 · 策略空间用安全强化学习训残差、模拟空间用真机轨迹重拟合物理参数，并以最佳真机轨迹作棘轮锚点 · 54 关节双臂灵巧手弹钢琴，四首曲目全部零错音 · Für Elise 仅 5 次迭代从 93 个错误降到 0</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-29 · arXiv 2612.46234</div>
+    <div><b>关键词</b> Recursive Sim-to-Real · 仿真器与策略共进化 · 安全强化学习 PPO · 残差策略 · 真机轨迹锚点 · 模拟保真度 · 灵巧手弹钢琴</div>
+    <div><b>一句话</b> 别指望一次性把仿真器校准到位：把真机跑出来的最好结果当棘轮，一轮一轮交替更新策略与仿真器，并用真机测量兜住最后几个毫米级错误。</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>精细接触任务的 sim-to-real 瓶颈往往不是策略不够强，而是仿真器对摩擦、延迟、指尖垫厚度这些毫米级参数根本没拟合准；可一次性校准又会在换任务或接近零错误时失效。Recursive Sim-to-Real 把「训策略」和「改仿真器」拆成两个交替更新的参数空间，用真机上错误最少的轨迹当只进不退的锚点，每轮都拿真机实测重新拟合物理参数、只在归档轨迹上验证改进才接受新仿真器。四首钢琴曲从 48–245 个错误全部走到零错音，说明生成训练数据的仿真环境本身也必须随真机反馈持续进化。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：把「仿真器」也当成可训练参数的共进化闭环</h2>
+  <p>论文《Recursive Sim-to-Real: Co-Evolving a Simulator and a Policy through Physical Self-Improvement》（arXiv 2612.46234v1，2026-12-29，Persim Labs 与卡内基梅隆大学）在 54 关节双臂灵巧手机器人弹电子琴上，提出一个反复迭代的 sim-to-real 框架：不是「先在仿真里训好，再搬到真机」，而是「真机跑 → 用真机数据改仿真器 → 在新仿真器里训策略 → 再回真机验证」。</p>
+  <table>
+    <tr><th>要素</th><th>原文设定</th><th>作用</th></tr>
+    <tr><td>策略空间 theta</td><td>在参考轨迹上输出有界残差的策略，60 Hz，安全 RL / PPO，臂关节残差上限 0.12 rad、手指 0.45 rad</td><td>只学「相对参考轨迹该微调多少」，不从头生成动作</td></tr>
+    <tr><td>模拟空间 phi</td><td>重拟合几何（键盘位姿、键高、指尖垫厚度）、按键力学（触发角、刚度、阻尼、摩擦）、驱动（臂响应、手指刚度、延迟）与碰撞壳</td><td>让仿真器解释机器人真实行为，逐步缩小 sim-to-real gap</td></tr>
+    <tr><td>锚点 u_k*</td><td>每轮真机错误最少的那条轨迹；作为新参考轨迹或继续训练的 checkpoint</td><td>把真机进展变成「棘轮」，迭代只允许变好不退化</td></tr>
+    <tr><td>可自动评分的任务</td><td>61 键电子琴 + MIDI 输出，同音高一对一匹配、时间窗 150 ms，漏音与多余音各计 1 错</td><td>每次运行无需人工打分，闭环可自动跑</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">训练数据的生产环境（仿真器）不是固定前提，而是需要跟策略一起被真机数据反复校准的共同变量。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：四条推理，从「部分校准更糟」推到「最后几毫米必须靠真机」</h2>
+
+  <h3>公理一：仿真器误差是参数级的，不是策略级的</h3>
+  <p>原文报告：同样一条参考轨迹，Jingle Bells 真机 145 个错、仿真只预测 111 个；Für Elise 真机 93 个错、仿真预测 0 个；某个安全 RL 策略在仿真里 20 个错、真机却是 79 个错。这些差距不是「RL 没训好」，而是键盘位置偏了 2–7 mm、指尖垫比名义厚 1.5–4.5 mm、机械臂命令有 24–40 ms 滞后。策略再优化，也补不上物理模型的系统性偏差。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">精细接触任务里，<b>先修仿真器再谈策略性能</b>；把仿真误差当成策略超参去调，只会得到在错误物理里过拟合的动作。</div></div>
+
+  <h3>公理二：校准不是越多越好，局部校准可能比不校准更坏</h3>
+  <p>Table 4 里 Canon 从 URDF 拼装仿真器（163 预测错误 vs 53 真机错误，相关系数 rho=0.88），只加了键盘位姿、键释放与臂误差后，预测变成 95 对 53，rho 反而跌到 <b>−0.30</b>；直到补齐指尖垫、手指刚度、臂响应、键高与触发后，才变成 53 对 51、rho=<b>0.93</b>。这说明拟合物理参数是一个耦合系统，改一半可能把误差互相放大，必须用「归档轨迹上的预测与排序」做门禁，只接受真正更好的新仿真器。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">仿真器更新必须带<b>验收门槛与回滚能力</b>：不是「调了参数就算进化」，而是「在历史真机轨迹上预测更准才接受」。</div></div>
+
+  <h3>公理三：真机运行既昂贵又必须是单向棘轮</h3>
+  <p>如果每轮都从上一个 checkpoint 继续训，真机偶发退化的版本会被带进下一轮，迭代可能来回震荡。RS2R 每轮取真机错误最少的轨迹 u_k* 作为新参考，或者从产生它的 checkpoint 重启训练，使真机进展只进不退。同一套 Canon 起点上，直接在机器人上改代码的 baseline 跑 22 个版本最低仍卡在 38 个错，而 RS2R 走到 0。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">真机反馈循环需要<b>显式的最优轨迹锚点</b>，否则优化过程会在噪声与退化之间打转。</div></div>
+
+  <h3>公理四：仿真器的预测力在「接近零错误」时自然耗尽</h3>
+  <p>论文给出了很诚实的边界：拟合完成后的仿真器，对真机已经零错误的轨迹仍预测 Canon 19 个、Turkish March 21 个、Jingle Bells 6 个错误；Für Elise 拟合到单次运行能回忆 80/93 个错误，换到下一个版本只剩 1/21。最后几个毫米级错误已经落在仿真器分辨率之外，RL 在此时停止有效，必须切到真机测量与局部修正。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">「仿真训、真机收尾」不是权宜之计，而是<b>由仿真保真度上限决定的结构性分工</b>。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：策略阶段、模拟阶段与真机自动评估三轮交替</h2>
+  <ol>
+    <li><b>策略阶段</b>：固定当前仿真器 phi_k 与参考轨迹 tau_k，在窄域随机化 D(phi_k) 下用 PPO 最大化音符级奖励 J，同时约束安全成本 rho_j(theta) ≤ d_j；观测 652 维（关节误差、速度、参考及未来偏移、指尖位置、键角等），1024 个并行环境，策略 60 Hz、命令 240 Hz。</li>
+    <li><b>真机自动评估</b>：把候选 checkpoint 部署到 54 关节双臂系统，按 MIDI 与参考音符做 150 ms 时间窗一对一匹配，统计漏音与多余音；同一轨迹重复运行 93–98% 的音符结果一致，错误位置高度稳定（54–79% 与上一版相同位置重合），因此评分可自动进行。</li>
+    <li><b>模拟阶段</b>：冻结真机已执行轨迹，最小化仿真与真实在错误数、逐音符结果、轨迹排序与连续量（指尖深度）上的差异；新仿真器只有在归档轨迹上预测优于旧仿真器时才被接受。</li>
+    <li><b>锚点重启</b>：取真机错误最少轨迹 u_k* 作为下一轮 tau_{k+1} 或 checkpoint 起点；若键盘被人工挪动，也能在 2–3 个 accepted iterations 内恢复零错误。</li>
+    <li><b>LLM 编码代理执行闭环</b>：trainer 负责 retargeting、RL 与模拟器修改，robot operator 是唯一能移动机器人的会话，monitor 执行协议约束；三首曲目用 Claude Opus 5.5，Für Elise 用 OpenAI Codex with GPT-6.3-Astra。</li>
+  </ol>
+  <h3>关键实验数字</h3>
+  <table>
+    <tr><th>曲目</th><th>起始错误</th><th>最终结果</th><th>Accepted iterations</th><th>说明</th></tr>
+    <tr><td>Canon</td><td>48</td><td><b>0</b>（连续 3 次完整零错）</td><td>19</td><td>同起点 Code-as-policy baseline 22 版后最低仍 38 错</td></tr>
+    <tr><td>Turkish March</td><td>245</td><td><b>0</b></td><td>34</td><td>参考轨迹修正 131 次、残差 RL 38 次、局部修正 0 次</td></tr>
+    <tr><td>Jingle Bells</td><td>145</td><td><b>0</b></td><td>8</td><td>音符长度误差 0.70 → <b>0.05</b></td></tr>
+    <tr><td>Für Elise</td><td>93</td><td><b>0</b></td><td><b>5</b></td><td>第二实现，每版只跑一次，RL 阶段含局部编辑</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：两个参数空间、一个锚点与一条安全约束</h2>
+  <p class="src">以下为论文原式（1）（2）（3）（4）的转写，保留原始数学结构。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 有界残差策略（原式 1）</div>
+    <div>\[ u(\theta;\phi,\tau)=\Pi\big(\tau+\Delta_{\theta}(\phi,\tau)\big) \]</div>
+    <div class="exp">说人话：最终给机器人执行的轨迹 u，是在参考轨迹 tau 上叠加一个由策略 theta 输出的有界残差 Delta，再经投影 Pi 限幅。策略不必从零学会整首曲子，只需在参考动作上做「手指再压深一点、腕子再偏两毫米」这类局部修正，臂关节限 0.12 rad、手指限 0.45 rad，安全边界被写进动作表示本身。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 策略阶段：约束最大化（原式 2）</div>
+    <div>\[ \theta_{k}\approx\arg\max_{\theta}\ \mathbb{E}_{\phi\sim\mathcal{D}(\phi_{k})}\big[J(\theta;\phi,\tau_{k})\big]\quad\mathrm{s.t.}\quad \rho_{j}(\theta)\le d_{j}\ \ \forall j \]</div>
+    <div class="exp">说人话：在当前仿真器附近的窄域随机化分布 D(phi_k) 上，找让音符级奖励 J 期望最高的策略参数 theta；同时所有安全成本 rho_j（例如碰撞、过力、超限）都必须不超过阈值 d_j。这里的期望是「对仿真器参数的小不确定性鲁棒」，而不是对全空间随机化鲁棒——后者会把策略逼得过于保守。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 模拟阶段与真机锚点（原式 3、4）</div>
+    <div>\[ \phi_{k+1}\approx\arg\min_{\phi}\ \sum_{u\in\mathcal{D}_{k}}d\big(\mathrm{Sim}_{\phi}(u),\ \mathrm{Real}(u)\big),\qquad u_{k}^{\star}=\arg\min_{u\in\mathcal{U}_{k}}\ \widehat{E}_{\mathrm{real}}(u) \]</div>
+    <div class="exp">说人话：第一式固定真机执行过的轨迹集合 D_k，调整仿真物理参数 phi，让仿真输出与真机结果在错误数、逐音符与轨迹排序上的差异 d 最小——这就是「训练数据生产环境」的更新规则；第二式从本轮所有真机轨迹 U_k 里挑估计错误最少的一条 u_k* 当锚点，下轮以它为参考或继续训练起点，保证真机进展不会在迭代中丢掉。二者交替，构成 RS2R 的棘轮。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：给出「仿真器也要被训练」的清晰范式，但可推广性受任务与闭环成本限制</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>把 sim-to-real gap 的锅分对了地方</b>：显式区分策略空间与模拟空间，用归档轨迹的预测与排序作为仿真器验收标准，甚至指出「部分校准 rho=−0.30 比不校准更差」，这对所有做仿真数据生成的团队都是硬提醒。第二，<b>真机自动评分与棘轮锚点设计可复用</b>：只要任务有客观、可自动计分的反馈（MIDI、力矩、接触判定、完成度），就能把这套「真机选优 → 回写仿真 → 重启策略」跑成闭环。第三，<b>诚实地标出仿真保真度天花板</b>：最终仿真器仍对真实零错误轨迹预测 6–21 个错，明确说明最后一公里必须靠真机测量与局部修正。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>任务前提强。</b>整套闭环高度依赖「琴键自动复位 + MIDI 提供可验证分数」这类客观、廉价、可重复的自动评估；换成没有天然评分信号、重置成本高的家务或装配任务，迭代代价会呈数量级上升。</li>
+    <li><b>真机迭代次数并不低。</b>Canon 19 次、Turkish March 34 次 accepted iterations，且每次都要真机运行与局部修正；论文也坦承最终局部修正承担了收尾角色，不能把全部零错音都归功于 RL 本身。</li>
+    <li><b>仿真器拟合参数面较窄。</b>集中于键盘与双手指尖的几何/力学参数，换本体或换接触材料需重建参数族；Für Elise 的单次运行拟合对下一版本仅能回忆 1/21 个错误，说明拟合并未获得泛化的物理参数。</li>
+    <li><b>闭环由 LLM 编码代理驱动，可复现性有工程门槛。</b>trainer / operator / monitor 的角色隔离与特定模型版本（Claude Opus 5.5、GPT-6.3-Astra）是实验条件的一部分，缺少这些时对代码的自动编辑与协议执行未必能复现同样轨迹。</li>
+    <li><b>没有与更广泛 sim-to-real 基线做统一对照。</b>Table 5 主要与同任务的前作 Virtuoso 在任务输入、策略、优化方式与结果口径上做定性/定量对比，两者输入与策略结构不同，不能据此断言 RS2R 普遍优于所有域随机化或系统辨识方法。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做接触密集操作的仿真训练数据：别把仿真器当一次性标定好的静态环境，把物理参数纳入迭代对象，并给每次仿真器更新设一条「历史真机轨迹预测/排序必须变好」的硬门禁；同时选一个能自动打分的验证任务作为闭环锚点，把最后几个毫米级误差明确留给真机修正。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Recursive Sim-to-Real: Co-Evolving a Simulator and a Policy through Physical Self-Improvement》· arXiv 2612.46234 · 2026-12-29 · 方向 训练数据</footer>
+</div>
+</body>
+</html>

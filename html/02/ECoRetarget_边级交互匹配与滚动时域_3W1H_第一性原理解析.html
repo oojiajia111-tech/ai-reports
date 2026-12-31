@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜ECoRetarget：用边级交互匹配与滚动时域联合优化保住人体动作里的接触关系</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>ECoRetarget：用边级交互匹配与滚动时域联合优化保住人体动作里的接触关系<span class="sub">逐帧重定向会把「手—物体」「脚—地面」的相对位移在加权平均里抹掉 · 直接惩罚每条边的相对位移误差，LaFAN1 交互网格损失比 OmniRetarget 低 32.4% · 重叠窗口联合优化让后续帧反向修正此前帧 · 弹性可行性恢复把 LaFAN1 可行帧率从 19.54% 拉到 100%</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-29 · arXiv 2612.46631</div>
+    <div><b>关键词</b> 人体动作重定向 · 边级交互匹配 · 滚动时域优化 · 弹性可行性恢复 · 自适应视界扩展 · 支撑脚无滑移 · Unitree G1</div>
+    <div><b>一句话</b> 把人类动作变成机器人数据时，不再只对齐每个点的绝对位置，而是守住「点与点之间的相对距离」，并把连续多帧放进同一个窗口里一起优化，让接触关系和动作过渡都保得住。</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>把人类视频转成机器人动作数据，真正要保住的不是每块关节像不像人，而是「手碰到物体、脚踩住地面」这些相对关系。逐帧做拉普拉斯对齐会把不同边的误差加权平均、互相抵消，还把此前帧锁死，导致跳跃准备与落地恢复这类需要前后配合的动作必然失真。ECoRetarget 改为直接惩罚每条机器人—机器人边、机器人—环境边的相对位移误差，并在重叠时间窗口里联合优化多帧，再配弹性可行性恢复与乘子驱动的自适应视界扩展，让生成的参考轨迹既保接触又真可行。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：面向人形机器人的「接触保持」动作重定向器</h2>
+  <p>论文《ECoRetarget: Edge-based Coordinated Retargeting via Receding Horizon Optimization》（arXiv 2612.46631v1，2026-12-29，上海交通大学）处理数采链路里的关键一环：把人类动作（LaFAN1、OMOMO 等数据集）重定向到 Unitree G1 人形机器人上，生成可供下游强化学习模仿的参考运动。它不训练一个端到端网络，而是一个带物理约束的数值优化器。</p>
+  <table>
+    <tr><th>模块</th><th>原文做法</th><th>解决什么</th></tr>
+    <tr><td>边级交互匹配</td><td>在人机关键点与采样物体/环境点构成的交互图上，直接惩罚每条机器人—机器人边、机器人—环境/物体边的相对位移误差</td><td>避免拉普拉斯网格的加权平均让边误差互相抵消，也减少共享环境邻居带来的隐式关键点耦合</td></tr>
+    <tr><td>滚动时域联合优化</td><td>在重叠窗口（默认 W=8、步长 S=5）内同时优化连续多帧，而非逐帧固定历史帧</td><td>后续参考姿态可以反向修正此前帧，适配跳跃前蓄力、落地恢复等需要时间协调的动作</td></tr>
+    <tr><td>弹性可行性恢复</td><td>新入窗口帧若复制上一帧会撞约束，先加临时松弛变量做「只修可行、不优目标」的初始化</td><td>让优化器有一个物理可行的起点，不会一上来就卡死</td></tr>
+    <tr><td>自适应视界扩展</td><td>用窗口边界约束乘子、支撑脚无滑移、信赖域乘子和速度筛选决定要不要向左扩窗（最大 W=20）</td><td>快速过渡时固定窗口边界约束过强，扩窗纳入更早帧联合优化</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">重定向的目标函数从「每个点像不像」改成「每对点的距离像不像」，优化范围从「一帧」改成「一段重叠窗口」。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：四条推理，从「绝对位置不够」推到「必须跨帧协商」</h2>
+
+  <h3>公理一：接触是相对量，绝对坐标对齐保不住接触</h3>
+  <p>手扶着箱子、脚踩着地面，物理上起作用的是「手与箱子表面的距离」「脚与地面的相对位移」，而不是它们各自在世界坐标系里的绝对位置。OmniRetarget 用拉普拉斯交互网格把每个点的邻域误差做加权平均，等价于先把各条边混在一起再比较；两条一正一负的误差可能刚好抵消，网格损失看着不错，手腕却已经离开物体。ECoRetarget 直接对每条边单独算误差，把抵消的空间堵住。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">凡是「接触保持」类重定向，<b>目标函数应建在边（相对位移）上，而不是点（绝对位置）上</b>。</div></div>
+
+  <h3>公理二：边误差互相耦合，逐帧贪心会在时间上制造矛盾</h3>
+  <p>跳跃这类动作里，「起跳前要蹲多深」由后续落地的接触约束决定；逐帧重定向在第 t 帧看不到第 t+5 帧的要求，只能照人形参考硬跟，等落到窗口后才发现脚位置对不上、支撑脚滑移。把重叠窗口里的多帧一起放进同一个优化问题，后续帧的约束就能反向拉动此前帧，提前做好预备姿态。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">含接触切换的全身动作是<b>时间耦合问题</b>，逐帧因果优化在结构上就无解，必须用滚动时域。</div></div>
+
+  <h3>公理三：复制上一帧作为初值，在接触约束下几乎必然不可行</h3>
+  <p>窗口向前滑动时，新进入的帧若直接复制前一帧姿态，很容易与刚变化的地形/物体发生碰撞或违反支撑脚无滑移。Table III 给了极直观的证据：关闭可行性初始化时，完整可行的序列比例最高只有 <b>0.02%</b>（OMOMO）；开启后自适应 8/5 优化达到 LaFAN1 <b>100.00%</b> clip 级 / <b>100.00%</b> frame 级、OMOMO <b>92.24%</b> / <b>99.30%</b>。没有这一步，再漂亮的目标函数也优化不动。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">带硬约束的重定向里，<b>「先找可行初值」和「再优化目标」必须分成两个阶段</b>，否则松弛变量会把交互目标带偏。</div></div>
+
+  <h3>公理四：固定窗口边界会把快速过渡的best解锁在窗外</h3>
+  <p>当窗口边界处的关节角或支撑脚约束被顶到极限时，最优解往往需要更早几帧就开始调整。ECoRetarget 用边界约束乘子当「约束力有多大」的信号：实验中 59 次保留的扩展里有 <b>57 次</b>由支撑脚边界乘子触发，窗口从 8 扩到 13、18、20 后，乘子指标从 0.1829 降到 0.00343。这说明乘子确实在指出「边界太紧」，扩窗是有的放矢而非盲目加算力。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">约束乘子不只是优化副产品，还能当<b>视界长度的在线诊断信号</b>：哪个边界在顶死，就往哪边扩窗。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：边级目标 + 滚动窗口 + 两道工程保险</h2>
+  <ol>
+    <li><b>构建交互图与边误差</b>：对人体关键点和采样的物体/环境点建图，按距离倒数分配邻接权重（距离下限 epsilon_d 防除零），分别计算机器人—机器人边与机器人—环境边的相对位移误差。</li>
+    <li><b>滚动时域联合优化</b>：窗口 W=8、步长 S=5，目标为窗口内边误差之和加关节速度平滑项，约束包含碰撞避免、关节角限位、关节速度限位与支撑脚无滑移；做 3 次 forward sweeps。</li>
+    <li><b>弹性可行性恢复</b>：新帧不可行时，先解一个只最小化约束违反、允许松弛变量 s 的小问题，得到可行初值并限制步长，正式优化阶段不使用松弛变量。</li>
+    <li><b>自适应视界扩展</b>：以窗口左边界乘子等信号判断是否把更早帧纳入窗口（上限 W=20），只接受「扩展后可行且目标更优」的候选解。</li>
+    <li><b>下游验证</b>：在 Unitree G1 上用生成的参考轨迹训练两类策略——用 OmniRetarget 的 RL 实现做高箱跳跃，用 SuperMimic 做篮球拾取与放置。</li>
+  </ol>
+  <h3>关键实验数字（越小越好，除注明外）</h3>
+  <table>
+    <tr><th>实验</th><th>ECoRetarget</th><th>对照</th><th>含义</th></tr>
+    <tr><td>LaFAN1 Mesh / RG 损失</td><td><b>0.3469</b> / <b>0.0964</b></td><td>OmniRetarget 0.5130 / 0.1272</td><td>交互网格损失降 <b>32.4%</b>，全部四项指标最低</td></tr>
+    <tr><td>OMOMO Mesh / RO 损失</td><td><b>2.0017</b> / <b>1.5030</b></td><td>OmniRetarget 2.3350 / 1.7128</td><td>交互网格损失降 <b>14.3%</b></td></tr>
+    <tr><td>OMOMO 全 4,421 条</td><td>mesh <b>2.1559</b>；手腕位置 <b>82.87 mm</b>；朝向 <b>30.54°</b></td><td>Laplacian 2.4313 / 90.73 mm / 37.13°</td><td>mesh −11.33%、位置 −8.7%、朝向 −17.7%</td></tr>
+    <tr><td>目标组装运算量（1,000 物体点）</td><td>Aggregated Edge <b>0.976 M</b></td><td>Pruned Laplacian 3.014 M</td><td>约 <b>3.1 倍</b>更少；但总耗时仍由碰撞检测与数值优化主导</td></tr>
+    <tr><td>LaFAN1 网格损失 / 累计耗时</td><td>2 sweeps <b>0.3516 / 478 s</b>；3 sweeps 0.3469 / 649 s</td><td>固定边级 3 sweeps 0.3634 / <b>546 s</b></td><td>2 sweeps 就比固定边级 3 sweeps 误差更低且更快</td></tr>
+    <tr><td>可行性初始化</td><td>LaFAN1 <b>100%</b> / OMOMO <b>92.24%</b> clip 可行</td><td>关闭时 0.00% / 0.02%</td><td>弹性恢复是整条流水线能跑通的前提</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：从边级误差到滚动时域与可行性恢复</h2>
+  <p class="src">以下三式取自论文原式（1）（2）（5）及其约束，变量含义按原文说明转写。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 边级相对位移误差与交互目标（原式 1、2）</div>
+    <div>\[ g_{t,ij}(q_{t})=(p_{t,i}^{R}-p_{t,j}^{R})-(p_{t,i}^{H}-p_{t,j}^{H}), \] \[ E_{t}^{\mathrm{edge}}(q_{t})=\sum_{\{i,j\}\in\mathcal{E}_{t}^{RR}\cup\mathcal{E}_{t}^{RO}}\omega_{t,ij}\,\|g_{t,ij}(q_{t})\|^{2} \]</div>
+    <div class="exp">说人话：g 是「机器人这两点的相对位移」减去「人对应的这两点的相对位移」。E_edge 把所有机器人—机器人边、机器人—物体/环境边的这个差值按权重 omega 求和。它不是让每个点去追人的绝对坐标，而是让点与点之间的距离关系保持一致——手扶箱子、脚踩地面这类接触因此被直接写进目标函数。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 滚动时域联合优化与物理约束（原式 4）</div>
+    <div>\[ \min_{Q_{\mathcal{W}_{k}}}\ \sum_{t=a_{k}}^{b_{k}}E_{t}^{\mathrm{edge}}(q_{t})+\lambda\sum_{t=a_{k}}^{b_{k}}\|q_{t}\ominus q_{t-1}\|_{2}^{2} \] \[ \mathrm{s.t.}\ \phi_{j}(q_{t})\ge 0,\quad \theta_{\min}\le\theta_{t}\le\theta_{\max},\quad v_{\min}\Delta t\le\theta_{t}-\theta_{t-1}\le v_{\max}\Delta t,\quad p_{t}^{F}(q_{t})=p_{t-1}^{F}(q_{t-1}) \]</div>
+    <div class="exp">说人话：在窗口 [a_k, b_k] 里一次性求所有帧的机器人配置 Q，目标一方面让每帧边误差小，另一方面用 lambda 惩罚相邻帧配置跳得太猛；四个约束依次是避碰、关节角不超限、关节速度不超限、支撑脚 F 在地面上不许滑。因为是整窗联立，后面帧的落地需求可以倒推前面帧提前蹲下。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 弹性可行性恢复（原式 5）</div>
+    <div>\[ \min_{\delta q,\;s\ge 0}\ \sum_{i}\frac{s_{i}}{\sigma_{i}}+\eta\sum_{t\in\mathcal{W}_{k}}\|B_{t}\delta q_{t}\|_{2}^{2} \] \[ \mathrm{s.t.}\ A\delta q\le b+s,\quad \theta_{\min}\le\theta_{\mathrm{o}}+P_{\mathrm{o}}\delta q\le\theta_{\max},\quad \|B_{t}\delta q_{t}\|_{2}\le\Delta_{\mathrm{res}} \]</div>
+    <div class="exp">说人话：当新帧的初值撞了约束，就先允许小的松弛量 s 把违反「撑开」，用 s_i / sigma_i 惩罚松弛、用 eta 项让配置改动尽量小，并把单步改动限在 Delta_res 内。这一步只求「回到可行域」，不求交互目标，得到的 delta q 只用来给正式优化热个身，正式求解不带松弛变量，避免把碰撞当作可接受解。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：重定向质量提升扎实，但评估仍集中在仿真指标与两条真机演示</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>问题定位准确且有解析支撑</b>：论文用式（17）（18）证明「边误差和」可以等价拆成「聚合锚点误差和 + 常数」，因此 Aggregated Edge 在 1,000 物体点时组装运算量比 Pruned Laplacian 少约 3.1 倍且几乎不随采样密度增长，把工程效率与建模正确性绑在一起。第二，<b>消融拆得干净</b>：逐帧 → 滚动时域、Laplacian → 边级、固定 → 自适应窗口、无 → 有可行性初始化，每一步都有独立数字。第三，<b>可行性恢复被暴露成一等公民</b>：0.02% 到 99.30% 的差别，提醒后来者重定向失败常常不是目标函数不好，而是初值根本不可行。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>整体运行时间改善有限。</b>论文坦承目标组装省下的 3.1 倍运算量并未转成同等端到端加速，碰撞检测与数值优化仍占主导；LaFAN1 上 ECoRetarget 3 sweeps 累计 649 s，比固定边级 3 sweeps 的 546 s 还慢 18.9%。</li>
+    <li><b>可行性初始化尚未全覆盖。</b>OMOMO 自适应 8/5 在 clip 级为 92.24%，仍有约 7.76% 序列未达到全帧可行；快速或极端接触切换序列仍是边界情况。</li>
+    <li><b>自适应扩展触发高度依赖一类信号。</b>57/59 次保留扩展由支撑脚边界乘子触发，其余来自信赖域乘子与速度筛选，对不含明显支撑脚接触的上肢/物体操作是否同样有效，论文未充分验证。</li>
+    <li><b>真机验证规模小。</b>仅两类任务（高箱跳跃、篮球拾取放置）基于 Unitree G1，且下游策略分别沿用 OmniRetarget 的 RL 实现与 SuperMimic，没有给出与基线重定向数据在真机成功率上的直接对照表。</li>
+    <li><b>数据集覆盖有限。</b>OmniRetarget 成功子集为 LaFAN1 75/77、OMOMO 3,575/4,421， ECoRetarget 的对比主要落在这个共同子集上，对原本就失败的极端动作尚未证明能救回。</li>
+  </ul>
+  <p><b>怎么用它。</b>做人体视频/动捕到机器人的重定向流水线时，优先把目标函数从点级拉普拉斯换成边级相对位移，并强制加两阶段可行性恢复；遇到跳跃、上下台阶这类接触切换动作，再打开基于边界乘子的自适应扩窗。评估别只看网格损失，一定要同时报支撑脚滑移、可行性比例和下游真机成功率。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《ECoRetarget: Edge-based Coordinated Retargeting via Receding Horizon Optimization》· arXiv 2612.46631 · 2026-12-29 · 方向 数采</footer>
+</div>
+</body>
+</html>
