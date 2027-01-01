@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜把运动规划当成数据工厂：一张消费级 GPU 每秒解 220 万个问题，把仿真轨迹生成提速 35~299 倍</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>把运动规划当成数据工厂：一张消费级 GPU 每秒解 220 万个问题，把仿真轨迹生成提速 35~299 倍<span class="sub">给 VLA 造演示、给神经网络造路径标签，瓶颈不是单次规划多快，而是每秒能吐多少条 · tenkai 把每个 GPU warp 当成一个独立规划器，动态队列抗长尾、32 线程协作查碰撞 · RTX 5090 上 Panda 多场景达单线程 VAMP 的 160.5 倍，双杆场景 298.9 倍</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-30 · arXiv 2612.49310</div>
+    <div><b>关键词</b> tenkai · GPU 批量运动规划 · RRT-Connect · 数据集生成 · 并行仿真 · 编译期符号展开 · warp 级并行 · VAMP</div>
+    <div><b>一句话</b> 用「一个 warp 解一个问题、共享队列抗长尾、按机器人特化编译碰撞核」把采样规划从低延迟单点工具改造成高吞吐训练数据引擎；原文无编号公式，第 4 节三式为按原文流程整理的形式化表达，非原文照抄。</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>给 VLA 生成仿真演示、给路径适配器造正负样本，需要的不是「一次规划几微秒」，而是「一小时能造多少条互不相同的轨迹」。tenkai 抓住这个目标函数在变：它不改造 RRT-Connect 的搜索逻辑，而是把每个 GPU warp 变成一个独立规划器，用一个原子计数器驱动的共享队列消化重尾耗时，warp 内 32 条线程再分摊最近邻与碰撞检测。配合从 URDF 编译期符号展开出的机器人专用碰撞核，一张消费级显卡的吞吐就比单线程 SIMD 版本高出两个数量级，数据生成的成本结构被整体改写。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：面向大规模数据生成的 GPU 批量采样运动规划器</h2>
+  <p>论文《tenkai: Throughput-Oriented Batched Sampling-Based Motion Planning on GPUs》（arXiv 2612.49310v1，2026-12-30，东京大学）开源了一个高吞吐 GPU 运动规划器。它实现的仍是经典 <b>RRT-Connect</b>，但优化目标从「单查询延迟」换成「每秒求解数（throughput）」，专为一次性提交成千上万个独立规划问题的场景设计：数据集生成、大规模评估、并行仿真、TAMP 子问题批量求解，以及 RoboTwin 2.0 这类 VLA 演示生成器。</p>
+  <table>
+    <tr><th>层次</th><th>原文设定</th><th>作用</th></tr>
+    <tr><td>编译期构建</td><td>URDF + YAML（碰撞球、自碰撞对、控制关节）→ 符号展开正向运动学成标量表达式 DAG → 常量折叠与公共子表达式消除 → 生成 CUDA/HIP 设备函数并编译成共享库</td><td>把机器人几何特化进碰撞核，省寄存器、省运行时分支；hipcc 编译仅 <b>4~9 秒</b></td></tr>
+    <tr><td>跨问题并行</td><td>常驻 worker，每 warp 一个问题，每 128 线程块装 4 个 warp；W=8,192 或 16,384，受设备内存约束</td><td>lane 0 用一次原子自增从全局队列领题，解完写回再领下一题，避免重尾任务拖垮 GPU</td></tr>
+    <tr><td>问题内并行</td><td>32 条 lane 分担采样、最近邻扫描（strided + warp shuffle 归约）、边验证（32 个插值构型/批 + warp vote 提前退出）</td><td>把 RRT-Connect 中占比最大的碰撞检测摊到整个 warp，同时保留串行树扩展语义</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">不改算法改调度：让几千个 RRT-Connect 同时在显卡上各跑各的，谁先解完谁去领下一题，碰撞核则由机器人 URDF 现场编译出来。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：四条推理，从「数据工厂的成本」推到「吞吐优先」</h2>
+
+  <h3>公理一：造训练数据时，吞吐比单查询延迟更值钱</h3>
+  <p>作者最初为 CoverLib 建路径库、训练「哪些路径可迁移到新问题」的分类器，要在两台 80 核 Arm 服务器上跑约两天才能建完一个库；RoboTwin 2.0 用运动规划生成 VLA 演示，TAMP 一次任务要解大量规划子问题。这类负载里问题彼此独立且量大，单查询从 30 微秒压到 10 微秒几乎不改变总工期，而每秒多解 100 倍问题直接把「两天」变成「十几分钟」。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">数据生成管道应把规划器当<b>批处理算子</b>评估（paths/sec），而不是当低延迟控制器评估（μs/query）。</div></div>
+
+  <h3>公理二：RRT-Connect 耗时长尾，静态分片会让绝大多数 GPU 核心空转</h3>
+  <p>同一批问题里，简单场景几微秒出解，难场景可能要跑满 8,192 轮；树是顺序生长的，不能像矩阵乘法那样简单均分。若给每个 worker 固定分配若干问题，少数难题会拖到整批结束，其余 warp 早已闲置。tenkai 用全局计数器 + 动态队列（persistent worker）让每个 warp 解完立刻领新题，长尾被自然摊平。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">面对重尾批处理，<b>动态工作队列优于静态分片</b>；同步只发生在 warp 内部，跨 warp 零同步是吞吐的前提。</div></div>
+
+  <h3>公理三：把「并行」加在问题之间，就不必改造 RRT-Connect 的串行控制流</h3>
+  <p>已有 GPU 规划器常尝试并行化单棵树扩展，要处理复杂的锁与不规则分支。tenkai 反过来：每个 warp 完整串行跑一遍 RRT-Connect，lane 0 在共享内存持有树切换、steering、加节点与路径回溯的控制状态，只把随问题规模增长的三步（采样、最近邻、边验证）分给 32 条 lane。这样算法语义与 VAMP 对齐，又能吃到 GPU 的大规模并行。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">当并行单位是<b>完整问题</b>时，复杂搜索算法可以几乎原样搬到 GPU；只需把热点内核（碰撞检测）向量化。</div></div>
+
+  <h3>公理四：提前退出在 GPU 上未必划算，但吞吐账仍赢</h3>
+  <p>VAMP 用 AVX2 一次查 8 个构型，发现碰撞就提前退出；tenkai 一次让 warp 的 32 条 lane 各查 1 个构型，每查两条杆或一对自碰撞杆才做一次 warp vote，因此会多做一些 CPU 本可跳过的检查。论文认为这本来可能限制加速比，但实测在 NVIDIA 与 AMD RDNA 4 上依然拿到 35~299 倍——说明「批量并行省下的调度与吞吐」远大于「多余碰撞检查」的代价。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">CPU 上最优的「早停」启发式在 GPU 上不一定最优；<b>用 vote 频率换同步开销</b>是向量化碰撞检测的实际折中。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：符号编译碰撞核 + 两级并行的批量 RRT-Connect</h2>
+  <ol>
+    <li><b>编译期生成机器人专用规划器。</b>读取 URDF 与 YAML（碰撞球列表、自碰撞 link 对、受控关节），把正向运动学符号展开为「关节值 → 球心」的标量表达式 DAG，做常量折叠与公共子表达式消除后按拓扑序生成浮点赋值代码，插入手写 CUDA 模板并由 nvcc/hipcc 编成共享库；搜索核在边验证时直接调用这些设备函数，并按需重算球心以降低寄存器压力。</li>
+    <li><b>运行时两级并行。</b>一次批提交 W 个常驻 worker；lane 0 原子取题后，32 条 lane 协作：采样时 lane d 抽第 d 个关节坐标；最近邻时各 lane 扫条带子集、warp shuffle 归约选最近点，connect 阶段目标固定则缓存最优候选只扫新节点；边验证时每次把 32 个插值构型分给 32 条 lane 并行跑碰撞核，每两条杆 vote 一次，任一 lane 报碰撞即停。</li>
+    <li><b>对照实验设置。</b>Fetch（8 DoF、111 球、48 自碰撞对）与 Panda（7 DoF、59 球、21 对）；多场景集各 1,024 个问题（每场景 1~8 障碍）× 同种子重复 1,024 次 = 1,048,576 次查询打乱后一批提交；单问题集用 1,048,576 个不同种子搜索，VAMP 跑 16,384 次。两者步长 1.0、L2 边分辨率 0.02、8,192 节点/轮次上限，无 goal bias、无 shortcutting；tenkai 均匀采样，VAMP 用 Halton 序列并测直连路径与动态域启发。</li>
+  </ol>
+  <h3>Table I · 相对单线程 VAMP 的吞吐倍率</h3>
+  <table>
+    <tr><th>问题集</th><th>RTX 4090</th><th>RX 9070 XT</th><th>RTX 5090</th></tr>
+    <tr><td>Fetch（多场景）</td><td>34.8×</td><td>41.5×</td><td><b>64.6×</b></td></tr>
+    <tr><td>Panda（多场景）</td><td>72.7×</td><td>97.8×</td><td><b>160.5×</b></td></tr>
+    <tr><td>panda_dual_bars</td><td>108.7×</td><td>154.2×</td><td><b>298.9×</b></td></tr>
+    <tr><td>panda_ceiled_dual_bars</td><td>103.0×</td><td>133.7×</td><td><b>233.7×</b></td></tr>
+    <tr><td>fetch_table</td><td>101.8×</td><td>105.2×</td><td><b>214.9×</b></td></tr>
+  </table>
+  <p>硬件与计时口径：RTX 4090（8,192 worker）、RTX 5090（16,384 worker）、RX 9070 XT（8,192 worker），CUDA 13.2 / HIP 7.16；VAMP 0.6.4 单线程跑在 Ryzen 9 9900X 上。吞吐按 Python API 计一次批的总时间（含输入、结果与路径回传，不含编译），取预热后三批中位数。多场景 34.8~160.5 倍、单问题 101.8~298.9 倍，整体 <b>35~299 倍</b>。按摘要口径，Panda 多场景在 RTX 5090 上约每秒 <b>220 万</b>个问题。</p>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：把「高吞吐数据生成」写成可优化的反问题形式</h2>
+  <p class="src">原文为系统与性能评估论文，未给出带编号的数学公式；以下三式是按原文数据生成目标、动态队列执行模型与编译期碰撞核流程整理的形式化表达，非原文照抄。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 数据生成的吞吐反问题（按原文流程整理）</div>
+    <div>\[ \max_{\mathcal{P}}\ \mathrm{TP}(\mathcal{P})=\frac{|\mathcal{Q}|}{T_{\mathrm{batch}}(\mathcal{Q},\mathcal{P})},\qquad \mathrm{s.t.}\ \ \Pr[\text{路径无碰撞且连接起终点}]\ge p_0 \] \[ \mathcal{Q}=\{(q_{s}^{(i)},q_{g}^{(i)},e^{(i)},z^{(i)})\}_{i=1}^{N} \]</div>
+    <div class="exp">说人话：造数据时，优化对象不是某一次规划的最短路径或最短耗时，而是在「解出来的路径得真能避开障碍、连通起终点」这个硬约束下，让一批 N 个查询的总吞吐最大。每个查询由起点、终点、环境编号和随机种子确定；random seed 也是数据多样性的一部分，所以同一问题换种子重跑在原文里被当成独立查询。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 动态工作队列与 warp 级摊还成本（按原文流程整理）</div>
+    <div>\[ T_{\mathrm{batch}}\approx \frac{1}{W}\sum_{i=1}^{N} \tau_i + T_{\mathrm{transfer}},\qquad \tau_i=\sum_{k}\Big(\tau_{\mathrm{nn},k}^{(32)}+\tau_{\mathrm{edge},k}^{(32)}\Big) \] \[ \tau_{\mathrm{edge},k}^{(32)}\approx \frac{1}{32}\max_{\ell=1}^{32} c_{\mathrm{coll}}\big(q_{k,\ell}\big)\cdot \mathbb{1}[\text{前 }k\text{ 步无碰撞}] \]</div>
+    <div class="exp">说人话：W 个 warp 各领各题，总时间近似等于所有问题耗时之和除以 worker 数，再加数据传输——这正是动态队列相对静态分片的优势：每个 warp 不会因分到一个长尾问题而干等。单个问题内，最近邻与碰撞检测被 32 条 lane 分摊；边验证的耗时由 32 个构型里最慢的那个决定，且一旦 vote 报碰撞就提前退出。注意最后一层近似也解释了论文提到的代价：warp 一次查 32 个构型，会比 CPU 早停多算一些本可跳过的碰撞。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 编译期正向运动学 DAG 与机器人专用碰撞核（按原文流程整理）</div>
+    <div>\[ \mathrm{URDF},\mathrm{YAML}\ \xrightarrow{\ \mathrm{sym}\ }\ G_{\mathrm{DAG}}:\ q\longmapsto\{\bm{c}_{j}(q)\}_{j=1}^{S}\ \xrightarrow{\ \mathrm{CSE,nvcc/hipcc}\ }\ K_{\mathrm{coll}}(q,\mathcal{E}) \] \[ \mathrm{edge\_valid}(q_a,q_b)=\bigwedge_{h=1}^{H} K_{\mathrm{coll}}\big((1-\lambda_h)q_a+\lambda_h q_b,\ \mathcal{E}\big) \]</div>
+    <div class="exp">说人话：把机器人 URDF 与碰撞球配置在编译期「烘焙」成一段只算球心的显卡代码，运行时不再解释机器人模型。边验证就是沿 q_a 到 q_b 的连线取若干插值构型，逐个调用这段专用碰撞核检查是否碰到环境或自碰撞；全部通过才算这条边可走。Fetch 有 111 个球、48 对自碰撞，Panda 有 59 个球、21 对，编译一次（4~9 秒）就能服务整批百万级查询。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：训练数据生成的瓶颈被挪走，但仍是「规划器吞吐」而非「数据质量」</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>评测口径的转变最有价值</b>：当规划器从在线控制变成离线数据工厂，就该用 paths/sec 而不是 μs/query 选型，这一条对任何要做合成数据、仿真演示、TAMP 采样的团队都直接可用。第二，<b>「一个 warp 一个问题」是低风险高收益的并行范式</b>：不动 RRT-Connect 的串行控制流，动态队列抗重尾，32 lane 只加速热点核，实现与正确性都更容易保证。第三，<b>按机器人特化编译</b>把 URDF 变成专用碰撞核，兼顾了寄存器压力与吞吐，4~9 秒编译成本在百万级查询面前可忽略。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>原文无编号公式，且只评估吞吐。</b>本文第 4 节三式是按流程整理的形式化表达，非原文照抄；论文没有给出解的成功率与路径质量统计，而是以「所有问题均可行」为前提只报求解吞吐，因此不能据此推断轨迹在下游 VLA 训练中的有效性。</li>
+    <li><b>算法范围窄。</b>目前只实现 RRT-Connect，未覆盖 RRT*、BIT* 等最优规划器，也不支持需要跨查询共享树或后处理 shortcutting 的流程。</li>
+    <li><b>对照并非完全同条件。</b>VAMP 使用 Halton 确定性采样、先测直连路径并带动态域启发，tenkai 均匀采样且不做这些优化；因此倍率反映的是整套实现与调度差异，而非纯粹的 GPU 并行收益。</li>
+    <li><b>硬件与内存上限明确。</b>worker 数受每 worker 树存储的设备内存约束（8,192 或 16,384）；计时不含编译，且需在批足够大时才能摊平输入/结果/路径的 PCIe 传输开销。</li>
+    <li><b>数据质量不等于数据数量。</b>把规划速度提 35~299 倍能缓解「演示生成太慢」，但能否覆盖真实接触、长时程与域随机化仍取决于任务生成器与仿真器保真度，tenkai 本身不解决 sim-to-real gap。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你正在为 VLA 或世界模型批量造仿真轨迹：先把规划器的评价指标改成每秒可行路径数，尽量把独立查询合并成大 batch 提交；若瓶颈在采样规划，tenkai 的「动态队列 + 每 warp 一题 + 特化碰撞核」可以直接复用。但别忘了单独审计生成轨迹的多样性、接触质量与真机迁移率——更快的工厂只会更快地产出好数据或坏数据。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《tenkai: Throughput-Oriented Batched Sampling-Based Motion Planning on GPUs》· arXiv 2612.49310 · 2026-12-30 · 训练数据</footer>
+</div>
+</body>
+</html>

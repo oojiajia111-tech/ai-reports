@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenHumaniom 开源｜第一视角视频如何变成机器人训练数据？</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:16px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:#f2f6fc;}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>OpenHumaniom 开源｜第一视角视频如何变成机器人训练数据？<span class="sub">第一视角拍不到躯干和腿，恢复出三维动作也跨不过不同机器人的关节差异 · OpenHumaniom 用「四阶段课程 + 统一动作空间 + 逐帧掩码」把十万小时人类视频、UMI 与真机示范接成一条管线 · G1 五项全身移动操作 83.33%，AC one 动态抓取 94.67%</span></h1>
+  <div class="meta">
+    <div><b>来源</b> 公众号 human five</div>
+    <div><b>公众号发布</b> 2026-12-31</div>
+    <div><b>关键词</b> OpenHumaniom · Humaniom-Motion · Humaniom-WBC · 第一视角视频 · 统一动作空间 · 四阶段预训练 · Real-Time Chunking · 跨本体</div>
+    <div><b>说明</b> 复旦大学与上海创智学院 Logos Intelligence Lab 开源工作，技术博客 logosintelligence.ai/research/openhumaniom/；原文以系统管线与实验为主，第 4 节三式为按原文流程整理的形式化表达，非原文照抄</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>人类第一视角视频里藏着大量真实操作，但相机跟着头转、拍不到躯干和双腿，就算恢复出人的三维动作，也和机器人的臂长、关节、夹爪对不上。OpenHumaniom 的解法不是把人硬塞进某个机器人躯壳，而是先建一个能容纳不同本体、允许维度缺失的统一动作空间，再按「先懂画面变化、再学人的动作、再学手持设备、最后学机器人控制」的顺序分四阶段喂进十万小时级数据。少了中间任何一级，那些没有关节标注的视频就只是视频；补齐之后，它们才变成可监督、可迁移、可微调到真机的训练数据。</p>
+</div>
+
+<div class="toc">
+  <a href="#what">① 是什么</a>
+  <a href="#why">② 为什么</a>
+  <a href="#how">③ 怎么做</a>
+  <a href="#formula">④ 三组公式</a>
+  <a href="#worth">⑤ 价值与局限</a>
+</div>
+
+<section id="what">
+  <h2><span class="tag">What</span>是什么：一套「人类视频到跨本体动作」的开源基础模型与数据管线</h2>
+  <p>OpenHumaniom 由复旦大学与上海创智学院 Logos Intelligence Lab 提出并开源，是以人形机器人为核心、也能用于机械臂的跨本体基础模型。它同时开放了三块：<b>OpenHumaniom</b> 基础权重与微调策略、<b>Humaniom-Motion</b> 第一视角动作标注模型、<b>Humaniom-WBC</b> 全身控制器，另有真机示范样例、两份训练数据来源清单和 Sim2real Workbench 遥操作采集工作台。</p>
+  <table>
+    <tr><th>组件</th><th>原文设定</th><th>解决什么</th></tr>
+    <tr><td>数据底座</td><td><b>115</b> 个公开数据来源及派生集合 + 少量自采，覆盖 <b>100 余种</b>机器人本体、<b>70 余类</b>末端接口</td><td>不同来源标注粒度天差地别：普通视频只有图像，人类示范可能有手指关节，机器人示范还有本体控制信号</td></tr>
+    <tr><td>Humaniom-Motion</td><td>从单目第一视角 RGB 联合估计相机运动、<b>22</b> 个身体关节与每手 <b>21</b> 个关节，输出有效帧掩码；单张 H100 离线标注超过 <b>500 帧/秒</b></td><td>把无动作标注的人类视频变成带三维轨迹、按时间戳对齐的预训练素材</td></tr>
+    <tr><td>OpenHumaniom 主干</td><td>Qwen3.5-0.8B 编码多视角图像与任务指令 + OmniVGGT 三维特征 + LTX 视频流与双动作专家，流匹配联合预测未来视频和连续动作</td><td>同一时间窗内 <b>16 帧</b>未来视频（10 fps）与 <b>48 步</b>连续动作（30 Hz）都覆盖 <b>1.6 秒</b></td></tr>
+    <tr><td>Humaniom-WBC + RTC</td><td>统一全身控制接口；Real-Time Chunking 让执行与下轮推理并行，48 步中前 <b>6 步</b>沿用旧计划，留出 200 毫秒推理窗口</td><td>把「预测参考动作」和「控制器跟踪」解耦，人工接管与步态规划器生成的下肢动作都用同一格式记录</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">先把人类第一视角视频「翻译」成带置信度的统一动作序列，再按监督信号从少到多分四阶段训练一个能适配多种本体的动作生成模型。</div></div>
+</section>
+
+<section id="why">
+  <h2><span class="tag">Why</span>为什么：四条推理，从「相机看不见」推到「课程必须分层」</h2>
+
+  <h3>公理一：第一视角视频的动作监督天然是欠观测且带噪声的</h3>
+  <p>头戴相机随头部一起动，双手还会被物体挡住，躯干和腿干脆在画外。想把视频变成训练标签，必须同时拆分「相机怎么动」和「人怎么动」，还得知道哪些关节在哪一帧可信。若把所有关节一视同仁地监督，一个被遮挡的手腕或画外的膝盖就会把整条轨迹带歪。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">标注模型不能只输出三维坐标，必须<b>逐关节、逐帧输出有效性</b>；EgoDex 样例里身体和左手各 158 帧、右手只有 129 帧，断开的 29 帧正是靠掩码剔除的。</div></div>
+
+  <h3>公理二：人和机器人的关节对不上，硬对齐不如「统一表示 + 按有效维度算损失」</h3>
+  <p>人有两只五指手，机器人可能是双指夹爪、也可能是人形全身；二者既没有相同自由度，也没有相同臂长。强行给夹爪补造五指关节角是凭空捏造监督。OpenHumaniom 按 SMPL 骨架匹配关节、对齐手腕与末端局部坐标系，保留各本体原生比例与关节角，同时逐帧屏蔽缺失维度：双指夹爪轨迹只提供腕部位姿监督，五指关节那几维不参与损失。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">跨本体的关键不是「把 everyone 变成同一个骨架」，而是<b>定义共享坐标系，再让损失只在双方都有效的维度上计算</b>。</div></div>
+
+  <h3>公理三：监督信号有多有少，训练顺序必须由浅入深</h3>
+  <p>66,148 小时视频只有像素，没有关节；29,902 小时人类动作有手或全身轨迹；12,950 小时 UMI 与外骨骼留下人对接近方向、接触位置和抓取时机的判断；43,664 小时跨本体交互才有机器人控制信号。一上来就拿机器人示范微调，等于把最便宜也最丰富的视频监督浪费掉。按可获得监督信号排课程，让模型先学「物体被碰之后怎么变」，再学「人怎么动」，最后学「机器人怎么控」，每一级都站在前一级的表示上。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">消融正验证了顺序的价值：仅用机器人数据只换统一表示为 G1 62.00%→68.67%；直接混人-机数据 74.00%；<b>先人类动作、再机器人操作</b>达到 83.33%，比混合再涨 9.33 个百分点。</div></div>
+
+  <h3>公理四：动作轨迹只说关节怎么动，说不清「为什么这时候换手」</h3>
+  <p>整理套叠杯子时，左手固定蓝杯、右手抽出棕杯，一句「整理杯子」丢掉了两只手的职责分工；把饮料罐放进购物车时，底盘在移动而左手一直保持夹持，并行约束同样被单一指令抹平。所以团队给示范补了带起止时间的子任务指令与场景问答（VQA），让模型读到「目标在哪、操作前提是什么」。在双 UR30 视频提示实验中，固定目标句微调三轮平均 50.00%，改用任务问答微调升到 <b>66.67%</b>。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">动作监督决定「手怎么动」，<b>时间对齐的子任务与场景问答决定「何时换策略」</b>，二者共同构成可复用的示范描述。</div></div>
+</section>
+
+<section id="how">
+  <h2><span class="tag">How</span>怎么做：四阶段预训练 + 联合预测 + 实时分块部署</h2>
+  <h3>四阶段课程（按监督信号从弱到强）</h3>
+  <table>
+    <tr><th>阶段</th><th>时长</th><th>监督与内容</th></tr>
+    <tr><td>01 多场景视频预训练</td><td><b>66,148 小时</b></td><td>人类操作、机器人操作、移动导航视频，预测未来画面；无关节标注也能学到接触后物体位置与状态如何变化</td></tr>
+    <tr><td>02 人类动作学习</td><td><b>29,902 小时</b></td><td>联合预测第一视角画面与人体动作；真实手部 26,630 小时、真实全身 2,655 小时、渲染动作 617 小时</td></tr>
+    <tr><td>03 手持与外骨骼示范</td><td><b>12,950 小时</b></td><td>UMI、指套式/手套式夹爪与外骨骼，保留人对接近方向、接触位置与抓取时机的判断</td></tr>
+    <tr><td>04 跨本体交互学习</td><td><b>43,664 小时</b></td><td>机械臂、人形机器人与移动底盘的真机及仿真示范，按统一动作空间联合训练</td></tr>
+  </table>
+  <p><b>Humaniom-Motion 的标注质量控制和三路对齐。</b>单独筛了 15 组共 10,015.3 小时训练标注模型（身体、手部、全身与双手同步各 5 组，占比 48.3% / 39.5% / 12.2%）。用 HiPHI、Kimodo 与 OmniHM-5M 的三维动作驱动虚拟人体渲染第一视角视频，让画外关节也有逐帧监督；腕部专家用二维关节观测及置信度校正手腕深度，再以腕点约束上半身；骨长异常、关节跳变或重投影误差超标的帧只屏蔽受影响部位。Egocentric-100K 离线标注后身体有效帧占比 <b>99.87%</b>，独立复核视频里原有手部标注保留率 <b>82.8%</b>。</p>
+  <p><b>联合生成与推理加速。</b>生成器以流匹配联合预测未来视频与动作，LTX 视频流建模场景变化，操作专家和全身运动专家分别负责精细操作与全身协调，三个分支共享注意力且信息单向流动（动作专家可读视频特征，视频流不读带噪动作）。部署时在 4 种机器人配置上采集 19 类任务共 <b>21.79 小时</b>实机示范（G1 开冰箱取水占 3.29 小时）。RTX PRO 5000 Blackwell 上，并行编码与 CUDA Graphs 把五步采样的中位时延从 779.73 ms 降到 401.63 ms，编译与算子优化再降到 268.32 ms、217.88 ms；五步改两步联合去噪配合高噪声后训练，平均时延 229.01 → 159.51 ms 而真机表现基本一致；VAE 只编码当前帧并把动作前缀从 10 步缩到 6 步后，最终 <b>109.90 ms</b>，相当于 30 Hz 下约 3.3 个控制周期。</p>
+  <h3>关键评测数字</h3>
+  <table>
+    <tr><th>评测</th><th>结果</th><th>对照 / 说明</th></tr>
+    <tr><td>SIMPLE 仿真</td><td>16 项联合训练平均 <b>82.5%</b>；单任务 6 项 <b>93.3%</b></td><td>统一表示 + 课程后从 71.43% 升到 77.25%</td></tr>
+    <tr><td>HumanoidArena</td><td>7 项平均 <b>82.38%</b>，跌倒率 6.19%</td><td>开门、搬箱上架、视觉导航等</td></tr>
+    <tr><td>HUMANO</td><td>分布内 <b>49.36%</b>，分布外 HUMANO-Plus <b>37.34%</b></td><td>分布外仍有约 12 个百分点落差</td></tr>
+    <tr><td>G1 全身移动操作</td><td>5 项 × 3 轮 × 10 次共 150 次，平均 <b>83.33%</b></td><td>开冰箱取水 90.00%；铺床、枕头归位、洗衣机装载、毛巾入筐同测</td></tr>
+    <tr><td>双手灵巧操作</td><td>擦白板 73.33%、纸杯分离 66.67%、软物体放置 76.67%</td><td>要求接触中持续控制手指姿态</td></tr>
+    <tr><td>AC one 动态抓取</td><td>3 轮 75 次平均 <b>94.67%</b></td><td>同测 π0.5 为 88.00%</td></tr>
+  </table>
+</section>
+
+<section id="formula">
+  <h2><span class="tag">Formula</span>三组公式：把数据管线、课程与分块控制写成可优化的数学形式</h2>
+  <p class="src">原文以系统管线、架构图与实验曲线呈现，未给出带编号的损失函数；以下三式是按原文流程整理的形式化表达，非原文照抄。</p>
+
+  <div class="fml">
+    <div class="name">式 1 · 统一动作空间与逐帧有效维度掩码（按原文流程整理）</div>
+    <div>\[ \hat{A}_t=\Phi_{\mathrm{unify}}\big(\hat{J}^{\mathrm{hum}}_t,\ \hat{J}^{\mathrm{umi}}_t,\ u^{\mathrm{robot}}_t\big),\qquad m_{t,d}\in\{0,1\} \] \[ \mathcal{L}_{\mathrm{act}}=\sum_{t}\sum_{d} m_{t,d}\,\rho\big(\hat{A}_{t,d}-A_{t,d}\big) \]</div>
+    <div class="exp">说人话：把人的三维关节、UMI 手持设备和各机器人原生控制量都映射到同一个动作坐标里，但每一项都带一个开关 m：这一维在当前机器人上有对应标注就参与损失，没有就置零。双指夹爪只监督腕部位姿，绝不为它编造五指关节角。这就是「不同本体也能共用一个基础模型」的最小数学保证。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 人类视频三维动作联合估计与课程顺序（按原文流程整理）</div>
+    <div>\[ \big(\hat{C}_{0:T},\ \hat{J}^{\mathrm{body}}_{0:T},\ \hat{J}^{\mathrm{hand}}_{0:T},\ m_{0:T}\big)=g_{\mathrm{Motion}}\big(V^{\mathrm{ego}}_{0:T}\big) \] \[ \theta^{\star}=\arg\min_{\theta}\ \sum_{k=1}^{4}\mathbb{E}_{(x,y)\sim\mathcal{D}_k}\big[\ell_k(f_\theta(x),y)\big],\quad \mathcal{D}_1\!\to\!\mathcal{D}_2\!\to\!\mathcal{D}_3\!\to\!\mathcal{D}_4 \]</div>
+    <div class="exp">说人话：第一式把一段第一视角视频同时拆成相机轨迹、身体关节、双手关节和有效帧掩码；腕部专家校正深度、按部位筛掉坏帧，都落在 m 上。第二式描述四阶段课程：模型参数在同一条路上依次被视频预测、人类动作、UMI/外骨骼、跨本体交互四堆数据塑造，后一阶段的监督更精确但数据量更少。原文图 1 显示人类、UMI、机器人三个动作学习阶段的开环测试误差都随累计训练时长近似幂律下降。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 实时分块控制的前缀条件流匹配（按原文流程整理）</div>
+    <div>\[ \hat{A}_{t:P+t}=\mathrm{FM}_\theta\big(\varepsilon,\ c_t\mid A_{t:t+P}^{\mathrm{prev}}\big),\qquad P=6,\ \ H=48,\ \ \tau_{\mathrm{infer}}\le \frac{P}{30\,\mathrm{Hz}}=200\,\mathrm{ms} \]</div>
+    <div class="exp">说人话：机器人执行上一段计划的头 6 步（200 毫秒）时，模型以这 6 步作为已知前缀，一边去噪预测后续 42 步，一边等新画面到来。后训练时随机抽前 6~12 步当前缀、只对剩余动作算损失，正是为了和真实部署时延对齐；最终把平均推理时延压到 109.90 毫秒，留给控制的余量才够。</div>
+  </div>
+</section>
+
+<section id="worth">
+  <h2><span class="tag">Worth</span>价值与局限：把「无标签人类视频」变成可用监督，但仿真与分布外仍是硬坎</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>数据观很清楚</b>：不是追求「把人变成机器人」，而是用统一动作空间 + 逐维掩码让异构监督共存，再靠课程把 66,148 小时最廉价的视频先变成表征。第二，<b>标注与训练闭环完整开源</b>：Humaniom-Motion、Humaniom-WBC、数据来源清单与遥操作工作台一起放出，复现路径比只放权重的发布稿实在得多。第三，<b>消融与延迟账算得细</b>：统一表示 +9.33 分、课程顺序 +9.33 分、任务问答 +16.67 分、推理时延从 779.73 ms 压到 109.90 ms，每一块收益都能定位到具体设计。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>原文按系统管线与实验呈现，公式需自行形式化。</b>本文第 4 节三式是按流程整理的表达，非原文编号公式；损失权重、注意力实现与数据配比须回项目技术博客与代码核对。</li>
+    <li><b>仿真与真机分布外仍有落差。</b>HUMANO 分布内 49.36%、分布外 HUMANO-Plus 37.34%；真机双手灵巧操作中纸杯分离仅 66.67%，说明精细接触与未见物体组合仍未解决。</li>
+    <li><b>标注链路本身有损耗。</b>Egocentric-100K 的身体有效帧 99.87%，但独立复核里原有手部标注保留率只有 82.8%；腕部深度偏差、遮挡与画外关节仍靠专家模型与筛选兜底，标注误差会直接传入预训练。</li>
+    <li><b>部署依赖额外硬件与后训练。</b>真机表现建立在 19 类任务、21.79 小时实机示范和 Humaniom-WBC 全身控制器之上；换本体、换末端接口仍需重新采集示范并微调，开箱零样本能力未被证明。</li>
+    <li><b>来源为技术博客解读。</b>数字与架构转述自公众号文章与项目页，落地前应以官方技术博客、开源代码与模型卡为准。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你手里有大量第一视角人类视频却苦于没有动作标签：先别急着上 VLA，第一步是建一个带逐帧有效性掩码的三维动作标注器，第二步把不同来源的监督按「视频 → 人 → 手持设备 → 机器人」排课程，第三步在统一动作空间里按有效维度算损失。评估时把开环动作误差和闭环成功率分开报，避免把曲线下降误当成任务能力提升。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《OpenHumaniom 开源｜第一视角视频如何变成机器人训练数据？》· 公众号 human five · 2026-12-31 · 项目页 logosintelligence.ai/research/openhumaniom/</footer>
+</div>
+</body>
+</html>
