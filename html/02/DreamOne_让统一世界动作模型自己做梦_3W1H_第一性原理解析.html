@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>训练数据｜让世界—动作模型自己「做梦」：DreamOne 用筛选过的想象视频把未见任务成功率拉高 20~33 个百分点</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+
+<body>
+<div class="head">
+  <h1>让世界—动作模型自己「做梦」：DreamOne 用筛选过的想象视频把未见任务成功率拉高 20~33 个百分点<span class="sub">统一 WAM 天生会生成未来视频、也会理解视频、还会预测动作 · 判一段想象视频成没成功比判一串动作容易得多，因为不需要真机执行 · DreamOne 在测试时采样并用自身视频理解筛出成功梦境，只用视频监督微调，就能不新增演示与交互提升 OOD 泛化</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-31 · arXiv 2612.51192</div>
+    <div><b>关键词</b> 统一世界—动作模型 · 测试时自改进 · 自奖励视频梦境 · 视频监督微调 · Cosmos3-Nano · LIBERO-OOD · 纯视频训练 · 迭代自蒸馏</div>
+    <div><b>一句话</b> 让模型先想象「任务成功了会是什么样」，自己挑出合格的想象视频当训练数据，把视频生成的知识迁移到动作预测，无需额外真机演示。</div>
+    <div><b>方向</b> 训练数据</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>世界—动作模型在视频里见过海量物理交互，可一到没见过的机器人任务，动作预测往往崩掉：视频知识与动作控制之间隔着一道迁移门槛。DreamOne 抓住一个不对称性——判断一段想象出来的未来视频是否完成任务，比判断一串动作是否正确容易得多，前者靠模型自带的视频理解就能打分，不需要真机跑一遍。于是它对未见任务先扩写指令、采样几十条候选梦境视频，用自身理解能力筛出成功的那条，再只用视频监督做测试时微调、保住源任务动作损失。结果 Cosmos3-Nano 的 LIBERO-OOD 平均成功率从 5.0% 升到 25.1%，两轮迭代到 38.3%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一种「生成—筛选—微调」的测试时自改进训练数据框架</h2>
+  <p>论文《DreamOne: Video-Only Dreaming Enables Self-Improving Unified World-Action Models》（arXiv 2612.51192v1，2026-12-31）由宾夕法尼亚大学、普林斯顿大学、Amazon FAR、UIUC 与斯坦福等机构提出。它不依赖特定架构，只要求统一世界—动作模型 M_θ 同时具备三种能力：给定观察历史与语言指令生成未来视频、理解与评估任意视频轨迹、预测机器人动作序列。框架再用「自奖励视频梦境」为未见任务自造训练数据。</p>
+  <table>
+    <tr><th>模块</th><th>原文设定</th><th>作用</th></tr>
+    <tr><td>指令增广</td><td>每条指令采样 K=2 个详细操作过程描述</td><td>把一句话目标拆成可供视频生成器条件的细节</td></tr>
+    <tr><td>视频梦境</td><td>对每个未见任务用不同随机种子生成 <b>50</b> 个候选视频；视频生成器用 LoRA 在源任务视频上微调</td><td>用语言与生成多样性探索想象未来，避免全量微调损伤泛化</td></tr>
+    <tr><td>自奖励筛选</td><td>统一模型自身的多模态理解按任务完成度与操作一致性输出二值奖励</td><td>挑出成功 rollout，构成纯视频训练集</td></tr>
+    <tr><td>测试时微调</td><td>动作损失只用源任务数据；视频损失同时用源任务与筛选出的梦境视频</td><td>无动作标签也能把视觉监督迁移到动作预测</td></tr>
+    <tr><td>迭代自蒸馏</td><td>用已积累梦境视频继续微调视频生成器，再生成、再筛选</td><td>让梦境质量随轮次提升，OOD 成功率继续上涨</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">把「想象成功画面」当成一种可自产、可自评的训练数据，用视频监督绕开新任务上拿不到动作演示的死结。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：四条推理，从「动作难判」推到「视频监督可迁移」</h2>
+
+  <h3>公理一：未见任务缺的是动作演示，但视频知识其实已经在模型里</h3>
+  <p>绝大多数 VLA 与 WAM 基线在分布内（ID）很强，一到需要新空间关系、新物体组合或新类别的 OOD 任务就塌：Cosmos3-Nano 的 LIBERO 平均 ID 94.7%，OOD 只有 5.0%；π0.5 是 96.4% 对 25.1%。重新采真机演示成本极高，而统一 WAM 的预训练视频里本就装着大量物理交互与语言 grounding，问题是怎么把这份知识「挤」进动作通道。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">不必等新任务真机数据，可以在测试时让模型<b>先生成成功视频、再拿视频当监督</b>，把预训练知识就地激活。</div></div>
+
+  <h3>公理二：判断视频是否成功，比判断动作是否正确容易得多</h3>
+  <p>动作序列对不对往往要物理执行才知道，误差还会沿长时程累积；但一段视频有没有把牛奶放到盘子上、有没有拧开瓶盖，多模态理解模型可以直接看画面判定，不需要物理执行。这正是「自奖励」能成立的信息不对称。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">同一个统一模型兼作生成器与 critic，用二值奖励筛出成功梦境，就得到<b>无需外部奖励模型或人类标注</b>的数据自产闭环。</div></div>
+
+  <h3>公理三：视频监督要传到动作，模型必须显式耦合未来视频与动作</h3>
+  <p>消融显示，显式做未来视频联合生成或视频条件动作预测的 Fast-WAM-Joint / Fast-WAM-IDM 从纯视频微调中分别获益 60.8% 与 67.4%，而推理时不显式生成未来视频的原始 Fast-WAM 只涨 11.5%。视频特征若没进动作通道，视觉监督就停在感知层。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">纯视频训练不是通用免费午餐，<b>架构必须提供视频到动作的显式通路</b>；这是选择底座模型时的硬条件。</div></div>
+
+  <h3>公理四：任务多样性达到临界规模后，跨任务泛化会突然出现</h3>
+  <p>随视频监督任务数从 3 增到 21，平均 OOD 成功率从 13.1% 单调升到 67.2%，ID 稳定在约 95%；更关键的是未被视频监督的 held-out OOD 任务，在任务数 3 时只有 4.2%，到 9 时跳到 30.2%。甚至本任务一条梦境都没筛出来，也能靠其他任务的梦境视频提升——例如「把牛奶放盘子上」从 0% 升到 48%，真机「把柠檬放白盘」从 10% 升到 40%。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">视频监督的价值不只在「记住这条轨迹」，更在于<b>把任务语义 grounding 到新视觉上下文</b>；但稀疏任务下几乎不泛化，必须凑够任务多样性。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：四步自奖励梦境 + 迭代自蒸馏</h2>
+  <ol>
+    <li><b>指令增广：</b>对原始指令 ℓ，从模型采样 K=2 个详细操作描述，既用于源任务视频配对，也作为未见任务视频生成的条件。</li>
+    <li><b>采样梦境：</b>基于初始观察 o₀ 与每条详细描述，用不同随机种子生成 50 个候选未来视频；Cosmos 类生成器用专家视频做 LoRA 微调。</li>
+    <li><b>自奖励筛选：</b>用统一模型理解能力按任务完成度与操作一致性给每个候选视频打 0/1 分，只保留 r=1 的视频组成 D₁ᵛ。</li>
+    <li><b>测试时微调：</b>动作损失只在源任务演示 D₀ 上算，视频损失同时覆盖 D₀ 与 D₁ᵛ，通过 λ 平衡，兼做迭代自蒸馏（下一轮用 D₀∪Dⱼ₋₁ᵛ 继续微调视频生成器）。</li>
+  </ol>
+  <h3>关键实验数字</h3>
+  <table>
+    <tr><th>评测</th><th>结果</th><th>对照 / 说明</th></tr>
+    <tr><td>LIBERO-OOD（Cosmos3-Nano）</td><td>5.0% → <b>25.1%</b>（第 1 轮）→ <b>38.3%</b>（第 2 轮）</td><td>ID 94.7% → 95.6% → 94.5%，基本保持；同期 Temporal Ratio 仅 5.0%→5.8%</td></tr>
+    <tr><td>LIBERO-OOD（VPP2*）</td><td>64.1% → <b>89.4%</b>（+25.3）</td><td>Spatial OOD 59.8%→94.8%，Object OOD 44.0%→81.6%</td></tr>
+    <tr><td>真实 Franka 未见任务</td><td>相对基线平均 <b>+40%</b></td><td>5 个已见 / 11 个未见任务，每任务 10 次真机 trial，超过 π0.5 与 DreamZero</td></tr>
+    <tr><td>消融（Table 2）</td><td>默认 25.1%；随机筛选 10.9%；人类筛选 34.5%；换成专家视频 <b>51.1%</b></td><td>视频生成质量是比筛选质量更大的瓶颈</td></tr>
+    <tr><td>数据效率</td><td>21 个视频（每任务 1 个成功 rollout）把 OOD 从 5.0% 提到 <b>44.0%</b></td><td>训练步数约为基线 20%（LIBERO 11K vs 55K；真机 0.6K vs 33K）</td></tr>
+    <tr><td>纯视频 vs 视频+动作</td><td>67.2% vs 67.7%</td><td>在同本体同环境已训练底座上，额外动作标签未带来进一步 OOD 增益</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：把梦境采样、自奖励筛选与测试时微调写成训练目标</h2>
+  <p class="src">以下三式取原文编号公式 (1)(2)(3)(4) 并按「采样—筛选—微调」重组呈现，LaTeX 与原文一致。</p>
+
+  <div class="fml">
+    <div class="name">式 (1) · 指令增广与梦境视频采样</div>
+    <div>\[ \ell^{\prime}_{k}\sim p_{\theta}(\cdot\mid o_{0},\ell),\quad k=1,\ldots,K, \qquad \hat{V}\sim p_{\theta_{v}^{\prime}}\big(\cdot\mid o_{0},\ell^{\prime}_{k}\big) \] \[ K=2,\quad \text{每个未见任务采样 } 50 \text{ 个候选视频} \]</div>
+    <div class="exp">说人话：先把一句任务指令扩写成更具体的操作步骤，再以初始画面和这条细节为条件，让视频生成器换随机种子画出多条「如果做成了会怎样」的未来。这里生成的是视觉轨迹，不需要任何动作标签或物理执行。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (2)(3) · 自奖励二值筛选</div>
+    <div>\[ r=R_{\theta}\big(\hat{V},\ell\big)\in\{0,1\},\qquad \mathcal{D}_{1}^{v}=\Big\{\big(\hat{V},\ell\big)\ \Big|\ R_{\theta}\big(\hat{V},\ell\big)=1\Big\} \] \[ \text{仅当任务完成度与操作一致性全部满足时 } r=1 \]</div>
+    <div class="exp">说人话：同一个统一模型反过来当裁判，看候选视频有没有真正完成原始指令、动作过程是否自洽，合格给 1、不合格给 0。所有及格梦境汇成新训练集 D₁ᵛ。随机挑视频只有 10.9% OOD，人类挑能到 34.5%，说明这个自奖励裁判是有信号的，但还不及真人。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (4) · 保动作、加视频的测试时微调目标</div>
+    <div>\[ \mathcal{L}=\mathcal{L}_{a}\big(\mathcal{D}_{0}\big)+\lambda\Big(\mathcal{L}_{v}\big(\mathcal{D}_{0}\big)+\mathcal{L}_{v}\big(\mathcal{D}_{1}^{v}\big)\Big) \] \[ \theta_{v}^{(j)}=\arg\min_{\theta_v}\ \mathcal{L}_{v}\big(\mathcal{D}_{0}\cup\mathcal{D}_{j-1}^{v}\big),\qquad \hat{V}_{j}\sim p_{\theta_{v}^{(j)}}\big(\cdot\mid o_{0},\ell^{\prime}_{k}\big) \]</div>
+    <div class="exp">说人话：动作预测损失只用老任务真实演示 D₀ 算，保证不把动作能力训歪；视频生成损失同时吃到老视频和筛出的新梦境，让新任务语义通过视觉通道渗进共享表示。第二式是迭代版：用攒下的梦境继续升级视频生成器，再生成更准的梦境，于是 OOD 从 25.1% 再涨到 38.3%。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：测试时数据自产跑通了，但梦境质量仍是天花板</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>把「数据从哪来」改写成「数据怎么自产自评」</b>：用视频理解给视频生成当奖励，绕开新任务动作标签与真机交互，测试时几十分钟级的小步微调就能激活预训练知识。第二，<b>实验账算得很透</b>：LIBERO ID/OOD、VPP2* 与真机 Franka 三套验证，外加视频来源、指令增广、奖励来源三组消融，明确指出瓶颈在视频生成质量而非筛选。第三，<b>数据效率与架构条件都讲清了</b>：21 个视频就能带来大幅增益，但必须选显式耦合未来视频与动作的 WAM 底座。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>专家视频上界说明瓶颈仍硬。</b>把梦境换成真实专家 rollout，OOD 从 25.1% 跃至 51.1%；人类筛选也比自奖励高 9.4 个百分点，说明当前视频生成保真度与自奖励判准都还远未到顶。</li>
+    <li><b>测试时计算与采样开销显著。</b>每个未见任务要采样 50 条候选视频并逐条做多模态理解打分，再跑测试时微调与两轮迭代；对真实部署的时延与算力预算未给出成本—收益曲线。</li>
+    <li><b>评测集中在 LIBERO 与 Franka 桌面操作。</b>长时程、多智能体、移动操作与高接触力任务未验证；梦境若系统性漏掉关键接触细节，视频理解也可能误判成功。</li>
+    <li><b>纯视频监督的结论有前提。</b>「Video Only 与 Video+Action 相当」是在同本体同环境已训练过的底座、Nv=21 的设置下得到，不能外推成「动作标签不再需要」。</li>
+    <li><b>自奖励存在自我强化风险。</b>生成器与 critic 同源，若二者共享同一盲区（例如忽略物体穿模或抓取力度），筛选出的成功梦境会把错误物理先验固化进策略。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你手上有一个统一世界—动作模型、要在新场景快速适配：先确认它显式生成或条件依赖未来视频；再从每条指令扩写细节、采样多条候选未来视频，用自有视频理解做严格成功筛选；微调时务必保留源任务动作损失防止能力漂移，并逐步增加有视频监督的任务多样性以跨过临界规模。别把「筛出一条漂亮梦境」当终点——专家视频 51.1% 与自产梦境 25.1% 的差距，才是下一阶段真正要啃的骨头。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《DreamOne: Video-Only Dreaming Enables Self-Improving Unified World-Action Models》· arXiv 2612.51192 · 2026-12-31 · 训练数据</footer>
+</div>

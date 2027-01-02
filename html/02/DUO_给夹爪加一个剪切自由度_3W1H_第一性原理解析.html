@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数采｜给夹爪加一个剪切自由度：Duo 把手内重定向与真实力控塞进一套 700 美元采集接口</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+
+<body>
+<div class="head">
+  <h1>给夹爪加一个剪切自由度：Duo 把手内重定向与真实力控塞进一套 700 美元采集接口<span class="sub">平行夹爪只能开合，遇到拧瓶盖、旋螺母就得靠手腕硬转或反复重抓 · Duo 让两指各自绕轴反向剪切，用磁编码器与指尖称重传感器直接量角度和力，再把力折进一个「虚拟目标角度」 · 硬件同步把双手误差压到 0.5 毫秒内，H1/H2 定量对比仍待完成</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-31 · arXiv 2612.50302</div>
+    <div><b>关键词</b> UMI · 2-DoF 剪切夹爪 · 磁编码器 · 指尖力传感 · 硬件时间同步 · 虚拟目标角度 · PD 夹爪律 · 手内重定向</div>
+    <div><b>一句话</b> 把「多一个自由度」和「多一路真值传感」同时加到手持采集夹爪上，让人类示范里那些原本靠手腕补的动作与捏力变成可学习、可对齐的机器人监督。</div>
+    <div><b>方向</b> 数采</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>手持平行夹爪采集人类示范时只有开合一个自由度，遇到拧瓶盖、旋螺母这类任务，人只能转手腕或反复重抓，机器人学到的也就是「靠手臂补偿」而不是「手指在物体表面滚滑」。Duo 只加一个自由度——让两根手指反向剪切，同时用磁编码器和指尖力传感器直接测角度与捏力，并用共享时钟把双手传感器和相机曝光对齐。更关键的是，它把「角度」与「力」折成一个虚拟目标角度，让策略只需预测一个量就能在接触时复现真实捏力。论文以硬件设计与 H1/H2 实验计划为主，已给出瓶盖拧松的机器人部署演示，但尚未报告完整定量对照。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：一套「两自由度 + 共享时钟 + 力角真值」的手持数采夹爪</h2>
+  <p>论文《Duo: Doubling Dexterity with Double the DoFs》（arXiv 2612.50302v1，2026-12-31）由 UC Berkeley 与 Gradient Robotics 提出，是在 UMI 手持夹爪思路上加一处关键改动：保留两指形态与腕部相机，但给每根手指各自一个转轴，使两指既能一起合拢（开合自由度），也能反向滑动（剪切自由度）。整套系统以仿真与硬件实验计划为主，已展示用人类示范训练扩散策略后在机器人上拧松瓶盖，<b>尚无 1-DoF 与 2-DoF 的端到端定量对比结果</b>。</p>
+  <table>
+    <tr><th>部件</th><th>原文设定</th><th>解决什么</th></tr>
+    <tr><td>剪切手指</td><td>两指各绕自身轴转动，可同向合拢、反向剪切；带打印指甲便于插到薄物下方</td><td>在手中滚动、滑动物体，减少手腕代偿与重抓</td></tr>
+    <tr><td>居中连杆</td><td>人字齿轮对称啮合，把腕部相机始终保持在两指角平分线上</td><td>剪切时相机视野不跟着单指甩出，保持抓取在画面中</td></tr>
+    <tr><td>角度与力传感</td><td>每指 MT6835 磁编码器（绝对角度、无需视线）+ 单轴称重传感器 Phidgets 3132（0~780 g，约 12 美元/指，标定后误差约 ±1 g）</td><td>直接量手指角与正向捏力，替代视觉估计与 fiducial 标记</td></tr>
+    <tr><td>硬件同步</td><td>双 MCU 选主、一线共享时钟，120 Hz 采样传感器、30 Hz 触发相机，每 4 个样本对齐一次曝光；Meta Quest 3S 记录并按最早到达时间 retime 到头显时钟</td><td>把力、角度、图像与头显位姿对齐到同一物理瞬间，30 秒分块上传</td></tr>
+    <tr><td>成本</td><td>3D 打印加通用件，一对夹爪总价低于 <b>700 美元</b></td><td>便于规模化分发采集</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">给两指夹爪补上「拇指—食指剪切」这一个自由度，再用磁编码、力传感和硬件同步把每次接触的角度与力都记成真值。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：四条推理，从「手腕代偿」推到「角度与力必须同时对齐」</h2>
+
+  <h3>公理一：手中重定向靠的是指尖相对滑动，而不是把手臂当转盘</h3>
+  <p>人用拇指和食指搓动钥匙或旋瓶盖时，物体在指间滚动，手腕几乎不动。1-DoF 平行夹爪做不到这件事，操作者只能扭动手腕帮夹爪闭合或转动物体，示范数据里就混进了「用大臂代偿小指」的错误先验，机器人部署时也会学着抬臂转腕而不是在接触点做精细调整。</p>
+  <div class="step"><div class="t">推论 1（H1 待验）</div><div class="d">只增加剪切这一个自由度，理论上就能在开瓶盖、装灯泡、插网线、挂锁插钥匙、离心管加盖等旋转与对准敏感任务上减少重抓与执行时间；论文将对比禁用剪切的 1-DoF 配置，但<b>尚未给出成功率/时间/重抓次数的定量结果</b>。</div></div>
+
+  <h3>公理二：同一个手指角度，可以对应完全不同的捏力</h3>
+  <p>夹软泡沫和夹金属块时，夹爪开度可能一样，接触力却天差地别。只看角度会丢掉接触刚度信息；若像 UMI-FT 那样让策略分别预测夹爪宽度与抓取力，再由控制器同时跟踪，两者必须自洽，任意一边出错都会改变夹持状态。</p>
+  <div class="step"><div class="t">推论 2（H2 待验）</div><div class="d">把测得的力按夹爪 PD 律折算成一个<b>虚拟目标角度</b>，策略只需预测一个量：接触时由 PD 律自然复现该力，未接触时手指停在该角度。论文计划与「分离预测力与位置」的基线对照抓取成功率、力误差与失接触后闭合情况，结论待补。</div></div>
+
+  <h3>公理三：力与图像错开几十毫秒，就会教会模型错误的因果</h3>
+  <p>按 USB 到达时间打标时，力信号相对相机帧滞后约 <b>24 ms</b>，两只夹爪的样本散布在 <b>±20 ms</b>；去掉固定偏置也消不掉抖动，而且双手之间没有可去除的固定偏置，样本可能相差一到两个采样周期。论文引用 ViTaMIn-B 的结果佐证：对齐多模态后任务成功率从 0.5/0.3/0.2 提到 0.9/0.8/0.7。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">用共享时钟触发传感器与曝光，把大多数配对误差压到 <b>0.5 ms</b> 内（尾部 1.5 ms，受 USB 送达时序限制），角度与力才敢合成同一个监督标签。</div></div>
+
+  <h3>公理四：相机装在手指上会被剪切甩出视野</h3>
+  <p>剪切时两指反向运动，若相机固定在其中一指，视野会偏向一侧、丢失物体；而视角一旦随动作变化，策略学到的视觉—动作映射就不稳定。居中连杆用对称齿轮把相机锁在两指角平分线上，让「看到的」和「夹到的」始终对齐。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">剪切自由度要真正可用，必须连同<b>视角稳定机构</b>一起设计，否则多出来的自由度只会污染观测。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：采集同步、力角折算与两组待验假设</h2>
+  <h3>采集与 retime 流水线</h3>
+  <ol>
+    <li>两只夹爪的 MCU 选主并共享时钟，以 120 Hz 采样磁编码器与力传感器、30 Hz 触发相机，第 4 个传感器样本与一次曝光对齐。</li>
+    <li>两根 USB 经单个 hub 接入 Meta Quest 3S：一路相机视频与 IMU，一路编码器与力数据；头显同步记录头部位姿与手柄位姿。</li>
+    <li>利用「USB 只会延迟、不会提前送达」的性质，按最早到达时间把夹爪数据流 retime 到头显时钟；用相机陀螺仪与手柄旋转的相关性完成左右手配对。</li>
+    <li>头显实时编码并每 30 秒上传一个数据块，崩溃最多丢一个块，支持在真实环境批量采集且无需人工标注。</li>
+  </ol>
+  <h3>两组实验假设（H1 / H2）</h3>
+  <table>
+    <tr><th>假设</th><th>对照设置</th><th>计划指标与任务</th><th>当前状态</th></tr>
+    <tr><td>H1：2-DoF 更高效</td><td>Duo 自身 vs 禁用剪切的 1-DoF 配置，仿真与硬件均测</td><td>成功率、执行时间、重抓次数；开瓶盖、装灯泡、插网线、挂锁插钥匙、离心管加盖</td><td>已有瓶盖拧松扩散策略部署演示，无定量对比表</td></tr>
+    <tr><td>H2：单一虚拟目标更稳</td><td>虚拟目标角度 vs UMI-FT 式分离预测力与位置</td><td>抓取成功率、力误差、接触丢失后是否过紧闭合；另做有无硬件同步的消融</td><td>公式与同步误差已给出，结果待验</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：从夹爪 PD 律到虚拟目标与同步误差界</h2>
+  <p class="src">式 1 为原文 II-F 给出的 PD 律与虚拟目标公式；式 2、式 3 是按原文流程整理的形式化表达，非原文照抄。</p>
+
+  <div class="fml">
+    <div class="name">式 (II-F) · 夹爪 PD 律与虚拟目标角度（原文公式）</div>
+    <div>\[ \tau=K_{p}\big(\tilde{q}-q\big)-K_{d}\dot{q},\qquad \tilde{q}_{t}=q_{t}-\frac{r f_{t}}{K_{p}} \] \[ \tau=K_{p}\big(\tilde{q}_t-q_t\big)=-r f_t \quad (\dot{q}=0,\ \text{接触静止}) \]</div>
+    <div class="exp">说人话：夹爪电机用 PD 控制，力矩等于比例增益 Kp 乘以「目标角度减实际角度」再减去阻尼项。接触并静止时，电机力矩要正好抵消指尖力 f 在力臂 r 上产生的阻力矩，于是把测得的角度 q 减去 r·f/Kp，就得到那个「如果当初设这个目标角，接触时恰巧输出同样捏力」的虚拟目标。策略只预测它一个量，角度与力就自动自洽。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 2 · 硬件共享时钟下的模态对齐（按原文流程整理）</div>
+    <div>\[ t^{\mathrm{sync}}_{j}=t^{\mathrm{leader}}_{0}+j\Delta,\qquad \Delta=\frac{1}{120\,\mathrm{Hz}}=\frac{1}{4}\cdot\frac{1}{30\,\mathrm{Hz}} \] \[ \varepsilon_{\mathrm{pair}}=\big|t^{\mathrm{sync}}_{\mathrm{force}}-t^{\mathrm{sync}}_{\mathrm{cam}}\big|\lesssim 0.5\ \mathrm{ms}\quad(\text{尾部}\ 1.5\ \mathrm{ms}) \]</div>
+    <div class="exp">说人话：主 MCU 定下统一节拍，每 1/120 秒采一次传感器，每第 4 拍触发一次相机曝光，于是力、角度与画面天然落在同一个物理时刻。实测绝大多数配对误差在 0.5 毫秒内，1.5 毫秒的尾部来自 USB 送达时序而非时钟本身；对照「按到达时间打标」的约 24 毫秒滞后与 ±20 毫秒散布，这个改进决定了力角折算是否可信。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 剪切自由度带来的重抓成本下降（按原文流程整理）</div>
+    <div>\[ C_{\mathrm{task}}^{\mathrm{1DoF}}=\sum_{k}\big(c_{\mathrm{regrasp}}\,\mathbb{1}[\text{需重抓}_k]+c_{\mathrm{wrist}}\,\Delta\theta^{\mathrm{wrist}}_k\big),\qquad C_{\mathrm{task}}^{\mathrm{2DoF}}=C_{\mathrm{task}}^{\mathrm{1DoF}}-\Delta C_{\mathrm{shear}} \] \[ \Delta C_{\mathrm{shear}}>\lambda_{\mathrm{DoF}}\quad\Longleftrightarrow\quad \text{H1 成立} \]</div>
+    <div class="exp">说人话：1-DoF 完成任务要付两类额外代价——重抓一次的成本，以及用整个手腕转动来替代指尖滚动的成本；2-DoF 用剪切省下其中一部分。只有当省下的代价大于多一个自由度的硬件、重量与策略学习成本时，H1 才真正成立。这是把「多加一个自由度」写成可证伪的判据，而非先验结论。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：硬件与同步设计很扎实，但核心假设尚未被实验证实</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>只加一个真正有用的自由度</b>：不做三指或灵巧手，而是挑「拇指—食指剪切」这一项最常缺失、机械代价最低的动作，并配居中连杆稳住相机视野，工程取舍很克制。第二，<b>用真值传感替代视觉估计</b>：磁编码器不怕遮挡和光照，12 美元称重传感器直接量捏力，把「力」从不可观测的隐变量变成可标注的真值。第三，<b>虚拟目标角度把力与位统一成一个监督</b>，配合 0.5 毫秒内的硬件同步，给力控模仿学习提供了一个干净的接口。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>尚无端到端实验结果。</b>H1（2-DoF 成功率/执行时间/重抓次数）与 H2（虚拟目标 vs 分离预测力与位置）在原文中均为待检验假设，多处使用「we will test / we will compare」，未给出完整对比表或统计显著性；瓶盖拧松目前只是部署演示。</li>
+    <li><b>作者自评且非同行评审版本。</b>本文为预印本技术报告，成本、精度与同步误差均为作者测量，缺第三方复现与独立基准评测。</li>
+    <li><b>硬件仍有形态约束。</b>两指平行结构无法覆盖三指以上灵巧手的复杂手内姿态，剪切自由度也引入连杆、齿轮与指尖贴带的额外维护成本。</li>
+    <li><b>力角折算依赖 PD 模型与接触静止假设。</b>虚拟目标公式在接触静止、力臂 r 与增益 Kp 已知时成立；动态滑动、摩擦突变或指尖受力方向与标定不一致时，折算会带偏差，而力臂 r 的标定细节在正文中着墨不多。</li>
+    <li><b>采集与部署的接口一致性未定量验证。</b>人类手持夹爪与机器人夹爪的自由度、力臂和 PD 增益并不相同，仅给出瓶盖拧松一例，跨任务与跨本体的迁移损耗仍待评估。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你在做接触丰富的手持数采：先问自己「人类在这类任务里最常靠哪一下手指动作补」，再决定要不要加第二个自由度，并同步设计相机视角稳定机构；只要打算把力写进动作标签，就必须先做硬件级时钟同步，否则 millisecond 级错位会把力与画面配错。落地时优先复现虚拟目标角度这个小改动——它不依赖新硬件形态，却可能直接改善现有 UMI 类管线的捏力稳定性。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《Duo: Doubling Dexterity with Double the DoFs》· arXiv 2612.50302 · 2026-12-31 · 数采</footer>
+</div>

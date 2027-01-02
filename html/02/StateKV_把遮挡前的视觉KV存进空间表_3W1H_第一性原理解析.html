@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型性能｜把遮挡前的视觉 KV 存进空间表：StateKV 让 VLA 在 300 步静态等待后仍保持 65.7%</title>
+<script>MathJax = {tex: {inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#1a2233;--muted:#5b6472;--brand:#0b6bcb;--brand-bg:#eef5fd;--warn:#b45309;--warn-bg:#fef7ed;--ok:#047857;--ok-bg:#effcf5;--border:#e5e8ee;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;padding:32px 16px;}
+  .wrap{max-width:860px;margin:0 auto;}
+  .head{background:linear-gradient(135deg,#0b3f7a,#0b6bcb);color:#fff;border-radius:14px;padding:30px 30px 24px;}
+  h1{font-size:26px;font-weight:700;line-height:1.4;}
+  h1 .sub{display:block;font-size:14px;font-weight:400;opacity:.85;margin-top:8px;}
+  .meta{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;}
+  .meta div{background:rgba(255,255,255,.14);border-radius:8px;padding:4px 12px;font-size:13px;}
+  .thesis{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:12px;padding:22px 24px;margin:22px 0;}
+  .thesis .lbl{color:var(--brand);font-weight:700;font-size:14px;letter-spacing:1px;margin-bottom:8px;}
+  .thesis p{font-size:16px;}
+  .toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;font-size:13px;}
+  .toc a{color:var(--brand);text-decoration:none;background:var(--brand-bg);padding:4px 12px;border-radius:999px;}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px 26px;margin-bottom:20px;}
+  h2{font-size:19px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  h2 .tag{font-size:12px;color:#fff;background:var(--brand);border-radius:6px;padding:2px 8px;margin-right:8px;vertical-align:2px;}
+  h3{font-size:16px;margin:18px 0 8px;color:#0b3f7a;}
+  p{margin:8px 0;color:var(--text);}
+  ul,ol{margin:8px 0 8px 22px;}
+  li{margin:6px 0;}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px;}
+  th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;}
+  th{background:var(--brand-bg);color:#0b3f7a;font-weight:600;}
+  td.num{font-variant-numeric:tabular-nums;}
+  .step{border-left:3px solid var(--brand);background:var(--brand-bg);border-radius:0 10px 10px 0;padding:12px 16px;margin:12px 0;}
+  .step .t{font-weight:700;margin-bottom:4px;}
+  .step .d{color:var(--muted);font-size:14.5px;}
+  .fml{background:#0f1729;color:#dbe7ff;border-radius:10px;padding:16px 18px;margin:14px 0;overflow-x:auto;}
+  .fml .name{color:#8fb8f5;font-size:13px;margin-bottom:8px;}
+  .fml .exp{color:#9fb0cc;font-size:13.5px;margin-top:10px;line-height:1.7;}
+  .box{border-radius:10px;padding:14px 18px;margin:12px 0;font-size:14.5px;}
+  .box.good{background:var(--ok-bg);border:1px solid #bbe7d3;}
+  .box.bad{background:var(--warn-bg);border:1px solid #f3d9b3;}
+  .crit{margin:10px 0 0 22px;}
+  .crit li{color:var(--warn);}
+  a{color:var(--brand);}
+  .src{font-size:13px;color:var(--muted);}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px;}
+</style>
+</head>
+
+<body>
+<div class="head">
+  <h1>把遮挡前的视觉 KV 存进空间表：StateKV 让 VLA 在 300 步静态等待后仍保持 65.7%<span class="sub">均匀帧采样基线在 388 次失败里有 356 次「证据帧其实还在」，问题不是丢帧而是被时间缓冲稀释、遮挡后空间对不上 · StateKV 按 16×16 网格存原生 pre-RoPE KV、用变化计数代替墙钟时间，在 512 个 active slot 内把对象永久性从 24.5% 拉到 83.5% · 代价是 3.38 倍服务端耗时与 25.8 GiB 峰值显存</span></h1>
+  <div class="meta">
+    <div><b>论文发布</b> 2026-12-31 · arXiv 2612.50662</div>
+    <div><b>关键词</b> 有界视觉记忆 · VLA KV Cache · 空间寻址状态表 · pre-RoPE KV · 变化触发事件日志 · 遮挡迁移 · π0.5 · RoboMME</div>
+    <div><b>一句话</b> 按「物体还能不能从当前画面重新观测」来管理视觉记忆，把被遮挡前的原生 KV 存进网格表并跟随遮挡物迁移，而不是按时间均匀存帧。</div>
+    <div><b>方向</b> 模型性能</div>
+  </div>
+</div>
+
+<div class="thesis">
+  <div class="lbl">💡 第一性原理核心立论</div>
+  <p>历史依赖型 VLA 操作里，相机看到的证据往往在几秒前就出现过，之后被杯子盖住或被机械臂挡住。均匀帧采样基线并不是把证据帧丢了——388 个非 InsertPeg 失败里有 356 个在失败时仍保留相关证据帧，但证据被大量无关帧稀释，遮挡后空间位置也对不上，加入 300 步静态等待准确率更从 65.7% 跌到 20.6%。StateKV 换了一套记账方式：按 16×16 网格把遮挡前的原生视觉 KV 存进空间状态表，跟随遮盖物迁移；另用「场景变化计数」而不是墙钟时间索引机械臂事件日志。固定 512 个 slot 下，RoboMME 成功率从 45.5% 升到 56.9%，对象永久性从 24.5% 升到 83.5%。</p>
+</div>
+
+<div class="toc">
+  <a href="#s1">① 是什么</a>
+  <a href="#s2">② 为什么</a>
+  <a href="#s3">③ 怎么做</a>
+  <a href="#s4">④ 三组公式</a>
+  <a href="#s5">⑤ 价值与局限</a>
+</div>
+
+<section id="s1">
+  <h2><span class="tag">S1</span>是什么：面向有界记忆 VLA 的「空间状态表 + 变化事件日志」双层缓存管理器</h2>
+  <p>论文《StateKV: Visibility-Aware KV Cache Management for Vision-Language-Action Policies》（arXiv 2612.50662v1，2026-12-31，作者 Xuji Zhang）基于 π0.5 构建，研究在固定 active slot 预算下如何让策略记住「曾看见、现在被挡住」的物体。它同时满足三条约束：暴露给策略的 active memory 有硬预算、在线更新不依赖未来 query、闭环推理直接消费而不做外部多轮检索。</p>
+  <table>
+    <tr><th>层</th><th>原文设定</th><th>作用</th></tr>
+    <tr><td>Tier 1 空间寻址状态表</td><td>存固定 base 相机 16×16=256 个网格单元对应的<b>原生 layer-wise pre-RoPE VLM KV</b>，外加紧凑行头；按缓存规则在线增删迁移</td><td>物体被遮挡后仍保留其外观 KV，遮盖物移动时 rotary 重索引跟随</td></tr>
+    <tr><td>Tier 2 变化触发事件日志</td><td>沿用 16-pooled-token/帧与 action-expert modulator 接口，但按场景变化计数而非墙钟时间索引</td><td>补记录机械臂运动，静态等待不增加事件、不稀释历史</td></tr>
+    <tr><td>读出接口</td><td>零初始化 rank-16 adapters + 年龄/状态 embedding，每 4 个环境帧执行一次记忆管理</td><td>只用 action loss 端到端训练，不额外加检索或 KV 重建损失</td></tr>
+  </table>
+  <div class="step"><div class="t">一句话概括</div><div class="d">不是「多存几帧」，而是按物理可重观测性把看不见的目标外观单独存成可迁移的空间 KV，让记忆预算花在真正不可替代的信息上。</div></div>
+</section>
+
+<section id="s2">
+  <h2><span class="tag">Why</span>为什么：四条推理，从「证据还在却答错」推到「替换成本决定缓存优先级」</h2>
+
+  <h3>公理一：失败的根因不是丢帧，而是证据在时间里被稀释、在遮挡后失配</h3>
+  <p>RoboMME 上，均匀帧采样基线 FrameSamp+Modul 在 388 个非 InsertPeg 测试失败中有 <b>356 个</b>失败时仍保留相关证据帧；八个对象选择任务的 278 个验证失败中有 <b>277 个</b>选错对象。证据出现后插入 300 步静态等待，准确率从 65.7% 跌到 20.6%。按时间均匀采样会把大量静止画面塞进有限 slot，把真正的证据挤到看不见的角落。</p>
+  <div class="step"><div class="t">推论 1</div><div class="d">记忆管理必须按<b>场景变化</b>而非墙钟时间取样；静态等待不该消耗记忆预算，更好的基线在 300 步等待下应保持 65.7%，而 FrameSamp+Modul 仅 22.6%。</div></div>
+
+  <h3>公理二：当前画面里能看见的东西，不需要缓存；被挡住且会跟着遮挡物移动的东西才需要</h3>
+  <p>StateKV 按「替代成本」把区域分三层：当前在 cell p 可见（成本 0，live frame 直接给）、在其他位置 p′ 可见（成本低，可优先驱逐）、被遮挡或消失（成本高，必须缓存并跟随遮盖物移动）。这解释了为什么 Uniform FrameSamp 和 TokenDrop 在 64-slot 局部永久性命中率上只有 0.63 / 0.37，而 StateKV 达 0.99。</p>
+  <div class="step"><div class="t">推论 2</div><div class="d">缓存准入与驱逐不应看帧龄，而应看<b>该外观能否从当前画面重新观测</b>；这也是对象永久性提升 +59.0 个百分点的直接来源（83.5% vs 24.5%）。</div></div>
+
+  <h3>公理三：存原始 pre-RoPE KV 才能廉价地「跟着遮挡物搬家」</h3>
+  <p>若存的是已经加过位置编码的特征，遮挡物从格子 p 滑到 p′ 时，旧特征的空间坐标就锁死了，要么重编码历史图像、要么丢弃。StateKV 存的是冻结 VLM writer 产出的原生 pre-RoPE KV，读取时再按条目当前位置施加 RoPE，于是通过局部像素匹配与匀速外推就能把隐藏条目从 p 迁移到 p′，不需要推理时分割或目标类别标签。</p>
+  <div class="step"><div class="t">推论 3</div><div class="d">禁用迁移会净少 49 个成功 episode（−6.1 个百分点），其中 44 个来自两个 cover-swap 任务；<b>空间 KV 的可迁移性</b>是遮挡场景的关键。</div></div>
+
+  <h3>公理四：记忆预算是硬约束，状态表与事件日志要按字节和 slot 双账核算</h3>
+  <p>默认 512 active slots 下，每个 18 层 KV 表条目在 bf16 下占 18 KiB，每个 pooled 事件日志 token 占 4 KiB，256 个两字节行头不足 1 KiB。状态表最多分到四分之一预算（S≤128），其余给事件日志；总 active payload 压到 3.75 MiB 以内，远小于 512/1024 均匀帧特征 token 的 22/44 MiB。</p>
+  <div class="step"><div class="t">推论 4</div><div class="d">把「存什么」和「占多少字节」写成硬不等式，才能让缓存管理在固定算力预算下可复现、可对比，而不是靠调帧数碰运气。</div></div>
+</section>
+
+<section id="s3">
+  <h2><span class="tag">How</span>怎么做：七条确定性缓存操作与离线 replay 训练</h2>
+  <h3>七条在线规则（Table 1）</h3>
+  <table>
+    <tr><th>操作</th><th>在线更新规则</th></tr>
+    <tr><td>1 Arm mask</td><td>机械臂运动学投影到 16×16 网格，跳过臂遮挡格子的检查与写入</td></tr>
+    <tr><td>2 Admission</td><td>未遮挡格子变化且平均 RGB 差 ≥0.167，且先前参考稳定至少 2 次 visible checks，则把先前参考存进该行</td></tr>
+    <tr><td>3 Invalidation</td><td>存储外观在当前格重新出现且差 &lt;0.167 时删除该条</td></tr>
+    <tr><td>4 Tiering</td><td>在别格连续 3 次特征余弦距 &lt;0.02 则降级为「他处可见」，任一次 miss 恢复</td></tr>
+    <tr><td>5 Eviction</td><td>高优先级每格最多 3 条（最早 + 2 条最新）；低优先级全局最多 ⌊B/16⌋；超 S≤⌊B/4⌋ 先驱逐低优先级，再按最短准入前稳定时长驱逐</td></tr>
+    <tr><td>6 Allocation</td><td>状态表最多 ⌊B/4⌋ slots，剩余 B−S−1 打包进最密的变化索引日志（最多 64 帧），紧张时先丢最旧 redundant token（4×4 块 RGB 差 &lt;0.08）</td></tr>
+    <tr><td>7 Migration</td><td>局部像素匹配跟踪新遮盖 patch，臂遮挡时用匀速外推，把隐藏条目从 p 迁到 p′</td></tr>
+  </table>
+  <h3>训练与关键结果</h3>
+  <p>训练前用确定性管理器与冻结 writer 在演示上预计算缓存状态，训练时从预训练 π0.5 起步，冻结视觉塔，联合优化 VLM 主干、流匹配动作专家、事件日志 modulator 与读出 adapters，共 <b>80,000 steps</b>、batch 64、学习率 10⁻⁴，<b>只用 action loss</b>。</p>
+  <table>
+    <tr><th>评测（RoboMME，16 任务 × 50 = 800 episodes）</th><th>StateKV</th><th>对照</th><th>差值 / 说明</th></tr>
+    <tr><td>512 slots 平均成功率</td><td><b>56.9%</b>（455/800）</td><td>本地 FrameSamp+Modul 45.5%（364/800）</td><td>+11.4 points，95% CI [7.9, 14.9]</td></tr>
+    <tr><td>对象永久性 Permanence</td><td><b>83.5%</b></td><td>24.5%</td><td>+59.0 points</td></tr>
+    <tr><td>视觉参考 Reference / 计数 / 模仿</td><td>45.0% / 58.0% / 41.0%</td><td>36.0% / 70.0% / 51.5%</td><td>+9.0 / −12.0 / −10.5，非永久性任务合计 −4.5</td></tr>
+    <tr><td>300 步静态等待（7 任务 350 episodes）</td><td><b>65.7%</b></td><td>22.6%</td><td>FrameSamp+Modul 从 64.0% 崩到 22.6%</td></tr>
+    <tr><td>128 slots / 1024 slots</td><td>55.4% / 60.88%</td><td>已发表 512-slot FrameSamp 44.5%</td><td>128 slot 已超过 512 slot 基线</td></tr>
+    <tr><td>消融（验证集 800 episodes）</td><td>Full 58.75%</td><td>去掉状态表 38.12%；非管理表 45.75%；禁迁移 52.62%</td><td>−20.6 / −12.4 / −6.1；加读监督反而 −4.0</td></tr>
+  </table>
+</section>
+
+<section id="s4">
+  <h2><span class="tag">S4</span>三组公式：预算约束、空间 KV 读出与变化触发采样</h2>
+  <p class="src">以下三式取原文编号公式 (1)(3)(4)，并按预算/读出/变化索引组织；式 2 中字节约束对应原文式 (2)。</p>
+
+  <div class="fml">
+    <div class="name">式 (1)(2) · Active slot 与字节双重预算</div>
+    <div>\[ S+L+1\leq B,\qquad S\leq\Big\lfloor \frac{B}{4}\Big\rfloor \] \[ 18S+4L+1\leq 4B-3+14\Big\lfloor \frac{B}{4}\Big\rfloor\ \text{KiB} \] \[ B=512:\quad S\leq128,\ L\leq383,\ \text{payload}\leq3.75\ \text{MiB} \]</div>
+    <div class="exp">说人话：S 是状态表条目数，L 是事件日志 token 数，另留 1 个 slot 给 256 个行头；两者相加不能超总预算 B，且状态表最多占四分之一。第二式把 18 层 KV 与 4 KiB 日志 token 换成真实字节账，保证 512 slots 下最多 3.75 MiB，比 22 MiB 的均匀帧特征轻得多。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 (3)(4) · 空间寻址读出与零初始化适配器</div>
+    <div>\[ \tilde{k}_{i}=\mathrm{RoPE}_{p_{i}}\!\big(k_{i}+\Delta_{K}^{(\ell)}k_{i}\big),\qquad \tilde{v}_{i}=v_{i}+\Delta_{V}^{(\ell)}v_{i}+e_{a}(a_{i})+e_{s}(s_{i}) \] \[ \text{cell }p\text{ 的 patch 只关注 }R(p)\text{，其他行 }p'\neq p\text{ 被 mask} \]</div>
+    <div class="exp">说人话：存进去的是没加位置编码的原始 key/value，读出时按条目当前所在网格 pᵢ 补上 RoPE，于是遮盖物把物体从 p 搬到 p′ 时，KV 可以跟着搬而不用重算历史图像。rank-16 适配器与年龄/状态 embedding 都从零开始，初始完全不扰动冻结 writer 的表示，只靠 action loss 慢慢学会读这张表。</div>
+  </div>
+
+  <div class="fml">
+    <div class="name">式 3 · 变化触发事件索引与冗余 token 判定（按原文流程整理）</div>
+    <div>\[ c_{t+1}=c_t+\mathbf{1}\Big[\max_{p}\ \big\|I_t(p)-I^{\mathrm{ref}}(p)\big\|_1\ge \epsilon_{\mathrm{chg}}\Big],\qquad \epsilon_{\mathrm{chg}}=0.16704 \] \[ \mathrm{redundant}(b)=\mathbf{1}\Big[\frac{1}{16}\sum_{p\in b}\big\|I_t(p)-I_{t'}(p)\big\|_1<0.08\Big] \]</div>
+    <div class="exp">说人话：事件计数器只在 base 相机任意格子相对参考画面发生足够变化时才加一，所以「什么都没动」的 300 步等待不会往历史里灌垃圾；采样按变化步而非真实时间均匀取。4×4 patch 块的平均 RGB 差小于 0.08 就判为冗余 token，空间紧张时优先丢最旧的冗余项，把槽位留给真正有信息的历史帧。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <h2><span class="tag">S5</span>价值与局限：把记忆管理从「多存帧」变成「按物理可观测性记账」，但算力账很贵</h2>
+  <p><b>值得拿走的三点。</b>第一，<b>诊断准确</b>：356/388 次失败里证据帧仍在，一下把问题从「记忆容量不够」重定向到「记忆组织方式错了」，并用 300 步等待与静态延迟扫掠给出锐利证据。第二，<b>物理先验落地成确定性规则</b>：以「能否重新观测」定优先级，七条操作全可复现，迁移消融与 mask 状态表的 −54.0 个百分点共同证明策略真在用这张表。第三，<b>预算与开销都摊开算</b>：slot、字节、毫秒、显存逐项给出，后来者知道收益与代价分别在哪。</p>
+  <p><b>但局限必须点明。</b></p>
+  <ul class="crit">
+    <li><b>服务端代价显著。</b>独立 frozen writer 使耗时达 <b>73.2 ms/step</b>，是 FrameSamp+Modul 21.7 ms/step 的 <b>3.38 倍</b>（其中写入 40.2 ms 占 54.9%），A100 峰值 XLA 显存 <b>25.8 GiB</b> 对 8.2 GiB；实时部署需要共享 prefix 计算或异步 writer 优化。</li>
+    <li><b>非永久性任务有退化。</b>Counting −12.0（StopCube 24→9/50）、Imitation −10.5（PatternLock 27→13、RouteStick 35→30），非永久性 12 任务合计 −4.5 points；状态表占预算与日志 token 去重压低了重复动作计数与连续轨迹模仿的时间分辨率。</li>
+    <li><b>连续运动扰动仍脆弱。</b>2 倍速放慢下降 18.9 points，腕部抖动下降 20.0 points；虽然好于基线，但说明变化计数与 pre-RoPE 空间匹配对持续运动并不免疫。</li>
+    <li><b>依赖固定 base 相机与二维网格。</b>空间索引与局部 cover migration 假设相机固定、遮挡近似平面平移；移动视角或非刚性重排需要 3D 或位姿条件寻址。</li>
+    <li><b>仿真单种子、尚无真机验证。</b>仅在 RoboMME 仿真中以固定相机系统评估，每配置单训练 seed；64/128/256 在 A100、512 在 RTX PRO 5000 上测得，59.1% 与 56.9% 的差异不足以证明预算内部存在最优点，真实机器人部署留作未来工作。</li>
+  </ul>
+  <p><b>怎么用它。</b>如果你的 VLA 在「物体被挡住后选错」或「中间停顿一下就忘」上反复翻车：别急着扩帧缓冲，先统计失败时证据帧是否仍在；若在，就把记忆按「当前可见 / 他处可见 / 被遮挡」分层，缓存遮挡前的原生 pre-RoPE KV 并跟随遮挡物迁移，同时把事件日志改成变化计数索引。上线前务必把 writer 耗时、峰值显存和 counting/imitation 类任务做 paired 回归，别只盯永久性任务的涨幅。</p>
+</section>
+
+<footer>3W1H · 第一性原理解析 ｜ 《StateKV: Visibility-Aware KV Cache Management for Vision-Language-Action Policies》· arXiv 2612.50662 · 2026-12-31 · 模型性能</footer>
+</div>
